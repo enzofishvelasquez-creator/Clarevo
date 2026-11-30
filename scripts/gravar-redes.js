@@ -1072,17 +1072,14 @@ const VIDEOS = [
       const cruzou = /Mercado (chegou a \d+%|passou) do orçamento de ([a-zç]+)/.exec(corpo);
       if (!uso && !cruzou) throw new Error(`não achei o orçamento no aviso de "Gasto salvo": ${corpo.slice(0, 400)}`);
       const aviso = uso ? uso[0] : cruzou[0];
-      await pausa(400);
-      await mostrar(p.getByText(/Mercado: R\$|Mercado (chegou a|passou)/).filter({ visible: true }).first(), { escala: 1.5, y: 0.42 });
-      await pausa(500);
+      // A tela do aviso fica só o tempo de ler a linha do orçamento (retorno da Elis: parava tempo demais aqui). O valor e o percentual
+      // estão no próprio aviso, em destaque; a narração segue para o Orçamento por categoria.
+      await pausa(250);
+      await mostrar(p.getByText(/Mercado: R\$|Mercado (chegou a|passou)/).filter({ visible: true }).first(), { escala: 1.5, y: 0.42, ms: 600 });
+      await pausa(300);
       await c.quadro('capa', 0);
       await s.fim();
-      s = await c.fala(
-        uso
-          ? `Neste exemplo, Mercado fica em ${uso[1]} de ${uso[2]} em ${uso[3]}: ${uso[4]} do orçamento.`
-          : `Neste exemplo, o aviso diz: ${cruzou[0]}.`,
-      );
-      await s.fim();
+      await pausa(900);
       // Orçamento por categoria, pela aba Movimentos, e o card de Mercado em destaque.
       s = await c.fala('O mesmo valor aparece em Orçamento por categoria.');
       await desfocar(450);
