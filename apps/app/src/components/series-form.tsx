@@ -45,6 +45,7 @@ import {
   type SeriesFieldErrors,
   type SeriesInput,
   type SeriesKind,
+  SPACE_TEXT,
   type SeriesNature,
   type SeriesWrite,
   CARD_INSTALLMENTS_MAX,
@@ -95,6 +96,7 @@ import {
   withNotice,
   type WorkSpace,
 } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { draftHandoff } from '@/lib/draft-handoff';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
@@ -191,6 +193,7 @@ export function SeriesForm({
   typed = false,
   backToRecord = false,
   space: personal,
+  spaceControl,
 }: {
   kind: SeriesKind;
   prefill?: SeriesPrefill;
@@ -199,6 +202,8 @@ export function SeriesForm({
   /** Veio de Anotar gasto ("Cadastrar parcelamento", D-107): depois de salvar, volta para lá. */
   backToRecord?: boolean;
   space: WorkSpace;
+  /** A pílula "Salvando em ..." troca o espaço do formulário (decisão de 27/11/2026). */
+  spaceControl?: FormSpaceControl;
 }) {
   const { today, auth } = useSession();
   const repo = useRepo();
@@ -286,6 +291,19 @@ export function SeriesForm({
   const dirty = JSON.stringify({ draft, monthPick, ending, annual, subscription }) !== JSON.stringify(blank);
   /** A marca só vale para gasto fixo mensal: ao trocar para parcelado ou anual, o interruptor some e a marca não é gravada. */
   const wantsSubscription = subscription && draft.kind === 'mensal';
+
+  // Outro espaço pela pílula (decisão de 27/11/2026): o que foi digitado fica; a categoria que não existe no espaço novo volta para "Sem
+  // categoria", e o "Manter" diante de uma conta avulsa igual (que é do espaço de antes) é esquecido.
+  const shownContext = useRef(personal.contextId);
+  useEffect(() => {
+    if (shownContext.current === personal.contextId) return;
+    shownContext.current = personal.contextId;
+    const list = contextCategories(personal.contextKind, 'despesa');
+    setDraft((d) => (d.category !== null && !list.includes(d.category) ? { ...d, category: null } : d));
+    setKept([]);
+    setErrors((e) => ({ ...e, category: undefined }));
+    setBanner(null);
+  }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
   usePreventRemove(dirty && !leaveTo, ({ data }) => {
@@ -664,7 +682,7 @@ export function SeriesForm({
         accountId: null,
         card: { installmentsText: n !== null ? String(n) : '' },
       });
-      router.replace({ pathname: '/registro/novo', params: { tipo: 'despesa' } });
+      router.replace({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: personal.contextKind } });
     });
   };
   const firstMonthName = preview ? (anual ? firstYearLabel : formatMonthName(preview.firstMonth)) : '';
@@ -951,8 +969,13 @@ export function SeriesForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={KEYBOARD_BEHAVIOR}>
-      <SubHeader title={title} onBack={requestCancel} right={<ContextPill label={`Salvando em ${contextName}`} />} help={anual ? 'conta-do-ano' : undefined} />
+      <SubHeader title={title} onBack={requestCancel} right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={spaceControl} />} help={anual ? 'conta-do-ano' : undefined} />
       <Screen contentStyle={{ padding: space[5], gap: space[4], paddingBottom: space[6] }}>
+        {spaceControl?.failed ? (
+          <Banner tone="info" icon={Info}>
+            <Txt variant="label">{SPACE_TEXT.saveFailed}</Txt>
+          </Banner>
+        ) : null}
         {prefill?.endedYear ? (
           <Banner tone="sucesso" icon={Check}>
             <Txt
@@ -1212,7 +1235,7 @@ export function SeriesForm({
           setConfirmDiscard(null);
           if (action) leave(action);
         }}>
-        <UnsavedChangesText />
+        <UnsavedChangesText kind={personal.contextKind} businessName={personal.businessName} />
       </ConfirmDialog>
     </KeyboardAvoidingView>
   );

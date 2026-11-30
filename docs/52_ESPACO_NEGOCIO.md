@@ -12,6 +12,13 @@ deixar a troca de espaço à vista. Mudanças: o seletor de espaço sempre à vi
 que troca o espaço nas telas de consulta; o card de Conta junto da Família; "Tem um negócio?" em "Primeiros passos"; e o nome "Seu negócio"
 no lugar de "Como está o negócio" (detalhes na seção 1). Ainda sem linha própria em `docs/00`: registrar lá depois da confirmação do Enzo.
 
+**Decisão de 27/11/2026 (retorno da Elis, aprovado pelo Enzo; a linha em `docs/00` fica com o Enzo).** "Eu não tô entendendo como chegar ou
+anotar coisas na área de negócios"; "achei que anotando o gasto e clicando ali em cima em Salvando em Pessoal fosse mudar para o negócio";
+"Precisa ter uma área mais visível na página principal"; "Tá muito difícil achar os orçamentos também". Quatro mudanças: (1) nos formulários
+que criam um registro novo, a pílula "Salvando em ..." vira um botão e abre "Onde salvar", que troca o espaço só do formulário; (2) o
+seletor das abas volta a aparecer sempre, compacto só com o Pessoal (a pílula "Pessoal" e o "+"); (3) o cartão "Orçamento do mês" no
+Resumo, em todo espaço; (4) "Anotar no negócio" logo abaixo de "Anotar gasto". Detalhes na seção 1 e em `docs/10_NAVEGACAO.md`.
+
 Migração: `supabase/migrations/20261117000004_espaco_negocio.sql` (0042). Núcleo: `packages/core/src/business.ts`. Telas:
 `apps/app/src/app/negocio/` (index, novo, retirada, nome) e `apps/app/src/app/registro/[id]/mover.tsx`. Testes:
 `supabase/tests/99zzzzzzzzzzzzzzzzzzzzz_negocio.sql`, `packages/core/test/business.test.ts` e o bloco "Espaço Negócio (D-113)" de
@@ -27,7 +34,10 @@ Migração: `supabase/migrations/20261117000004_espaco_negocio.sql` (0042). Núc
   negócio por pessoa."). Todos levam a "Criar o espaço Negócio": só o nome (1 a 60 caracteres, por exemplo "Sacolé da Mãe"). O negócio
   nasce com a "Conta do negócio" (bancos e carteira, D-043).
 - **Seletor de espaço.** Sempre à vista nas abas que dependem do espaço (Resumo, Movimentos e Metas), mesmo só com o Pessoal (D-113b:
-  numa conta só com o Pessoal, ele mostra "Pessoal" escolhido e o "+", enquanto houver um espaço para criar). O nome do negócio entra no
+  numa conta só com o Pessoal, ele mostra "Pessoal" escolhido e o "+", enquanto houver um espaço para criar). De 25/11 a 27/11/2026 (D-125,
+  sinal 22), ele só aparecia com mais de um espaço; a decisão de 27/11/2026 o trouxe de volta, compacto só com o Pessoal: a pílula
+  "Pessoal" na largura do nome e o "+" logo ao lado, encostados à esquerda (no computador, como antes). A regra fica no núcleo
+  (`tabsSelector`, `packages/core/src/spaces.ts`). O nome do negócio entra no
   seletor ao lado de "Pessoal" e da Família, se houver (nome longo cortado com reticências, inteiro no nome lido pelo leitor de tela).
   Investir é só do Pessoal e não tem o seletor. Com o negócio escolhido, as telas de sempre funcionam no negócio: gastos e recebimentos,
   contas a pagar, gastos fixos e parcelamentos, cartões (um cartão do negócio), bancos e carteira, importação de extrato e fatura,
@@ -35,7 +45,31 @@ Migração: `supabase/migrations/20261117000004_espaco_negocio.sql` (0042). Núc
   Mãe"). Nas telas de consulta que leem o espaço (Análises, Calendário do mês, Evolução, Contas a pagar e Contas vencidas, Cartões,
   Orçamento, busca, Gastos fixos e assinaturas, a composição dos totais, Seu mês e Bancos e carteira em Conta), a pílula tem uma seta para
   baixo e abre a folha "Escolher o espaço": trocar ali troca o espaço do app todo, e a tela lê de novo os dados do espaço escolhido.
-  Formulários e detalhes mantêm a pílula fixa (o espaço não muda no meio de um preenchimento).
+  Nessas telas, a pílula segue a regra de 25/11/2026: só troca com mais de um espaço. Detalhes e formulários de editar mantêm a pílula
+  fixa (mover um lançamento é "Mover para o espaço Negócio").
+- **A pílula dos formulários de registro novo (decisão de 27/11/2026).** Em Anotar gasto e Registrar recebimento, Anotar conta a pagar e
+  os gastos fixos e parcelamentos, "Salvando em ..." é um botão com a seta para baixo (alvo de 44 px, "Abre a escolha de onde salvar"
+  para o leitor de tela) que abre a folha "Onde salvar" ("O que você já preencheu continua no formulário."): os espaços em que a pessoa
+  anota (o Pessoal, a Família se ela anota lá e o negócio; quem só vê não tem o espaço na lista) e, embaixo, "Criar um espaço" com o
+  Espaço Negócio e a Família, enquanto a pessoa não tem um deles. Escolher troca só o formulário (as telas de trás continuam no espaço
+  delas): o título ("Anotar saída" no negócio), as categorias (a que não existe no espaço novo volta para "Sem categoria"), a conta de
+  origem (a principal do espaço ou a última usada nele), os cartões, "O que este gasto pagou?" e a linha do orçamento depois de salvar
+  passam a ser do espaço escolhido; descrição, valor, data, o tipo e a nota ou o comprovante lido ficam. Os outros formulários abertos
+  dali (a troca de tipo, "Anotar como conta a pagar", "Cadastrar conta a pagar" e o parcelamento) seguem no mesmo espaço (`?espaco=` no
+  endereço). Criar o negócio pela folha abre "Criar o espaço Negócio" e, depois de salvar, volta ao formulário (que continua na pilha,
+  com o que foi digitado) já no negócio novo. Depois de salvar, "Ver resumo do mês" abre o Resumo no mês e no espaço do lançamento, e o
+  "+ R$" do Resumo só aparece no espaço em que o lançamento entrou. Em só ver e exportar, no modo "Dia" da revisão dos últimos meses e
+  ao editar, a pílula continua fixa. Na demonstração, o cenário `negocio` troca para "Sacolé da Maria".
+- **"Anotar no negócio" (decisão de 27/11/2026).** Para quem tem o negócio e anota nele, logo abaixo de "Anotar gasto" no Resumo do
+  celular (fora do negócio) e na barra lateral do computador: abre Anotar saída já no negócio (`/registro/novo?tipo=despesa&espaco=negocio`),
+  sem mudar o espaço do Resumo; no fim do formulário, "É uma entrada? Anotar entrada". Sem o negócio, nada aparece ali: criar fica no
+  "+" do seletor e na pílula do formulário. Movimentos não ganhou o atalho: um terceiro botão empurraria o primeiro movimento para baixo
+  da dobra (D-101).
+- **Orçamento no Resumo (decisão de 27/11/2026).** O cartão "Orçamento do mês" mostra o total ("Orçado R$ ... · Usado R$ ...") e a
+  categoria mais perto do limite, com a barra da marca e a frase do núcleo ("R$ 100,00 acima do orçamento"), e "Ver o orçamento"; sem
+  orçamento no mês, "Nenhum orçamento definido neste mês." e, para quem anota no espaço, "Criar orçamento", que abre a tela do orçamento
+  em "Definir orçamento". Em todo espaço (o do negócio usa as categorias de saída do negócio). No celular, depois dos atalhos e antes do
+  cartão lima; no computador, na coluna principal, abaixo de "Pagamentos do mês", também na Família e no negócio.
 - **Vocabulário do negócio (auditoria visual de 18/11/2026).** No espaço Negócio, as telas de sempre falam de entradas e saídas, como em
   "Seu negócio": no Resumo, "Sobrou" (com retirada no mês, "Ficou no negócio"), "Entrou" e "Saiu" (com retirada, "Saiu, com retiradas",
   porque ali a retirada conta como saída do negócio), "Saídas do mês" e "Anotar saída"; em Movimentos, "Entrou em outubro", "Saiu em
@@ -204,7 +238,10 @@ pessoa (a Clarevo não envia nada); se o Plus muda a relação de consumo (CDC) 
 - Núcleo: `packages/core/test/business.test.ts` (categorias, regras, frases sem julgamento, o repositório em memória e a demonstração).
 - Telas: bloco "Espaço Negócio (D-113)" em `scripts/e2e-web.js`, logo antes do bloco do Tema (D-112), capturas 730 a 739; o seletor
   sempre à vista, o "+", a folha e a troca pela pílula de Análises (D-113b), capturas 740 a 744; a linha de "Primeiros passos" e o seletor
-  só com o Pessoal também nos blocos de "Primeiros passos" e da Família. Núcleo: `packages/core/test/spaces.test.ts`.
+  só com o Pessoal também nos blocos de "Primeiros passos" e da Família. Decisão de 27/11/2026: o seletor compacto só com o Pessoal e a
+  folha "Criar um espaço" (740 e 740b), "Anotar no negócio" (745 e 746), a folha "Onde salvar" e a troca das categorias (747, 747b e 748),
+  criar o negócio pela folha e voltar ao formulário, a pílula fixa em Editar gasto e o cartão do orçamento no Pessoal e no negócio (749 e
+  749b). Núcleo: `packages/core/test/spaces.test.ts`.
 
 ## 7. Fora da operação, tipo do negócio, limite do MEI e resumo do ano (D-121, 24/11/2026)
 

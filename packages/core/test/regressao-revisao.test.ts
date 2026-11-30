@@ -342,7 +342,8 @@ describe('CL-11: demonstração visível nos formulários e em Metas', () => {
       expect(source, file).toContain("auth.mode === 'demo'");
     }
     // Estudo de 25/11/2026 (sinal 22): "Pessoal" aparecia duas vezes em Metas (a pílula e o seletor). Agora a única indicação é o seletor,
-    // que só aparece com mais de um espaço; o selo "Demonstração" continua no cabeçalho das abas.
+    // que desde a decisão de 27/11/2026 aparece sempre (só com o Pessoal, compacto, com o "+"); o selo "Demonstração" continua no
+    // cabeçalho das abas.
     const metas = read('apps/app/src/app/(tabs)/metas.tsx');
     expect(metas).toContain('<AppHeader title={GOALS_TEXT.tabTitle}>');
     expect(metas).not.toContain('context="Pessoal"');

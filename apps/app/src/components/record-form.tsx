@@ -122,6 +122,7 @@ import {
   type PaymentLinkOption,
   RECEIVABLE_TEXT,
   RECORD_MARKS_TEXT,
+  SPACE_TEXT,
   receivableErrorText,
   recordMarksOf,
   recordMarksAllowed,
@@ -190,6 +191,7 @@ import {
   withNotice,
   type WorkSpace,
 } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space, tabular } from '@/theme/tokens';
 
@@ -291,8 +293,9 @@ const BUSINESS_COPY = {
  * Modo "Dia" (D-030, revisão dos últimos meses): /registro/novo?tipo=…&mes=AAAA-MM&origem=retomar abre com um mês
  * fechado já escolhido; o campo de data vira "Dia" ("/06/2026"), com "Usar outra data", e o rodapé ganha "Salvar e
  * anotar outro" (limpa descrição, valor e categoria; mantém tipo, conta e mês) e "Salvar" (volta à revisão).
+ * `spaceControl` (decisão de 27/11/2026): num registro novo, fora do modo "Dia", a pílula "Salvando em ..." troca o espaço do formulário.
  */
-export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkSpace }) {
+export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode; space: WorkSpace; spaceControl?: FormSpaceControl }) {
   const { today, user, auth } = useSession();
   const params = useLocalSearchParams<{ mes?: string; origem?: string; cartao?: string }>();
   /** Mês fechado do modo "Dia" (só ao criar); null no formulário comum. */
@@ -540,6 +543,47 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
   useEffect(() => {
     if (cardPurchase && draftRef.current.category !== null && !categoryList.includes(draftRef.current.category)) setDraft((d) => ({ ...d, category: null }));
   }, [cardPurchase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Outro espaço pela pílula (decisão de 27/11/2026): o que foi digitado fica (descrição, valor, data, o tipo e a nota ou o comprovante lido);
+  // o que é do espaço muda. A conta volta à principal do espaço novo (ou à última usada nele), a categoria que não existe ali volta para
+  // "Sem categoria" (e a subcategoria sai junto), o cartão é escolhido de novo entre os do espaço, e saem o rendimento de investimento (só
+  // do Pessoal), a conta a pagar ligada (as do outro espaço) e as marcas da entrada (só do negócio) quando não valem no espaço novo.
+  const shownContext = useRef(personal.contextId);
+  useEffect(() => {
+    if (mode.type !== 'novo' || shownContext.current === personal.contextId) return;
+    shownContext.current = personal.contextId;
+    const accountId = chooseAccountId(personal.accounts, lastAccount);
+    accountPickedRef.current = false;
+    setAccountPicked(false);
+    const inPersonal = personal.contextKind === 'pessoal';
+    const inBusiness = personal.contextKind === 'negocio';
+    setInitial((i) => ({ ...i, accountId }));
+    const d = draftRef.current;
+    const next: FormDraft = {
+      ...d,
+      accountId,
+      category: d.category !== null && categoryList.includes(d.category) ? d.category : null,
+      incomeOn: inPersonal ? d.incomeOn : false,
+      investmentId: inPersonal ? d.investmentId : null,
+      linkKey: null,
+      hasInvoice: inBusiness ? d.hasInvoice : null,
+      payerKind: inBusiness ? d.payerKind : null,
+    };
+    draftRef.current = next;
+    setDraft(next);
+    setChosenCardId(null);
+    payRef.current = { ...payRef.current, chosenCardId: null };
+    setNote((n) => (n ? { ...n, accountSet: null, accountBefore: accountId } : n));
+    setForcedMatch(null);
+    setErrors((e) => ({ ...e, accountId: undefined, category: undefined }));
+    setCardError(undefined);
+    setIncomeError(undefined);
+    setBanner(null);
+  }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A pílula troca o espaço só num registro novo e fora do modo "Dia" (a revisão dos últimos meses é do Pessoal).
+  const pillControl = mode.type === 'novo' && dayMonth === null ? spaceControl : undefined;
+  /** O espaço do formulário nos endereços dos outros formulários abertos daqui (o que foi digitado vai junto para o mesmo espaço). */
+  const spaceParam = { espaco: personal.contextKind };
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
   usePreventRemove(dirty && !leaveTo, ({ data }) => {
@@ -1056,7 +1100,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
     if (!p) return;
     comprovanteHandoff.set(p.reading);
     const other: RecordKind = kind === 'despesa' ? 'receita' : 'despesa';
-    leave(() => router.replace({ pathname: '/registro/novo', params: { tipo: other } }));
+    leave(() => router.replace({ pathname: '/registro/novo', params: { tipo: other, ...spaceParam } }));
   };
 
   // O comprovante que veio da troca de tipo entra assim que o formulário abre (uma vez só).
@@ -1091,7 +1135,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
     // Sem pedir para descartar: o que foi digitado vai junto. O rascunho só é entregue ao sair, para não sobrar para outro formulário.
     leave(() => {
       draftHandoff.set({ description: d.description, amountText: d.amountText, dateText: d.dateText, accountId: d.accountId });
-      router.replace({ pathname: '/registro/novo', params: { tipo: kind === 'despesa' ? 'receita' : 'despesa' } });
+      router.replace({ pathname: '/registro/novo', params: { tipo: kind === 'despesa' ? 'receita' : 'despesa', ...spaceParam } });
     });
   };
 
@@ -1100,6 +1144,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
     router.push({
       pathname: '/gastos-fixos/novo',
       params: {
+        ...spaceParam,
         tipo: 'parcelada',
         natureza: 'compra_parcelada',
         ...(name ? { descricao: name.slice(0, DESCRIPTION_MAX), origem: 'digitado' } : {}),
@@ -1195,9 +1240,11 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
       const total = kind === 'despesa' ? 'pago' : 'recebido';
       // O mês em que conta (D-089 A): o da data ou, no recebimento marcado, o seguinte.
       const month = recordMonth(saved);
-      if (mode.type === 'novo') totalChange.set({ total, month, deltaCents: saved.amountCents });
-      else if (recordMonth(mode.record) === month) totalChange.set({ total, month, deltaCents: saved.amountCents - mode.record.amountCents });
-      else totalChange.set({ total, month, deltaCents: saved.amountCents });
+      // O espaço do registro: o "+ R$" só aparece no Resumo desse espaço (decisão de 27/11/2026, a pílula pode trocar o espaço do formulário).
+      const where = personal.contextKind;
+      if (mode.type === 'novo') totalChange.set({ total, month, deltaCents: saved.amountCents, space: where });
+      else if (recordMonth(mode.record) === month) totalChange.set({ total, month, deltaCents: saved.amountCents - mode.record.amountCents, space: where });
+      else totalChange.set({ total, month, deltaCents: saved.amountCents, space: where });
     }
     // Recebimento que conta num mês que ainda não começou (D-089 A): o aviso diz quando ele aparece no Resumo.
     const counted = saved && saved.nextMonth === true && recordMonth(saved) > monthOf(today) ? NEXT_MONTH_TEXT.futureNotice(recordMonth(saved)) : null;
@@ -1391,7 +1438,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
   const toCommitment = () => {
     const cents = parseBRL(draft.amountText);
     const due = parseDateBR(draft.dateText);
-    const params: Record<string, string> = {};
+    const params: Record<string, string> = { ...spaceParam };
     if (draft.description.trim()) params.descricao = draft.description.trim();
     if (cents !== null && cents >= 1) params.valor = String(cents);
     if (due) params.vencimento = due;
@@ -1708,7 +1755,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
   }, [optionKeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const registerBill = (what: 'conta' | 'parcelamento') => {
     registeringBills.current = new Set(linkOptions.map((o) => o.key));
-    const params: Record<string, string> = { origem: 'registro' };
+    const params: Record<string, string> = { origem: 'registro', ...spaceParam };
     if (draft.description.trim()) params.descricao = draft.description.trim().slice(0, DESCRIPTION_MAX);
     if (typedCents !== null && typedCents >= 1 && typedCents <= MAX_RECORD_CENTS) params.valor = String(typedCents);
     if (isChoosableExpenseCategory(draft.category)) params.categoria = draft.category;
@@ -1902,9 +1949,14 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
       <SubHeader
         title={mode.type === 'novo' ? copy.newTitle : copy.editTitle}
         onBack={requestCancel}
-        right={<ContextPill label={`Salvando em ${contextName}`} fixed />}
+        right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} />}
       />
       <Screen contentStyle={styles.body}>
+        {pillControl?.failed ? (
+          <Banner tone="info" icon={Info}>
+            <Txt variant="label">{SPACE_TEXT.saveFailed}</Txt>
+          </Banner>
+        ) : null}
         {noted ? (
           <Banner tone="sucesso" icon={Check}>
             <MoneyTxt variant="label" color={colors.successText} style={{ fontFamily: fonts.bold }}>
@@ -2415,7 +2467,18 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
         {/* Abriu o tipo errado (docs/10 A4): troca sem perder o que foi digitado. Só ao anotar um novo, fora da revisão dos meses e
             sem comprovante lido (que já tem a própria troca). */}
         {mode.type === 'novo' && dayMonth === null && !proof ? (
-          <LinkButton label={kind === 'despesa' ? KIND_SWITCH_TEXT.toIncome : KIND_SWITCH_TEXT.toExpense} onPress={switchKindKeeping} />
+          <LinkButton
+            label={
+              business
+                ? kind === 'despesa'
+                  ? BUSINESS_WORDS.switchToIn
+                  : BUSINESS_WORDS.switchToOut
+                : kind === 'despesa'
+                  ? KIND_SWITCH_TEXT.toIncome
+                  : KIND_SWITCH_TEXT.toExpense
+            }
+            onPress={switchKindKeeping}
+          />
         ) : null}
         <LinkButton label="Como este registro entra no mês?" color={colors.textSecondary} onPress={() => router.push(explanationHref('diferenca'))} />
       </Screen>
@@ -2469,6 +2532,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
           <ScanSheet visible={sheetOpen} cameraAvailable={cameraOk} showCameraIntro={!cameraUsed} onChoose={chooseScan} onClose={() => setSheetOpen(false)} />
           <CameraModal
             visible={cameraOpen}
+            contextName={contextName}
             onCode={onCameraCode}
             onPdf={() => {
               setCameraOpen(false);
@@ -2506,7 +2570,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
             onExample={readExample}
             onBoleto={() => {
               setPasteOpen(false);
-              afterModal(() => router.push('/a-pagar/nova'));
+              afterModal(() => router.push({ pathname: '/a-pagar/nova', params: spaceParam }));
             }}
             onClose={() => setPasteOpen(false)}
           />
@@ -2524,7 +2588,7 @@ export function RecordForm({ mode, space: personal }: { mode: Mode; space: WorkS
           setConfirmDiscard(null);
           if (action) leave(action);
         }}>
-        <UnsavedChangesText />
+        <UnsavedChangesText kind={personal.contextKind} businessName={personal.businessName} />
       </ConfirmDialog>
     </KeyboardAvoidingView>
   );

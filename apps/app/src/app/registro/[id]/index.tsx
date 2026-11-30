@@ -55,7 +55,7 @@ import { totalChange } from '@/lib/highlight';
 import { invoiceHref } from '@/lib/cards';
 import { openOfficialUrl, receiptLinks } from '@/lib/receipt-link';
 import { openSummary } from '@/lib/nav';
-import { useAccounts, useCards, useCommitment, useDeleteRecord, useInvestment, useRecord, useRecordLinks, useWork, useView } from '@/state/data';
+import { useAccounts, useCards, useCommitment, useDeleteRecord, useInvestment, useRecord, useRecordLinks, useWork, useWorkFor, useView } from '@/state/data';
 import { useAuthorship } from '@/components/family-parts';
 import { kindLabel } from '@/components/record-row';
 import { useBusiness, useBusinessItemAccess, useDeleteWithdrawal } from '@/state/business';
@@ -114,6 +114,14 @@ export default function DetalheRegistro() {
 
   const r = record.data;
   const by = useAuthorship(r?.contextId ?? '', r?.createdBy ?? '');
+  // O espaço do registro (decisão de 27/11/2026: a pílula do formulário pode salvar em outro espaço que o das telas). "Ver resumo do mês"
+  // abre o Resumo no mês e no espaço do registro, e "Anotar outro" continua no mesmo espaço.
+  const recordSpace = useWorkFor(r?.contextId).data?.contextKind;
+  const openRecordSummary = (rec: FinancialRecord) => {
+    view.setMonth(recordMonth(rec));
+    if (recordSpace && recordSpace !== view.space) view.setSpace(recordSpace);
+    openSummary();
+  };
   // Conta de origem (D-043): também a arquivada de um registro antigo ("Carteira (arquivada)").
   const accounts = useAccounts(r?.contextId);
   const accountList = accounts.data ?? personal?.accounts ?? [];
@@ -250,16 +258,13 @@ export default function DetalheRegistro() {
                 <View style={{ gap: space[3] }}>
                   <Button
                     label="Ver resumo do mês"
-                    onPress={() => {
-                      view.setMonth(recordMonth(r));
-                      openSummary();
-                    }}
+                    onPress={() => openRecordSummary(r)}
                   />
                   <Button
                     label={r.kind === 'despesa' ? 'Anotar outro gasto' : 'Registrar outro recebimento'}
                     icon={Plus}
                     tone="soft"
-                    onPress={() => router.replace({ pathname: '/registro/novo', params: { tipo: r.kind } })}
+                    onPress={() => router.replace({ pathname: '/registro/novo', params: { tipo: r.kind, ...(recordSpace ? { espaco: recordSpace } : {}) } })}
                   />
                 </View>
               ) : null}
@@ -407,10 +412,7 @@ export default function DetalheRegistro() {
                 <Button
                   label="Ver resumo do mês"
                   tone="soft"
-                  onPress={() => {
-                    view.setMonth(recordMonth(r));
-                    openSummary();
-                  }}
+                  onPress={() => openRecordSummary(r)}
                 />
               )}
               {r.invoice || !access.canChange ? null : withdrawal ? (

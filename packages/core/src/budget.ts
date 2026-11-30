@@ -834,6 +834,18 @@ export const BUDGET_TEXT = {
   dismissNoticeHint: 'O aviso some só neste aparelho e volta no mês seguinte.',
   /** Categoria com estorno informado numa fatura do mês (D-054, E1): "Inclui estorno de R$ 150,00. O estorno conta no mês da fatura..." */
   refundNote: (cents: Cents) => `Inclui estorno de ${formatBRL(cents)}. ${CARDS_TEXT.refundBudget.rule}`,
+  /**
+   * O cartão do orçamento no Resumo (decisão de 27/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos também"): no celular,
+   * depois dos atalhos, e no computador, abaixo de "Pagamentos do mês", em todo espaço. Os números são os da tela do orçamento.
+   */
+  summary: {
+    title: 'Orçamento do mês',
+    none: 'Nenhum orçamento definido neste mês.',
+    /** Só para quem pode anotar no espaço, ao lado de "Criar orçamento". */
+    noneHint: 'Com um orçamento por categoria, este cartão mostra quanto já foi usado.',
+    create: 'Criar orçamento',
+    see: 'Ver o orçamento',
+  },
   /** Legenda de Movimentos › Organizar. */
   organize: {
     title: 'Orçamento por categoria',

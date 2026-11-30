@@ -1,5 +1,5 @@
 import { BUSINESS_NAME_MAX, BUSINESS_TEXT, businessErrorText, businessNameError, normalizeBusinessName } from '@clarevo/core';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, View, type TextInput } from 'react-native';
 
@@ -22,8 +22,12 @@ const BACK = '/negocio';
 /**
  * Criar o espaço Negócio (D-113): o nome do negócio, e a pessoa vira titular, com a "Conta do negócio". Um negócio por pessoa no plano.
  * Na demonstração, o negócio criado fica só na memória do aparelho (o cenário "negocio" já traz o de exemplo).
+ * `?origem=formulario` (decisão de 27/11/2026): veio da pílula "Salvando em ..." de um formulário; depois de criar, volta para ele (que
+ * continua na pilha, com o que foi digitado, e passa para o negócio novo) em vez de abrir "Seu negócio".
  */
 export default function NovoNegocioScreen() {
+  const { origem } = useLocalSearchParams<{ origem?: string }>();
+  const fromForm = origem === 'formulario';
   const demo = useIsSeededDemo();
   const business = useBusiness();
   const create = useCreateBusiness();
@@ -54,7 +58,7 @@ export default function NovoNegocioScreen() {
       if (r.ok) {
         flash.set(T.created);
         setSpace('negocio');
-        guard.leave(() => router.replace(BACK));
+        guard.leave(() => (fromForm && router.canGoBack() ? router.back() : router.replace(BACK)));
         return;
       }
       if (r.code === 'nome_do_negocio_invalido') {

@@ -1,6 +1,20 @@
-import { BUSINESS_WORDS, COMMITTED_TEXT, ERROR_TEXT, SUMMARY_NAV_TEXT, businessMonth, committedLine, emptyMonthCaption, formatMonthBR, monthOf, payablesMonthParams, toPayCaption } from '@clarevo/core';
+import {
+  BUSINESS_WORDS,
+  COMMITTED_TEXT,
+  ERROR_TEXT,
+  SPACE_TEXT,
+  SUMMARY_NAV_TEXT,
+  businessMonth,
+  businessShortcutShown,
+  committedLine,
+  emptyMonthCaption,
+  formatMonthBR,
+  monthOf,
+  payablesMonthParams,
+  toPayCaption,
+} from '@clarevo/core';
 import { router, useFocusEffect } from 'expo-router';
-import { ArrowRight, CalendarClock, CalendarX, ChevronRight, Plus, ShieldCheck } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, CalendarX, ChevronRight, Plus, ShieldCheck, Store } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type ScrollView } from 'react-native';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut, ReduceMotion } from 'react-native-reanimated';
@@ -29,6 +43,8 @@ import { explanationHref, topicBySlug } from '@/lib/learn';
 import { BusinessSummaryCard } from '@/components/business-parts';
 import { summaryTop } from '@/lib/nav';
 import { maskMoneyLabel, moneyA11y, moneyText, useValuesHidden } from '@/lib/privacy';
+import { useAccessCanWrite } from '@/state/access';
+import { useBusiness } from '@/state/business';
 import { useCards, useCommitments, useCommittedSummary, useMonthRecords, useSpace, useWork, useView, type SpaceKind } from '@/state/data';
 import { useSession } from '@/state/session';
 import { colors, fonts, motion, radius, space, tabular } from '@/theme/tokens';
@@ -43,6 +59,10 @@ export default function ResumoScreen() {
   const contextId = work?.contextId;
   const canWrite = work?.canWrite ?? true;
   const wide = useWideLayout();
+  // "Anotar no negócio" (decisão de 27/11/2026): para quem tem o negócio e anota nele, fora do negócio, logo abaixo de "Anotar gasto".
+  const business = useBusiness().data;
+  const accessCanWrite = useAccessCanWrite();
+  const businessShortcut = !wide && businessShortcutShown(business, kind, accessCanWrite) ? business : null;
   const records = useMonthRecords(contextId, month);
   const s = records.summary;
   const monthName = formatMonthBR(month);
@@ -66,7 +86,8 @@ export default function ResumoScreen() {
   const [change, setChange] = useState<(TotalChange & { kind: SpaceKind }) | null>(null);
   useFocusEffect(
     useCallback(() => {
-      const c = totalChange.take(month);
+      // Só o efeito de um registro deste espaço (decisão de 27/11/2026: o formulário pode salvar em outro espaço que o das telas).
+      const c = totalChange.take(month, kind);
       if (c) setChange({ ...c, kind });
     }, [month, kind]),
   );
@@ -213,6 +234,18 @@ export default function ResumoScreen() {
           {canWrite && !wide ? (
             <Button label={words.add} icon={Plus} onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa' } })} />
           ) : null}
+          {/* "Anotar no negócio" (decisão de 27/11/2026, retorno da Elis: "Eu não tô entendendo como chegar ou anotar coisas na área de
+              negócios"): logo depois de "Anotar gasto", só para quem tem o negócio e anota nele; abre Anotar saída já no negócio, sem mudar
+              o espaço do Resumo. Sem o negócio, nada aparece aqui: criar fica no "+" do seletor e na pílula do formulário. */}
+          {businessShortcut ? (
+            <Button
+              label={SPACE_TEXT.businessShortcut}
+              icon={Store}
+              tone="soft"
+              accessibilityHint={SPACE_TEXT.businessShortcutHint(businessShortcut.name)}
+              onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: 'negocio' } })}
+            />
+          ) : null}
           <FlashBanner message={notice} />
           {/*
             Fila dos avisos temporários (pedido do Enzo em 12/11/2026, `components/notice-queue.tsx`): um por vez, nesta ordem:
@@ -272,9 +305,10 @@ export default function ResumoScreen() {
               {/* Atalhos (D-105): as Análises e o calendário do mês e, no Pessoal, Investir em um toque. Sem título: os blocos aprovados seguem
                   na ordem. No computador, o cartão abre a coluna da direita, à vista sem rolar. */}
               {wide ? null : <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} personal={kind === 'pessoal'} />}
-              {/* No computador, o orçamento fica na coluna principal, abaixo de "Pagamentos do mês" (auditoria de 18/11/2026: a coluna da
-                  esquerda acabava em Pagamentos e deixava um bloco vazio grande). */}
-              {wide && kind === 'pessoal' ? <BudgetPanel contextId={contextId} month={month} /> : null}
+              {/* O orçamento do mês, em todo espaço (decisão de 27/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos"). No
+                  celular, depois dos cartões de sempre e dos atalhos, antes do cartão lima. No computador, na coluna principal, abaixo de
+                  "Pagamentos do mês" (auditoria de 18/11/2026: a coluna da esquerda acabava em Pagamentos e deixava um bloco vazio grande). */}
+              <BudgetPanel contextId={contextId} month={month} currentMonth={currentMonth} canWrite={canWrite} compact={!wide} />
           </>
 
           </View>

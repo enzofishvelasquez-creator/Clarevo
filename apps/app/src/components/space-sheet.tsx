@@ -1,4 +1,4 @@
-import { SPACE_TEXT, spaceChoices, type CreatableSpace, type SpaceChoice } from '@clarevo/core';
+import { SPACE_TEXT, formSpaceChoices, spaceChoices, type CreatableSpace, type SpaceChoice } from '@clarevo/core';
 import { router } from 'expo-router';
 import { Check, ChevronRight, Store, User, Users, type LucideIcon } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -20,35 +20,74 @@ export function useSpaceChoices(): { spaces: SpaceChoice[]; creatable: Creatable
   return spaceChoices(family.isSuccess ? Boolean(family.data) : family.data ? true : undefined, business.isSuccess ? (business.data ?? null) : (business.data ?? undefined));
 }
 
+/**
+ * Os espaços em que a pessoa anota, para a folha "Onde salvar" dos formulários (decisão de 27/11/2026): os do seletor menos os que ela
+ * só vê (leitor), e o que ela ainda pode criar. Enquanto uma leitura não chegou, aquele espaço não aparece nem é oferecido para criar.
+ */
+export function useFormSpaceChoices(): { spaces: SpaceChoice[]; creatable: CreatableSpace[] } {
+  const family = useFamily();
+  const business = useBusiness();
+  return formSpaceChoices(family.isSuccess ? (family.data ?? null) : (family.data ?? undefined), business.isSuccess ? (business.data ?? null) : (business.data ?? undefined));
+}
+
 const CHOICE_ICON: Record<SpaceChoice['kind'], LucideIcon> = { pessoal: User, familia: Users, negocio: Store };
 const CREATE_ICON: Record<CreatableSpace, LucideIcon> = { negocio: Store, familia: Users };
 
-/** Criar o negócio abre o formulário do espaço Negócio; criar a Família abre a tela Família, a mesma do card de Conta. */
-function openCreate(kind: CreatableSpace) {
-  router.push(kind === 'negocio' ? '/negocio/novo' : '/familia');
+/**
+ * Criar o negócio abre o formulário do espaço Negócio; criar a Família abre a tela Família, a mesma do card de Conta. Da folha de um
+ * formulário (`fromForm`), criar o negócio volta para o formulário depois de salvar (`origem=formulario`), com o que já foi digitado.
+ */
+function openCreate(kind: CreatableSpace, fromForm = false) {
+  if (kind === 'negocio') router.push(fromForm ? { pathname: '/negocio/novo', params: { origem: 'formulario' } } : '/negocio/novo');
+  else router.push('/familia');
 }
 
 /**
  * A folha de espaços (D-113b). `criar` (o "+" do seletor das abas): só o que dá para criar, o espaço Negócio primeiro e depois a Família,
  * cada um com uma frase de para quem é. `trocar` (a pílula das telas de consulta): com mais de um espaço, a escolha do espaço (tocar troca
- * o espaço de todas as telas, que leem de novo os dados dele) e, abaixo, o que ainda dá para criar. Mesmo desenho da folha "Como usar"
- * (HelpSheet): caixa central, sem animação com "reduzir movimento", Esc e o voltar do sistema fecham, foco preso na folha (RN Web Modal).
+ * o espaço de todas as telas, que leem de novo os dados dele) e, abaixo, o que ainda dá para criar. `salvar` (a pílula dos formulários de
+ * registro novo, decisão de 27/11/2026): "Onde salvar", com os espaços em que a pessoa anota (tocar troca só o formulário, `onChoose`) e,
+ * abaixo, o que ainda dá para criar. Mesmo desenho da folha "Como usar" (HelpSheet): caixa central, sem animação com "reduzir movimento",
+ * Esc e o voltar do sistema fecham, foco preso na folha (RN Web Modal).
  */
-export function SpaceSheet({ mode, onClose }: { mode: 'criar' | 'trocar'; onClose: () => void }) {
+export function SpaceSheet({
+  mode,
+  onClose,
+  current,
+  onChoose,
+  onCreate,
+}: {
+  mode: 'criar' | 'trocar' | 'salvar';
+  onClose: () => void;
+  /** `salvar`: o espaço do formulário agora. */
+  current?: SpaceChoice['kind'];
+  /** `salvar`: passa o formulário para o espaço escolhido. */
+  onChoose?: (kind: SpaceChoice['kind']) => void;
+  /** `salvar`: avisa o formulário do espaço que a pessoa vai criar. */
+  onCreate?: (kind: CreatableSpace) => void;
+}) {
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
-  const { space: active, setSpace } = useView();
-  const { spaces, creatable } = useSpaceChoices();
-  const switching = mode === 'trocar' && spaces.length > 1;
-  const title = switching ? SPACE_TEXT.switchTitle : SPACE_TEXT.createTitle;
+  const view = useView();
+  const all = useSpaceChoices();
+  const writable = useFormSpaceChoices();
+  const saving = mode === 'salvar';
+  const { spaces, creatable } = saving ? writable : all;
+  const active = saving ? (current ?? view.space) : view.space;
+  const switching = saving || (mode === 'trocar' && spaces.length > 1);
+  const title = saving ? SPACE_TEXT.saveTitle : switching ? SPACE_TEXT.switchTitle : SPACE_TEXT.createTitle;
 
   const choose = (kind: SpaceChoice['kind']) => {
-    if (kind !== active) setSpace(kind);
+    if (kind !== active) {
+      if (saving) onChoose?.(kind);
+      else view.setSpace(kind);
+    }
     onClose();
   };
   const create = (kind: CreatableSpace) => {
     onClose();
-    openCreate(kind);
+    if (saving) onCreate?.(kind);
+    openCreate(kind, saving);
   };
 
   return (
@@ -59,8 +98,9 @@ export function SpaceSheet({ mode, onClose }: { mode: 'criar' | 'trocar'; onClos
             <Txt variant="title" accessibilityRole="header" aria-level={2}>
               {title}
             </Txt>
+            {saving ? <Txt color={colors.textSecondary}>{SPACE_TEXT.saveIntro}</Txt> : null}
             {switching ? (
-              <View accessibilityRole="radiogroup" accessibilityLabel={SPACE_TEXT.switchGroup}>
+              <View accessibilityRole="radiogroup" accessibilityLabel={saving ? SPACE_TEXT.saveGroup : SPACE_TEXT.switchGroup}>
                 {spaces.map((s, i) => (
                   <ChoiceRow key={s.kind} choice={s} selected={s.kind === active} last={i === spaces.length - 1} onPress={() => choose(s.kind)} />
                 ))}

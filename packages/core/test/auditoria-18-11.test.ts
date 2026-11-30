@@ -114,7 +114,9 @@ describe('auditoria visual de 18/11/2026', () => {
 
   it('8. Resumo no computador: o orçamento na coluna principal e o cartão lima numa linha inteira embaixo', () => {
     const resumo = app('app/(tabs)/index.tsx');
-    expect(resumo.indexOf("{wide && kind === 'pessoal' ? <BudgetPanel")).toBeLessThan(resumo.indexOf('<View style={wide ? styles.sideCol : styles.stack}>'));
+    // Desde 27/11/2026, em todo espaço (e, no celular, depois dos atalhos): a mesma posição na coluna principal.
+    expect(resumo.indexOf('<BudgetPanel contextId={contextId} month={month} currentMonth={currentMonth} canWrite={canWrite} compact={!wide} />')).toBeGreaterThan(0);
+    expect(resumo.indexOf('<BudgetPanel')).toBeLessThan(resumo.indexOf('<View style={wide ? styles.sideCol : styles.stack}>'));
     expect(resumo).toContain('<View style={styles.wideEnd}>');
   });
 

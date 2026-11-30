@@ -866,6 +866,12 @@ export const BUSINESS_WORDS = {
   outHint: 'Abre as saídas do mês, com a divisão por categoria',
   addOut: 'Anotar saída',
   addIn: 'Anotar entrada',
+  /**
+   * A troca de tipo no fim do formulário, no negócio (decisão de 27/11/2026: o atalho "Anotar no negócio" abre Anotar saída, e a troca
+   * para a entrada fica à vista com as palavras do negócio, no lugar de "É um recebimento? Registrar recebimento").
+   */
+  switchToIn: 'É uma entrada? Anotar entrada',
+  switchToOut: 'É uma saída? Anotar saída',
   editOut: 'Editar saída',
   editIn: 'Editar entrada',
   saveOut: 'Salvar saída',

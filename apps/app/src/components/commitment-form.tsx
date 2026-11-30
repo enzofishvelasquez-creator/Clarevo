@@ -44,6 +44,7 @@ import {
   type FieldErrors,
   type PendingAttempt,
   RECORD_LINK_TEXT,
+  SPACE_TEXT,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useNavigation } from 'expo-router';
@@ -68,6 +69,7 @@ import { flash } from '@/lib/flash';
 import { KEYBOARD_BEHAVIOR } from '@/lib/keyboard';
 import { explanationHref } from '@/lib/learn';
 import { useAttemptSlot, useCreateCommitment, useLimitWatch, useUpdateCommitment, withNotice, type WorkSpace } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
 
@@ -89,8 +91,10 @@ const monthWord = (dueOn: string, today: string) => `${formatMonthName(monthOf(d
  * Anotar e editar conta a pagar. Mesmos cuidados do RecordForm: rascunho preservado, chave por conteúdo e reconciliação.
  * Conta de gasto fixo ("Só esta conta"): o vencimento fica no mesmo mês (o banco recusa outro mês) e a conta passa a ser
  * alterada só neste mês. "Informar o valor da conta" tira a marca de estimado, mesmo com o valor igual à estimativa.
+ * `spaceControl` (decisão de 27/11/2026): numa conta nova, a pílula "Salvando em ..." troca o espaço do formulário; a categoria que não
+ * existe no espaço novo volta para "Sem categoria", e o resto do que foi digitado fica.
  */
-export function CommitmentForm({ mode, space: personal }: { mode: CommitmentFormMode; space: WorkSpace }) {
+export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: CommitmentFormMode; space: WorkSpace; spaceControl?: FormSpaceControl }) {
   const { today } = useSession();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -147,6 +151,19 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const editingId = mode.type === 'editar' ? mode.commitment.id : null;
+  // A pílula troca o espaço só numa conta nova (decisão de 27/11/2026).
+  const pillControl = mode.type === 'nova' ? spaceControl : undefined;
+
+  // Outro espaço pela pílula: a categoria que não existe no espaço novo volta para "Sem categoria".
+  const shownContext = useRef(personal.contextId);
+  useEffect(() => {
+    if (mode.type !== 'nova' || shownContext.current === personal.contextId) return;
+    shownContext.current = personal.contextId;
+    const list = contextCategories(personal.contextKind, 'despesa');
+    setDraft((d) => (d.category !== null && !list.includes(d.category) ? { ...d, category: null } : d));
+    setErrors((e) => ({ ...e, category: undefined }));
+    setBanner(null);
+  }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
   usePreventRemove(dirty && !leaveTo, ({ data }) => {
@@ -398,7 +415,8 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
 
   /** "Todo mês", "Todo ano" e "Parcelado": abrem o formulário de série com o que já foi digitado (valores válidos, campo a campo). */
   const toSeries = (tipo: 'mensal' | 'anual' | 'parcelada') => {
-    const params: Record<string, string> = { tipo };
+    // O cadastro abre no mesmo espaço deste formulário (decisão de 27/11/2026).
+    const params: Record<string, string> = { tipo, espaco: personal.contextKind };
     const description = draft.description.trim();
     if (description) params.descricao = description;
     const cents = parseBRL(draft.amountText);
@@ -439,9 +457,14 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
       <SubHeader
         title={mode.type === 'nova' ? 'Anotar conta a pagar' : informValue ? 'Informar o valor da conta' : 'Editar conta a pagar'}
         onBack={requestCancel}
-        right={<ContextPill label={`Salvando em ${contextName}`} fixed />}
+        right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} />}
       />
       <Screen contentStyle={styles.body}>
+        {pillControl?.failed ? (
+          <Banner tone="info" icon={Info}>
+            <Txt variant="label">{SPACE_TEXT.saveFailed}</Txt>
+          </Banner>
+        ) : null}
         {conflict ? (
           <Banner tone="erro" icon={AlertCircle}>
             <Txt variant="label" color={colors.error}>
@@ -669,7 +692,7 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
           setConfirmDiscard(null);
           if (action) leave(action);
         }}>
-        <UnsavedChangesText />
+        <UnsavedChangesText kind={personal.contextKind} businessName={personal.businessName} />
       </ConfirmDialog>
     </KeyboardAvoidingView>
   );
