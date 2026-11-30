@@ -129,6 +129,7 @@ Decisão de Enzo de 24/10/2026 (`docs/24`, seção 4), que a política de privac
 | Capturas e ficha das lojas | `docs/lojas/capturas/`, `docs/lojas/ficha.md` | Boa fonte de frases conferidas, com dois cuidados: traz preço e "14 dias grátis" (nas peças, só com as palavras do site, seção 2) e "membro" e "leitor" (use "Anota e vê" e "Só vê") |
 | Gravações para as redes (MP4 1080 x 1920, sem áudio, com `.srt`, capa e quadros de conferência) e capturas 4:5 | `node scripts/gravar-redes.js --saida <pasta>` | Peças `p02`, `p05`, `p08`, `p11`, `reels`, `reels-destaque`, `camera` e `capturas` (`--so`); `--build` refaz a demonstração antes; `--apresentacao` grava 5 clipes para slides. A narração usa os números lidos da tela e o script falha se a tela mudar. Desde 27/11/2026 (D-130) todas terminam com "Conheça a Clarevo pelo link da bio."; confira sempre o `.srt` com as regras do gerador (`scripts/instagram/calculos.js`), porque o Reels do mercado e o R03 não passam por ele |
 | Desenho de referência do perfil e das peças do primeiro mês | `node scripts/gerar-instagram.js --saida <pasta> --redes <pasta das gravações>` | Avatar, destaques, prévia do perfil, carrosséis, capas, rascunhos em MP4, legendas, textos alternativos, fichas, calendário D1 a D30 e folha de contato. Textos em `scripts/instagram/conteudo.js` |
+| Vídeos animados do YouTube (1920 x 1080, sem áudio, com `.srt`, miniatura, roteiro da narração e descrição) | `node scripts/gerar-youtube.js --saida <pasta>` | Conteúdo em `scripts/youtube/videos.js`, tirado dos temas de Aprender; plano em `docs/redes/youtube-facebook-linkedin.md` |
 | Vídeo de demonstração completo | `node scripts/video-demonstracao.js` | Ver `docs/17_ROTEIRO_DEMONSTRACAO.md` |
 | Kit de imprensa e imagem de compartilhamento | `scripts/gerar-marca-imprensa.js`, `scripts/gerar-og-site.js` | Sessão do app |
 
@@ -321,7 +322,7 @@ Abertas:
 4. **Pessoas reais** (P06, P09 e P12), com autorização de imagem e de fala. As capas da P01, da F01 e da F02 ficaram só com texto, sem foto (decisão do Enzo de 27/11/2026).
 5. **Segunda linha da bio:** manter "App para organizar seu mês." ou aproximar do subtítulo do site.
 6. **Empresas:** se o "pedir uma apresentação" do site é o canal comercial conferido; a revisão técnica e a pergunta 35 ao advogado continuam pendentes.
-7. **Outras redes (D-130, item 6):** Facebook, LinkedIn e YouTube com vídeos animados; a ordem e o que entra em cada um. O espaço no site é a página Novidades, e a pasta dos textos foi liberada para esta sessão (seção 10).
+7. **Outras redes (D-130, item 6):** em 30/11/2026 o Enzo pediu para começar, com o YouTube primeiro. O plano, o primeiro vídeo animado (Y01) e os primeiros textos de Facebook e LinkedIn estão em `docs/redes/youtube-facebook-linkedin.md`. Faltam: criar as contas, o convite de cada rede e quem grava a voz (seção 1 daquele documento). O espaço no site é a página Novidades, e a pasta dos textos foi liberada para esta sessão (seção 10).
 
 ### 14.3 Bloqueios conhecidos
 

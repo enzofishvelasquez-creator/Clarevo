@@ -1,0 +1,104 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Vídeos animados do YouTube (D-130, item 6): a parte sem navegador de `scripts/gerar-youtube.js`. Confere que o conteúdo sai dos temas
+ * de Aprender (o exemplo do Y01 fecha a conta e o vídeo falha se o tema mudar), que nenhum texto quebra as regras de redação, que a tela
+ * do app é captura da demonstração e que a legenda acompanha as cenas.
+ */
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const require = createRequire(import.meta.url);
+
+type Cena = { tipo: string; narracao: string; ini: number; dur: number; imagem?: string; nota?: string; rotulo?: string; rodape?: string; convite?: string };
+type Video = { id: string; slug: string; titulo: string; cenas: Cena[]; descricao: string[]; fontes: string[] };
+const { catalogo } = require(join(ROOT, 'scripts', 'site', 'catalogo.js')) as { catalogo: () => unknown };
+const { videos, lerExemploDoAno, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
+  videos: (c: unknown) => Video[];
+  lerExemploDoAno: (e: string) => { itens: { nome: string; valor: string }[]; ano: string; mes: string };
+  centavos: (r: string) => number;
+};
+const { tempos, legendas, conferir, capitulos, PROIBIDO } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
+  tempos: (v: Video) => Cena[];
+  capitulos: (c: Cena[], duracao: number) => { ini: number; nome: string }[];
+  legendas: (c: Cena[]) => string;
+  conferir: (v: Video, c: Cena[]) => void;
+  PROIBIDO: RegExp;
+};
+
+const lista = videos(catalogo());
+
+describe('vídeos do YouTube', () => {
+  it('o Y01 usa o exemplo testado de "contas-do-ano" e a conta fecha', () => {
+    const y01 = lista.find((v) => v.id === 'y01')!;
+    const exemplo = y01.cenas.find((c) => c.tipo === 'exemplo') as Cena & { itens: { valor: string }[]; ano: string; mes: string };
+    const soma = exemplo.itens.reduce((s, i) => s + centavos(i.valor), 0);
+    expect(soma).toBe(centavos(exemplo.ano));
+    expect(Math.round(soma / 12)).toBe(centavos(exemplo.mes));
+    expect(exemplo.ano).toBe('R$ 4.500,00');
+    expect(exemplo.mes).toBe('R$ 375,00');
+    expect(`${exemplo.rotulo} ${exemplo.rodape}`).toMatch(/fictíci/i);
+  });
+
+  it('recusa um exemplo que mudou de forma', () => {
+    expect(() => lerExemploDoAno('IPVA de R$ 1.800,00 e IPTU de R$ 1.200,00.')).toThrow(/precisa ser revisto/);
+  });
+
+  it('nenhum texto quebra as regras e toda tela é da demonstração', () => {
+    for (const v of lista) {
+      const cenas = tempos(v);
+      expect(() => conferir(v, cenas)).not.toThrow();
+      for (const c of cenas.filter((x) => x.tipo === 'tela')) {
+        expect(c.imagem).toMatch(/^docs\/telas\//);
+        expect(existsSync(join(ROOT, c.imagem!))).toBe(true);
+        expect(c.nota).toMatch(/demonstração/i);
+      }
+    }
+    expect(PROIBIDO.test('o Clarevo')).toBe(true);
+    expect(PROIBIDO.test('um texto — com travessão')).toBe(true);
+    expect(PROIBIDO.test('a Clarevo mostra a Diferença do mês')).toBe(false);
+  });
+
+  it('a legenda cobre as cenas na ordem, sem passar de 15 caracteres por segundo', () => {
+    for (const v of lista) {
+      const cenas = tempos(v);
+      const srt = legendas(cenas);
+      const blocos = srt.trim().split(/\n\n/);
+      expect(blocos.length).toBeGreaterThanOrEqual(cenas.length);
+      for (const c of cenas) expect(c.narracao.length / c.dur).toBeLessThanOrEqual(15);
+      const ultima = cenas[cenas.length - 1]!;
+      expect(ultima.ini + ultima.dur).toBeGreaterThan(60);
+      expect(v.cenas[v.cenas.length - 1]!.tipo).toBe('fechamento');
+    }
+  });
+
+  it('os capítulos começam em 0:00 e têm pelo menos 10 segundos, como o YouTube pede', () => {
+    for (const v of lista) {
+      const cenas = tempos(v);
+      const duracao = cenas.reduce((s, c) => s + c.dur, 0);
+      const caps = capitulos(cenas, duracao);
+      expect(caps[0]!.ini).toBe(0);
+      expect(caps.length).toBeGreaterThanOrEqual(3);
+      caps.forEach((c, i) => expect((i + 1 < caps.length ? caps[i + 1]!.ini : duracao) - c.ini).toBeGreaterThanOrEqual(10));
+    }
+  });
+
+  it('a legenda não parte um valor em reais entre duas linhas', () => {
+    for (const v of lista) expect(legendas(tempos(v))).not.toMatch(/R\$\n/);
+  });
+
+  it('a descrição leva só a páginas que existem no site, sem parâmetro de campanha', () => {
+    for (const v of lista) {
+      const links = v.descricao.join('\n').match(/https:\/\/clarevo\.app\.br\/[^\s]+/g) ?? [];
+      expect(links.length).toBeGreaterThan(0);
+      for (const l of links) {
+        expect(l).not.toMatch(/[?&](utm_|fbclid)/);
+        expect(existsSync(join(ROOT, 'site', l.replace('https://clarevo.app.br/', '')))).toBe(true);
+      }
+      expect(v.fontes.length).toBeGreaterThan(0);
+    }
+  });
+});
