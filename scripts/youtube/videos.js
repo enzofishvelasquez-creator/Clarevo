@@ -7,7 +7,7 @@
  * e o roteiro para gravar a voz; a duração da cena sai do tamanho da narração (cerca de 15 caracteres por segundo, no ritmo de uma fala
  * calma), então a legenda nunca corre mais que a voz.
  *
- * Tipos de cena (desenhados em `scripts/gerar-youtube.js`): abertura, lista, exemplo, citacao, tela e fechamento.
+ * Tipos de cena (desenhados em `scripts/gerar-youtube.js`): abertura, lista, exemplo, compara, taxa, citacao, tela e fechamento.
  */
 
 /** Os valores de um exemplo do tipo "IPVA de R$ 1.800,00, IPTU de R$ 1.200,00, ... somam R$ 4.500,00 no ano, ou R$ 375,00 por mês". */
@@ -19,6 +19,17 @@ function lerExemploDoAno(exemplo) {
   const total = /somam (R\$ [\d.]+,\d{2}) no ano, ou (R\$ [\d.]+,\d{2}) por mês/.exec(exemplo);
   if (itens.length !== 4 || !total) throw new Error(`o exemplo do tema "contas-do-ano" mudou e o vídeo Y01 precisa ser revisto: ${exemplo}`);
   return { itens, ano: total[1], mes: total[2] };
+}
+
+/**
+ * Os valores do exemplo de "parcelado-ou-a-vista": "Uma compra de R$ 1.200,00 sai em 10 parcelas de R$ 120,00 "sem juros" ou por
+ * R$ 1.080,00 à vista. Parcelar custa R$ 120,00 a mais, o que equivale a juros de 1,96% ao mês (26,27% ao ano). Se a primeira parcela
+ * for paga no ato da compra, a taxa embutida sobe para 2,42% ao mês (33,28% ao ano)."
+ */
+function lerExemploParcelado(exemplo) {
+  const m = /compra de (R\$ [\d.]+,\d{2}) sai em (\d+) parcelas de (R\$ [\d.]+,\d{2}) "sem juros" ou por (R\$ [\d.]+,\d{2}) à vista\. Parcelar custa (R\$ [\d.]+,\d{2}) a mais, o que equivale a juros de ([\d,]+%) ao mês \(([\d,]+%) ao ano\)\..*sobe para ([\d,]+%) ao mês \(([\d,]+%) ao ano\)/.exec(exemplo);
+  if (!m) throw new Error(`o exemplo do tema "parcelado-ou-a-vista" mudou e o vídeo Y02 precisa ser revisto: ${exemplo}`);
+  return { total: m[1], parcelas: Number(m[2]), parcela: m[3], aVista: m[4], diferenca: m[5], mes: m[6], ano: m[7], mesNoAto: m[8], anoNoAto: m[9] };
 }
 
 /** Converte "R$ 1.800,00" em centavos. */
@@ -40,6 +51,22 @@ function videos(cat) {
   if (soma !== centavos(ex.ano) || Math.round(soma / 12) !== centavos(ex.mes)) throw new Error('a conta do exemplo de "contas-do-ano" não fecha');
   const fonteCvm = contas.sources.find((s) => /CVM|Investidor/i.test(`${s.publisher || ''} ${s.title || ''}`));
   if (!fonteCvm) throw new Error('o tema "contas-do-ano" não traz mais a fonte da CVM que o vídeo Y01 cita');
+
+  // Y02: o exemplo do tema, conferido também pela calculadora do app com os mesmos números (a mesma conta da tela que o vídeo mostra).
+  const parc = tema('parcelado-ou-a-vista');
+  const ep = lerExemploParcelado(parc.example);
+  const pct = (x) => `${(x * 100).toFixed(2).replace('.', ',')}%`;
+  const reais = (c) => `R$ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const calc = (primeira) => cat.CALC.calcParceladoOuAVista({ aVista: ep.aVista.replace('R$ ', ''), parcelas: String(ep.parcelas), parcela: ep.parcela.replace('R$ ', ''), primeiraNaCompra: primeira });
+  const c0 = calc(false);
+  const c1 = calc(true);
+  if (!c0.ok || !c1.ok) throw new Error('a calculadora "Parcelado ou à vista?" recusou os números do exemplo do Y02');
+  const confere = [
+    [reais(c0.result.totalCents), ep.total], [reais(c0.result.differenceCents), ep.diferenca],
+    [pct(c0.result.monthlyRate), ep.mes], [pct(c0.result.annualRate), ep.ano], [pct(c1.result.monthlyRate), ep.mesNoAto], [pct(c1.result.annualRate), ep.anoNoAto],
+  ];
+  for (const [conta, tema_] of confere) if (conta !== tema_) throw new Error(`Y02: a calculadora dá ${conta} e o tema diz ${tema_}`);
+  if (centavos(ep.parcela) * ep.parcelas !== centavos(ep.total)) throw new Error('Y02: as parcelas não somam o total');
 
   return [
     {
@@ -137,7 +164,106 @@ function videos(cat) {
       ],
       fontes: [...contas.sources, ...aulas.sources].filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
     },
+    {
+      id: 'y02',
+      slug: 'y02-parcelado-ou-a-vista',
+      titulo: 'Parcelado "sem juros" tem juros? Parcelado ou à vista',
+      temas: [parc.slug],
+      capa: { titulo: 'Parcelado “sem juros” tem juros?', tamanho: 132, rotulo: 'Exemplo fictício', chips: [`${ep.parcelas} × ${ep.parcela}`, `À vista ${ep.aVista}`] },
+      cenas: [
+        {
+          tipo: 'abertura',
+          rotulo: 'Parcelado ou à vista?',
+          titulo: 'Parcelado “sem juros” tem juros?',
+          sub: 'Depende do preço à vista.',
+          narracao: 'Parcelado "sem juros" tem juros? Depende do preço à vista.',
+          min: 5,
+        },
+        {
+          tipo: 'compara',
+          rotulo: 'Exemplo fictício',
+          titulo: 'A mesma compra, dois preços',
+          esquerda: { nome: `Em ${ep.parcelas} parcelas “sem juros”`, valor: `${ep.parcelas} × ${ep.parcela}`, total: `Total: ${ep.total}` },
+          direita: { nome: 'À vista', valor: ep.aVista, total: 'Com desconto' },
+          diferenca: `Parcelar custa ${ep.diferenca} a mais`,
+          rodape: parc.hypotheses,
+          narracao: `Num exemplo fictício, ${frases(parc.example, 1).replace(/^Uma compra/, 'uma compra')} Parcelar custa ${ep.diferenca} a mais.`,
+          min: 10,
+        },
+        {
+          tipo: 'taxa',
+          rotulo: 'Os juros embutidos',
+          titulo: `Esses ${ep.diferenca} equivalem a`,
+          valor: `${ep.mes} ao mês`,
+          extra: `${ep.ano} ao ano`,
+          texto: 'É a taxa que faz as parcelas valerem hoje o mesmo que o preço à vista, em juros compostos.',
+          rodape: 'Exemplo fictício, calculado só com estes números: não é a taxa de um contrato nem o custo efetivo total.',
+          narracao: `Esses ${ep.diferenca} equivalem a juros de ${ep.mes} ao mês, ou ${ep.ano} ao ano: é a taxa que faz as parcelas valerem hoje o mesmo que o preço à vista.`,
+          min: 10,
+        },
+        {
+          tipo: 'taxa',
+          rotulo: 'E se a primeira for no ato?',
+          titulo: 'Com a primeira parcela paga na compra, a taxa sobe para',
+          valor: `${ep.mesNoAto} ao mês`,
+          extra: `${ep.anoNoAto} ao ano`,
+          texto: `Uma parcela já sai na compra: ficam ${reais(c1.result.financedCents)} financiados em ${c1.result.financedInstallments} parcelas, e os mesmos ${ep.diferenca} a mais pesam sobre menos dinheiro, por menos tempo.`,
+          rodape: 'Exemplo fictício, com os mesmos números.',
+          narracao: `Se a primeira parcela for paga no ato da compra, a taxa embutida sobe para ${ep.mesNoAto} ao mês, ou ${ep.anoNoAto} ao ano.`,
+          min: 8,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'O que diz a lei',
+          titulo: 'Preço diferente conforme o prazo ou a forma de pagamento pode.',
+          texto: 'Mas a loja precisa informar esses descontos em local e formato visíveis.',
+          fonte: 'Fonte: Lei nº 13.455/2017',
+          narracao: parc.paragraphs[0].split(/(?<=\.)\s+/).slice(2).join(' '),
+          min: 9,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Compra a prazo com crédito',
+          titulo: 'Antes de fechar, a loja precisa informar',
+          texto: 'o preço em reais, os juros de mora, a taxa efetiva anual de juros, os acréscimos previstos em lei, o número e a periodicidade das parcelas e a soma total a pagar, com e sem financiamento.',
+          fonte: 'Fonte: Código de Defesa do Consumidor, art. 52',
+          narracao: parc.paragraphs[1],
+          min: 10,
+        },
+        {
+          tipo: 'tela',
+          rotulo: 'Na Clarevo',
+          titulo: 'A calculadora faz essa conta.',
+          texto: 'Em “Parcelado ou à vista?”, você digita o preço à vista, as parcelas e o valor de cada uma, e vê quanto o parcelado custa a mais.',
+          imagem: 'docs/telas/57_calc_parcelado.png',
+          destaque: { topo: 370, altura: 870 },
+          nota: 'Tela da demonstração, com o mesmo exemplo fictício',
+          narracao: 'Na Clarevo, a calculadora Parcelado ou à vista? faz essa conta com os números que você digitar, mostra a taxa embutida e deixa anotar a compra como parcelamento.',
+          min: 9,
+        },
+        {
+          tipo: 'fechamento',
+          titulo: 'Cuidar da vida financeira faz parte de cuidar de você.',
+          convite: 'Conheça a Clarevo pelo link na descrição.',
+          narracao: 'Cuidar da vida financeira faz parte de cuidar de você. Conheça a Clarevo pelo link na descrição.',
+          min: 7,
+        },
+      ],
+      descricao: [
+        'Parcelado "sem juros" tem juros? Quando há desconto à vista, o parcelado passa a ter um custo: a diferença entre o total parcelado e o preço à vista. Neste vídeo, um exemplo fictício com a conta da taxa embutida, o que muda quando a primeira parcela é paga na compra e o que a lei manda a loja informar.',
+        '',
+        `Para conferir uma compra de verdade, ${frases(parc.paragraphs[2], 2).replace(/^Para comparar, /, '')}`,
+        '',
+        'Valores do exemplo são fictícios. A tela é da demonstração da Clarevo. A taxa do vídeo é calculada só com os números do exemplo: não é a taxa de um contrato nem o custo efetivo total. Este vídeo não é recomendação financeira.',
+        '',
+        'Para ler com calma, com as fontes:',
+        `${parc.title}: https://clarevo.app.br/aprender/${parc.slug}`,
+        '',
+        'Conheça a Clarevo: https://clarevo.app.br/comece',
+      ],
+      fontes: parc.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
+    },
   ];
 }
 
-module.exports = { videos, lerExemploDoAno, centavos };
+module.exports = { videos, lerExemploDoAno, lerExemploParcelado, centavos };

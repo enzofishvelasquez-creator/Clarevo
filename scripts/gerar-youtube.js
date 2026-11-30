@@ -15,6 +15,9 @@
  *   node scripts/gerar-youtube.js --rascunho           12 quadros por segundo, para conferir rápido
  * Ambiente: CHROMIUM_PATH (outro Chromium) e FFMPEG (padrão /usr/bin/ffmpeg ou o do PATH).
  *
+ * Tipos de cena: abertura, lista, exemplo (lista de valores e o total), compara (dois preços lado a lado), taxa (um percentual grande),
+ * citacao (frase com a fonte), tela (captura da demonstração num aparelho) e fechamento.
+ *
  * Saída por vídeo: <slug>.mp4 (H.264, 1920 x 1080, 25 quadros por segundo, sem áudio), <slug>.srt (a narração), <slug>-capa.png
  * (1280 x 720, a miniatura do YouTube), <slug>-roteiro.md (narração por cena, com o tempo, para gravar a voz), <slug>-descricao.txt
  * (título, descrição, capítulos e fontes) e <slug>-montagem.png (um quadro de cada cena). Mídia não vai para o repositório.
@@ -99,6 +102,19 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #2457F
 .vidro img { position: absolute; left: 0; top: 0; width: 100%; }
 .realce { position: absolute; left: 10px; right: 10px; border: 5px solid #D4F05B; border-radius: 22px; box-shadow: 0 0 0 4000px rgba(23,34,59,.35); }
 .nota { position: absolute; right: 126px; top: 1026px; width: 600px; text-align: center; font-size: 24px; color: #5B6785; white-space: nowrap; }
+.cartoes { position: absolute; left: 140px; top: 360px; width: 1640px; display: flex; gap: 60px; align-items: stretch; }
+.cartao { flex: 1; background: #fff; border-radius: 36px; padding: 46px 54px; box-shadow: 0 16px 50px rgba(23,34,59,.10); }
+.cartao span { display: block; font-size: 38px; color: #5B6785; }
+.cartao b { display: block; font-size: 92px; font-weight: 700; color: #17223B; margin: 18px 0 10px; }
+.cartao i { display: block; font-style: normal; font-size: 40px; color: #17223B; }
+.cartao.destaque { background: #2457F5; }
+.cartao.destaque span, .cartao.destaque b, .cartao.destaque i { color: #fff; }
+.diferenca { position: absolute; left: 140px; top: 780px; font-size: 56px; font-weight: 700; padding: 22px 44px; border-radius: 26px; background: #D4F05B; color: #17223B; }
+.taxa { position: absolute; left: 140px; top: 420px; font-size: 150px; font-weight: 800; line-height: 1; color: #fff; }
+.claro .taxa { color: #2457F5; }
+.taxa-extra { position: absolute; left: 146px; top: 600px; font-size: 56px; font-weight: 700; color: #D4F05B; }
+.claro .taxa-extra { color: #17223B; }
+.taxa-texto { position: absolute; left: 146px; top: 720px; width: 1300px; font-size: 44px; line-height: 1.35; }
 .fecho { position: absolute; left: 140px; top: 260px; width: 1500px; font-size: 92px; font-weight: 700; line-height: 1.1; }
 .convite { position: absolute; left: 140px; top: 640px; font-size: 54px; font-weight: 700; padding: 26px 48px; border-radius: 28px; background: #D4F05B; color: #17223B; }
 `;
@@ -118,6 +134,10 @@ function htmlCena(c, i) {
       const t0 = 0.9 + c.itens.length * 0.7 + 0.4;
       return `${abre('claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:76px"')}<div class="colunas"><div class="linhas">${linhas}</div><div class="totais">${el('total', `No ano<b data-conta="${esc(c.ano)}">${esc(c.ano)}</b>`, t0, 'conta')}${el('pilula', `${esc(c.mes)} por mês`, t0 + 1.8, 'zoom')}</div></div>${el('rodape', esc(c.rodape), 1.2, 'fade')}${logo(false)}</section>`;
     }
+    case 'compara':
+      return `${abre('claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:76px"')}<div class="cartoes">${el('cartao', `<span>${esc(c.esquerda.nome)}</span><b>${esc(c.esquerda.valor)}</b><i>${esc(c.esquerda.total)}</i>`, 1.0, 'sobe')}${el('cartao destaque', `<span>${esc(c.direita.nome)}</span><b>${esc(c.direita.valor)}</b><i>${esc(c.direita.total)}</i>`, 2.0, 'sobe')}</div>${el('diferenca', esc(c.diferenca), 3.4, 'zoom')}${el('rodape', esc(c.rodape), 1.2, 'fade')}${logo(false)}</section>`;
+    case 'taxa':
+      return `${abre(i % 2 ? 'azul' : 'claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:64px;width:1600px"')}${el('taxa', esc(c.valor), 1.1, 'zoom')}${el('taxa-extra', esc(c.extra), 1.8)}${el('taxa-texto', esc(c.texto), 2.6)}${el('rodape', esc(c.rodape), 1.4, 'fade')}${logo(i % 2 === 1)}</section>`;
     case 'citacao':
       return `${abre(i % 2 ? 'azul' : 'claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.4, 'sobe', 'style="font-size:80px;width:1550px"')}${el('citacao', esc(c.texto), 1.3)}${el('rodape', esc(c.fonte), 1.8, 'fade')}${logo(i % 2 === 1)}</section>`;
     case 'tela': {
@@ -138,10 +158,11 @@ function htmlCena(c, i) {
 
 function htmlCapa(video) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}
-    .capa-t { position:absolute; left:110px; top:150px; width:1500px; font-size:168px; font-weight:800; line-height:1.0; color:#fff; }
+    .capa-t { position:absolute; left:110px; top:150px; width:1600px; font-size:${video.capa.tamanho || 168}px; font-weight:800; line-height:1.0; color:#fff; }
     .capa-c { position:absolute; left:110px; top:640px; display:flex; gap:26px; }
     .capa-c span { font-size:64px; font-weight:700; padding:24px 44px; border-radius:999px; background:#D4F05B; color:#17223B; }
-  </style></head><body class="azul"><div class="capa-t">${esc(video.capa.titulo)}</div><div class="capa-c">${video.capa.chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
+    .capa-r { position:absolute; left:114px; top:560px; font-size:40px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#fff; }
+  </style></head><body class="azul"><div class="capa-t">${esc(video.capa.titulo)}</div>${video.capa.rotulo ? `<div class="capa-r">${esc(video.capa.rotulo)}</div>` : ''}<div class="capa-c">${video.capa.chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
   <img class="logo" style="height:80px" src="${arquivoUrl('docs/marca/clarevo-logotipo-reverso.svg')}" alt=""></body></html>`;
 }
 
@@ -237,8 +258,12 @@ function capitulos(cenas, duracao) {
 function conferir(video, cenas) {
   const textos = [video.titulo, ...video.descricao, ...cenas.flatMap((c) => [c.titulo, c.sub, c.texto, c.narracao, c.convite, c.rotulo, c.rodape, c.nota].filter(Boolean))];
   for (const t of textos) if (PROIBIDO.test(t)) throw new Error(`${video.id}: texto fora das regras: ${t}`);
-  const exemplo = cenas.find((c) => c.tipo === 'exemplo');
-  if (exemplo && !/fictíci/i.test(`${exemplo.rotulo} ${exemplo.rodape}`)) throw new Error(`${video.id}: o exemplo precisa dizer que é fictício`);
+  // Miniatura com número (R$ ou %) também diz que o exemplo é fictício.
+  if (/R\$|%/.test(video.capa.chips.join(' ')) && !/fictíci/i.test(video.capa.rotulo || '')) throw new Error(`${video.id}: a miniatura tem números e precisa dizer que o exemplo é fictício`);
+  // Toda cena com número (exemplo, comparação, taxa) diz na tela que o exemplo é fictício.
+  for (const c of cenas.filter((x) => ['exemplo', 'compara', 'taxa'].includes(x.tipo))) {
+    if (!/fictíci/i.test(`${c.rotulo} ${c.rodape}`)) throw new Error(`${video.id}: a cena "${c.rotulo}" tem números e precisa dizer que o exemplo é fictício`);
+  }
   for (const c of cenas.filter((x) => x.tipo === 'tela')) {
     if (!c.imagem.startsWith('docs/telas/') || !fs.existsSync(path.join(RAIZ, c.imagem))) throw new Error(`${video.id}: a tela precisa ser uma captura da demonstração em docs/telas: ${c.imagem}`);
     if (!/demonstra/i.test(c.nota)) throw new Error(`${video.id}: a tela precisa dizer que é da demonstração`);
