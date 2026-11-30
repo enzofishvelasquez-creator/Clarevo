@@ -16,9 +16,10 @@ const require = createRequire(import.meta.url);
 type Cena = { tipo: string; narracao: string; ini: number; dur: number; imagem?: string; nota?: string; rotulo?: string; rodape?: string; convite?: string };
 type Video = { id: string; slug: string; titulo: string; cenas: Cena[]; descricao: string[]; fontes: string[] };
 const { catalogo } = require(join(ROOT, 'scripts', 'site', 'catalogo.js')) as { catalogo: () => unknown };
-const { videos, lerExemploDoAno, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
+const { videos, lerExemploDoAno, lerExemploParcelado, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
   videos: (c: unknown) => Video[];
   lerExemploDoAno: (e: string) => { itens: { nome: string; valor: string }[]; ano: string; mes: string };
+  lerExemploParcelado: (e: string) => Record<string, string | number>;
   centavos: (r: string) => number;
 };
 const { tempos, legendas, conferir, capitulos, PROIBIDO } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
@@ -41,6 +42,14 @@ describe('vídeos do YouTube', () => {
     expect(exemplo.ano).toBe('R$ 4.500,00');
     expect(exemplo.mes).toBe('R$ 375,00');
     expect(`${exemplo.rotulo} ${exemplo.rodape}`).toMatch(/fictíci/i);
+  });
+
+  it('o Y02 usa o exemplo de "parcelado-ou-a-vista", conferido pela calculadora do app', () => {
+    const y02 = lista.find((v) => v.id === 'y02')!;
+    const narracao = y02.cenas.map((c) => c.narracao).join(' ');
+    for (const t of ['R$ 1.200,00', 'R$ 1.080,00', 'R$ 120,00 a mais', '1,96% ao mês', '26,27% ao ano', '2,42% ao mês', '33,28% ao ano']) expect(narracao).toContain(t);
+    for (const c of y02.cenas.filter((x) => x.tipo === 'compara' || x.tipo === 'taxa')) expect(`${c.rotulo} ${c.rodape}`).toMatch(/fictíci/i);
+    expect(() => lerExemploParcelado('Uma compra de R$ 1.200,00 sai em 10 parcelas.')).toThrow(/precisa ser revisto/);
   });
 
   it('recusa um exemplo que mudou de forma', () => {
