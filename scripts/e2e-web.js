@@ -14905,13 +14905,18 @@ setInterval(async () => {
     await acEnter();
     await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(500);
     await p.evaluate((k) => window.__acc.scale(k), 2); await p.waitForTimeout(600);
-    const tabs = await p.evaluate(() => [...document.querySelectorAll('[role=tablist] [role=tab]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
+    // D-133: o seletor de espaço ("Ver dados de Pessoal") aparece sempre no topo, também só com o Pessoal; ele é conferido à parte.
+    const allTabs = await p.evaluate(() => [...document.querySelectorAll('[role=tablist] [role=tab]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
       const leaf = [...e.querySelectorAll('*')].find((x) => x.children.length === 0 && (x.textContent || '').trim() && !x.closest('svg'));
       const r = leaf ? leaf.getBoundingClientRect() : null; const tr = e.getBoundingClientRect();
-      return { label: leaf ? leaf.textContent.trim() : '', cut: leaf ? leaf.scrollWidth > leaf.clientWidth + 1 : true, inside: r !== null && r.height > 0 && r.left >= tr.left - 1 && r.right <= tr.right + 1 };
+      return { space: /^Ver dados d/.test(e.getAttribute('aria-label') || ''), label: leaf ? leaf.textContent.trim() : '', cut: leaf ? leaf.scrollWidth > leaf.clientWidth + 1 : true, inside: r !== null && r.height > 0 && r.left >= tr.left - 1 && r.right <= tr.right + 1 };
     }));
+    const tabs = allTabs.filter((x) => !x.space);
+    const spaceTabs = allTabs.filter((x) => x.space);
     ok('Acessibilidade, letra grande 2,0x em 320 px (revisão de 26/11/2026): as cinco abas mostram o rótulo inteiro, sem reticências e dentro da aba',
       JSON.stringify(tabs.map((x) => x.label)) === JSON.stringify(['Resumo', 'Movimentos', 'Metas', 'Investir', 'Aprender']) && tabs.every((x) => !x.cut && x.inside), JSON.stringify(tabs));
+    ok('Acessibilidade, letra grande 2,0x em 320 px (D-133): o seletor de espaço no topo mostra "Pessoal" inteiro, sem reticências e dentro do botão',
+      JSON.stringify(spaceTabs.map((x) => x.label)) === JSON.stringify(['Pessoal']) && spaceTabs.every((x) => !x.cut && x.inside), JSON.stringify(spaceTabs));
     await shot('599b_letra_grande_200_abas_320px');
   }
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
