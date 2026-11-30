@@ -1084,7 +1084,7 @@ const VIDEOS = [
       );
       await s.fim();
       // Orçamento por categoria, pela aba Movimentos, e o card de Mercado em destaque.
-      s = await c.fala('O mesmo número aparece em Orçamento por categoria.');
+      s = await c.fala('O mesmo valor aparece em Orçamento por categoria.');
       await desfocar(450);
       await tocar(p.getByRole('tab', { name: /^Movimentos/ }).filter({ visible: true }).first(), { antes: 300 });
       await esperar('Registrar recebimento');
