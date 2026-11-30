@@ -96,7 +96,9 @@ describe('vídeos do YouTube', () => {
       expect(links.length).toBeGreaterThan(0);
       for (const l of links) {
         expect(l).not.toMatch(/[?&](utm_|fbclid)/);
-        expect(existsSync(join(ROOT, 'site', l.replace('https://clarevo.app.br/', '')))).toBe(true);
+        // Endereço limpo, sem ".html" (o site serve a página pelo nome); o arquivo da página existe em site/.
+        expect(l).not.toMatch(/\.html$/);
+        expect(existsSync(join(ROOT, 'site', `${l.replace('https://clarevo.app.br/', '')}.html`))).toBe(true);
       }
       expect(v.fontes.length).toBeGreaterThan(0);
     }

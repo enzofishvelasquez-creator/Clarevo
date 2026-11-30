@@ -6,8 +6,8 @@ Plano e primeiros conteúdos das outras redes (D-130, item 6: os mesmos assuntos
 
 1. **Criar as contas** (só o Enzo, à mão, seção 11.1 do guia): o canal da Clarevo no YouTube, a Página da Clarevo no Facebook (ligada ao Instagram, para a Elis publicar nos dois pelo mesmo painel) e a Página da Clarevo no LinkedIn. Identificador `@clarevo` onde estiver livre. A Elis administra as três, como o Instagram.
 2. **O convite em cada rede.** Antes da abertura, o convite continua só para conhecer (D-130). No Instagram a frase é "Conheça a Clarevo pelo link da bio.". Proposta para as outras redes, a confirmar:
-   - YouTube: "Conheça a Clarevo pelo link na descrição." (já está no vídeo Y01), com o link `https://clarevo.app.br/comece.html` na descrição.
-   - Facebook e LinkedIn: "Conheça a Clarevo: clarevo.app.br/comece.html" (as duas redes aceitam link no texto).
+   - YouTube: "Conheça a Clarevo pelo link na descrição." (já está no vídeo Y01), com o link `https://clarevo.app.br/comece` na descrição (sem ".html": o site está passando a usar endereços sem a extensão, e os antigos continuam abrindo por redirecionamento).
+   - Facebook e LinkedIn: "Conheça a Clarevo: clarevo.app.br/comece" (as duas redes aceitam link no texto).
    Sempre sem parâmetro de campanha (seção 7 do guia).
 3. **A voz dos vídeos.** O Y01 sai sem voz e sem trilha. A narração está pronta no roteiro (`<slug>-roteiro.md`) e na legenda (`.srt`). Quem grava: Enzo, Elis ou ninguém (o vídeo funciona só com texto na tela e a legenda). Voz gerada por IA fica de fora (seção 6 do guia). A trilha entra na edição, com direitos de uso (a biblioteca de áudio do próprio YouTube serve).
 4. **LinkedIn do Enzo.** Os posts de fundador (seção 4) saem do perfil pessoal do Enzo, se ele quiser. A Página da Clarevo compartilha.
@@ -16,7 +16,7 @@ Plano e primeiros conteúdos das outras redes (D-130, item 6: os mesmos assuntos
 
 **Nome do canal:** Clarevo. **Descrição do canal** (até 1.000 caracteres):
 
-> Organizar a vida financeira, um assunto de cada vez. Vídeos curtos sobre as contas do mês e do ano, orçamento, metas e reserva para imprevistos, com exemplos fictícios e as fontes oficiais na descrição. A Clarevo é um app para organizar a vida financeira pessoal e da família: não se conecta a contas bancárias e não recomenda produto financeiro. Cuidar da vida financeira faz parte de cuidar de você. Conheça a Clarevo: https://clarevo.app.br/comece.html
+> Organizar a vida financeira, um assunto de cada vez. Vídeos curtos sobre as contas do mês e do ano, orçamento, metas e reserva para imprevistos, com exemplos fictícios e as fontes oficiais na descrição. A Clarevo é um app para organizar a vida financeira pessoal e da família: não se conecta a contas bancárias e não recomenda produto financeiro. Cuidar da vida financeira faz parte de cuidar de você. Conheça a Clarevo: https://clarevo.app.br/comece
 
 **Formatos:**
 
@@ -68,7 +68,7 @@ Mesmo assunto do Instagram, com o texto mais explicado: o público do Facebook l
 >
 > Passe as imagens para ver as respostas e conte nos comentários quantas você acertou. Aqui ninguém julga: a gente também já acreditou em algumas.
 >
-> Conheça a Clarevo: clarevo.app.br/comece.html
+> Conheça a Clarevo: clarevo.app.br/comece
 
 **FB2, com o vídeo Y01:**
 
@@ -76,7 +76,7 @@ Mesmo assunto do Instagram, com o texto mais explicado: o público do Facebook l
 >
 > As condições do IPVA e do IPTU são de cada estado e prefeitura: confira no site oficial.
 >
-> Conheça a Clarevo: clarevo.app.br/comece.html
+> Conheça a Clarevo: clarevo.app.br/comece
 
 **FB3, com o álbum "Pequenas vitórias do mês" (peça 09):**
 
@@ -84,7 +84,7 @@ Mesmo assunto do Instagram, com o texto mais explicado: o público do Facebook l
 >
 > Qual foi a sua deste mês? Conta aqui nos comentários que a gente comemora junto.
 >
-> Conheça a Clarevo: clarevo.app.br/comece.html
+> Conheça a Clarevo: clarevo.app.br/comece
 
 ## 4. LinkedIn
 
@@ -107,7 +107,7 @@ Tom mais profissional, sem perder o jeito humano: dinheiro e trabalho (13º, fé
 >
 > A ideia que guia o produto: cuidar da vida financeira faz parte de cuidar de você.
 >
-> Conheça a Clarevo: clarevo.app.br/comece.html
+> Conheça a Clarevo: clarevo.app.br/comece
 
 A frase sobre anúncios e venda de dados está na política publicada (`site/privacidade.html`). Como o LI1 é fala do Enzo no perfil dele, ele revisa e aprova o texto antes (seção 6 do guia).
 
@@ -117,7 +117,7 @@ A frase sobre anúncios e venda de dados está na política publicada (`site/pri
 >
 > Num exemplo fictício, quatro contas somam R$ 4.500,00 no ano: R$ 375,00 por mês. Neste vídeo curto, a conta, a fonte e como deixar tudo anotado.
 >
-> Conheça a Clarevo: clarevo.app.br/comece.html
+> Conheça a Clarevo: clarevo.app.br/comece
 
 **LI3, Página da Clarevo, para fevereiro (13º e férias), com base nos temas `decimo-terceiro` e `ferias`:** a escrever perto da data, com os prazos conferidos no tema.
 
