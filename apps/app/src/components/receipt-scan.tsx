@@ -270,6 +270,7 @@ export function CameraModal({
   onPaste,
   onProof,
   onClose,
+  contextName,
 }: {
   visible: boolean;
   onCode: (data: string) => string | null;
@@ -278,6 +279,8 @@ export function CameraModal({
   /** "Ler comprovante de Pix ou pagamento (PDF)" (D-051): quem já usou a câmera abre direto nela, então a opção também mora aqui. */
   onProof: () => void;
   onClose: () => void;
+  /** O espaço do formulário ("Pessoal", "Família" ou o nome do negócio), que a pílula pode ter trocado (D-133, 30/11/2026). */
+  contextName?: string;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const insets = useSafeAreaInsets();
@@ -340,7 +343,7 @@ export function CameraModal({
   return (
     <Modal visible={visible} animationType="none" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <SubHeader title={NOTA_TEXT.scanTitle} onBack={onClose} right={<ContextPill label="Salvando em Pessoal" />} />
+        <SubHeader title={NOTA_TEXT.scanTitle} onBack={onClose} right={contextName ? <ContextPill label={`Salvando em ${contextName}`} fixed /> : <ContextPill label="Salvando em Pessoal" />} />
         {/* Rola com letra grande em tela pequena; a barra de navegação do Android fica fora dos botões de baixo. */}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.cameraBody, { paddingBottom: insets.bottom + space[5] }]}>
           {permission === null ? (

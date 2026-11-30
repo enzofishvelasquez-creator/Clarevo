@@ -29,7 +29,7 @@ describe('mês que fechou dentro do orçamento (pedido do Enzo em 12/11/2026)', 
   it('os textos seguem as regras (sem travessão, sem julgamento, sem valor)', () => {
     const texts = [BUDGET_CELEBRATION_TEXT.eyebrow, BUDGET_CELEBRATION_TEXT.title('2026-09'), BUDGET_CELEBRATION_TEXT.body(1), BUDGET_CELEBRATION_TEXT.body(3), BUDGET_CELEBRATION_TEXT.open('2026-09'), BUDGET_CELEBRATION_TEXT.dismiss];
     expect(texts).toEqual([
-      'Orçamento do mês',
+      'Orçamento do mês passado',
       'Setembro de 2026 fechou dentro do orçamento',
       'A categoria com orçamento ficou dentro do valor que você definiu.',
       'As 3 categorias com orçamento ficaram dentro do valor que você definiu.',

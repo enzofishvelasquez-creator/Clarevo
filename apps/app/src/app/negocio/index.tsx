@@ -206,14 +206,14 @@ function BusinessOverview({ business, notice, setNotice }: { business: BusinessC
                   icon={ArrowDownLeft}
                   tone="soft"
                   style={{ flexGrow: 1 }}
-                  onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'receita' } })}
+                  onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'receita', espaco: 'negocio' } })}
                 />
                 <Button
                   label={BUSINESS_WORDS.addOut}
                   icon={ArrowUpRight}
                   tone="soft"
                   style={{ flexGrow: 1 }}
-                  onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa' } })}
+                  onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: 'negocio' } })}
                 />
               </View>
             </View>

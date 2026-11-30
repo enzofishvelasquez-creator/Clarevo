@@ -1,6 +1,6 @@
-import { BAR_TEXT, BUSINESS_WORDS, barModeFor, isNoTabArea, topicTabFor } from '@clarevo/core';
+import { BAR_TEXT, BUSINESS_WORDS, SPACE_TEXT, barModeFor, businessShortcutShown, isNoTabArea, topicTabFor } from '@clarevo/core';
 import { router, usePathname } from 'expo-router';
-import { Eye, EyeOff, MonitorSmartphone, Plus } from 'lucide-react-native';
+import { Eye, EyeOff, MonitorSmartphone, Plus, Store } from 'lucide-react-native';
 import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/brand';
@@ -11,6 +11,8 @@ import { promptInstall, useCanInstall } from '@/lib/install-prompt';
 import { contaBelow, useNavState } from '@/lib/nav-state';
 import { SIDE_NAV_WIDTH } from '@/lib/layout';
 import { PRIVACY_TEXT, setValuesHidden, useValuesHidden } from '@/lib/privacy';
+import { useAccessCanWrite } from '@/state/access';
+import { useBusiness } from '@/state/business';
 import { useWork } from '@/state/data';
 import { useSession } from '@/state/session';
 import { colors, fonts, radius, space } from '@/theme/tokens';
@@ -34,7 +36,8 @@ function navLink(href: string, go: () => void) {
 
 /**
  * A barra lateral da versão para computador (a partir de 1024 px; pedido do Enzo em 12/11/2026): o logotipo, "Anotar gasto" sempre à
- * vista, as cinco áreas do app e, embaixo, ocultar valores e a Conta. Aparece em todas as telas da conta pronta (abas, consultas e
+ * vista (e, para quem tem o negócio, "Anotar no negócio" logo abaixo, D-133, 30/11/2026), as cinco áreas do app e, embaixo, ocultar
+ * valores e a Conta. Aparece em todas as telas da conta pronta (abas, consultas e
  * formulários), no lugar das abas de baixo. A área marcada é a da tela de agora ou, numa tela aberta por cima, a de onde a pessoa veio.
  */
 export function DesktopNav() {
@@ -45,6 +48,10 @@ export function DesktopNav() {
   const hidden = useValuesHidden();
   const canInstall = useCanInstall();
   const canWrite = work?.canWrite ?? true;
+  // "Anotar no negócio" (D-133, 30/11/2026): logo abaixo de "Anotar gasto", para quem tem o negócio e anota nele, fora do negócio.
+  const business = useBusiness().data;
+  const accessCanWrite = useAccessCanWrite();
+  const businessShortcut = businessShortcutShown(business, work?.contextKind ?? 'pessoal', accessCanWrite) ? business : null;
   const path = pathname.replace(/\/+$/, '') || '/';
   const inTabs = barModeFor(pathname) === 'abas';
   const active = inTabs ? path : (origin ?? topicTabFor(pathname));
@@ -80,6 +87,17 @@ export function DesktopNav() {
           icon={Plus}
           // Com o formulário já aberto, não abre outro igual por cima.
           onPress={() => (path === '/registro/novo' ? undefined : router.push({ pathname: '/registro/novo', params: { tipo: 'despesa' } }))}
+        />
+      ) : null}
+      {businessShortcut ? (
+        <Button
+          label={SPACE_TEXT.businessShortcut}
+          icon={Store}
+          tone="soft"
+          accessibilityHint={SPACE_TEXT.businessShortcutHint(businessShortcut.name)}
+          // Com um formulário aberto, a barra lateral fica atrás do véu do painel (tocar nela fecha o painel, com a confirmação de descartar):
+          // trocar o espaço de um formulário aberto é pela pílula dele. A conferência do endereço só evita um formulário igual por cima.
+          onPress={() => (path === '/registro/novo' ? undefined : router.push({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: 'negocio' } }))}
         />
       ) : null}
       <View style={{ gap: space[1], marginTop: space[2] }}>

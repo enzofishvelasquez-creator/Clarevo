@@ -21,6 +21,8 @@ Nenhum segredo passa por aqui, e não é preciso criar variável nova (seção 5
 
 Para desfazer uma atualização com problema: fazer o revert do PR no GitHub e juntar o revert ao `main`. A publicação seguinte volta ao código de antes.
 
+**Limite do plano gratuito (29/11/2026):** o plano gratuito do Expo tem 60 minutos de CI por mês, e cada execução de "Atualizar o app de teste" gasta alguns minutos (algumas, no começo, passaram de 20). Quando acabam, a execução falha sem começar (duração "None") e o app de teste não se atualiza até o contador zerar, no dia 1º de cada mês às 00:00 UTC (21h de Brasília do último dia do mês). Não é preciso refazer cada execução que falhou: basta um "Re-run" da mais recente, porque ela publica a `main` inteira. Para gastar menos, a equipe junta o registro de produção (documentos) no PR seguinte, em vez de abrir um PR só de documentos depois de cada rodada. Assinar um plano pago é decisão do Enzo.
+
 ## 3. O que precisa de build novo (não vai pelo ar)
 
 - Pacote nativo novo ou atualizado (um módulo novo do Expo, câmera, biometria, notificações, widget).

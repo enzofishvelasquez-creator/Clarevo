@@ -73,6 +73,7 @@ import {
   useUndoCommitmentPayment,
   useView,
   useWorkFor,
+  type SpaceKind,
 } from '@/state/data';
 import { useAuthorship } from '@/components/family-parts';
 import { useBusiness, useBusinessItemAccess } from '@/state/business';
@@ -503,13 +504,19 @@ export default function DetalheContaAPagar() {
                 <>
                   <Button label="Ver gasto registrado" tone="soft" onPress={() => router.push(`/registro/${paid.recordId}`)} />
                   {/* Conta de gasto fixo: a do próximo mês é criada pela série (D-024, regra 10). */}
-                  {ref || !access.canWrite ? null : <RepeatCommitment commitment={c} today={today} />}
+                  {ref || !access.canWrite ? null : <RepeatCommitment commitment={c} today={today} espaco={personal?.contextKind} />}
                 </>
               ) : (
                 <>
                   {access.canWrite ? <Button label="Já paguei" icon={Check} onPress={() => router.push(`/a-pagar/${c.id}/pagar`)} /> : null}
                   {access.canWrite && notice?.split('\n')[0] === COMMITMENT_NOTICE_TEXT.saved ? (
-                    <Button label="Anotar outra conta a pagar" icon={Plus} tone="soft" onPress={() => router.replace('/a-pagar/nova')} />
+                    // A próxima conta abre no espaço desta (D-133: pode ser outro que o das telas).
+                    <Button
+                      label="Anotar outra conta a pagar"
+                      icon={Plus}
+                      tone="soft"
+                      onPress={() => router.replace({ pathname: '/a-pagar/nova', params: personal ? { espaco: personal.contextKind } : {} })}
+                    />
                   ) : null}
                   {access.canChange ? (
                     <Button
@@ -663,8 +670,10 @@ export default function DetalheContaAPagar() {
  *   conta duplicada. Se ela já foi anotada, a tela diz isso, com o link para abri-la.
  * - Todo mês: abre o cadastro de gasto fixo a partir do mês seguinte ao vencimento.
  * - Todo ano: abre o cadastro da conta do ano a partir do ano seguinte, no mesmo mês e dia (cota única).
+ * Os três abrem no espaço da conta (`espaco`, D-133), que pode ser outro que o das telas.
  */
-function RepeatCommitment({ commitment: c, today }: { commitment: Commitment; today: IsoDate }) {
+function RepeatCommitment({ commitment: c, today, espaco }: { commitment: Commitment; today: IsoDate; espaco: SpaceKind | undefined }) {
+  const inSpace = espaco ? { espaco } : {};
   const [open, setOpen] = useState(false);
   const prefill = nextMonthPrefill(c);
   const month = monthOf(prefill.dueOn);
@@ -687,6 +696,7 @@ function RepeatCommitment({ commitment: c, today }: { commitment: Commitment; to
                   valor: String(prefill.amountCents),
                   vencimento: prefill.dueOn,
                   ...(prefill.category ? { categoria: prefill.category } : {}),
+                  ...inSpace,
                 },
               }),
             ),
@@ -705,6 +715,7 @@ function RepeatCommitment({ commitment: c, today }: { commitment: Commitment; to
             dia: String(Number(c.dueOn.slice(8, 10))),
             inicio: startAfter(c.dueOn, today),
             ...(c.category ? { categoria: c.category } : {}),
+            ...inSpace,
           },
         }),
       ),
@@ -723,6 +734,7 @@ function RepeatCommitment({ commitment: c, today }: { commitment: Commitment; to
             ano: String(Number(c.dueOn.slice(0, 4)) + 1),
             parcelas: '1',
             ...(c.category ? { categoria: c.category } : {}),
+            ...inSpace,
           },
         }),
       ),

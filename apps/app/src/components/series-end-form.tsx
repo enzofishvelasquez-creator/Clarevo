@@ -318,6 +318,8 @@ export function SeriesEndForm({
         ...(term.category ? { categoria: term.category } : {}),
         ...(lastYear ? { apos: lastYear.label } : {}),
         ...(notBefore ? { 'inicio-minimo': notBefore } : {}),
+        // A nova conta do ano fica no espaço da encerrada (D-133: o cadastro também pode trocar de espaço pela pílula).
+        espaco: personal.contextKind,
       };
       leave(() => router.replace({ pathname: '/gastos-fixos/novo', params }));
       return;

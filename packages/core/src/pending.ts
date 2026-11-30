@@ -107,6 +107,28 @@ export function relevantAttempts(slot: AttemptSlot, snapshot?: string): PendingA
   return slot.pending.filter((a) => !a.carried || (snapshot !== undefined && a.snapshot === snapshot));
 }
 
+/**
+ * O conteúdo de uma tentativa de um formulário que cria um item num espaço (D-133): o espaço vai junto do preenchimento. A pílula
+ * "Salvando em ..." troca o espaço do formulário, e o mesmo preenchimento em outro espaço é outra anotação: nunca reusa a chave nem
+ * reconcilia como "o mesmo" o que foi gravado no espaço de antes.
+ */
+export function spaceSnapshot(contextId: string, ...content: unknown[]): string {
+  return JSON.stringify([contextId, ...content]);
+}
+
+/**
+ * O que fazer com uma tentativa incerta achada gravada, antes de repetir o envio (CL-03, CL-19 e D-133):
+ * - `ask`: não conclui sozinha; o formulário mostra "já tinha sido salvo", com "Anotar outro igual" e "Ver o que foi salvo". Vale para a
+ *   tentativa de uma visita anterior (pode ser outro igual de verdade) e para o que foi gravado em outro espaço que o do formulário agora
+ *   (a pessoa trocou o espaço pela pílula depois da falha): o que está no outro espaço nunca é editado nem dado como salvo aqui;
+ * - `done`: o mesmo conteúdo, no mesmo espaço; está salvo;
+ * - `update`: gravado nesta visita, no mesmo espaço, e o preenchimento mudou depois da falha; aplica o atual como edição do mesmo item.
+ */
+export function reconcileStep(attempt: Pick<PendingAttempt, 'carried' | 'snapshot'>, snapshot: string, savedContextId: string, formContextId: string): 'ask' | 'done' | 'update' {
+  if (attempt.carried || savedContextId !== formContextId) return 'ask';
+  return attempt.snapshot === snapshot ? 'done' : 'update';
+}
+
 /** Memória das tentativas incertas, por pessoa e por formulário ("registro:novo:despesa"). */
 export class PendingAttemptStore {
   private readonly slots = new Map<string, AttemptSlot>();

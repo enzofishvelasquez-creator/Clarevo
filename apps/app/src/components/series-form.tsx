@@ -31,6 +31,8 @@ import {
   maskMonthBR,
   monthOf,
   newOperationKey,
+  reconcileStep,
+  spaceSnapshot,
   parseBRL,
   parseCount,
   seriesErrorText,
@@ -95,7 +97,9 @@ import {
   withNotice,
   type WorkSpace,
 } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { draftHandoff } from '@/lib/draft-handoff';
+import { FormSpaceBanners } from '@/components/form-space-parts';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
 
@@ -191,6 +195,7 @@ export function SeriesForm({
   typed = false,
   backToRecord = false,
   space: personal,
+  spaceControl,
 }: {
   kind: SeriesKind;
   prefill?: SeriesPrefill;
@@ -199,6 +204,8 @@ export function SeriesForm({
   /** Veio de Anotar gasto ("Cadastrar parcelamento", D-107): depois de salvar, volta para lá. */
   backToRecord?: boolean;
   space: WorkSpace;
+  /** A pílula "Salvando em ..." troca o espaço do formulário (D-133, 30/11/2026). */
+  spaceControl?: FormSpaceControl;
 }) {
   const { today, auth } = useSession();
   const repo = useRepo();
@@ -286,6 +293,19 @@ export function SeriesForm({
   const dirty = JSON.stringify({ draft, monthPick, ending, annual, subscription }) !== JSON.stringify(blank);
   /** A marca só vale para gasto fixo mensal: ao trocar para parcelado ou anual, o interruptor some e a marca não é gravada. */
   const wantsSubscription = subscription && draft.kind === 'mensal';
+
+  // Outro espaço pela pílula (D-133, 30/11/2026): o que foi digitado fica; a categoria que não existe no espaço novo volta para "Sem
+  // categoria", e o "Manter" diante de uma conta avulsa igual (que é do espaço de antes) é esquecido.
+  const shownContext = useRef(personal.contextId);
+  useEffect(() => {
+    if (shownContext.current === personal.contextId) return;
+    shownContext.current = personal.contextId;
+    const list = contextCategories(personal.contextKind, 'despesa');
+    setDraft((d) => (d.category !== null && !list.includes(d.category) ? { ...d, category: null } : d));
+    setKept([]);
+    setErrors((e) => ({ ...e, category: undefined }));
+    setBanner(null);
+  }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
   usePreventRemove(dirty && !leaveTo, ({ data }) => {
@@ -481,10 +501,11 @@ export function SeriesForm({
   };
 
   /**
-   * Resultado de rede incerto: antes de repetir, conferir se alguma tentativa anterior foi gravada.
+   * Resultado de rede incerto: antes de repetir, conferir se alguma tentativa anterior foi gravada (`reconcileStep`, no núcleo).
    * Se foi e só mudaram descrição, valor, dia, categoria ou tipo, aplica o preenchimento atual como
    * "esta e as próximas" desde a primeira conta (nunca cria um segundo gasto fixo). Se mudou o período,
-   * abre o que foi salvo para a pessoa conferir. Devolve true se havia algo gravado.
+   * abre o que foi salvo para a pessoa conferir. Gravado numa visita anterior ou em outro espaço que o do formulário agora (D-133: a
+   * pílula trocou o espaço depois da falha), pergunta, sem editar o do outro espaço. Devolve true se havia algo gravado.
    */
   const reconcile = async (input: SeriesInput, snapshot: string): Promise<boolean> => {
     const saved = await keys.findSaved(snapshot);
@@ -500,15 +521,21 @@ export function SeriesForm({
       setBanner(SERIES_ERROR_TEXT.nao_encontrado);
       return true;
     }
+    const step = reconcileStep(saved, snapshot, series.contextId, contextId);
+    if (step === 'ask') {
+      // Gravado em outro espaço (a pílula trocou o espaço depois da falha): o do outro espaço não muda; a pessoa escolhe.
+      savedBefore.show(saved, watchKey);
+      return true;
+    }
     const occurrences = [...list].reverse();
-    if (saved.snapshot === snapshot) {
+    if (step === 'done') {
       keys.settled();
       await finishMarked({ series, occurrences, changed: 0 }, input);
       return true;
     }
     // O período não muda por edição, e uma primeira conta já paga não muda mais: mostrar o que foi salvo,
     // sem aplicar nada em silêncio.
-    const savedInput = JSON.parse(saved.snapshot) as SeriesInput;
+    const savedInput = (JSON.parse(saved.snapshot) as [string, SeriesInput])[1];
     const plan = affectedByEditFrom(occurrences, series, series.firstNumber);
     if (structureOf(savedInput) !== structureOf(input) || !plan.ok) {
       keys.settled();
@@ -568,7 +595,8 @@ export function SeriesForm({
   );
 
   const submit = async () => {
-    if (busy) return; // envio repetido bloqueado enquanto o anterior não termina
+    // Envio repetido bloqueado enquanto o anterior não termina; com a troca de espaço em andamento, "Salvar" espera o espaço abrir.
+    if (busy || spaceControl?.pending) return;
     const v = validateSeriesDraft(effective, today);
     const own = formErrors();
     if (!v.ok || Object.keys(own).length > 0) {
@@ -586,7 +614,8 @@ export function SeriesForm({
     setErrors({});
     setBanner(null);
     setBusy(true);
-    const snapshot = JSON.stringify(v.input);
+    // O espaço vai no conteúdo (D-133): o mesmo preenchimento em outro espaço é outro gasto fixo, nunca o de antes da troca.
+    const snapshot = spaceSnapshot(contextId, v.input);
     try {
       if (keys.hasPending(snapshot) && (await reconcile(v.input, snapshot))) {
         setRetry(false);
@@ -664,7 +693,7 @@ export function SeriesForm({
         accountId: null,
         card: { installmentsText: n !== null ? String(n) : '' },
       });
-      router.replace({ pathname: '/registro/novo', params: { tipo: 'despesa' } });
+      router.replace({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: personal.contextKind } });
     });
   };
   const firstMonthName = preview ? (anual ? firstYearLabel : formatMonthName(preview.firstMonth)) : '';
@@ -951,8 +980,9 @@ export function SeriesForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={KEYBOARD_BEHAVIOR}>
-      <SubHeader title={title} onBack={requestCancel} right={<ContextPill label={`Salvando em ${contextName}`} />} help={anual ? 'conta-do-ano' : undefined} />
+      <SubHeader title={title} onBack={requestCancel} right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={spaceControl} locked={busy || keys.hasPending()} />} help={anual ? 'conta-do-ano' : undefined} />
       <Screen contentStyle={{ padding: space[5], gap: space[4], paddingBottom: space[6] }}>
+        <FormSpaceBanners control={spaceControl} />
         {prefill?.endedYear ? (
           <Banner tone="sucesso" icon={Check}>
             <Txt
@@ -1196,7 +1226,14 @@ export function SeriesForm({
           ) : null}
           <View style={styles.footerRow}>
             <Button label="Cancelar" tone="ghost" onPress={requestCancel} style={styles.cancel} />
-            <Button label={retry ? 'Tentar de novo' : saveLabel} busy={busy} busyLabel="Salvando…" onPress={() => submit()} style={styles.save} />
+            <Button
+              label={retry ? 'Tentar de novo' : saveLabel}
+              busy={busy}
+              busyLabel="Salvando…"
+              disabled={Boolean(spaceControl?.pending)}
+              onPress={() => submit()}
+              style={styles.save}
+            />
           </View>
         </View>
       </View>
@@ -1212,7 +1249,7 @@ export function SeriesForm({
           setConfirmDiscard(null);
           if (action) leave(action);
         }}>
-        <UnsavedChangesText />
+        <UnsavedChangesText kind={personal.contextKind} businessName={personal.businessName} />
       </ConfirmDialog>
     </KeyboardAvoidingView>
   );

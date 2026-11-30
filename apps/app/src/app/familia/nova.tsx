@@ -1,5 +1,5 @@
 import { FAMILY_NAME_MAX, FAMILY_TEXT, familyErrorText, familyNameError, normalizeFamilyName } from '@clarevo/core';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, View, type TextInput } from 'react-native';
 
@@ -17,9 +17,14 @@ import { colors, space } from '@/theme/tokens';
 const T = FAMILY_TEXT;
 const BACK = '/familia';
 
-/** Criar Família (D-055): um nome, e a pessoa vira titular. Na demonstração com dados fictícios não há criação. */
+/**
+ * Criar Família (D-055): um nome, e a pessoa vira titular. Na demonstração com dados fictícios não há criação. Aberta pela tela Família
+ * (o caminho de Conta e da folha "Onde salvar" de um formulário, D-133), volta para ela depois de criar, em vez de abrir outra tela Família
+ * por cima: um toque em "Voltar" leva de volta a quem abriu a tela Família (o formulário continua lá, já na Família nova).
+ */
 export default function NovaFamiliaScreen() {
   const demo = useIsSeededDemo();
+  const navigation = useNavigation();
   const family = useFamily();
   const create = useCreateFamily();
   const keys = useFamilyKeys();
@@ -47,7 +52,10 @@ export default function NovaFamiliaScreen() {
       const r = await attemptFamily(keys, `criar:${clean}`, (key) => create.mutateAsync({ key, name: clean }));
       if (r.ok) {
         flash.set(T.created);
-        guard.leave(() => router.replace(BACK));
+        const st = navigation.getState() as { routes?: readonly { name: string }[]; index?: number } | undefined;
+        const routes = st?.routes ?? [];
+        const before = routes[(st?.index ?? routes.length - 1) - 1]?.name;
+        guard.leave(() => (before === 'familia/index' ? router.back() : router.replace(BACK)));
         return;
       }
       if (r.code === 'nome_da_familia_invalido') {
