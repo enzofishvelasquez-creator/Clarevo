@@ -32,6 +32,22 @@ function lerExemploParcelado(exemplo) {
   return { total: m[1], parcelas: Number(m[2]), parcela: m[3], aVista: m[4], diferenca: m[5], mes: m[6], ano: m[7], mesNoAto: m[8], anoNoAto: m[9] };
 }
 
+/**
+ * Os valores do exemplo de "reserva-imprevistos": "Com gastos essenciais de R$ 3.750,00 por mês, 1 mês de reserva é R$ 3.750,00;
+ * 3 meses, R$ 11.250,00; 6 meses, R$ 22.500,00; 12 meses, R$ 45.000,00. Guardando R$ 500,00 por mês, o primeiro mês de reserva fica
+ * completo no 8º mês."
+ */
+function lerExemploReserva(exemplo) {
+  const m = /gastos essenciais de (R\$ [\d.]+,\d{2}) por mês, 1 mês de reserva é (R\$ [\d.]+,\d{2}); 3 meses, (R\$ [\d.]+,\d{2}); 6 meses, (R\$ [\d.]+,\d{2}); 12 meses, (R\$ [\d.]+,\d{2})\. Guardando (R\$ [\d.]+,\d{2}) por mês, o primeiro mês de reserva fica completo no (\d+)º mês/.exec(exemplo);
+  if (!m) throw new Error(`o exemplo do tema "reserva-imprevistos" mudou e o vídeo Y03 precisa ser revisto: ${exemplo}`);
+  return {
+    essenciais: m[1],
+    metas: [1, 3, 6, 12].map((meses, k) => ({ meses, valor: m[2 + k] })),
+    mensal: m[6],
+    mesCompleto: Number(m[7]),
+  };
+}
+
 /** Converte "R$ 1.800,00" em centavos. */
 const centavos = (reais) => Number(reais.replace(/[^\d]/g, ''));
 
@@ -67,6 +83,20 @@ function videos(cat) {
   ];
   for (const [conta, tema_] of confere) if (conta !== tema_) throw new Error(`Y02: a calculadora dá ${conta} e o tema diz ${tema_}`);
   if (centavos(ep.parcela) * ep.parcelas !== centavos(ep.total)) throw new Error('Y02: as parcelas não somam o total');
+
+  // Y03: o exemplo do tema, conferido pela calculadora "Quanto guardar para imprevistos?" do app (a mesma conta da reserva em Metas).
+  const res = tema('reserva-imprevistos');
+  const er = lerExemploReserva(res.example);
+  const semReais = (r) => r.replace('R$ ', '');
+  for (const meta of er.metas) {
+    const r = cat.CALC.calcReserva({ essenciais: semReais(er.essenciais), meses: String(meta.meses), guardado: '', mensal: semReais(er.mensal) });
+    if (!r.ok) throw new Error('a calculadora "Quanto guardar para imprevistos?" recusou os números do exemplo do Y03');
+    if (reais(r.result.targetCents) !== meta.valor) throw new Error(`Y03: a calculadora dá ${reais(r.result.targetCents)} para ${meta.meses} meses e o tema diz ${meta.valor}`);
+    if (meta.meses === 1 && r.result.monthsToTarget !== er.mesCompleto) throw new Error(`Y03: a calculadora dá ${r.result.monthsToTarget} meses e o tema diz ${er.mesCompleto}`);
+  }
+  const guardadoAntes = reais(centavos(er.mensal) * (er.mesCompleto - 1));
+  const fonteRes = res.sources.find((s) => /CVM/.test(s.publisher || ''));
+  if (!fonteRes) throw new Error('o tema "reserva-imprevistos" não traz mais a fonte da CVM que o vídeo Y03 cita');
 
   return [
     {
@@ -263,7 +293,113 @@ function videos(cat) {
       ],
       fontes: parc.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
     },
+    {
+      id: 'y03',
+      slug: 'y03-reserva-para-imprevistos',
+      titulo: 'Reserva para imprevistos: quanto guardar e para quê',
+      temas: [res.slug],
+      capa: { titulo: 'Quanto guardar para imprevistos?', tamanho: 132, chips: er.metas.map((m) => (m.meses === 1 ? '1 mês' : `${m.meses} meses`)) },
+      cenas: [
+        {
+          tipo: 'abertura',
+          rotulo: res.title,
+          titulo: 'Quanto guardar para imprevistos?',
+          sub: 'E para que serve esse dinheiro?',
+          narracao: 'Quanto guardar para imprevistos? E para que serve esse dinheiro?',
+          min: 5,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Para que serve',
+          titulo: 'Cobre os gastos essenciais quando algo foge do plano.',
+          itens: ['Perda de renda', 'Um conserto', 'Um problema de saúde'],
+          narracao: res.paragraphs[0],
+          min: 8,
+        },
+        {
+          tipo: 'exemplo',
+          rotulo: 'Exemplo fictício',
+          titulo: 'Gastos essenciais vezes os meses',
+          itens: er.metas.map((m) => ({ nome: m.meses === 1 ? '1 mês' : `${m.meses} meses`, valor: m.valor })),
+          totalNome: 'Gastos essenciais por mês',
+          ano: er.essenciais,
+          pilula: 'vezes os meses que você escolher',
+          rodape: res.hypotheses,
+          narracao: `Num exemplo fictício, ${frases(res.example, 1).replace(/^Com/, 'com')}`,
+          min: 12,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Quantos meses?',
+          titulo: 'De 6 a 12 meses de gastos, conforme o tipo de renda.',
+          texto: 'A escolha depende do tipo de renda, fixa ou variável, da estabilidade do emprego e de quantas pessoas contribuem para a renda da casa.',
+          fonte: `Fonte: ${fonteRes.publisher}`,
+          narracao: frases(res.paragraphs[1], 1),
+          min: 9,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Para começar',
+          titulo: 'Uma meta menor também é um começo.',
+          texto: 'Exemplo de meta para começar: 1, 3 ou 6 meses de despesas.',
+          fonte: `Fonte: ${fonteRes.publisher}`,
+          narracao: res.paragraphs[1].split(/(?<=\.)\s+/).slice(1).join(' '),
+          min: 7,
+        },
+        {
+          tipo: 'taxa',
+          rotulo: 'Um passo de cada vez',
+          titulo: `Guardando ${er.mensal} por mês, o primeiro mês de reserva fica completo no`,
+          valor: `${er.mesCompleto}º mês`,
+          extra: `${er.metas[0].valor} ÷ ${er.mensal} por mês = ${String(centavos(er.metas[0].valor) / centavos(er.mensal)).replace('.', ',')} meses`,
+          texto: `Em ${er.mesCompleto - 1} meses, ficam ${guardadoAntes} guardados. No ${er.mesCompleto}º, a reserva de 1 mês fica completa.`,
+          rodape: 'Exemplo fictício: gastos essenciais e valor guardado por mês. Sem rendimento e sem resgates no período.',
+          narracao: `No mesmo exemplo, ${frases(res.example, 2).split(/(?<=\.)\s+/)[1].replace(/^Guardando/, 'guardando')} Em ${er.mesCompleto - 1} meses, ficam ${guardadoAntes} guardados.`,
+          min: 9,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Só para imprevistos',
+          titulo: 'Contas previsíveis ficam no planejamento do ano.',
+          texto: 'A reserva é só para imprevistos, como problemas médicos, demissão ou reparo em casa. Por isso, precisa de acesso rápido ao dinheiro e pouca oscilação de valor.',
+          fonte: `Fonte: ${fonteRes.publisher}`,
+          narracao: res.paragraphs[2].replace(/ \(veja "[^"]+"\)/, ''),
+          min: 10,
+        },
+        {
+          tipo: 'tela',
+          rotulo: 'Na Clarevo',
+          titulo: 'A reserva fica em Metas.',
+          texto: 'Os gastos essenciais podem vir sugeridos pelo que você anotou, e você ajusta. Você escolhe quantos meses cobrir, com a referência da CVM ao lado, e anota cada valor que guardar.',
+          imagem: 'docs/telas/126_reserva.png',
+          destaque: { topo: 195, altura: 1125 },
+          nota: 'Tela da demonstração, com o mesmo exemplo fictício',
+          narracao: 'Na Clarevo, a reserva para imprevistos fica em Metas. Os gastos essenciais podem vir sugeridos pelo que você anotou, e você ajusta. Depois, é só escolher quantos meses cobrir e anotar cada valor que guardar. A calculadora Quanto guardar para imprevistos? faz a mesma conta com os seus números.',
+          min: 10,
+        },
+        {
+          tipo: 'fechamento',
+          titulo: 'Cuidar da vida financeira faz parte de cuidar de você.',
+          convite: 'Conheça a Clarevo pelo link na descrição.',
+          narracao: 'Cuidar da vida financeira faz parte de cuidar de você. Conheça a Clarevo pelo link na descrição.',
+          min: 7,
+        },
+      ],
+      descricao: [
+        'Quanto guardar para imprevistos, e para que serve esse dinheiro? Neste vídeo: o que a reserva cobre, um exemplo fictício com 1, 3, 6 e 12 meses de gastos essenciais, o que o Portal do Investidor, da CVM, diz sobre quantos meses guardar e por que contas previsíveis ficam fora da reserva.',
+        '',
+        'Valores do exemplo são fictícios, sem rendimento. A tela é da demonstração da Clarevo. Este vídeo não é recomendação financeira nem indica onde guardar o dinheiro.',
+        '',
+        'Para ler com calma, com as fontes:',
+        `${res.title}: https://clarevo.app.br/aprender/${res.slug}`,
+        `${contas.title}: https://clarevo.app.br/aprender/${contas.slug}`,
+        'Calculadora "Quanto guardar para imprevistos?": https://clarevo.app.br/calculadoras/reserva',
+        '',
+        'Conheça a Clarevo: https://clarevo.app.br/comece',
+      ],
+      fontes: res.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
+    },
   ];
 }
 
-module.exports = { videos, lerExemploDoAno, lerExemploParcelado, centavos };
+module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, centavos };

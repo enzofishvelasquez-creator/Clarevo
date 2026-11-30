@@ -132,7 +132,7 @@ function htmlCena(c, i) {
     case 'exemplo': {
       const linhas = c.itens.map((it, k) => el('linha', `<span>${esc(it.nome)}</span><b>${esc(it.valor)}</b>`, 0.9 + k * 0.7)).join('');
       const t0 = 0.9 + c.itens.length * 0.7 + 0.4;
-      return `${abre('claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:76px"')}<div class="colunas"><div class="linhas">${linhas}</div><div class="totais">${el('total', `No ano<b data-conta="${esc(c.ano)}">${esc(c.ano)}</b>`, t0, 'conta')}${el('pilula', `${esc(c.mes)} por mês`, t0 + 1.8, 'zoom')}</div></div>${el('rodape', esc(c.rodape), 1.2, 'fade')}${logo(false)}</section>`;
+      return `${abre('claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:76px"')}<div class="colunas"><div class="linhas">${linhas}</div><div class="totais">${el('total', `${esc(c.totalNome || 'No ano')}<b data-conta="${esc(c.ano)}">${esc(c.ano)}</b>`, t0, 'conta')}${el('pilula', esc(c.pilula || `${c.mes} por mês`), t0 + 1.8, 'zoom')}</div></div>${el('rodape', esc(c.rodape), 1.2, 'fade')}${logo(false)}</section>`;
     }
     case 'compara':
       return `${abre('claro')}${el('rotulo', esc(c.rotulo), 0.2)}${el('titulo', esc(c.titulo), 0.3, 'sobe', 'style="font-size:76px"')}<div class="cartoes">${el('cartao', `<span>${esc(c.esquerda.nome)}</span><b>${esc(c.esquerda.valor)}</b><i>${esc(c.esquerda.total)}</i>`, 1.0, 'sobe')}${el('cartao destaque', `<span>${esc(c.direita.nome)}</span><b>${esc(c.direita.valor)}</b><i>${esc(c.direita.total)}</i>`, 2.0, 'sobe')}</div>${el('diferenca', esc(c.diferenca), 3.4, 'zoom')}${el('rodape', esc(c.rodape), 1.2, 'fade')}${logo(false)}</section>`;

@@ -48,7 +48,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/gerar-youtube.js --saida <p
 |---|---|---|
 | **Y01 Janeiro chega antes: IPVA, IPTU, matrícula e material escolar** | `contas-do-ano` e `volta-as-aulas` | Pronto (30/11/2026), revisado. Bom para dezembro e janeiro. Antes de publicar: as fontes da cena da lista de material (a Lei 12.886/2013 e o Procon de Mato Grosso) estão no tema como "trecho de resultado de busca; a página não abriu": abrir as duas páginas e conferir |
 | **Y02 Parcelado "sem juros" tem juros?** | `parcelado-ou-a-vista` e a calculadora | Pronto (30/11/2026). O exemplo do tema (R$ 1.200,00 em 10 parcelas ou R$ 1.080,00 à vista: 1,96% ao mês) é conferido também pela calculadora do app, e a tela da calculadora mostra os mesmos números. A tela de calculadora não traz a etiqueta "Demonstração" (as calculadoras não têm espaço), por isso a nota no vídeo diz que é da demonstração |
-| Y03 Reserva para imprevistos: quanto e para quê | `reserva-imprevistos` | Pauta |
+| **Y03 Reserva para imprevistos: quanto guardar e para quê** | `reserva-imprevistos` e a calculadora | Pronto (30/11/2026). O exemplo do tema (gastos essenciais de R$ 3.750,00; 1, 3, 6 e 12 meses; R$ 500,00 por mês completam o primeiro mês no 8º mês) é conferido pela calculadora "Quanto guardar para imprevistos?". A tela é a da reserva em Metas na demonstração, com a mesma base de R$ 3.750,00 e a referência da CVM. Não fala de onde guardar o dinheiro (Investir só depois de no ar) |
 | Y04 Gasto fixo e gasto variável | `gasto-fixo-variavel` | Pauta |
 | Y05 Declaração do Imposto de Renda: prazo e quotas | `imposto-de-renda` | Para fevereiro, com as datas de 2027 conferidas |
 | Y06 Orçamento por categoria, com o exemplo do mercado | o card de Mercado da demonstração | Pauta |
