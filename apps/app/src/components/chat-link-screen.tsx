@@ -33,7 +33,7 @@ import { colors, fonts, space } from '@/theme/tokens';
 const userAgent = () => (Platform.OS === 'web' && typeof navigator !== 'undefined' ? navigator.userAgent : '');
 
 /**
- * O que muda de um canal para o outro: os textos, onde achar a Clarevo (número ou bot), o link que abre a conversa com o código e, no
+ * O que muda de um canal para o outro: os textos, onde achar o Clarevo (número ou bot), o link que abre a conversa com o código e, no
  * Telegram, o link de baixar o app para quem ainda não tem (o WhatsApp quase todo mundo já tem).
  */
 const CHANNELS: Record<
@@ -50,7 +50,7 @@ type Msg = { tone: 'erro' | 'sucesso' | 'info'; text: string } | null;
  * Conta > WhatsApp (D-076) e Conta > Telegram (D-080): ligar a conta da pessoa no canal para anotar gastos e recebimentos por mensagem
  * escrita. O app gera um código (create_<canal>_code) e abre a conversa com o código pronto (no WhatsApp, "Ativar <código>"; no
  * Telegram, o botão Iniciar manda o código); quem liga de verdade é a função do servidor do canal, quando a mensagem chega. Quem escreve
- * nunca passa pelo app nem fica guardado (só o resumo, no banco). Desligar: unlink_<canal>. Na demonstração e enquanto a Clarevo não
+ * nunca passa pelo app nem fica guardado (só o resumo, no banco). Desligar: unlink_<canal>. Na demonstração e enquanto o Clarevo não
  * existe no canal (número ou bot nulo), a tela só explica. Quem tem o próprio negócio (titular) vê também como anotar nele: a palavra
  * "negócio" no começo da mensagem (27/11/2026, migração 0049); o vínculo continua no Pessoal ou na Família.
  */

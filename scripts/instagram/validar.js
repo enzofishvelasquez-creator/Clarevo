@@ -94,7 +94,7 @@ function conferirRegrasDasPecas(pecas = PECAS) {
     const semFrase = txt.split(FRASE_DA_ASSINATURA).join(' ');
     for (const re of [/\d{1,2}\/\d{1,2}/, /\b20\d{2}\b/, /\bem breve\b/i, /cadastr/i, /cri(?:e|ar) (?:sua|uma|a) conta/i, /lista de espera/i, /\bgr[áa]tis\b/i, /R\$/]) if (re.test(semFrase)) erros.push(`P03: antes da abertura, a peça não pode ter ${re}`);
     if (!txt.includes(FRASE_DA_ASSINATURA)) erros.push('P03: falta a frase do site "' + FRASE_DA_ASSINATURA + '"');
-    if (!/Conheça a Clarevo pelo link da bio\./.test(txt)) erros.push('P03: a ação é "Conheça a Clarevo pelo link da bio."');
+    if (!/Conheça o Clarevo pelo link da bio\./.test(txt)) erros.push('P03: a ação é "Conheça o Clarevo pelo link da bio."');
   }
   const n01 = pecas.find((p) => p.id === 'N01');
   const PRECOS_DOS_PLANOS = ['R$ 29,90', 'R$ 269,90', 'R$ 69,90', 'R$ 629,90'];
@@ -107,7 +107,7 @@ function conferirRegrasDasPecas(pecas = PECAS) {
       if (!txt.includes(FRASE_DA_ASSINATURA)) erros.push(`N01: ${onde} precisam da frase do site "${FRASE_DA_ASSINATURA}"`);
       for (const preco of PRECOS_DOS_PLANOS) if (!txt.includes(preco)) erros.push(`N01: falta o preço ${preco} em ${onde}`);
     }
-    if (!n01.legenda.endsWith('Conheça a Clarevo pelo link da bio.')) erros.push('N01: a legenda termina com "Conheça a Clarevo pelo link da bio."');
+    if (!n01.legenda.endsWith('Conheça o Clarevo pelo link da bio.')) erros.push('N01: a legenda termina com "Conheça o Clarevo pelo link da bio."');
     const plano = (rotulo, mes, ano) => {
       const pg = (n01.paginas || []).find((x) => x.rotulo === rotulo);
       const txt = pg ? junta({ paginas: [pg] }) : '';
@@ -141,7 +141,7 @@ function conferirRegrasDasPecas(pecas = PECAS) {
     if (!roteiro.includes(`${m.percentualAviso}%`) || !roteiro.includes(`${m.percentualCard}%`)) erros.push(`N02: o roteiro lê ${m.percentualAviso}% no aviso e ${m.percentualCard}% no card`);
     for (const pct of roteiro.match(/\d+(?:,\d+)?%/g) || []) if (![`${m.percentualAviso}%`, `${m.percentualCard}%`].includes(pct)) erros.push(`N02: o roteiro cita ${pct}, que a tela não mostra`);
     if (!/fictíci/i.test(JSON.stringify(n02.capa || {}))) erros.push('N02: a capa traz "Exemplo fictício"');
-    if (!legenda.endsWith('Conheça a Clarevo pelo link da bio.')) erros.push('N02: a legenda termina com "Conheça a Clarevo pelo link da bio."');
+    if (!legenda.endsWith('Conheça o Clarevo pelo link da bio.')) erros.push('N02: a legenda termina com "Conheça o Clarevo pelo link da bio."');
     const tudo = JSON.stringify([n02.roteiro, n02.legenda, n02.alt, n02.altCapa, n02.capa]);
     for (const re of [/nota fiscal/i, /escane/i, /\bnota\b/i, /comprovante/i, /boleto/i, /holerite/i, /sem digitar/i, /\bl[êe] (?:a|o)\b/i, /econom/i])
       if (re.test(tudo)) erros.push(`N02: a peça não pode ter ${re}`);
@@ -168,13 +168,13 @@ function conferirRegrasDasPecas(pecas = PECAS) {
     if (!p11.roteiro.some((x) => x.fala.includes(frase))) erros.push('P11: a narração (roteiro e srt) precisa dizer "' + frase + '"');
     if (!p11.roteiro.some((x) => x.tela.includes(frase))) erros.push('P11: o texto na tela precisa dizer "' + frase + '"');
   }
-  // Antes da abertura (D-130): os Reels fecham convidando a conhecer a Clarevo pelo link da bio, sem sugerir usar agora. Em P02, P05 e
+  // Antes da abertura (D-130): os Reels fecham convidando a conhecer o Clarevo pelo link da bio, sem sugerir usar agora. Em P02, P05 e
   // P08 a frase está no último trecho (narração e texto na tela) e no fim da legenda. Na P11, que só sai depois da abertura, a narração
   // traz a frase e o último trecho é "Na sua conta, o primeiro registro começa do zero.".
   for (const id of ['P02', 'P05', 'P08', 'N02', 'P11']) {
     const r = por(id);
     if (!r) continue;
-    const fim = 'Conheça a Clarevo pelo link da bio';
+    const fim = 'Conheça o Clarevo pelo link da bio';
     if (id === 'P11') {
       if (!r.roteiro.some((x) => x.fala.endsWith(fim + '.'))) erros.push(id + ': a narração diz "' + fim + '."');
       continue;

@@ -1,5 +1,5 @@
 /**
- * Assinatura paga (D-083, 04/11/2026). A Clarevo é paga: R$ 29,90 por mês (Individual) ou R$ 69,90 por mês (Família, até
+ * Assinatura paga (D-083, 04/11/2026). O Clarevo é pago: R$ 29,90 por mês (Individual) ou R$ 69,90 por mês (Família, até
  * FAMILY_MAX_PEOPLE pessoas), com 14 dias grátis sem cartão. Sem assinatura depois do teste, a conta fica só para ver e exportar.
  * O benefício pela empresa (D-056) continua sem pagar. O acesso vem do banco (`my_access`, migração 0023), que é quem trava a
  * escrita (gatilho de record_operations, `assinatura_necessaria`); aqui ficam a leitura da resposta, os preços e os textos das telas.
@@ -262,9 +262,9 @@ export const ACCESS_TEXT = {
   plansTitle: 'Planos',
   plans: [
     { plan: 'individual' as const, who: 'Para você.' },
-    { plan: 'familiar' as const, who: `Para você e as pessoas da sua Família na Clarevo, até ${FAMILY_MAX_PEOPLE} pessoas.` },
+    { plan: 'familiar' as const, who: `Para você e as pessoas da sua Família no Clarevo, até ${FAMILY_MAX_PEOPLE} pessoas.` },
   ],
-  plansNote: `Os dois planos têm tudo o que a Clarevo oferece. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.`,
+  plansNote: `Os dois planos têm tudo o que o Clarevo oferece. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.`,
   /** Na web. No app das lojas vale `howToPayStore`: a Apple e o Google não aceitam app que aponte para pagamento fora da loja. */
   howToPay: 'No celular, a assinatura é feita pela App Store ou pelo Google Play. Na web, por cartão ou Pix.',
   howToPayStore: 'No celular, a assinatura é feita pela loja de aplicativos do aparelho.',
@@ -280,7 +280,7 @@ export const ACCESS_TEXT = {
    */
   demoNote: 'Na demonstração não há assinatura nem pagamento.',
   readOnlyWhat: 'Em só ver e exportar, os seus dados continuam guardados: você vê tudo, exporta e pode excluir a conta, mas não anota nem muda nada.',
-  benefitNote: 'Se a sua empresa oferece a Clarevo como benefício, use o link do convite: com o benefício, nada a pagar.',
+  benefitNote: 'Se a sua empresa oferece o Clarevo como benefício, use o link do convite: com o benefício, nada a pagar.',
   loadFailed: 'Não foi possível carregar a assinatura. Tente de novo.',
   /** Recusa do banco ao gravar (assinatura_necessaria). */
   refused: 'A sua conta está só para ver e exportar. Para voltar a anotar, abra Conta e toque em Assinatura.',
@@ -354,7 +354,7 @@ export function familyPlanNextStep(
 /** Os textos do próximo passo do plano Família, calmos e sem prazo. */
 export const FAMILY_PLAN_NEXT_TEXT = {
   createTitle: `Crie a Família e convide até ${FAMILY_MAX_PEOPLE - 1} pessoas`,
-  createBody: `O plano Família vale para você e até ${FAMILY_MAX_PEOPLE - 1} pessoas na sua Família da Clarevo. O Pessoal de cada pessoa continua só dela.`,
+  createBody: `O plano Família vale para você e até ${FAMILY_MAX_PEOPLE - 1} pessoas na sua Família do Clarevo. O Pessoal de cada pessoa continua só dela.`,
   createAction: 'Criar a Família',
   inviteTitle: `Convide até ${FAMILY_MAX_PEOPLE - 1} pessoas para a Família`,
   inviteBody: 'Cada pessoa que entrar pelo convite passa a ter o acesso completo pelo seu plano. O Pessoal de cada pessoa continua só dela.',
@@ -399,8 +399,8 @@ export function accessView(
       return {
         situation: 'Acesso completo',
         body: date
-          ? `A partir de ${date}, a Clarevo passa a ser paga. Quem já usa ganha ${TRIAL_DAYS} dias grátis a contar dessa data. Até essa data, o acesso é completo e sem cobrança.`
-          : `Por enquanto, o acesso é completo e sem cobrança. Quando a Clarevo passar a ser paga, você terá ${TRIAL_DAYS} dias grátis antes de precisar assinar.`,
+          ? `A partir de ${date}, o Clarevo passa a ser pago. Quem já usa ganha ${TRIAL_DAYS} dias grátis a contar dessa data. Até essa data, o acesso é completo e sem cobrança.`
+          : `Por enquanto, o acesso é completo e sem cobrança. Quando o Clarevo passar a ser pago, você terá ${TRIAL_DAYS} dias grátis antes de precisar assinar.`,
         showPlans: true,
       };
     case 'teste': {
@@ -482,13 +482,13 @@ export function accessView(
     case 'beneficio':
       return {
         situation: BENEFIT_TEXT.planCardSituation,
-        body: `A sua empresa oferece a Clarevo${date ? ` até ${date}` : ''}. Enquanto o benefício valer, nada a pagar.`,
+        body: `A sua empresa oferece o Clarevo${date ? ` até ${date}` : ''}. Enquanto o benefício valer, nada a pagar.`,
         showPlans: false,
       };
     case 'cortesia':
       return {
         situation: 'Cortesia',
-        body: date ? `Acesso completo oferecido pela Clarevo até ${date}, sem cobrança.` : 'Acesso completo oferecido pela Clarevo, sem cobrança.',
+        body: date ? `Acesso completo oferecido pelo Clarevo até ${date}, sem cobrança.` : 'Acesso completo oferecido pelo Clarevo, sem cobrança.',
         showPlans: false,
       };
     case 'familia':

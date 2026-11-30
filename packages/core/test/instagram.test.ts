@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Instagram da Clarevo (D-069, `docs/25_INSTAGRAM.md`): a lógica pura do gerador `scripts/gerar-instagram.js`. Sem navegador e sem ffmpeg:
+ * Instagram do Clarevo (D-069, `docs/25_INSTAGRAM.md`): a lógica pura do gerador `scripts/gerar-instagram.js`. Sem navegador e sem ffmpeg:
  * confere os limites do perfil (nome até 30 caracteres, bio até 150), as contas dos exemplos numéricos das peças (4.200 = 2.550 + 800 + 850;
  * 60,714% + 19,048% + 20,238%; 10 x 120 = 1.200; 6 x 120 = 720; 50 x 12 = 600), os contrastes do Manual v2.2, a redação de todo texto que
- * sai (sem travessão, sem a expressão proibida pelo CLAUDE.md, a marca no feminino, sem nome de pessoa real, sem promessa), a estrutura de cada peça e que os
+ * sai (sem travessão, sem a expressão proibida pelo CLAUDE.md, a marca no masculino, sem nome de pessoa real, sem promessa), a estrutura de cada peça e que os
  * nomes de tela do app que as artes citam existem de verdade no app. O desenho em si (margens, fontes e contraste do texto real) é conferido
  * pelo próprio gerador, em cada página, no navegador.
  */
@@ -78,11 +78,11 @@ describe('Instagram: perfil (D-069)', () => {
     expect(calc.contarCaracteres(conteudo.PERFIL.bio.join('\n'))).toBe(102);
   });
 
-  it('a bio segue o Playbook v2.2 e termina com "Conheça a Clarevo" (D-130), e o identificador é @clarevo', () => {
+  it('a bio segue o Playbook v2.2 e termina com "Conheça o Clarevo" (D-130), e o identificador é @clarevo', () => {
     expect(conteudo.PERFIL.nome).toBe('Clarevo | Bem-estar financeiro');
     expect(conteudo.PERFIL.bio[0]).toBe('Cuidar da vida financeira faz parte de cuidar de você.');
     expect(conteudo.PERFIL.bio[1]).toBe('App para organizar seu mês.');
-    expect(conteudo.PERFIL.bio[2]).toBe('Conheça a Clarevo ↓');
+    expect(conteudo.PERFIL.bio[2]).toBe('Conheça o Clarevo ↓');
     expect(conteudo.PERFIL.identificador).toBe('@clarevo');
     expect(conteudo.PERFIL.link).toBe('clarevo.app.br/comece.html');
     expect(conteudo.PERFIL.link).not.toMatch(/[?&#]|utm_/);
@@ -171,25 +171,25 @@ describe('Instagram: redação de tudo o que sai', () => {
     expect(validar.validarTudo({ modelos: MODELOS })).toEqual([]);
   });
 
-  it('a conferência recusa travessão, a expressão proibida, a marca no masculino, nome de pessoa real e promessa', () => {
+  it('a conferência recusa travessão, a expressão proibida, a marca no feminino (D-134), nome de pessoa real e promessa', () => {
     const ruim = (t: string) => calc.conferirRedacao(t, 'x').length;
     expect(ruim('Veja isto \u2014 agora')).toBe(1);
     expect(ruim('Veja 2010\u20132020')).toBe(1);
     expect(ruim(`Isso ${'faz'} ${'sentido'} para você`)).toBe(1);
-    expect(ruim('Conheça o Clarevo')).toBe(1);
-    expect(ruim('Conheça a Clarevo')).toBe(0);
+    expect(ruim('Conheça a Clarevo')).toBe(1);
+    expect(ruim('Conheça o Clarevo')).toBe(0);
     expect(ruim('Vídeo com a Adriana')).toBe(1);
     expect(ruim('Teste grátis por 7 dias')).toBe(1);
     expect(ruim('Entre na lista de espera')).toBe(1);
     expect(ruim('Isso é o seu saldo disponível')).toBe(1);
     expect(ruim('Não é saldo disponível.')).toBe(0);
-    expect(ruim('Veja como acessar a Clarevo')).toBe(1);
+    expect(ruim('Veja como acessar o Clarevo')).toBe(1);
     expect(ruim('Para conhecer o acesso, veja o fixado Como acessar.')).toBeGreaterThanOrEqual(1);
     expect(ruim('Veja no perfil as informações de acesso.')).toBe(1);
-    expect(ruim('A Clarevo está em fase de testes.')).toBe(1);
+    expect(ruim('O Clarevo está em fase de testes.')).toBe(1);
     expect(ruim('A versão para pessoas e empresas abre no piloto.')).toBe(1);
     expect(ruim('Não estamos mais em fase de testes.')).toBe(1);
-    expect(ruim('Conheça a Clarevo pelo link da bio.')).toBe(0);
+    expect(ruim('Conheça o Clarevo pelo link da bio.')).toBe(0);
     expect(ruim('Assinatura em breve, com 14 dias grátis, sem cartão.')).toBe(0);
     expect(ruim('Comece agora, com 14 dias grátis.')).toBeGreaterThanOrEqual(1);
     // "grátis", "gratuito" e "em breve" só na frase do site, mesmo em frase com "sem" ou "não".
@@ -199,19 +199,19 @@ describe('Instagram: redação de tudo o que sai', () => {
     expect(ruim('Assinatura em breve, com 14 dias grátis, sem cartão. Cancele quando quiser.')).toBe(0);
     // Convite para criar conta ou assinar, e as variações do texto antigo do acesso.
     expect(ruim('Crie sua conta e organize o mês.')).toBe(1);
-    expect(ruim('Assine a Clarevo.')).toBe(1);
-    expect(ruim('A Clarevo está em fase de teste.')).toBe(1);
+    expect(ruim('Assine o Clarevo.')).toBe(1);
+    expect(ruim('O Clarevo está em fase de teste.')).toBe(1);
     expect(ruim('Acesso em preparação.')).toBe(1);
-    expect(ruim('Acompanhe a disponibilidade da Clarevo.')).toBe(1);
+    expect(ruim('Acompanhe a disponibilidade do Clarevo.')).toBe(1);
     expect(ruim('O acesso abre no lançamento.')).toBe(1);
     expect(ruim('Entrar (quem testa)')).toBe(1);
-    expect(ruim('A Clarevo acaba com a ansiedade')).toBe(1);
+    expect(ruim('O Clarevo acaba com a ansiedade')).toBe(1);
     expect(ruim('Sem lista de espera nem data de abertura.')).toBe(0);
   });
 
-  it('todo texto público está no feminino para a marca e sem os limites de saúde mental violados', () => {
+  it('todo texto público está no masculino para a marca (D-134) e sem os limites de saúde mental violados', () => {
     const todos = validar.textosPublicos().map((t) => t.texto).join('\n');
-    expect(todos).not.toMatch(/\b(o|do|no|ao|pelo|um|este|esse|seu)\s+Clarevo\b/i);
+    expect(todos).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela|uma|esta|essa|sua)\s+Clarevo(?![\p{L}])/iu);
     expect(todos).not.toMatch(/ninguém prospera no caos|não adianta fazer terapia|acaba com a ansiedade/i);
     expect(todos).not.toMatch(/\bcura\b|\bsono\b|produtividade|tranquilidade|ansiedade|depress/i);
     expect(todos).not.toMatch(/[\u2014\u2013]/);
@@ -225,8 +225,8 @@ describe('Instagram: redação de tudo o que sai', () => {
     expect(txt).toContain(calc.FRASE_DA_ASSINATURA);
     expect(semFrase).not.toMatch(/lista de espera|gr[áa]tis|teste gratuito|cadastre|R\$|\d{1,2}\/\d{1,2}|\bem breve\b/i);
     expect(txt).not.toMatch(/fase de testes|piloto|informações de acesso/i);
-    expect(txt).toMatch(/Conheça a Clarevo pelo link da bio\./);
-    expect(p03.paginas?.[0]).toMatchObject({ titulo: 'Quer conhecer a Clarevo *por dentro*?' });
+    expect(txt).toMatch(/Conheça o Clarevo pelo link da bio\./);
+    expect(p03.paginas?.[0]).toMatchObject({ titulo: 'Quer conhecer o Clarevo *por dentro*?' });
   });
 
   it('a B01 traz a ressalva da NR-1 e nenhum serviço que o produto não tem', () => {
@@ -260,17 +260,17 @@ describe('Instagram: redação de tudo o que sai', () => {
     expect(ultimo?.em).toBeLessThan(35.6 - 3);
   });
 
-  it('os Reels terminam com "Conheça a Clarevo pelo link da bio" (D-130), sem o texto antigo do acesso nem convite para usar ou criar conta', () => {
+  it('os Reels terminam com "Conheça o Clarevo pelo link da bio" (D-130), sem o texto antigo do acesso nem convite para usar ou criar conta', () => {
     for (const id of ['P02', 'P05', 'P08', 'N02', 'P11']) {
       const p = peca(id);
       const todos = JSON.stringify([p.roteiro, p.legenda, p.alt]);
-      expect(todos, id).toContain('Conheça a Clarevo pelo link da bio');
+      expect(todos, id).toContain('Conheça o Clarevo pelo link da bio');
       expect(todos, id).not.toMatch(/fixado Como acessar|como acessar|conhecer o acesso|informações de acesso|fase de testes|cadastr|comece a usar/i);
       if (id === 'P11') continue;
       const ultimo = p.roteiro?.[p.roteiro.length - 1];
-      expect(ultimo?.fala.endsWith('Conheça a Clarevo pelo link da bio.'), id).toBe(true);
-      expect(ultimo?.tela?.endsWith('Conheça a Clarevo pelo link da bio'), id).toBe(true);
-      expect(p.legenda?.endsWith('Conheça a Clarevo pelo link da bio.'), id).toBe(true);
+      expect(ultimo?.fala.endsWith('Conheça o Clarevo pelo link da bio.'), id).toBe(true);
+      expect(ultimo?.tela?.endsWith('Conheça o Clarevo pelo link da bio'), id).toBe(true);
+      expect(p.legenda?.endsWith('Conheça o Clarevo pelo link da bio.'), id).toBe(true);
     }
   });
 
@@ -284,7 +284,7 @@ describe('Instagram: redação de tudo o que sai', () => {
     expect(validar.conferirRegrasDasPecas()).toEqual([]);
     expect(com('P02', (p) => p.roteiro!.push({ em: 99, tela: 'Outro fecho', fala: 'Outro fecho.' })).length).toBeGreaterThanOrEqual(1);
     expect(com('P05', (p) => { p.roteiro!.at(-1)!.tela = 'Depois, confira os registros da categoria'; }).length).toBeGreaterThanOrEqual(1);
-    expect(com('P08', (p) => { p.legenda = 'Conheça a Clarevo pelo link da bio. Veja também o destaque.'; }).length).toBeGreaterThanOrEqual(1);
+    expect(com('P08', (p) => { p.legenda = 'Conheça o Clarevo pelo link da bio. Veja também o destaque.'; }).length).toBeGreaterThanOrEqual(1);
     expect(com('P03', (p) => { p.legenda = (p.legenda ?? '') + ' A partir de janeiro de 2027.'; }).length).toBeGreaterThanOrEqual(1);
     expect(com('P03', (p) => { p.legenda = (p.legenda ?? '') + ' Crie sua conta agora.'; }).length).toBeGreaterThanOrEqual(1);
   });
@@ -375,7 +375,7 @@ describe('Instagram: estrutura das peças e do calendário', () => {
     for (const preco of ['R$ 29,90', 'R$ 269,90', 'R$ 69,90', 'R$ 629,90']) expect(txt).toContain(preco);
     expect(txt).toContain(calc.FRASE_DA_ASSINATURA);
     expect(txt).not.toMatch(/assine|crie sua conta|econom|desconto|equivale|fictíci/i);
-    expect(n01.legenda?.endsWith('Conheça a Clarevo pelo link da bio.')).toBe(true);
+    expect(n01.legenda?.endsWith('Conheça o Clarevo pelo link da bio.')).toBe(true);
   });
 
   it('as regras da N01 recusam preço faltando ou no plano errado, a frase longe do preço, economia, convite para assinar e data, também no texto alternativo', () => {

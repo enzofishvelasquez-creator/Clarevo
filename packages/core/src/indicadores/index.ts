@@ -39,7 +39,7 @@ export interface ValorIndicador {
   fim?: IsoDate;
 }
 
-/** O retrato: quando a Clarevo consultou o Banco Central (instante ISO) e o que veio, indicador por indicador. */
+/** O retrato: quando o Clarevo consultou o Banco Central (instante ISO) e o que veio, indicador por indicador. */
 export interface RetratoIndicadores {
   consultadoEm: string | null;
   valores: Partial<Record<IndicadorId, ValorIndicador>>;
@@ -213,7 +213,7 @@ export const INDICADORES_TEXT = {
   numeroAusente: 'Sem número',
   naoAoVivo: 'São os últimos números que o Banco Central publicou, cada um com a data dele. Não são cotações ao vivo nem previsões.',
   comoAtualiza:
-    'Quando você abre a página, ela pergunta ao próprio site da Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
+    'Quando você abre a página, ela pergunta ao próprio site do Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
 } as const;
 
 /** A data de um dado para o texto: "17/11/2026". */

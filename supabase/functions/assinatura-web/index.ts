@@ -509,7 +509,7 @@ const __mods = [
             if (!ref)
                 ref = referenceFromRpc(await db.rpcService('billing_pix_person', { p_payment_hash: (0, sha256_1.sha256Hex)(p.id) }));
             if (!ref) {
-                log(exports.PAID_STATUSES.has(p.status) ? `cobrança de Pix PAGA sem referência da Clarevo (${ev.event}): conferir no Asaas` : `aviso ${ev.event} de cobrança avulsa sem referência da Clarevo`);
+                log(exports.PAID_STATUSES.has(p.status) ? `cobrança de Pix PAGA sem referência do Clarevo (${ev.event}): conferir no Asaas` : `aviso ${ev.event} de cobrança avulsa sem referência do Clarevo`);
                 return 'sem_referencia';
             }
             const applied = await db.rpcService('billing_pix_apply', {
@@ -565,7 +565,7 @@ const __mods = [
             }
             const ref = await resolveReference(clients, sub);
             if (!ref) {
-                log(`aviso ${ev.event} de assinatura sem referência da Clarevo`);
+                log(`aviso ${ev.event} de assinatura sem referência do Clarevo`);
                 return 'sem_referencia';
             }
             if (cycleUnknown)

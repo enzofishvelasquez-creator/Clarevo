@@ -142,7 +142,7 @@ export interface PaginaIndicador {
   oQueE: string[];
   /** O que muda na vida da pessoa: renda fixa, dívidas e poupança (no dólar, compras, contratos e dívidas em dólar). */
   oQueMuda: SecaoIndicador[];
-  /** De onde vem o número: a série do SGS e, quando há, a conta da Clarevo. */
+  /** De onde vem o número: a série do SGS e, quando há, a conta do Clarevo. */
   origem: string;
   temas: TopicSlug[];
   calculadoras: (CalcSlug | SiteCalcSlug)[];
@@ -160,7 +160,7 @@ export const PAGINAS_INDICADORES: readonly PaginaIndicador[] = [
     subtitulo: 'A meta da taxa básica de juros, definida pelo Copom, com a data e a fonte.',
     oQueE: [
       'A Selic é a taxa básica de juros da economia. A meta é definida pelo Comitê de Política Monetária (Copom), do Banco Central, em oito reuniões ordinárias por ano, e vale até uma reunião seguinte mudar o número.',
-      'Ela influencia as outras taxas de juros do país, das aplicações aos empréstimos, em ritmo e intensidade diferentes. A Clarevo não prevê a Selic: esta página mostra só a meta em vigor no dia indicado.',
+      'Ela influencia as outras taxas de juros do país, das aplicações aos empréstimos, em ritmo e intensidade diferentes. O Clarevo não prevê a Selic: esta página mostra só a meta em vigor no dia indicado.',
     ],
     oQueMuda: [
       {
@@ -205,7 +205,7 @@ export const PAGINAS_INDICADORES: readonly PaginaIndicador[] = [
           'A poupança não segue o CDI: ela tem regra própria, ligada à meta da Selic e à TR. Comparar os dois ajuda a ler os números, mas não diz o que escolher: prazo, risco, liquidez e imposto também contam.',
       },
     ],
-    origem: `Série ${SGS_INDICADORES.cdi} do SGS do Banco Central: a taxa do CDI, em % ao dia, nos dias úteis. A Clarevo passa a taxa do último dia publicado para o ano: (1 + taxa ao dia) elevado a 252, menos 1.`,
+    origem: `Série ${SGS_INDICADORES.cdi} do SGS do Banco Central: a taxa do CDI, em % ao dia, nos dias úteis. O Clarevo passa a taxa do último dia publicado para o ano: (1 + taxa ao dia) elevado a 252, menos 1.`,
     temas: ['liquidez-risco-retorno', 'ir-investimentos', 'fgc'],
     calculadoras: ['rendimento-cdi', 'juros-compostos'],
     fontes: [F.dadosAbertos, F.taxaSelic, F.lei11033],
@@ -235,7 +235,7 @@ export const PAGINAS_INDICADORES: readonly PaginaIndicador[] = [
           'A poupança não é corrigida pela inflação: rende pela regra da Selic e da TR. Quando o IPCA de um período passa do que ela rendeu no mesmo período, o dinheiro guardado compra menos.',
       },
     ],
-    origem: `Série ${SGS_INDICADORES.ipca} do SGS do Banco Central: a variação mensal do IPCA, calculado pelo IBGE. A Clarevo acumula os últimos 12 meses publicados, multiplicando as taxas. Por arredondamento, o resultado pode diferir em 0,01 ponto do número que o IBGE divulga.`,
+    origem: `Série ${SGS_INDICADORES.ipca} do SGS do Banco Central: a variação mensal do IPCA, calculado pelo IBGE. O Clarevo acumula os últimos 12 meses publicados, multiplicando as taxas. Por arredondamento, o resultado pode diferir em 0,01 ponto do número que o IBGE divulga.`,
     temas: ['inflacao-ipca', 'ganho-real', 'simulacao'],
     calculadoras: ['juros-compostos', 'juntar-para-objetivo'],
     fontes: [F.ibgeInflacao, F.ibgeIpca, F.metaInflacao, F.dadosAbertos],
@@ -497,8 +497,8 @@ function explicacoes(): Explicacao[] {
         },
         { titulo: 'Na poupança', paragrafos: [REGRA_POUPANCA, 'Com a meta acima de 8,5% ao ano, uma mudança na Selic mexe pouco na poupança, só pela TR.'] },
         {
-          titulo: 'O que a Clarevo não faz',
-          paragrafos: ['A Clarevo não prevê a Selic, não diz se ela vai subir ou cair e não indica aplicação. Os números, com data e fonte, ficam nas páginas de indicadores.'],
+          titulo: 'O que o Clarevo não faz',
+          paragrafos: ['O Clarevo não prevê a Selic, não diz se ela vai subir ou cair e não indica aplicação. Os números, com data e fonte, ficam nas páginas de indicadores.'],
         },
       ],
       exemplo: {
@@ -542,7 +542,7 @@ function explicacoes(): Explicacao[] {
           ],
         },
         {
-          titulo: 'De onde vem o número da Clarevo',
+          titulo: 'De onde vem o número do Clarevo',
           paragrafos: [
             '"IPCA em 12 meses" acumula as variações mensais publicadas pelo IBGE, na série 433 do Banco Central. Por arredondamento, o resultado pode diferir em 0,01 ponto do número que o IBGE divulga.',
           ],

@@ -187,7 +187,8 @@ function conferirContrastes() {
 // ---- Regras de redação do CLAUDE.md e do Playbook, para todo texto que sai ----
 const TRAVESSOES = /[\u2014\u2013]/; // travessão longo e meia-risca
 const FAZER_SENTIDO = /fa(z|zer|zem|ça|çam|zia|ziam|ria|riam|z-se)\s+sentido/i;
-const MARCA_MASCULINA = /\b(?:o|O|do|Do|no|No|ao|Ao|pelo|Pelo|um|Um|num|Num|este|Este|esse|Esse|aquele|Aquele|seu|Seu|nosso|Nosso)\s+Clarevo\b/;
+// D-134 (30/11/2026): a marca é masculina ("o Clarevo"); o feminino é que sai.
+const MARCA_FEMININA = /(?<![\p{L}\p{N}_])(?:a|A|da|Da|na|Na|à|À|pela|Pela|uma|Uma|numa|Numa|esta|Esta|essa|Essa|aquela|Aquela|sua|Sua|nossa|Nossa)\s+Clarevo(?![\p{L}\p{N}_])/u;
 /** Nomes de pessoas reais que não podem aparecer nas artes nem nas legendas (a equipe só aparece por foto real e escolha dela). */
 const NOMES_PROIBIDOS = /\b(Adriana|Cristina|Elis|Enzo|Velasquez|Mayra|Macedo|Jo[ãa]o Carvalho)\b/;
 /** Promessas e termos que o Playbook e o Manual proíbem de afirmar. */
@@ -229,7 +230,7 @@ function conferirRedacao(texto, origem) {
   const erros = [];
   if (TRAVESSOES.test(texto)) erros.push(`${origem}: travessão ou meia-risca`);
   if (FAZER_SENTIDO.test(texto)) erros.push(`${origem}: a expressão que o CLAUDE.md proíbe`);
-  if (MARCA_MASCULINA.test(texto)) erros.push(`${origem}: a marca no masculino ("o Clarevo")`);
+  if (MARCA_FEMININA.test(texto)) erros.push(`${origem}: a marca no feminino ("a Clarevo"; desde a D-134 é "o Clarevo")`);
   if (NOMES_PROIBIDOS.test(texto)) erros.push(`${origem}: nome de pessoa real`);
   for (const re of TEXTO_ANTIGO_DO_ACESSO) if (re.test(texto)) erros.push(`${origem}: texto antigo do acesso, que o site não diz mais (${re})`);
   const semFrase = texto.split(FRASE_DA_ASSINATURA).join(' ');

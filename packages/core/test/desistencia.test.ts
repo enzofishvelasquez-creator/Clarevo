@@ -753,14 +753,14 @@ describe('Desistência em 7 dias: o que o app usa (textos pendentes do advogado,
 
   it('o diálogo diz o que acontece: a devolução integral no mesmo meio, no cartão o prazo do estorno e o cancelamento, o acesso depois e quando muda', () => {
     expect(withdrawalConfirmLines(offer, 'America/Sao_Paulo')).toEqual([
-      'A Clarevo devolve o valor integral, R$ 269,90, no mesmo cartão usado na compra.',
-      'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende da Clarevo.',
+      'O Clarevo devolve o valor integral, R$ 269,90, no mesmo cartão usado na compra.',
+      'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende do Clarevo.',
       'A assinatura é cancelada na hora, e nada mais é cobrado.',
       'Depois, a conta fica só para ver e exportar, com os seus dados guardados.',
       'A situação muda nesta tela em alguns minutos, quando o Asaas confirmar a devolução.',
     ]);
     expect(withdrawalConfirmLines({ ...offer, meio: 'pix', amountCents: 2990, after: { status: 'teste', until: '2026-12-09T15:00:00.000Z', provider: null } }, 'America/Sao_Paulo')).toEqual([
-      'A Clarevo devolve o valor integral, R$ 29,90, por Pix, para a conta de onde saiu o pagamento.',
+      'O Clarevo devolve o valor integral, R$ 29,90, por Pix, para a conta de onde saiu o pagamento.',
       'Depois, a conta volta ao teste grátis, que vai até 09/12/2026.',
       'A situação muda nesta tela em alguns minutos, quando o Asaas confirmar a devolução.',
     ]);

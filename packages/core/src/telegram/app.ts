@@ -2,7 +2,7 @@ import { WHATSAPP_CODE_MINUTES } from '../whatsapp/respostas';
 import type { ChatScreenText } from '../whatsapp/app';
 
 /**
- * Usuário do bot da Clarevo no Telegram (D-080), sem o @: https://t.me/ClarevoBot, criado pelo Enzo no próprio Telegram em 03/11/2026
+ * Usuário do bot do Clarevo no Telegram (D-080), sem o @: https://t.me/ClarevoBot, criado pelo Enzo no próprio Telegram em 03/11/2026
  * (docs/35_TELEGRAM.md, seção 6). Null: a tela só explica. Não é segredo; o token do bot fica só com o Enzo.
  */
 export const TELEGRAM_BOT: string | null = 'ClarevoBot';
@@ -15,7 +15,7 @@ export function isTelegramBotName(name: string): boolean {
 }
 
 /**
- * Link que abre a conversa com o bot da Clarevo; ao tocar em Iniciar, o Telegram manda "/start <código>" e a conta liga sozinha
+ * Link que abre a conversa com o bot do Clarevo; ao tocar em Iniciar, o Telegram manda "/start <código>" e a conta liga sozinha
  * (t.me, o link oficial do Telegram). O código tem só letras maiúsculas e algarismos, o que o Telegram aceita nesse link.
  */
 export function telegramStartLink(bot: string, code: string): string {
@@ -45,7 +45,7 @@ export function telegramDownloadLink(os: string, userAgent = ''): string {
 /** Textos de quem ainda não tem o Telegram (só na tela do Telegram). */
 export const TELEGRAM_DOWNLOAD_TEXT = {
   title: 'Ainda não tem o Telegram?',
-  body: 'O Telegram é gratuito. Baixe, crie a sua conta e volte aqui para ligar à Clarevo.',
+  body: 'O Telegram é gratuito. Baixe, crie a sua conta e volte aqui para ligar ao Clarevo.',
   button: 'Baixar o Telegram',
   a11y: 'Baixar o Telegram, abre a loja de aplicativos',
   failed: 'Não foi possível abrir a loja de aplicativos. Procure por Telegram na loja do seu celular.',
@@ -54,18 +54,18 @@ export const TELEGRAM_DOWNLOAD_TEXT = {
 /** Textos da tela Conta > Telegram. */
 export const TELEGRAM_TEXT = {
   cardTitle: 'Telegram',
-  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para a Clarevo no Telegram, que é gratuito.',
+  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para o Clarevo no Telegram, que é gratuito.',
   cardOpen: 'Anotar pelo Telegram',
   cardLinked: (space: string) => `Ligado ao espaço ${space}.`,
   title: 'Telegram',
   intro:
-    'Mande uma mensagem como "mercado 52,30" para a Clarevo no Telegram e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',
+    'Mande uma mensagem como "mercado 52,30" para o Clarevo no Telegram e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',
   textOnly: 'Por enquanto, só mensagens escritas. O microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
   spaceLabel: 'Anotar no espaço',
   generate: 'Gerar código',
   generating: 'Gerando…',
   codeTitle: 'Seu código',
-  codeHelp: `Toque em Abrir o Telegram e depois em Iniciar: o código chega à Clarevo sozinho. Ele vale por ${WHATSAPP_CODE_MINUTES} minutos e serve uma vez.`,
+  codeHelp: `Toque em Abrir o Telegram e depois em Iniciar: o código chega ao Clarevo sozinho. Ele vale por ${WHATSAPP_CODE_MINUTES} minutos e serve uma vez.`,
   openChat: 'Abrir o Telegram',
   targetLabel: (bot: string) => `Se o Telegram não abrir, procure @${bot} e mande "Ativar" e o código.`,
   codeLost: 'O código já foi mostrado. Gere outro.',
@@ -95,11 +95,11 @@ export const TELEGRAM_TEXT = {
   unlinked: 'Telegram desligado.',
   privacyTitle: 'Privacidade',
   privacy:
-    'As mensagens passam pelos servidores do Telegram. A Clarevo guarda só o que você anotou, como qualquer registro do app. O texto das mensagens, o seu nome e o seu usuário no Telegram não ficam guardados: da conta, só um resumo feito com uma chave secreta, para reconhecer quem escreve.',
+    'As mensagens passam pelos servidores do Telegram. O Clarevo guarda só o que você anotou, como qualquer registro do app. O texto das mensagens, o seu nome e o seu usuário no Telegram não ficam guardados: da conta, só um resumo feito com uma chave secreta, para reconhecer quem escreve.',
   error: 'Não foi possível concluir agora. Tente de novo.',
   demo: 'Na demonstração, o Telegram não é ligado.',
-  notReady: 'A Clarevo no Telegram ainda está sendo preparada.',
-  openFailed: 'Não foi possível abrir o Telegram neste aparelho. Procure a Clarevo no Telegram e mande "Ativar" e o código.',
+  notReady: 'O Clarevo no Telegram ainda está sendo preparado.',
+  openFailed: 'Não foi possível abrir o Telegram neste aparelho. Procure o Clarevo no Telegram e mande "Ativar" e o código.',
   linkedNow: 'Pronto, o Telegram está ligado.',
   notYet: 'O código ainda não chegou. Confira se tocou em Iniciar no Telegram e tente de novo em alguns segundos.',
 } as const satisfies ChatScreenText;

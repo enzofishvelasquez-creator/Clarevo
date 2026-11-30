@@ -10,11 +10,11 @@ const { lerPerguntas } = require('../conteudo');
 const { ligado } = require('../formularios');
 
 /**
- * Sobre (D-125, 25/11/2026): a decisão do Enzo é não mostrar pessoa (nem nome, nem foto). A confiança vem do que a empresa é e faz: por que a
+ * Sobre (D-125, 25/11/2026): a decisão do Enzo é não mostrar pessoa (nem nome, nem foto). A confiança vem do que a empresa é e faz: por que o
  * Clarevo existe (o texto que estava em "Bem-estar financeiro, com apoio prático", na página inicial, com a voz da empresa), o que guia o
- * produto, como a Clarevo ganha dinheiro (a assinatura e o benefício pago por empresas, e nada de anúncio, venda de dados ou indicação de
+ * produto, como o Clarevo ganha dinheiro (a assinatura e o benefício pago por empresas, e nada de anúncio, venda de dados ou indicação de
  * produto), como pensamos o produto, os dados da empresa e os canais. O prazo de resposta só aparece quando `ESTADO_DO_PRODUTO.prazoDeResposta`
- * (`config.js`) estiver preenchido: nenhum documento da Clarevo tem um prazo combinado (a política diz "Prazo de resposta: [A DEFINIR]").
+ * (`config.js`) estiver preenchido: nenhum documento do Clarevo tem um prazo combinado (a política diz "Prazo de resposta: [A DEFINIR]").
  * "Sede: [ENDEREÇO]" (e não "com sede em [ENDEREÇO]"): com o endereço publicado, "Rio de Janeiro, RJ", a frase antiga lia "com sede em Rio
  * de Janeiro", e o certo seria "no Rio de Janeiro"; com o rótulo, a frase fica certa com a cidade ou com o endereço completo.
  */
@@ -22,15 +22,15 @@ function paginaSobre({ valores, estado = { prazoDeResposta: '' } }) {
   const arquivo = 'sobre.html';
   const u = (d) => rel(arquivo, d);
   // D-128: sem a frase pequena acima do título, como na página inicial (a frase da marca é o título do início e fica no rodapé).
-  const capa = `<h1>Sobre a Clarevo</h1>
+  const capa = `<h1>Sobre o Clarevo</h1>
 <p class="lead">Uma empresa brasileira que faz um app para organizar o dinheiro do mês com clareza, sem julgamento e com respeito aos dados de quem usa.</p>`;
   const prazo = estado.prazoDeResposta ? `<li>Respondemos em ${esc(estado.prazoDeResposta)}.</li>\n` : '';
   const brutas = [
     bloco(
-      `<h2 id="por-que">Por que a Clarevo existe</h2>
+      `<h2 id="por-que">Por que o Clarevo existe</h2>
 <div class="duas-colunas">
 <p class="lead-bloco">A vida financeira de muita gente é espalhada: vários cartões, as contas da casa, um dinheiro que entra por fora, às vezes um negócio. Contas para lembrar, compras para decidir, planos para organizar: o dinheiro participa da rotina.</p>
-<p class="texto-bloco">A Clarevo existe para juntar isso num lugar só, sem misturar o que é de cada um, e para explicar cada número em linguagem simples. O app parte do que você registra e respeita a sua realidade: renda, trabalho, saúde e responsabilidades da família também limitam as escolhas, e dificuldade financeira não é falta de disciplina.</p>
+<p class="texto-bloco">O Clarevo existe para juntar isso num lugar só, sem misturar o que é de cada um, e para explicar cada número em linguagem simples. O app parte do que você registra e respeita a sua realidade: renda, trabalho, saúde e responsabilidades da família também limitam as escolhas, e dificuldade financeira não é falta de disciplina.</p>
 </div>`,
       { rotulo: 'por-que' },
     ),
@@ -43,7 +43,7 @@ function paginaSobre({ valores, estado = { prazoDeResposta: '' } }) {
 </article>
 <article class="cartao">
 <h3>Sem anúncios</h3>
-<p>Não há anúncios no app nem neste site, e a Clarevo não ganha nada por mostrar um produto ou uma empresa a você.</p>
+<p>Não há anúncios no app nem neste site, e o Clarevo não ganha nada por mostrar um produto ou uma empresa a você.</p>
 </article>
 <article class="cartao">
 <h3>Sem venda de dados</h3>
@@ -57,7 +57,7 @@ function paginaSobre({ valores, estado = { prazoDeResposta: '' } }) {
       { variante: 'alt', rotulo: 'move' },
     ),
     bloco(
-      `<h2 id="como-ganha">Como a Clarevo ganha dinheiro</h2>
+      `<h2 id="como-ganha">Como o Clarevo ganha dinheiro</h2>
 <p class="lead-bloco">Com a assinatura de quem usa, nos planos Individual e Família, e com o benefício que empresas oferecem às pessoas da equipe. É só isso.</p>
 <ul class="como-funciona lista-marcada">
 <li>Nada de anúncio, de venda de dados ou de comissão por indicar banco, cartão, investimento ou crédito.</li>
@@ -71,14 +71,14 @@ function paginaSobre({ valores, estado = { prazoDeResposta: '' } }) {
 <ul>
 <li>Você decide o que entra: o app mostra o que você ou as pessoas da sua Família anotaram, importaram ou mandaram por mensagem. Ele não movimenta dinheiro.</li>
 <li>A privacidade vale no banco de dados, e não só na tela: quem pode ver cada dado é decidido a cada leitura.</li>
-<li>Uma empresa pode integrar a Clarevo ao programa de bem-estar, como benefício, sem ver as finanças de ninguém. <a href="${u('empresas/index.html')}">Veja como</a>.</li>
+<li>Uma empresa pode integrar o Clarevo ao programa de bem-estar, como benefício, sem ver as finanças de ninguém. <a href="${u('empresas/index.html')}">Veja como</a>.</li>
 <li>Escrevemos de forma simples, com fonte e data, e corrigimos no próprio texto. <a href="${u('novidades/como-escrevemos.html')}">Veja como escrevemos</a>.</li>
 </ul>`,
       { variante: 'alt', rotulo: 'como' },
     ),
     bloco(
       `<h2 id="quem">A empresa e os canais</h2>
-<p>A Clarevo é a marca de [RAZÃO SOCIAL], CNPJ [CNPJ]. Sede: [ENDEREÇO].</p>
+<p>O Clarevo é a marca de [RAZÃO SOCIAL], CNPJ [CNPJ]. Sede: [ENDEREÇO].</p>
 <ul>
 <li>Para falar com a equipe, inclusive sobre o benefício para empresas: [E-MAIL DE CONTATO].</li>
 <li>Ajuda com o app: [E-MAIL DE SUPORTE], a <a href="${u('ajuda/index.html')}">Ajuda</a> e a página de <a href="${u('suporte.html')}">Suporte</a>.</li>
@@ -90,9 +90,9 @@ ${prazo}</ul>
   ];
   return montarPagina({
     arquivo,
-    titulo: 'Sobre a Clarevo: por que existimos e como a empresa funciona',
+    titulo: 'Sobre o Clarevo: por que existimos e como a empresa funciona',
     tituloCompleto: true,
-    descricao: 'Por que a Clarevo existe, o que guia o produto, como a empresa ganha dinheiro (a assinatura e o benefício pago por empresas) e os dados da empresa.',
+    descricao: 'Por que o Clarevo existe, o que guia o produto, como a empresa ganha dinheiro (a assinatura e o benefício pago por empresas) e os dados da empresa.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,
@@ -117,7 +117,7 @@ function paginaSuporte({ valores, estado = { prazoDeResposta: '' } }) {
 <ul>
 <li>Suporte do app: [E-MAIL DE SUPORTE]</li>
 <li>Dúvidas sobre dados pessoais (acesso, correção e exclusão): [E-MAIL DE PRIVACIDADE]</li>
-<li>Responsável pela Clarevo: [RAZÃO SOCIAL], CNPJ [CNPJ]</li>
+<li>Responsável pelo Clarevo: [RAZÃO SOCIAL], CNPJ [CNPJ]</li>
 <li>Sede: [ENDEREÇO]</li>
 ${estado.prazoDeResposta ? `<li>Prazo de resposta: ${esc(estado.prazoDeResposta)}</li>\n` : ''}</ul>
 <p>Para facilitar a resposta, conte o e-mail da sua conta, o aparelho (iPhone, Android ou navegador) e o que aconteceu. Não envie sua senha, número de cartão, dados bancários nem fotos de documentos: o suporte nunca pede essas informações.</p>
@@ -130,11 +130,11 @@ ${estado.prazoDeResposta ? `<li>Prazo de resposta: ${esc(estado.prazoDeResposta)
 ${atalhos}
 </section>`;
   const capa = `<h1>Suporte</h1>
-<p class="lead">Como falar com a equipe da Clarevo e onde achar respostas para as dúvidas mais comuns.</p>`;
+<p class="lead">Como falar com a equipe do Clarevo e onde achar respostas para as dúvidas mais comuns.</p>`;
   return montarPagina({
     arquivo,
     titulo: 'Suporte',
-    descricao: 'Como falar com o suporte da Clarevo e onde achar respostas para as perguntas mais frequentes.',
+    descricao: 'Como falar com o suporte do Clarevo e onde achar respostas para as perguntas mais frequentes.',
     capa,
     corpo: colunaTexto(marcadoresEmHtml(brutas, valores), 'texto'),
     fonte: brutas,
@@ -211,7 +211,7 @@ function paginaLicencas({ valores }) {
   const arquivo = 'licencas.html';
   const lista = JSON.parse(require('node:fs').readFileSync(path.join(SITE_SRC, 'licencas.json'), 'utf8'));
   const capa = `<h1>Licenças de código aberto</h1>
-<p class="lead">O app da Clarevo é construído com programas de código aberto. Esta é a lista dos pacotes usados para construir e rodar o app, com a versão e a licença de cada um.</p>`;
+<p class="lead">O app do Clarevo é construído com programas de código aberto. Esta é a lista dos pacotes usados para construir e rodar o app, com a versão e a licença de cada um.</p>`;
   const linhas = lista.map((i) => `<tr><td>${esc(i.nome)}</td><td>${esc(i.versao)}</td><td>${esc(i.licenca)}</td></tr>`).join('\n');
   const corpo = bloco(
     `<h2 id="pacotes">Pacotes (${lista.length})</h2>
@@ -227,7 +227,7 @@ ${linhas}
   return montarPagina({
     arquivo,
     titulo: 'Licenças de código aberto',
-    descricao: 'Os pacotes de código aberto usados no app da Clarevo, com a versão e a licença de cada um.',
+    descricao: 'Os pacotes de código aberto usados no app do Clarevo, com a versão e a licença de cada um.',
     capa,
     corpo,
     fonte: capa,
@@ -257,7 +257,7 @@ function pagina404({ valores }) {
 </ul>`,
     { rotulo: 'talvez' },
   );
-  return montarPagina({ arquivo, titulo: 'Página não encontrada', descricao: 'Esta página não existe no site da Clarevo.', capa, corpo, fonte: capa, valores, classeCapa: 'capa-simples', semIndexar: true });
+  return montarPagina({ arquivo, titulo: 'Página não encontrada', descricao: 'Esta página não existe no site do Clarevo.', capa, corpo, fonte: capa, valores, classeCapa: 'capa-simples', semIndexar: true });
 }
 
 module.exports = { paginaSobre, paginaSuporte, paginaLegal, paginaLicencas, pagina404, secoesDosFormularios, PAGINAS_LEGAIS };

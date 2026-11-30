@@ -64,7 +64,7 @@ const FORBIDDEN =
 /** Julgamento, pressão e o que o Plus ainda não pode dizer (preço, nome do plano). */
 const JUDGMENT = /\b(preju[ií]zo|lucro|cuidado|aten[cç][aã]o|alerta|ruim|parab[eé]ns|deveria|urgente|agora mesmo)\b/i;
 const PRICE = /R\$|\bpre[cç]o\b|\bplus\b|assinatura|\bgr[aá]tis\b/i;
-/** A Clarevo não orienta contabilidade, impostos nem a declaração. */
+/** O Clarevo não orienta contabilidade, impostos nem a declaração. */
 const ADVICE = /\b(declare|pague|recolha|deduza|sonegar)\b|imposto devido|voc[eê] deve (pagar|declarar)/i;
 
 const key = () => newOperationKey();

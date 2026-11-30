@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gerador do Instagram da Clarevo (D-069, `docs/25_INSTAGRAM.md`): identidade do perfil e peças do primeiro mês, como o Playbook de Redes
+ * Gerador do Instagram do Clarevo (D-069, `docs/25_INSTAGRAM.md`): identidade do perfil e peças do primeiro mês, como o Playbook de Redes
  * Sociais v2.2 e o Manual Operacional v2.2 sugerem. Não muda app, site nem banco, e não baixa nada: tudo é HTML desenhado no Chromium do
  * Playwright (PNG) e montagem do `ffmpeg` (MP4 de rascunho).
  *
@@ -263,7 +263,7 @@ ${PERFIL.identificador} (D-130). Conferir, ao criar a conta, se está livre.
 DESTAQUES (nesta ordem; no começo só Comece aqui e Na prática; Para empresas só com a apresentação e o canal comercial conferidos)
 ${DESTAQUES.map((d) => `- ${d.nome}: ${d.conteudo}`).join('\n')}
 
-FIXADOS: P01 O que é a Clarevo, P02 Clarevo na prática e P03 Como conhecer a Clarevo.
+FIXADOS: P01 O que é o Clarevo, P02 Clarevo na prática e P03 Como conhecer o Clarevo.
 AVATAR: o ícone oficial C (avatar-1080.png), nunca a assinatura.
 `;
 }

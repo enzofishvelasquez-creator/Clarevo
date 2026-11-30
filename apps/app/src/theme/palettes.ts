@@ -87,7 +87,7 @@ export const darkColors: Palette = {
   surfaceOnBrand: '#FFFFFF',
   onBrandSoft: '#EAF0FF', // botão suave dentro de um cartão azul: claro nos dois temas, com o azul da marca por cima (4,9:1)
   onBrandSoftPressed: '#DDE7FF',
-  // Azul-marinho com o matiz da marca (pedido do Enzo, 12/11/2026: "a Clarevo à noite", nada quase preto). A elevação é por clareamento:
+  // Azul-marinho com o matiz da marca (pedido do Enzo, 12/11/2026: "o Clarevo à noite", nada quase preto). A elevação é por clareamento:
   // fundo, cartão um degrau mais claro e o azul claro (brandTint) mais um.
   surface: '#1D2B54',
   background: '#131E3E',

@@ -101,7 +101,7 @@ export const STORE_SUBSCRIPTION_TEXT = {
   subscribeBusy: 'Abrindo a loja',
   /** Antes dos botões de assinar. */
   howItWorks: (store: StoreName) =>
-    `A assinatura é feita pela ${STORE_LABEL[store]}, com a forma de pagamento ${STORE_ACCOUNT[store]}. Os dados do pagamento ficam com a loja: a Clarevo não vê nem guarda.`,
+    `A assinatura é feita pela ${STORE_LABEL[store]}, com a forma de pagamento ${STORE_ACCOUNT[store]}. Os dados do pagamento ficam com a loja: o Clarevo não vê nem guarda.`,
   /**
    * A renovação automática, como a Apple e o Google pedem antes da compra (preço, período, renovação e como cancelar). Desde a D-129, também
    * o dia da primeira cobrança: os produtos das lojas não têm oferta de teste, então a loja cobra no dia da compra, mesmo durante o teste
@@ -116,8 +116,8 @@ export const STORE_SUBSCRIPTION_TEXT = {
   restore: 'Restaurar compras',
   restoreBusy: 'Procurando compras',
   restoreHint: 'Já assinou com esta conta da loja, em outro aparelho ou antes de reinstalar? Restaure a compra.',
-  restored: 'Assinatura encontrada e ligada a esta conta da Clarevo. Ela aparece aqui em instantes.',
-  restoreNone: 'Nenhuma assinatura da Clarevo foi encontrada nesta conta da loja.',
+  restored: 'Assinatura encontrada e ligada a esta conta do Clarevo. Ela aparece aqui em instantes.',
+  restoreNone: 'Nenhuma assinatura do Clarevo foi encontrada nesta conta da loja.',
   purchased: 'Compra feita. A assinatura aparece aqui em instantes; se não aparecer, toque em Atualizar.',
   /** Depois da troca para o Família, que a loja faz na hora (`storeChangeIsImmediate`). */
   changed: 'Troca de plano feita na loja. A situação aparece aqui em instantes; se não aparecer, toque em Atualizar.',
@@ -142,12 +142,12 @@ export const STORE_SUBSCRIPTION_TEXT = {
   changeNote:
     'Ao mudar para o Família, a troca vale na hora, e a loja desconta o que sobrou do período pago. Ao voltar para o Individual ou mudar entre mensal e anual, a mudança vale na próxima renovação: até lá, continua o plano atual, e a situação aqui não muda.',
   manageFailed: 'Não foi possível abrir os ajustes da loja. Abra a loja de aplicativos e procure Assinaturas.',
-  /** Excluir a conta: a assinatura da loja não é cancelada pela Clarevo. */
+  /** Excluir a conta: a assinatura da loja não é cancelada pelo Clarevo. */
   deleteNote: (store: StoreName) =>
     `A sua assinatura é pela ${STORE_LABEL[store]}. Excluir a conta não cancela a cobrança da loja: antes de excluir, cancele a assinatura nos ajustes da ${STORE_LABEL[store]}.`,
   errors: {
     nao_permitido: 'Compras estão bloqueadas neste aparelho, por exemplo pelo controle dos pais. Libere nas configurações do aparelho e tente de novo.',
-    ja_assinante_loja: 'Esta conta da loja já tem uma assinatura da Clarevo. Toque em Restaurar compras para ligá-la a esta conta.',
+    ja_assinante_loja: 'Esta conta da loja já tem uma assinatura do Clarevo. Toque em Restaurar compras para ligá-la a esta conta.',
     rede: 'Sem conexão com a loja. Confira a internet e tente de novo.',
     indisponivel: 'A assinatura pela loja não está disponível agora. Tente de novo mais tarde.',
     tente_de_novo: 'Não foi possível concluir. Tente de novo em instantes.',

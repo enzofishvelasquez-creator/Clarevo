@@ -1,11 +1,11 @@
 /**
- * Avisos por e-mail (D-131, item E; `docs/53_AVISOS_POR_EMAIL.md`): os textos do aviso de fim do teste grátis, o único e-mail de serviço da
+ * Avisos por e-mail (D-131, item E; `docs/53_AVISOS_POR_EMAIL.md`): os textos do aviso de fim do teste grátis, o único e-mail de serviço do
  * Clarevo além dos do login (confirmação de cadastro e nova senha, que o Supabase Auth manda pelo SMTP do Resend). Ele sai uma vez, 2 dias
  * antes do fim do teste, pela função do servidor "aviso-fim-do-teste" (gerada do núcleo por `scripts/gerar-funcoes.js`), e só quando o
  * Enzo ligar (desligado no banco e sem a chave do Resend até lá).
  *
  * Regras do texto: e-mail de serviço, sem propaganda, sem pressa nem palavra de urgência, sem preço (aponta a tela Assinatura), neutro quanto a
- * gênero, "a Clarevo" no feminino, sem travessão e sem a expressão vetada, sem recomendar produto financeiro. Usa só a data do fim do teste:
+ * gênero, "o Clarevo" no masculino, sem travessão e sem a expressão vetada, sem recomendar produto financeiro. Usa só a data do fim do teste:
  * nem o nome da pessoa entra. Texto puro e HTML simples, sem imagem, sem pixel de abertura e sem link rastreado (o endereço vai inteiro, como
  * aparece). Sem dependências além de `legal.ts`, para a função gerada levar só isto e o servidor.
  */
@@ -43,9 +43,9 @@ export function subscriptionUrl(appUrl: string): string {
 }
 
 export const TRIAL_ENDING_EMAIL_TEXT = {
-  subject: (date: string) => `O teste grátis da sua conta na Clarevo termina em ${date}`,
+  subject: (date: string) => `O teste grátis da sua conta no Clarevo termina em ${date}`,
   greeting: 'Olá,',
-  ends: (date: string) => `O teste grátis da sua conta na Clarevo termina em ${date}.`,
+  ends: (date: string) => `O teste grátis da sua conta no Clarevo termina em ${date}.`,
   after:
     'Quando o teste terminar, sem assinatura, a conta fica só para ver e exportar; nada é apagado. Tudo o que você anotou continua guardado, ' +
     'e você pode assinar quando quiser para voltar a anotar.',

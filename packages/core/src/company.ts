@@ -512,8 +512,8 @@ export const COMPANY_TEXT = {
   accountTitle: 'Painel da empresa',
   accountHint: 'Convide pessoas para o benefício e acompanhe as vagas e as licenças.',
   accountOpen: 'Abrir painel da empresa',
-  webOnly: 'O painel da empresa está disponível só na web. Abra o app da Clarevo no navegador para usá-lo.',
-  notAdmin: `Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou a Clarevo e você administra o benefício, escreva para ${SUPPORT_EMAIL}.`,
+  webOnly: 'O painel da empresa está disponível só na web. Abra o app do Clarevo no navegador para usá-lo.',
+  notAdmin: `Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou o Clarevo e você administra o benefício, escreva para ${SUPPORT_EMAIL}.`,
   loading: 'Carregando o painel…',
   loadFailed: 'Não foi possível carregar o painel. Tente de novo.',
   demoBadge: 'Demonstração: empresa e pessoas fictícias. Nada é gravado fora deste aparelho.',
@@ -534,7 +534,7 @@ export const COMPANY_TEXT = {
   /** Convidar pessoas. */
   inviteTitle: 'Convidar pessoas',
   inviteHelp:
-    'Cole os e-mails, um por linha ou separados por vírgula ou ponto e vírgula. Cada pessoa recebe um link de uso único, que você envia pelo canal interno da empresa. A Clarevo não envia e-mail.',
+    'Cole os e-mails, um por linha ou separados por vírgula ou ponto e vírgula. Cada pessoa recebe um link de uso único, que você envia pelo canal interno da empresa. O Clarevo não envia e-mail.',
   inviteLabel: 'E-mails',
   invitePlaceholder: 'ana@empresa.com.br\nbruno@empresa.com.br',
   previewTitle: 'Conferência da lista',
@@ -640,19 +640,19 @@ const PROMO_BASE: readonly PromoText[] = [
     id: 'anuncio',
     title: 'Anúncio do benefício',
     text:
-      'Chegou um benefício para ajudar a organizar o dinheiro do mês: a Clarevo. É um app para anotar gastos e recebimentos, acompanhar contas a pagar e planejar o mês com calma. Para começar, use o link de convite que enviamos para o seu e-mail. A empresa não vê o que você anota: seus gastos, contas, metas e cartões ficam só com você.',
+      'Chegou um benefício para ajudar a organizar o dinheiro do mês: o Clarevo. É um app para anotar gastos e recebimentos, acompanhar contas a pagar e planejar o mês com calma. Para começar, use o link de convite que enviamos para o seu e-mail. A empresa não vê o que você anota: seus gastos, contas, metas e cartões ficam só com você.',
   },
   {
     id: 'como-entrar',
     title: 'Como entrar',
     text:
-      'Como começar na Clarevo: abra o link de convite que você recebeu, entre com o e-mail que a empresa usou no convite (ou crie sua conta com ele) e confira o nome da empresa antes de aceitar. O link serve uma única vez e só funciona com esse e-mail.',
+      'Como começar no Clarevo: abra o link de convite que você recebeu, entre com o e-mail que a empresa usou no convite (ou crie sua conta com ele) e confira o nome da empresa antes de aceitar. O link serve uma única vez e só funciona com esse e-mail.',
   },
   {
     id: 'lembrete',
     title: 'Lembrete para quem ainda não entrou',
     text:
-      'Ainda não ativou o benefício da Clarevo? O link de convite está no e-mail ou na mensagem que enviamos. Se ele não abrir, peça um novo link ao RH.',
+      'Ainda não ativou o benefício do Clarevo? O link de convite está no e-mail ou na mensagem que enviamos. Se ele não abrir, peça um novo link ao RH.',
   },
   {
     id: 'privacidade',
@@ -681,7 +681,7 @@ export function promoTexts(today: IsoDate): PromoText[] {
     {
       id: 'neste-mes',
       title: `Neste mês: ${card.monthName}`,
-      text: `Em ${card.monthName}, a Clarevo tem conteúdo sobre ${joinTitles(titles)}. Em Aprender, o card "Neste mês" reúne os temas e as calculadoras do período. É informação pública, com fonte e data de revisão, para quem quiser se organizar com antecedência.`,
+      text: `Em ${card.monthName}, o Clarevo tem conteúdo sobre ${joinTitles(titles)}. Em Aprender, o card "Neste mês" reúne os temas e as calculadoras do período. É informação pública, com fonte e data de revisão, para quem quiser se organizar com antecedência.`,
     },
   ];
 }
@@ -690,7 +690,7 @@ export function promoTexts(today: IsoDate): PromoText[] {
 export const BENEFIT_TEXT = {
   title: 'Benefício da empresa',
   signedOut:
-    'Você recebeu um convite da sua empresa para usar o app da Clarevo como benefício. Entre ou crie sua conta com o e-mail do convite para ver os detalhes e aceitar. Depois você volta para este convite.',
+    'Você recebeu um convite da sua empresa para usar o app do Clarevo como benefício. Entre ou crie sua conta com o e-mail do convite para ver os detalhes e aceitar. Depois você volta para este convite.',
   enter: 'Entrar',
   createAccount: 'Criar conta',
   loading: 'Conferindo o convite…',
@@ -710,7 +710,7 @@ export const BENEFIT_TEXT = {
   retry: 'Tentar de novo',
   /** Conta. */
   accountTitle: 'Benefício pela empresa',
-  accountNone: 'Se a sua empresa oferece a Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.',
+  accountNone: 'Se a sua empresa oferece o Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.',
   demoOnly: 'Na demonstração não há benefício de exemplo. Para receber o convite de uma empresa, entre com uma conta sua.',
   haveInvite: 'Tenho um convite da empresa',
   pasteLabel: 'Link do convite da empresa',

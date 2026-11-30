@@ -59,7 +59,7 @@ const TEMPLATE_ICON: Readonly<Record<InvestmentTemplate, LucideIcon>> = { reserv
 /**
  * Modelos de registro na tela vazia (D-103, item 5): quatro formas de começar o registro do que a pessoa já tem. Cada uma abre o novo
  * investimento com o parâmetro "modelo", que preenche parte do formulário (investmentTemplatePreset). São tipos de registro, não sugestão
- * de produto: a lista não destaca nenhum, e o aviso diz que a Clarevo não indica onde investir.
+ * de produto: a lista não destaca nenhum, e o aviso diz que o Clarevo não indica onde investir.
  */
 export function InvestmentTemplates() {
   const T = INVESTMENT_TEMPLATE_TEXT;

@@ -10,7 +10,7 @@ import { charCount, ERROR_TEXT } from './validation';
 /**
  * Espaço Negócio, D-122 (25/11/2026, a partir da pesquisa de 18/11, itens 3, 8 e 9 da lista priorizada; docs/52, seção 8): o dinheiro que
  * o negócio ainda vai receber ("A receber": o fiado, a venda no cartão que ainda vai cair e outros valores), as marcas da entrada (se teve
- * nota fiscal e quem pagou) e os lembretes do MEI (mei-reminders.ts). Leve, sem virar contabilidade, sem a Clarevo calcular imposto nem
+ * nota fiscal e quem pagou) e os lembretes do MEI (mei-reminders.ts). Leve, sem virar contabilidade, sem o Clarevo calcular imposto nem
  * dizer o que declarar: "Os valores são os que você anotou." Numa cor só, sem alerta: o que passou da data combinada é só um fato.
  *
  * Regras repetidas no banco (migração 0045, business_receivables): create_receivable, update_receivable, delete_receivable (só em aberto) e

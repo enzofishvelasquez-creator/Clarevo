@@ -136,7 +136,7 @@ export default function ExcluirContaScreen() {
       <Screen contentStyle={{ padding: space[5], gap: space[4] }}>
         <Txt color={colors.textSecondary}>{T.intro}</Txt>
 
-        {/* Assinatura pela App Store ou pelo Google Play (D-090): a Clarevo não consegue cancelar na loja; a pessoa cancela lá antes. */}
+        {/* Assinatura pela App Store ou pelo Google Play (D-090): o Clarevo não consegue cancelar na loja; a pessoa cancela lá antes. */}
         {access.data?.status === 'assinatura' && (access.data.provider === 'apple' || access.data.provider === 'google') ? (
           <Banner tone="info" icon={Info}>
             <Txt variant="label">{STORE_SUBSCRIPTION_TEXT.deleteNote(access.data.provider)}</Txt>

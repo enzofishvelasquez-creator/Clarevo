@@ -328,7 +328,7 @@ async function main() {
       }
       const item = (caso) => `<div class="item">${caso.html(scheme)}<div class="legenda" style="color:${papel.legenda}">${esc(caso.legenda)}</div></div>`;
       const pegar = (...nomes) => nomes.map((n) => casos.find((k) => k.nome === n));
-      const folha = `<div class="folha"><h1 style="color:${papel.legenda}">Widgets da Clarevo no Android · tema ${tema}</h1>
+      const folha = `<div class="folha"><h1 style="color:${papel.legenda}">Widgets do Clarevo no Android · tema ${tema}</h1>
         <div class="linha">${pegar('pequeno-2x2', 'pequeno-2x3', 'pequeno-minimo').map(item).join('')}</div>
         <div class="linha">${pegar('medio-valor', 'medio-oculto', 'medio-vazio').map(item).join('')}</div>
         <div class="linha">${pegar('medio-sem-dados', 'medio-sem-sessao', 'medio-minimo-vazio').map(item).join('')}</div>

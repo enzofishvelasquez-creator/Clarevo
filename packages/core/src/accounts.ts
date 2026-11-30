@@ -43,16 +43,16 @@ export const ACCOUNTS_TEXT = {
   /** Card em Conta (decisão de 16/11/2026: "Bancos e carteira" no lugar de "Contas de origem"). */
   title: 'Bancos e carteira',
   intro:
-    'Cadastre de onde sai o dinheiro, como o banco ou a carteira, e escolha de onde saiu em cada gasto, pagamento e aporte. É só a origem informada: a Clarevo não guarda saldo nem movimenta dinheiro.',
+    'Cadastre de onde sai o dinheiro, como o banco ou a carteira, e escolha de onde saiu em cada gasto, pagamento e aporte. É só a origem informada: o Clarevo não guarda saldo nem movimenta dinheiro.',
   principal: 'Principal',
   archived: 'Arquivada',
   add: 'Adicionar banco ou carteira',
   manage: 'Gerenciar bancos e carteira',
   limitNote: 'Você tem 10 bancos e carteiras ativos. Arquive um para adicionar outro.',
   /** No formulário de banco ou carteira. No card de Conta, a introdução já diz que não há saldo (auditoria de 18/11/2026: a frase se repetia). */
-  balanceNote: 'A Clarevo não calcula o saldo do banco nem da carteira.',
+  balanceNote: 'O Clarevo não calcula o saldo do banco nem da carteira.',
   /** Tela "Sua primeira conta": não há campo de saldo (o app não calcula saldo). */
-  firstAccountNote: 'A Clarevo mostra o que entrou e o que saiu no mês. Ela não mostra o saldo do banco.',
+  firstAccountNote: 'O Clarevo mostra o que entrou e o que saiu no mês. Ele não mostra o saldo do banco.',
   /** Seletores. */
   out: 'Saiu de',
   into: 'Entrou em',

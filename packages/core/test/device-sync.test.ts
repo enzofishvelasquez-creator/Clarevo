@@ -91,7 +91,7 @@ describe('lib/device.ts: a ponte dos lembretes com o aparelho', () => {
     expect(t.cancelled).toEqual([]);
   });
 
-  it('cancela só os avisos da Clarevo que saíram ou mudaram, mantém os iguais e nunca toca em notificação de outra origem', async () => {
+  it('cancela só os avisos do Clarevo que saíram ou mudaram, mantém os iguais e nunca toca em notificação de outra origem', async () => {
     const t = fakeNotifications(
       [
         { identifier: 'outro-app-1', content: { title: 'Outro app', body: 'x' }, trigger: {} },
@@ -112,7 +112,7 @@ describe('lib/device.ts: a ponte dos lembretes com o aparelho', () => {
     expect(t.scheduled.get('clarevo-lembrete-2026-11-08')!.content.body).toBe('igual');
     // No iOS não há canal.
     expect(t.channels).toEqual([]);
-    // Desligar tudo: só os da Clarevo saem.
+    // Desligar tudo: só os do Clarevo saem.
     await t.mod.cancelAllReminders();
     expect([...t.scheduled.keys()]).toEqual(['outro-app-1']);
   });

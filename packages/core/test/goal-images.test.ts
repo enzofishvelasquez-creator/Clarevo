@@ -49,7 +49,7 @@ describe('metas com imagem (D-077): sugestão pelo nome e pelo tipo', () => {
       expect(GOAL_IMAGE_KEYS).toContain(p.image);
       expect(goalPresetById(p.id)).toBe(p);
       for (const t of [p.name, p.hint, p.link?.label ?? '']) {
-        expect(t, t).not.toMatch(/—|–|fazer sentido|\bo Clarevo\b|obrigad|cobrad/i);
+        expect(t, t).not.toMatch(/—|–|fazer sentido|(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])|obrigad|cobrad/iu);
       }
       expect(p.name.length).toBeLessThanOrEqual(40);
     }

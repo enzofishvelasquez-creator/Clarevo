@@ -697,8 +697,8 @@ export function extraIncomeOfMonth(
 export const EXTRA_SAVINGS_TEXT = {
   /** O botão da reserva mínima quando só "Guardar quando entrar um valor extra" está escolhido. */
   saveOnly: 'Lembrar quando entrar um valor extra',
-  saved: 'Combinado. Quando entrar um valor extra, a Clarevo lembra você no Resumo.',
-  stepHint: 'Com "Guardar quando entrar um valor extra", a Clarevo lembra você no Resumo quando entrar dinheiro a mais. Dá para salvar só essa escolha.',
+  saved: 'Combinado. Quando entrar um valor extra, o Clarevo lembra você no Resumo.',
+  stepHint: 'Com "Guardar quando entrar um valor extra", o Clarevo lembra você no Resumo quando entrar dinheiro a mais. Dá para salvar só essa escolha.',
   title: 'Entrou um valor extra',
   /** "Este mês entraram R$ 800,00 a mais. Você pediu para lembrar de guardar uma parte." */
   body: (cents: Cents) => `Este mês entraram ${formatBRL(cents)} a mais. Você pediu para lembrar de guardar uma parte.`,

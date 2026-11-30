@@ -1,4 +1,4 @@
-// _worker.js do site da Clarevo (D-066), para o Cloudflare Pages em modo avançado. Gerado por scripts/gerar-site.js a partir de
+// _worker.js do site do Clarevo (D-066), para o Cloudflare Pages em modo avançado. Gerado por scripts/gerar-site.js a partir de
 // site-src/worker/worker.js: não edite o arquivo gerado.
 //
 // Só existe no projeto `clarevo-site` (a pasta `site/` é só dele). O app tem outro projeto e não é afetado.
@@ -701,7 +701,7 @@ const pctText = (fraction) => {
 exports.INVESTMENT_TEXT = {
     tabTitle: 'Investir',
     tabLabel: 'Investir',
-    intro: 'Acompanhe o que você já investe: registre aportes, resgates e o valor que aparece no seu extrato. A Clarevo calcula quanto rendeu.',
+    intro: 'Acompanhe o que você já investe: registre aportes, resgates e o valor que aparece no seu extrato. O Clarevo calcula quanto rendeu.',
     totalTitle: 'Seus investimentos hoje',
     value: (c) => (0, money_1.formatBRL)(c),
     invested: (c) => `Aportado: ${(0, money_1.formatBRL)(c)}`,
@@ -727,10 +727,10 @@ exports.INVESTMENT_TEXT = {
     indicesExample: 'Na demonstração, o CDI, o IPCA e a poupança são valores de exemplo, não os índices reais.',
     indicesError: 'Não foi possível buscar o CDI e o IPCA agora. A sua rentabilidade continua aqui.',
     compare: 'Comparar com CDI, IPCA e poupança',
-    closingNote: 'Os valores são os que você registra, e a Clarevo não indica investimentos.',
+    closingNote: 'Os valores são os que você registra, e o Clarevo não indica investimentos.',
     disclaimer: 'A rentabilidade vem dos valores que você registra; o que rendeu antes não garante o futuro.',
     rule: 'Aportes, resgates e rendimentos não entram em Pago nem em Recebido: o dinheiro continua seu, só mudou de lugar.',
-    footer: 'A Clarevo não guarda, não movimenta nem indica investimentos. Os valores mostram só o que você registrou.',
+    footer: 'O Clarevo não guarda, não movimenta nem indica investimentos. Os valores mostram só o que você registrou.',
     emptyTitle: 'Nenhum investimento ainda',
     emptyBody: 'Cadastre o que você já tem investido, com quanto aplicou e quanto vale hoje. Dá para atualizar o valor quando quiser.',
     newInvestment: 'Novo investimento',
@@ -745,7 +745,7 @@ exports.INVESTMENT_TEXT = {
         investedLabel: 'Quanto você aplicou até hoje?',
         investedHint: 'A soma do que você colocou, sem os rendimentos.',
         currentLabel: 'Quanto vale hoje? (opcional)',
-        currentHint: 'O valor que aparece no extrato. Sem ele, a Clarevo usa o valor aplicado.',
+        currentHint: 'O valor que aparece no extrato. Sem ele, o Clarevo usa o valor aplicado.',
         startLabel: 'Desde quando? (opcional)',
         startHint: 'A data da primeira aplicação. Sem ela, hoje.',
         create: 'Criar investimento',
@@ -1045,7 +1045,7 @@ exports.INDICADORES_TEXT = {
     semRetrato: 'Ainda não há um retrato salvo destes números. Com o JavaScript ligado, a página busca os números do Banco Central quando abre.',
     numeroAusente: 'Sem número',
     naoAoVivo: 'São os últimos números que o Banco Central publicou, cada um com a data dele. Não são cotações ao vivo nem previsões.',
-    comoAtualiza: 'Quando você abre a página, ela pergunta ao próprio site da Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
+    comoAtualiza: 'Quando você abre a página, ela pergunta ao próprio site do Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
 };
 const dataBR = (iso) => (0, dates_1.formatDateBR)(iso);
 const maiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -2397,7 +2397,7 @@ exports.NOTICIAS_TEXT = {
     lerAqui: 'Ler aqui',
     lerNaFonte: 'Ler na fonte',
     tituloDeOnde: 'De onde vêm as notícias',
-    deOnde: 'O servidor da Clarevo lê os feeds públicos da Agência Brasil, do Banco Central do Brasil, da Receita Federal e do Ministério da Fazenda e mostra só os temas de finanças pessoais. Notícias sobre ações, bolsa, empresas listadas ou dicas de investimento ficam de fora. O navegador de quem visita só fala com o próprio site da Clarevo.',
+    deOnde: 'O servidor do Clarevo lê os feeds públicos da Agência Brasil, do Banco Central do Brasil, da Receita Federal e do Ministério da Fazenda e mostra só os temas de finanças pessoais. Notícias sobre ações, bolsa, empresas listadas ou dicas de investimento ficam de fora. O navegador de quem visita só fala com o próprio site do Clarevo.',
     comoLer: 'Quando a licença da fonte permite, o texto aparece aqui, sem alterações e com o crédito, em "Ler aqui". Nos outros casos, a página mostra o título, a data, a fonte e um resumo curto do próprio feed, e o texto fica na fonte, em "Ler na fonte". Imagens de outros sites nunca aparecem aqui.',
     regraTextoCompleto: 'o texto pode aparecer aqui quando o feed traz a matéria inteira',
     regraSoResumo: 'só título, data, link e, quando o feed traz, um resumo curto',
@@ -2411,7 +2411,7 @@ exports.NOTICIAS_TEXT = {
     materiaNaoEncontrada: 'Esta notícia não está mais disponível aqui. Ela pode ter saído da lista ou ser de uma fonte que só permite o resumo. Veja a lista de notícias ou leia direto nas fontes:',
     verOriginal: 'Ver a matéria original',
     verTodas: 'Ver todas as notícias',
-    notaDaMateria: 'O texto é da fonte indicada no alto da página. A Clarevo não muda o conteúdo e não responde pelo que a fonte publica.',
+    notaDaMateria: 'O texto é da fonte indicada no alto da página. O Clarevo não muda o conteúdo e não responde pelo que a fonte publica.',
 };
   },
   // packages/core/src/noticias/index.ts

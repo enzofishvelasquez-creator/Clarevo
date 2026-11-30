@@ -77,7 +77,7 @@ export const EXPORT_TEXT = {
   /** Tela. */
   title: 'Exportar meus dados',
   intro:
-    'Leve seus gastos e recebimentos para uma planilha ou guarde um resumo em PDF. O arquivo é montado neste aparelho, com os registros que o app já lê. A Clarevo não guarda cópia dele.',
+    'Leve seus gastos e recebimentos para uma planilha ou guarde um resumo em PDF. O arquivo é montado neste aparelho, com os registros que o app já lê. O Clarevo não guarda cópia dele.',
   /** Só a referência (auditoria de 18/11/2026: "Esta tela não é parecer jurídico" saiu; "se inspira" já diz que é só referência). */
   portability: 'Poder levar seus dados com você se inspira na portabilidade prevista no art. 18, V, da LGPD.',
   periodLabel: 'Período',
@@ -104,11 +104,11 @@ export const EXPORT_TEXT = {
     'Lançamentos: Data, Tipo, Descrição, Categoria, Subcategoria, Valor (R$), Banco ou carteira, Origem, Mês do resumo (o mês em que o lançamento conta), Nota fiscal e Quem pagou (as marcas das entradas, vazias quando não marcadas). As compras no cartão vão em um segundo arquivo, à parte, porque o dinheiro só sai quando a fatura é paga.',
   contentPdf:
     'Resumo de cada mês e lista de lançamentos. As compras no cartão aparecem à parte e não entram em Pago, porque o dinheiro só sai quando a fatura é paga. Os investimentos aparecem no fim, também fora de Pago e de Recebido.',
-  notIncluded: 'Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos da Clarevo. Só entram os seus registros do espaço Pessoal.',
+  notIncluded: 'Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos do Clarevo. Só entram os seus registros do espaço Pessoal.',
   /** Espaço Negócio (D-113): quem tem um negócio escolhe o espaço do arquivo. */
   spaceLabel: 'Espaço',
   notIncludedBusiness: (name: string): string =>
-    `Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos da Clarevo. Só entram os registros do espaço Negócio, ${name}.`,
+    `Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos do Clarevo. Só entram os registros do espaço Negócio, ${name}.`,
   valuesNote: 'O arquivo mostra os valores, mesmo com Ocultar valores ligado.',
   sensitiveNote: 'O arquivo tem dados financeiros. Guarde-o e compartilhe só com quem você escolher.',
   prepare: 'Preparar arquivo',
@@ -122,8 +122,8 @@ export const EXPORT_TEXT = {
   emptyBody: 'Não há gasto, recebimento nem compra no cartão neste período. Escolha outro período.',
   readyTitle: 'Arquivo pronto',
   readyHint: {
-    web: 'Cada botão baixa um arquivo. Ele fica na pasta de downloads do navegador, e a Clarevo não guarda cópia.',
-    native: 'Cada botão abre o compartilhamento do aparelho. A Clarevo não guarda cópia: o arquivo temporário é apagado na próxima exportação ou quando esta tela é aberta.',
+    web: 'Cada botão baixa um arquivo. Ele fica na pasta de downloads do navegador, e o Clarevo não guarda cópia.',
+    native: 'Cada botão abre o compartilhamento do aparelho. O Clarevo não guarda cópia: o arquivo temporário é apagado na próxima exportação ou quando esta tela é aberta.',
   },
   readyCounts: (records: number, purchases: number, investments = 0): string => {
     const parts = [records === 1 ? '1 lançamento' : `${records} lançamentos`];
@@ -170,7 +170,7 @@ export const EXPORT_TEXT = {
     investmentsNote: 'O valor de hoje é o último registrado no app, como está no extrato, mais os aportes e resgates depois dele. Aportes, resgates e rendimentos não entram em Pago nem em Recebido.',
     investmentColumns: { name: 'Investimento', kind: 'Tipo', value: 'Valor de hoje', invested: 'Aportado', withdrawn: 'Resgatado', income: 'Rendimentos recebidos no período' },
     differenceNote: 'A diferença é Recebido menos Pago. Não é saldo da conta nem dinheiro disponível.',
-    footer: 'Gerado pela Clarevo neste aparelho, com os valores que você anotou. Este arquivo tem dados financeiros: guarde-o e compartilhe só com quem você escolher.',
+    footer: 'Gerado pelo Clarevo neste aparelho, com os valores que você anotou. Este arquivo tem dados financeiros: guarde-o e compartilhe só com quem você escolher.',
     columns: { date: 'Data', type: 'Tipo', description: 'Descrição', category: 'Categoria', account: 'Conta', value: 'Valor', card: 'Cartão', installments: 'Parcelas', total: 'Valor total', share: '%' },
   },
 } as const;

@@ -1,4 +1,4 @@
-// Painel de indicadores oficiais da Clarevo (D-106). A página já vem com o retrato feito na geração do site (funciona sem JavaScript e
+// Painel de indicadores oficiais do Clarevo (D-106). A página já vem com o retrato feito na geração do site (funciona sem JavaScript e
 // quando a consulta falha). Este script pergunta UMA vez, ao abrir a página, ao próprio site (/api/indicadores, no worker do site, que
 // consulta o Banco Central e guarda uma cópia) e troca os números e a hora pelos da resposta. Não pergunta de novo, não fala com nenhum
 // outro site, não grava nada (nem cookie nem armazenamento do navegador) e não mexe no endereço da página.

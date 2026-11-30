@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Comece aqui (`comece.html`): a página do link da bio das redes sociais (Playbook de Redes v2.2, D-067 e D-068). Desde 26/11/2026 (D-128,
- * pedido do Enzo), uma página neutra de "como começar", sem nenhuma palavra de fase de testes nos dois estados do produto: o que é a Clarevo
+ * pedido do Enzo), uma página neutra de "como começar", sem nenhuma palavra de fase de testes nos dois estados do produto: o que é o Clarevo
  * em duas frases, as chamadas da capa ("Assine aqui" e "Conheça o app", pelo estado do produto), três passos para começar (escolher o plano,
  * usar no navegador ou no celular e os primeiros passos no app) e os caminhos para as outras páginas. Até 26/11/2026 a página contava o
  * estado do acesso ("Como está o acesso hoje", com a fase de testes): o endereço continuou o mesmo, para a bio e os links que já circulam
@@ -24,14 +24,14 @@ const { botaoDoConvite, chamadas, linhaDaCapa, linhaDoConvite, noCelular, selosD
 const { pessoasNaFamilia } = require('./planos');
 
 const ARQUIVO = 'comece.html';
-const DESCRICAO = 'Como começar na Clarevo: crie a conta, use no navegador ou no celular e dê os primeiros passos. E os caminhos para O app, o MEI, Aprender e a Ajuda.';
+const DESCRICAO = 'Como começar no Clarevo: crie a conta, use no navegador ou no celular e dê os primeiros passos. E os caminhos para O app, o MEI, Aprender e a Ajuda.';
 
 function paginaComece({ valores, estado }) {
   const u = (d) => rel(ARQUIVO, d);
   const { PLANOS } = catalogo();
 
   const capa = `<h1>Comece aqui</h1>
-<p class="lead">A Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence. Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.</p>
+<p class="lead">O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence. Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
 ${selosDasLojas(estado, { pequenos: true })}`;
@@ -55,7 +55,7 @@ ${selosDasLojas(estado, { pequenos: true })}`;
     {
       titulo: 'Use no navegador ou no celular',
       texto: `A mesma conta no computador e no celular, com os mesmos dados. No computador, é só abrir o navegador, sem instalar nada. ${noCelular(estado)}`,
-      link: { href: u('web.html'), texto: 'Use a Clarevo no navegador' },
+      link: { href: u('web.html'), texto: 'Use o Clarevo no navegador' },
     },
     {
       titulo: 'Dê os primeiros passos',
@@ -66,10 +66,10 @@ ${selosDasLojas(estado, { pequenos: true })}`;
 
   const caminhos = [
     { href: u('app/index.html'), titulo: 'O app', texto: 'Veja o que o app faz, tela por tela, com as telas da demonstração.' },
-    { href: u('web.html'), titulo: 'Use no navegador', texto: 'A Clarevo no computador ou no celular, sem instalar nada, com a mesma conta.' },
+    { href: u('web.html'), titulo: 'Use no navegador', texto: 'O Clarevo no computador ou no celular, sem instalar nada, com a mesma conta.' },
     { href: u('planos.html'), titulo: 'Planos', texto: 'Os planos Individual e Família, com os mesmos recursos, e como funciona a assinatura.' },
     { href: u('mei.html'), titulo: 'Para quem trabalha por conta e MEI', texto: 'O Espaço Negócio, incluído na assinatura: o dinheiro do negócio separado do da casa.' },
-    { href: u('empresas/index.html'), titulo: 'Para empresas', texto: 'Como a empresa oferece a Clarevo como benefício, sem ver as finanças de ninguém.' },
+    { href: u('empresas/index.html'), titulo: 'Para empresas', texto: 'Como a empresa oferece o Clarevo como benefício, sem ver as finanças de ninguém.' },
     { href: u('aprender/index.html'), titulo: 'Aprender', texto: 'Explicações curtas sobre juros, taxas e contas do dia a dia, cada uma com fonte e data de revisão.' },
     { href: u('calculadoras/index.html'), titulo: 'Calculadoras', texto: 'Contas rápidas, como parcelado ou à vista, feitas no navegador com os números que você digita. Nada é enviado.' },
     { href: u('ajuda/index.html'), titulo: 'Ajuda', texto: 'Respostas por tema e busca no próprio navegador, sem enviar o que você digita.' },
@@ -95,7 +95,7 @@ ${cartoes}
 
   return montarPagina({
     arquivo: ARQUIVO,
-    titulo: 'Comece aqui: como começar a usar a Clarevo',
+    titulo: 'Comece aqui: como começar a usar o Clarevo',
     descricao: DESCRICAO,
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),

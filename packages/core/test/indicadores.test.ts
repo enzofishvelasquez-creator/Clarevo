@@ -150,7 +150,7 @@ describe('indicadores: o texto de cada número', () => {
     // Revisão de 17/11/2026: a cópia do servidor vale uma hora, mas, depois de uma falha, a consulta volta em minutos (e cada instância
     // do servidor tem a sua cópia): o texto não promete "no máximo uma vez por hora".
     expect(INDICADORES_TEXT.comoAtualiza).toBe(
-      'Quando você abre a página, ela pergunta ao próprio site da Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
+      'Quando você abre a página, ela pergunta ao próprio site do Clarevo, uma vez só. O servidor do site consulta o Banco Central em geral uma vez por hora (depois de uma falha, de novo em alguns minutos) e guarda uma cópia. O seu navegador não fala com nenhum outro site.',
     );
     expect(INDICADORES_TEXT.comoAtualiza).not.toMatch(/no máximo/);
     expect(INDICADORES_CACHE_MS).toBe(60 * 60 * 1000);
@@ -329,8 +329,8 @@ describe('indicadores: o texto das páginas de mercado', () => {
     expect(tudo).not.toMatch(/faz\w*\s+sentido/i);
     expect(tudo).not.toMatch(/\bmelhor(es)?\b|ranking|\bcompr(e|ar) (ações|agora)|\bvend(a|er) agora|\brecomend(amos|o)\b|vai (subir|cair)\b(?! ou)|deve (subir|cair)|previs[ãa]o de|\b[A-Z]{4}\d{1,2}\b|Ibovespa|IFIX/);
     expect(tudo).not.toMatch(/Nubank|Inter\b|XP\b|Itaú|Bradesco|Santander|Caixa Econômica|Banco do Brasil/);
-    // "Não prevê" aparece, e "vai subir ou cair" só na frase que diz que a Clarevo não diz isso.
-    expect(tudo).toContain('A Clarevo não prevê a Selic');
+    // "Não prevê" aparece, e "vai subir ou cair" só na frase que diz que o Clarevo não diz isso.
+    expect(tudo).toContain('O Clarevo não prevê a Selic');
   });
 
   it('as fontes têm endereço https, publicador e data de consulta, e a revisão é de 17/11/2026', () => {

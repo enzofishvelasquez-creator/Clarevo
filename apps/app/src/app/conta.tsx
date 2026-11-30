@@ -150,7 +150,7 @@ export default function ContaScreen() {
       setCooldown(RESEND_INTERVAL_SECONDS);
       setSecurityMsg({
         tone: 'info',
-        text: auth.mode === 'demo' ? 'Demonstração: nenhum e-mail é enviado.' : `A Clarevo enviou um link para ${user.email}. Abra o link para definir a nova senha.`,
+        text: auth.mode === 'demo' ? 'Demonstração: nenhum e-mail é enviado.' : `O Clarevo enviou um link para ${user.email}. Abra o link para definir a nova senha.`,
       });
     } catch (e) {
       if (e instanceof AuthError && e.code === 'aguarde' && e.retryAfterSeconds) setCooldown(e.retryAfterSeconds);
@@ -338,7 +338,7 @@ export default function ContaScreen() {
           <Button label="Sair em todos os aparelhos" icon={MonitorSmartphone} tone="soft" onPress={() => setConfirmAll(true)} />
         </Card>
 
-        {/* Telegram (D-080): o mesmo, com o bot da Clarevo. Só em conta real, com o bot, e só depois do piloto fechado (no piloto, a tela
+        {/* Telegram (D-080): o mesmo, com o bot do Clarevo. Só em conta real, com o bot, e só depois do piloto fechado (no piloto, a tela
             abre pelo link /conta/telegram). */}
         {auth.mode !== 'demo' && TELEGRAM_BOT !== null && TELEGRAM_IN_ACCOUNT ? (
           <Card style={{ gap: space[3] }}>
@@ -352,7 +352,7 @@ export default function ContaScreen() {
           </Card>
         ) : null}
 
-        {/* WhatsApp (D-076): anotar por mensagem escrita. Só em conta real, com o número da Clarevo, e só depois do piloto fechado (no
+        {/* WhatsApp (D-076): anotar por mensagem escrita. Só em conta real, com o número do Clarevo, e só depois do piloto fechado (no
             piloto, a tela abre pelo link /conta/whatsapp). */}
         {auth.mode !== 'demo' && WHATSAPP_NUMBER !== null && WHATSAPP_IN_ACCOUNT ? (
           <Card style={{ gap: space[3] }}>

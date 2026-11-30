@@ -31,7 +31,7 @@ type Msg = { tone: 'erro' | 'sucesso'; text: string } | null;
 
 /**
  * Imagem da meta (D-077): escolher uma das sugeridas, voltar à automática (pelo nome da meta) ou mandar uma foto da galeria, que o
- * aparelho reduz antes de enviar e a Clarevo guarda só para quem vê a meta (set_goal_image). Trocar a imagem não conta como anotação.
+ * aparelho reduz antes de enviar e o Clarevo guarda só para quem vê a meta (set_goal_image). Trocar a imagem não conta como anotação.
  */
 export default function MetaImagemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

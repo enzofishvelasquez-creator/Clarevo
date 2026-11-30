@@ -377,9 +377,9 @@ function Navigation() {
           <Stack.Screen name="empresa/index" />
           {/* Exportar meus dados (D-047): planilha (CSV) ou resumo em PDF, montado no aparelho. */}
           <Stack.Screen name="conta/exportar" />
-          {/* WhatsApp (D-076): ligar o número com um código e desligar; o card em Conta só aparece com o número da Clarevo. */}
+          {/* WhatsApp (D-076): ligar o número com um código e desligar; o card em Conta só aparece com o número do Clarevo. */}
           <Stack.Screen name="conta/whatsapp" />
-          {/* Telegram (D-080): a mesma tela do WhatsApp, para o bot da Clarevo; o card em Conta só aparece com o bot. */}
+          {/* Telegram (D-080): a mesma tela do WhatsApp, para o bot do Clarevo; o card em Conta só aparece com o bot. */}
           <Stack.Screen name="conta/telegram" />
           {/* Assinatura (D-083): a situação do acesso e os planos. */}
           <Stack.Screen name="conta/assinatura" />

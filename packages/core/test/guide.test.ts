@@ -82,7 +82,7 @@ const quoted = (text: string): string[] => [...text.matchAll(/"([^"]+)"/g)].map(
 const COVERAGE_EXCEPTIONS: readonly { route: string; reason: string }[] = [
   {
     route: '/conta/whatsapp',
-    reason: 'WhatsApp (D-076): a tela só aparece quando o número da Clarevo existir (WHATSAPP_NUMBER); a entrada do guia e a captura entram junto com o número.',
+    reason: 'WhatsApp (D-076): a tela só aparece quando o número do Clarevo existir (WHATSAPP_NUMBER); a entrada do guia e a captura entram junto com o número.',
   },
   {
     route: '/contabilidade',
@@ -299,7 +299,7 @@ describe('catálogo do guia (D-049)', () => {
     for (const query of ['empresa', 'rh', 'licença']) expect(searchGuide(query).map((e) => e.id), query).toContain('painel-da-empresa');
     for (const query of ['benefício', 'convite da empresa']) expect(searchGuide(query).map((e) => e.id), query).toContain('beneficio-da-empresa');
     // O guia não promete o que o painel não faz: nada de e-mail enviado pelo Clarevo nem de finanças vistas pela empresa.
-    expect(passos).toContain('A Clarevo não envia e-mail');
+    expect(passos).toContain('O Clarevo não envia e-mail');
     expect(passosBeneficio).toContain('Ela não vê seus registros');
   });
 
@@ -542,7 +542,7 @@ describe('tour do app (D-049(2)), sob pedido desde o estudo de 25/11/2026', () =
       expect(c.lines.join(' ').length, c.id).toBeLessThanOrEqual(190);
     }
     // O último cartão diz onde achar a ajuda, e a palavra "tela" aparece no máximo uma vez por cartão (revisão de 31/10/2026).
-    expect(TOUR_CARDS[4]!.lines[0]).toContain('Aprender › Como usar o app da Clarevo');
+    expect(TOUR_CARDS[4]!.lines[0]).toContain('Aprender › Como usar o app do Clarevo');
     for (const c of TOUR_CARDS) expect(c.lines.join(' ').match(/\btelas?\b/gi)?.length ?? 0, c.id).toBeLessThanOrEqual(1);
     // "Veja um plano" ficou vago: o cartão de Metas diz o que o plano mostra.
     expect(TOUR_CARDS[3]!.lines.join(' ')).toContain('quanto guardar por mês');
@@ -568,7 +568,7 @@ describe('tour do app (D-049(2)), sob pedido desde o estudo de 25/11/2026', () =
     expect(readFileSync(join(APP_SRC, 'lib', 'guide.ts'), 'utf8')).not.toContain('__clarevoSemTour');
   });
 
-  it('continua a um toque no guia ("Ver o tour do app", no topo de Como usar o app da Clarevo)', () => {
+  it('continua a um toque no guia ("Ver o tour do app", no topo de Como usar o app do Clarevo)', () => {
     const guia = readFileSync(join(APP_DIR, 'aprender', 'guia', 'index.tsx'), 'utf8');
     expect(guia).toContain('GUIDE_TEXT.tourAgain');
     expect(guia).toContain('<TourDialog');

@@ -33,9 +33,9 @@ const FORBIDDEN =
 const app = (rel: string): string => readFileSync(fileURLToPath(new URL(`../../../apps/app/src/${rel}`, import.meta.url)), 'utf8');
 
 describe('auditoria visual de 18/11/2026', () => {
-  it('1. Aprender não mostra os códigos das decisões como fonte: a linha interna é "Como o app da Clarevo funciona"', () => {
+  it('1. Aprender não mostra os códigos das decisões como fonte: a linha interna é "Como o app do Clarevo funciona"', () => {
     const line = LEARN_UI_TEXT.sourceLine({ kind: 'clarevo', refs: ['D-020', 'D-021'] });
-    expect(line).toBe('Como o app da Clarevo funciona');
+    expect(line).toBe('Como o app do Clarevo funciona');
     expect(line).not.toMatch(/D-\d{3}/);
     const screen = app('app/explicacao/[tema].tsx');
     expect(screen).toContain('<InternalSourceLine reviewedOn={onlyInternal ? topic.reviewedOn : null} />');

@@ -33,7 +33,7 @@ const SCRIPT_DE_COPIAR = 'js/copiar.js';
 
 /** O feed só existe com domínio (feedRss): sem ele, não há link para ele nas páginas. */
 const linkDoFeed = (arquivo, valores) =>
-  dominioDe(valores) ? `<link rel="alternate" type="application/rss+xml" title="Novidades da Clarevo" href="${rel(arquivo, ARQUIVO_FEED)}">` : '';
+  dominioDe(valores) ? `<link rel="alternate" type="application/rss+xml" title="Novidades do Clarevo" href="${rel(arquivo, ARQUIVO_FEED)}">` : '';
 
 /** Um campo de um tema do catálogo, em texto (ou `null` se o tema ou o campo não existem). */
 function campoDoTema(slug, campo) {
@@ -119,12 +119,12 @@ const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /**
  * As fontes de um post em dois grupos, para ler de relance (pedido do Enzo, 18/11/2026, D-115), sem listas numeradas dentro de listas:
- *   - "Na Clarevo": as páginas do próprio site que o post cita (O app, Ajuda, calculadoras) e os temas de Aprender, uma linha cada, o tema
+ *   - "No Clarevo": as páginas do próprio site que o post cita (O app, Ajuda, calculadoras) e os temas de Aprender, uma linha cada, o tema
  *     com a data de revisão em letra menor na mesma linha;
  *   - "Fontes oficiais": as fontes de fora citadas pelo post e pelos temas dele, sem repetir o mesmo endereço, uma por linha, com a
  *     organização em negrito, o título como link e "consultada em" em letra menor. Se entrar uma fonte que não é oficial (uma referência de
  *     mercado ou um texto sem link), o grupo passa a se chamar "Fontes externas" e a linha diz "referência de mercado".
- * As fontes "Regra da própria Clarevo" dos temas (sem link: dizem como o app funciona) viram uma nota curta no fim, e não itens da lista.
+ * As fontes "Regra do próprio Clarevo" dos temas (sem link: dizem como o app funciona) viram uma nota curta no fim, e não itens da lista.
  * Devolve o HTML dos grupos e os problemas (tema que não existe, endereço que não é https nem página do site).
  */
 function fontesDoPost(post) {
@@ -171,9 +171,9 @@ function fontesDoPost(post) {
     return `<li>${x.html}${meta.length ? ` <span class="fonte-data">${esc(meta.join(' · '))}</span>` : ''}</li>`;
   };
   const grupos = [];
-  if (daClarevo.length) grupos.push(`<h3 id="fontes-clarevo">Na Clarevo</h3>\n<ul class="fontes-lista">\n${daClarevo.join('\n')}\n</ul>`);
+  if (daClarevo.length) grupos.push(`<h3 id="fontes-clarevo">No Clarevo</h3>\n<ul class="fontes-lista">\n${daClarevo.join('\n')}\n</ul>`);
   if (externas.size) grupos.push(`<h3 id="fontes-externas">${todasOficiais ? 'Fontes oficiais' : 'Fontes externas'}</h3>\n<ul class="fontes-lista">\n${[...externas.values()].map(linhaExterna).join('\n')}\n</ul>`);
-  if (temRegra) grupos.push(`<p class="fontes-nota">Os temas também se apoiam em regras da própria Clarevo, que dizem como o app funciona e por isso não têm link.</p>`);
+  if (temRegra) grupos.push(`<p class="fontes-nota">Os temas também se apoiam em regras do próprio Clarevo, que dizem como o app funciona e por isso não têm link.</p>`);
   return { html: grupos.join('\n'), problemas };
 }
 
@@ -310,7 +310,7 @@ function feedRss(posts, valores) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-<title>Novidades da Clarevo</title>
+<title>Novidades do Clarevo</title>
 <link>${esc(`${base}/novidades/`)}</link>
 <description>Textos curtos da Equipe Clarevo, com data e fontes.</description>
 <language>pt-BR</language>
@@ -340,7 +340,7 @@ function paginaRss({ valores }) {
 <p class="lead">Receba os textos novos da Equipe Clarevo no seu leitor de RSS, sem cadastro.</p>`;
   const corpo = colunaTexto(
     `<p>RSS é um jeito de acompanhar sites sem precisar visitar cada um. Você escolhe um leitor de RSS, um aplicativo ou site feito para isso, cola nele o endereço do feed, e ele mostra cada texto novo com o título, a data e o resumo.</p>
-<p>Para acompanhar as Novidades da Clarevo, copie o endereço abaixo e cole no seu leitor. Não precisa de conta nem de e-mail.</p>
+<p>Para acompanhar as Novidades do Clarevo, copie o endereço abaixo e cole no seu leitor. Não precisa de conta nem de e-mail.</p>
 <div class="copiar">
 <label for="rss-endereco">Endereço do feed das Novidades</label>
 <div class="copiar-linha">
@@ -356,7 +356,7 @@ function paginaRss({ valores }) {
   const pg = montarPagina({
     arquivo,
     titulo: 'Acompanhar as Novidades por RSS',
-    descricao: 'O endereço do feed RSS das Novidades da Clarevo, para copiar e colar no seu leitor de RSS, e o que é RSS em poucas frases.',
+    descricao: 'O endereço do feed RSS das Novidades do Clarevo, para copiar e colar no seu leitor de RSS, e o que é RSS em poucas frases.',
     capa,
     corpo,
     fonte: capa,
@@ -381,7 +381,7 @@ function paginaComoEscrevemos({ valores }) {
   const pg = montarPagina({
     arquivo,
     titulo: meta.titulo || titulo || 'Como escrevemos',
-    descricao: meta.descricao || 'As regras editoriais da Clarevo: fonte oficial ou identificada, data, revisão, sem publicidade e sem recomendar produto financeiro.',
+    descricao: meta.descricao || 'As regras editoriais do Clarevo: fonte oficial ou identificada, data, revisão, sem publicidade e sem recomendar produto financeiro.',
     capa,
     corpo: colunaTexto(html, 'texto'),
     fonte: md,

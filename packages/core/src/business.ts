@@ -714,7 +714,7 @@ export const BUSINESS_TEXT = {
   noOut: 'Nenhuma saída anotada neste mês.',
   topOutA11y: (line: BusinessOutLine): string => `${line.category}: ${formatBRL(line.cents)}, ${Math.round(line.share * 100)}% das saídas`,
   emptyMonth: 'Nada anotado neste mês. Anote uma venda, um serviço ou um gasto do negócio em Movimentos.',
-  notAdvice: 'Os valores são os que você anotou. A Clarevo não faz contabilidade nem cálculo de impostos.',
+  notAdvice: 'Os valores são os que você anotou. O Clarevo não faz contabilidade nem cálculo de impostos.',
   /** Retirada para o Pessoal. */
   withdraw: 'Retirada para o Pessoal',
   withdrawHint: 'Para quando você leva dinheiro do negócio para o Pessoal. Sai do negócio e entra no Pessoal como recebimento, sem contar duas vezes.',
@@ -759,7 +759,7 @@ export const BUSINESS_TEXT = {
   contributionDeleted: 'Excluído do negócio e do Pessoal.',
   /** Tipo do negócio (D-121), opcional; só quem administra muda. */
   profileTitle: 'Tipo do negócio',
-  profileHint: 'Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. A Clarevo não pede o número do CNPJ.',
+  profileHint: 'Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. O Clarevo não pede o número do CNPJ.',
   profileSaved: 'Tipo do negócio salvo.',
   profileNoneSaved: 'Tipo do negócio tirado.',
   /** Limite do MEI (D-121): só com o tipo MEI; fato, sem cor de alerta e sem julgamento. */

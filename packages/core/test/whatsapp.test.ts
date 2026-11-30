@@ -275,7 +275,7 @@ describe('WhatsApp: respostas', () => {
         'valor_invalido', 'valor_acima_do_limite', 'descricao_invalida', 'erro'] as const).map((result) => ({ result }) as WhatsAppOutcome),
     ];
     for (const o of all) expect(whatsappOutcomeReply(o, TODAY), o.result).toMatch(/\S/);
-    expect(whatsappOutcomeReply({ result: 'ligado', space }, TODAY)).toContain('ligado à Clarevo, no espaço Pessoal');
+    expect(whatsappOutcomeReply({ result: 'ligado', space }, TODAY)).toContain('ligado ao Clarevo, no espaço Pessoal');
   });
 
   it('cada motivo de recusa tem resposta com exemplo ou caminho', () => {
@@ -294,7 +294,7 @@ describe('WhatsApp: respostas', () => {
     for (const t of texts) {
       expect(t, t).not.toMatch(/—|–/);
       expect(t, t).not.toMatch(/contexto|fazer sentido|inteligência artificial|\bIA\b|obrigad[oa]|bem-vind[oa]/i);
-      expect(t, t).not.toMatch(/\bo Clarevo\b/);
+      expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
   });
 });
@@ -377,7 +377,7 @@ describe('WhatsApp: servidor', () => {
   });
   const text = (id: string, body: string, from = '5521988887777', ts = 1793361600) => ({ from, id, timestamp: String(ts), type: 'text', text: { body } });
 
-  it('lê só as mensagens do número da Clarevo, sem nome de perfil nem avisos de leitura', () => {
+  it('lê só as mensagens do número do Clarevo, sem nome de perfil nem avisos de leitura', () => {
     const p = payload([text('m1', 'mercado 10'), { from: '5521988887777', id: 'm2', timestamp: '1793361600', type: 'audio', audio: { id: 'a' } }]);
     expect(whatsappInbound(p, '111')).toEqual([
       { id: 'm1', from: '5521988887777', timestamp: 1793361600, type: 'text', text: 'mercado 10' },
@@ -694,7 +694,7 @@ describe('WhatsApp: servidor', () => {
     expect(bad.status).toBe(401);
   });
 
-  it('nenhum envio por iniciativa da Clarevo nem mensagem de modelo (as cobradas) no código do WhatsApp', () => {
+  it('nenhum envio por iniciativa do Clarevo nem mensagem de modelo (as cobradas) no código do WhatsApp', () => {
     const dir = join(__dirname, '../src/whatsapp');
     const files = [...readdirSync(dir).map((f) => join(dir, f)), join(__dirname, '../../../supabase/functions/whatsapp/index.ts')];
     for (const f of files) {

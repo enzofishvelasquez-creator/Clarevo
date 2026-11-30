@@ -3,7 +3,7 @@ import { ROUTINE_REMINDER_ID_PREFIX } from './routine-reminders';
 
 /**
  * Níveis de conta (pedido do Enzo em 12/11/2026, D-095, e a revisão de 17/11/2026, D-111; `docs/48_NIVEIS.md`). A conta tem um nível,
- * Bronze, Prata, Ouro, Diamante ou Esmeralda, pelo quanto a pessoa já usa a Clarevo: marcos do tipo "já fez alguma vez", lidos do banco
+ * Bronze, Prata, Ouro, Diamante ou Esmeralda, pelo quanto a pessoa já usa o Clarevo: marcos do tipo "já fez alguma vez", lidos do banco
  * por `my_account_marks` (migrações 0034 e 0041), que guarda os alcançados (`account_marks`).
  *
  * - Os 18 marcos do dia a dia dão Bronze, Prata, Ouro e Diamante (D-095, sem mudança). A Esmeralda (D-111) pede o Diamante e 4 dos 6
@@ -382,9 +382,9 @@ export const LEVEL_TEXT = {
     missing === 1
       ? `Falta 1 marco de investimentos e reserva para o nível ${N[next]}.`
       : `Faltam ${missing} marcos de investimentos e reserva para o nível ${N[next]}.`,
-  top: 'Você chegou ao nível mais alto da Clarevo.',
+  top: 'Você chegou ao nível mais alto do Clarevo.',
   /** O que é o nível, sempre junto dele (D-111: desce um degrau depois de 60 dias sem anotar e volta ao anotar). */
-  what: `O nível mostra o quanto da Clarevo você já usa e não tem a ver com quanto dinheiro você tem. O nível desce um degrau depois de ${LEVEL_IDLE_STEP_DAYS} dias sem anotar nada e volta assim que você voltar a anotar.`,
+  what: `O nível mostra o quanto do Clarevo você já usa e não tem a ver com quanto dinheiro você tem. O nível desce um degrau depois de ${LEVEL_IDLE_STEP_DAYS} dias sem anotar nada e volta assim que você voltar a anotar.`,
   open: 'Ver meu nível',
   doneTitle: 'Já feitos',
   todoTitle: 'Para conhecer',
@@ -416,8 +416,8 @@ export const LEVEL_TEXT = {
   celebrateBody: {
     bronze: 'A sua conta está pronta para começar.',
     prata: 'Você já deu os primeiros passos para ver o seu mês de verdade.',
-    ouro: 'Você já usa boa parte da Clarevo para planejar e acompanhar.',
-    diamante: 'A Clarevo já faz parte do seu dia a dia. Que bom ter você aqui.',
+    ouro: 'Você já usa boa parte do Clarevo para planejar e acompanhar.',
+    diamante: 'O Clarevo já faz parte do seu dia a dia. Que bom ter você aqui.',
     esmeralda: 'Além do dia a dia, você acompanha investimentos e reserva por aqui. Que bom ter você aqui.',
   } as Readonly<Record<AccountLevel, string>>,
   celebrateDismiss: 'Fechar',
@@ -439,5 +439,5 @@ export const LEVEL_TEXT = {
    * O corpo do lembrete local: neutro, sem contagem de dias e sem nível (o lembrete é montado quando é agendado, e uma anotação pelo
    * WhatsApp ou pelo Telegram pode ter zerado a contagem desde então); a contagem aparece só dentro do app, recalculada.
    */
-  reminderBody: 'Veja como está o nível da sua conta na Clarevo.',
+  reminderBody: 'Veja como está o nível da sua conta no Clarevo.',
 } as const;

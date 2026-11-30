@@ -58,7 +58,7 @@ const VIDEOS = [
   {
     id: 'importar-fatura-print',
     titulo: 'Importar fatura por print',
-    descricao: 'Na tela do cartão, a pessoa toca em Importar fatura e envia dois prints da fatura aberta, lidos no próprio aparelho: a imagem não sai dele. A espera da leitura foi encurtada no vídeo. A Clarevo acha 5 linhas, conta uma vez só a que aparecia nos dois prints e marca cada linha para conferir. A pessoa revisa a lista, com a parcela em andamento, e importa 4 lançamentos.',
+    descricao: 'Na tela do cartão, a pessoa toca em Importar fatura e envia dois prints da fatura aberta, lidos no próprio aparelho: a imagem não sai dele. A espera da leitura foi encurtada no vídeo. O Clarevo acha 5 linhas, conta uma vez só a que aparecia nos dois prints e marca cada linha para conferir. A pessoa revisa a lista, com a parcela em andamento, e importa 4 lançamentos.',
   },
   {
     id: 'calendario-do-mes',
@@ -88,7 +88,7 @@ const VIDEOS = [
     id: 'computador-importar',
     aparelho: 'computador',
     titulo: 'Importar um extrato no computador',
-    descricao: 'Em Movimentos, a pessoa clica em Importar extrato ou fatura e escolhe uma planilha de extrato com dados fictícios, lida no próprio navegador: o arquivo não sai do computador. A Clarevo diz quantas linhas leu, e a pessoa escolhe o banco ou a carteira para onde vão os lançamentos. Na revisão, cada linha aparece marcada, com a data, a categoria sugerida e o valor, e a pessoa importa os quatro lançamentos. No fim, a Clarevo sugere um orçamento a partir do arquivo, sem mudar nada sem confirmação.',
+    descricao: 'Em Movimentos, a pessoa clica em Importar extrato ou fatura e escolhe uma planilha de extrato com dados fictícios, lida no próprio navegador: o arquivo não sai do computador. O Clarevo diz quantas linhas leu, e a pessoa escolhe o banco ou a carteira para onde vão os lançamentos. Na revisão, cada linha aparece marcada, com a data, a categoria sugerida e o valor, e a pessoa importa os quatro lançamentos. No fim, o Clarevo sugere um orçamento a partir do arquivo, sem mudar nada sem confirmação.',
   },
   {
     id: 'computador-contas',

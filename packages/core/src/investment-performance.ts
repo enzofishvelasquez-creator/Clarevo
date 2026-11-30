@@ -216,7 +216,7 @@ export const PERFORMANCE_TEXT = {
   indicesLoading: 'Buscando o CDI, o IPCA e a poupança',
   indicesError: 'Não foi possível buscar o CDI, o IPCA e a poupança agora. O rendimento de cada investimento continua aqui.',
   method:
-    'Cada investimento é comparado no próprio período: do primeiro ao último valor registrado dentro do período escolhido. A Clarevo não junta tudo numa porcentagem só, porque os valores de cada um têm datas diferentes.',
+    'Cada investimento é comparado no próprio período: do primeiro ao último valor registrado dentro do período escolhido. O Clarevo não junta tudo numa porcentagem só, porque os valores de cada um têm datas diferentes.',
   formulas: '% do CDI: o rendimento dividido pelo CDI do mesmo intervalo. Acima da inflação: (1 + rendimento) ÷ (1 + IPCA) − 1, no mesmo intervalo.',
   premise: 'O índice de um mês incompleto entra pela parte dos dias úteis que o intervalo cobre. A poupança é a de quem tem aniversário no dia 1.',
   source: (fetchedOn: IsoDate | null) =>

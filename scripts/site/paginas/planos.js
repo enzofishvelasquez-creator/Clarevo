@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Planos da Clarevo. Desde 19/11/2026 (pedido do Enzo: clicar num plano mostra o que aquele plano inclui, e não os dois), uma página por
+ * Planos do Clarevo. Desde 19/11/2026 (pedido do Enzo: clicar num plano mostra o que aquele plano inclui, e não os dois), uma página por
  * plano, `planos/individual.html` e `planos/familia.html`, e `planos.html` virou um resumo curto: os dois cartões, cada um levando à página
  * do plano, com uma linha sobre o que muda. Os cartões da seção Planos da página inicial levam direto à página de cada plano. (As páginas
  * dos planos ficam numa pasta, como as de `indicadores/`; `planos.html` continua no mesmo endereço, como `imprensa.html` ao lado de
@@ -94,7 +94,7 @@ function linhaDaFamiliaPorCasa() {
 
 /**
  * Os dados estruturados de app (SoftwareApplication, D-125), na página inicial e em Planos: o nome, a categoria, onde funciona hoje (pelo
- * estado do produto) e, depois do lançamento, os dois planos com o preço mensal e o anual (D-127), do núcleo. Sem nota nem avaliação (a
+ * estado do produto) e, depois do lançamento, os dois planos com o preço mensal e o anual (D-127), do núcleo. Sem nota nem avaliação (o
  * Clarevo ainda não tem). Desde 27/11/2026 (análise de 26/11, lista "Depois"), cada oferta se chama "Plano Individual mensal" (e assim por
  * diante) e leva o período da cobrança num `priceSpecification` (`UnitPriceSpecification` com `referenceQuantity` de 1 mês ou 1 ano), com
  * o preço em centavos de `plano-precos.ts` (`PLANOS.centavos`), sem nenhum preço escrito no site.
@@ -219,7 +219,7 @@ function gruposDeRecursos(plano) {
       titulo: 'Do seu jeito',
       itens: [
         { nome: 'Espaço Negócio', destino: ajudaDoGuia('negocio'), icone: 'negocio', texto: 'Para quem tem CNPJ ou trabalha por conta: as contas do negócio separadas do Pessoal, com quanto entrou, saiu e sobrou no mês.', nota: 'Incluído na assinatura: um negócio por pessoa, sem custo a mais.', onde: soNaFamilia('O negócio é só de quem o criou e não entra na Família.') },
-        { nome: 'Anotar pelo Telegram', destino: ajudaDoGuia('telegram'), icone: 'mensagem', texto: 'Anote um gasto ou um recebimento com uma mensagem escrita para a Clarevo.', onde: soNaFamilia('No seu Pessoal ou na Família em que você anota e, com a palavra negócio no começo da mensagem, no seu negócio.') },
+        { nome: 'Anotar pelo Telegram', destino: ajudaDoGuia('telegram'), icone: 'mensagem', texto: 'Anote um gasto ou um recebimento com uma mensagem escrita para o Clarevo.', onde: soNaFamilia('No seu Pessoal ou na Família em que você anota e, com a palavra negócio no começo da mensagem, no seu negócio.') },
         { nome: 'Tema claro ou escuro', destino: 'ajuda/conta.html#p-tema', icone: 'tema', texto: 'O app segue o tema do aparelho, e em Conta dá para escolher Claro ou Escuro.' },
         { nome: 'Ocultar valores', destino: ajudaDoGuia('ocultar-valores'), icone: 'ocultar', texto: 'Esconde os valores em reais da tela e, no celular, pode pedir biometria ao abrir o app.' },
         { nome: 'Exportar meus dados', destino: ajudaDoGuia('exportar'), icone: 'exportar', texto: 'Os seus gastos e recebimentos numa planilha (CSV) ou num resumo em PDF, montado no próprio aparelho.' },
@@ -281,7 +281,7 @@ ${g.itens.map((r) => cartaoDoRecurso(r, u)).join('\n')}
  * Texto fixo e sem marcação, escrito aqui: entra na página sem `esc`, para as aspas continuarem aspas.
  */
 const PERGUNTAS_DA_FAMILIA = [
-  { id: 'conta', pergunta: 'Quem eu convido precisa ter conta?', resposta: 'Precisa ter uma conta na Clarevo. Quem ainda não tem cria a conta ao abrir o link do convite.' },
+  { id: 'conta', pergunta: 'Quem eu convido precisa ter conta?', resposta: 'Precisa ter uma conta no Clarevo. Quem ainda não tem cria a conta ao abrir o link do convite.' },
   { id: 'sair', pergunta: 'O que acontece com o que eu anotei se eu sair da Família?', resposta: 'O que você anotou na Família continua lá, como histórico da casa, com o seu primeiro nome e "saiu da Família" ao lado. O seu Pessoal continua só seu.' },
 ];
 
@@ -374,8 +374,8 @@ ${caminhos}`,
     arquivo,
     titulo: `Plano ${nome}: ${familia ? 'controle de gastos da família' : 'controle de gastos para uma pessoa'}`,
     descricao: familia
-      ? `O plano Família da Clarevo: até ${pessoasNaFamilia()} pessoas numa assinatura paga pela pessoa titular, convite por link, papéis, o Pessoal de cada uma e todos os recursos.`
-      : 'O plano Individual da Clarevo: para uma pessoa, com o Pessoal só dela, todos os recursos do app, o teste grátis e como funciona a assinatura.',
+      ? `O plano Família do Clarevo: até ${pessoasNaFamilia()} pessoas numa assinatura paga pela pessoa titular, convite por link, papéis, o Pessoal de cada uma e todos os recursos.`
+      : 'O plano Individual do Clarevo: para uma pessoa, com o Pessoal só dela, todos os recursos do app, o teste grátis e como funciona a assinatura.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,
@@ -415,7 +415,7 @@ ${linhaDoAnual(p.plan)}
     .join('\n');
 
   // D-129: as chamadas pelo estado do produto (lançado, "Assine aqui" e "Conheça o app"; antes, a assinatura em breve e "Conheça o app").
-  const capa = `<h1>Planos da Clarevo</h1>
+  const capa = `<h1>Planos do Clarevo</h1>
 <p class="lead">Dois planos, com os mesmos recursos do app. O que muda é para quem é a assinatura.</p>
 ${chamadasDosPlanos(ARQUIVO, estado)}`;
 
@@ -430,7 +430,7 @@ ${linhaDosPlanos(u)}
       { rotulo: 'comparar' },
     ),
   ];
-  const descricao = `Planos e preços da Clarevo, o app de controle de gastos: Individual e Família, com os mesmos recursos e ${PLANOS.diasDeTeste} dias grátis, sem cartão.`;
+  const descricao = `Planos e preços do Clarevo, o app de controle de gastos: Individual e Família, com os mesmos recursos e ${PLANOS.diasDeTeste} dias grátis, sem cartão.`;
   return montarPagina({
     arquivo: ARQUIVO,
     titulo: 'Planos e preços: Individual e Família',

@@ -106,7 +106,7 @@ const FUNCTIONS = [
     out: 'supabase/functions/telegram/index.ts',
     header: [
       '// GERADO por scripts/gerar-funcoes.js a partir de packages/core/src/telegram. Não editar à mão: mude o núcleo e rode `npm run telegram`.',
-      '// Clarevo · função do servidor "telegram" (Edge Function do Supabase, D-080): recebe as mensagens do bot da Clarevo no Telegram,',
+      '// Clarevo · função do servidor "telegram" (Edge Function do Supabase, D-080): recebe as mensagens do bot do Clarevo no Telegram,',
       '// confere o segredo do endereço, lê o texto (as mesmas regras do WhatsApp, sem IA), chama as funções telegram_* do banco com a chave de',
       '// serviço e RESPONDE só a quem escreveu, em texto simples, no corpo da resposta à entrega. Não tem o token do bot: nunca inicia',
       '// conversa. Segredos no painel do Supabase (Edge Functions, Secrets): TELEGRAM_WEBHOOK_SECRET e TELEGRAM_ID_KEY.',

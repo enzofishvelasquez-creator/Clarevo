@@ -338,7 +338,7 @@ export const INVESTIMENTOS_TOPICS: Topic[] = [
       'No começo do ano, cada instituição onde há dinheiro aplicado fornece o informe de rendimentos, com os saldos e os rendimentos do ano anterior. Ele é a base para preencher a ficha Bens e Direitos e as fichas de rendimentos que o próprio informe indica.',
       'Em Bens e Direitos, cada investimento ocupa uma linha, com grupo, código, instituição e o valor em 31/12 do ano anterior e do ano declarado. Poupança, títulos tributados (como CDB e títulos públicos) e títulos isentos (como LCI e LCA) ficam no grupo 04, de aplicações e investimentos, cada tipo com seu código; saldos de até R$ 140,00 em 31/12 podem ficar fora.',
       'Ações e criptoativos entram pelo valor pago na compra, e não pela cotação de 31/12; criptoativos ficam no grupo 08. Ações, cotas de fundos imobiliários (FII) e VGBL também têm grupo e código próprios. Confira o grupo e o código de cada investimento no programa da Receita do ano.',
-      'A declaração pré-preenchida, com conta gov.br nível prata ou ouro, já traz informações que bancos e empresas enviaram à Receita, mas não dispensa conferir cada valor com o informe e os comprovantes. A Clarevo não preenche nem entrega a declaração.',
+      'A declaração pré-preenchida, com conta gov.br nível prata ou ouro, já traz informações que bancos e empresas enviaram à Receita, mas não dispensa conferir cada valor com o informe e os comprovantes. O Clarevo não preenche nem entrega a declaração.',
     ],
     example:
       'Uma pessoa fictícia tinha R$ 5.000,00 numa aplicação em 31/12/2024 e R$ 5.400,00 em 31/12/2025. Na declaração de 2026, a linha do bem mostra os dois saldos, e os R$ 400,00 de rendimento entram na ficha que o informe indicar. Ela também comprou 100 ações a R$ 20,00 cada: elas entram por R$ 2.000,00, seja qual for a cotação de 31/12/2025.',
@@ -450,7 +450,7 @@ export const INVESTIMENTOS_TOPICS: Topic[] = [
       'A CVM aponta sinais que aparecem com frequência em fraudes: promessa de ganho alto e garantido, muito acima do que o mercado oferece; pressão para decidir rápido, com prazo curto; oferta que chega por canais não oficiais; e pouca informação sobre os riscos.',
       'Na pirâmide financeira, o dinheiro de quem entra paga quem entrou antes, e o ganho depende de trazer novas pessoas; quando a entrada de gente diminui, o esquema para de pagar. No esquema Ponzi, não é preciso recrutar ninguém, mas os pagamentos também saem do dinheiro de novos participantes.',
       'Antes de investir, confira se quem oferece tem registro na CVM, na consulta de participantes autorizados, e veja a página de alertas da CVM, que lista ofertas e atuações irregulares. Para bancos e outras instituições financeiras, o site do Banco Central tem a consulta de instituições autorizadas a funcionar.',
-      'Golpes podem usar o nome e a marca de instituições reais: confira o contato pelos canais oficiais da própria instituição. A Clarevo não indica investimentos nem instituições.',
+      'Golpes podem usar o nome e a marca de instituições reais: confira o contato pelos canais oficiais da própria instituição. O Clarevo não indica investimentos nem instituições.',
     ],
     example:
       'Uma oferta fictícia promete 5% ao mês, com ganho garantido. Em 12 meses, com juros compostos, isso daria 79,59% no ano. Para comparar, uma taxa básica fictícia de 10% ao ano equivale a 0,80% ao mês.',
@@ -513,7 +513,7 @@ export const INVESTIMENTOS_TOPICS: Topic[] = [
     paragraphs: [
       'Em CDB, títulos públicos e outras aplicações de renda fixa tributadas, o imposto de renda incide só sobre o rendimento, nunca sobre o valor aplicado. Ele é retido no resgate ou no vencimento, e o prazo conta da data de cada aplicação: cada aporte tem o próprio prazo.',
       'A alíquota depende do tempo aplicado: 22,5% até 180 dias, 20% de 181 a 360 dias, 17,5% de 361 a 720 dias e 15% acima de 720 dias.',
-      'Na Clarevo, o imposto aparece sempre como estimativa: o valor oficial é o do informe de rendimentos da instituição. LCI, LCA e outras aplicações isentas para pessoa física não entram nessa tabela.',
+      'No Clarevo, o imposto aparece sempre como estimativa: o valor oficial é o do informe de rendimentos da instituição. LCI, LCA e outras aplicações isentas para pessoa física não entram nessa tabela.',
     ],
     example:
       'Uma aplicação fictícia de R$ 2.000,00 rendeu R$ 200,00 e foi resgatada com 200 dias. A alíquota é de 20%: o imposto fica em R$ 40,00, e o rendimento líquido, em R$ 160,00.',
@@ -613,7 +613,7 @@ export const INVESTIMENTOS_TOPICS: Topic[] = [
     paragraphs: [
       'Num investimento IPCA+, como o Tesouro IPCA+, o rendimento tem duas partes: a variação do IPCA, a inflação oficial calculada pelo IBGE, e uma taxa fixada no dia da compra, que não muda até o vencimento.',
       'As duas partes se multiplicam, não se somam: com IPCA de 4% e taxa de 6% no ano, o rendimento do ano fica em 10,24%, e não em 10%. Como a inflação dos próximos meses não é conhecida, o rendimento total só se sabe no fim.',
-      'Antes do vencimento, o preço desses títulos muda todo dia com os juros do mercado, pela marcação a mercado: quem vende antes pode receber mais ou menos que o contratado. A Clarevo não indica investimentos.',
+      'Antes do vencimento, o preço desses títulos muda todo dia com os juros do mercado, pela marcação a mercado: quem vende antes pode receber mais ou menos que o contratado. O Clarevo não indica investimentos.',
     ],
     example: 'Um valor fictício de R$ 10.000,00 aplicado a IPCA mais 6% ao ano, num ano com IPCA de 4%, chega ao fim do ano em R$ 11.024,00, antes de impostos e taxas.',
     calculation: '1,04 × 1,06 = 1,1024 → 10,24% · 10.000,00 × 1,1024 = 11.024,00.',

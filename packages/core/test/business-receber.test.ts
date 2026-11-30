@@ -217,7 +217,7 @@ describe('textos do D-122: fatos, numa cor só, sem cobrança e sem orientação
       title: 'Seu negócio',
       body: 'A declaração anual do MEI vai até 31 de maio.',
     });
-    expect(MEI_REMINDER_TEXT.intro).toContain('a Clarevo não calcula imposto');
+    expect(MEI_REMINDER_TEXT.intro).toContain('o Clarevo não calcula imposto');
   });
 
   it('as marcas: "Teve nota fiscal?" e "Quem pagou", com Pessoa física, Empresa e Exterior', () => {

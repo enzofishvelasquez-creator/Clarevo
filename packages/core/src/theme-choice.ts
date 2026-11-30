@@ -56,12 +56,12 @@ export function themeChoicePending(chosen: ThemeChoice, opening: ThemeChoice): b
 /** Textos de Conta › Tema. */
 export const THEME_TEXT = {
   section: 'Tema',
-  intro: 'Por padrão, a Clarevo segue o tema do aparelho.',
+  intro: 'Por padrão, o Clarevo segue o tema do aparelho.',
   deviceOnly: 'A escolha vale só para este aparelho.',
   /** Na ordem de `THEME_CHOICES`. */
   labels: { system: 'Igual ao aparelho', light: 'Claro', dark: 'Escuro' },
   /** Com uma escolha diferente da que vale agora. */
-  pending: 'O tema escolhido vale a partir da próxima vez que você abrir a Clarevo.',
+  pending: 'O tema escolhido vale a partir da próxima vez que você abrir o Clarevo.',
   apply: 'Aplicar agora',
   applyCaption: {
     web: 'Aplicar agora recarrega a página com o novo tema.',
@@ -70,7 +70,7 @@ export const THEME_TEXT = {
   /** Na demonstração (web), recarregar a página volta às boas-vindas: os dados fictícios recomeçam. */
   applyDemo: 'Na demonstração, recarregar a página volta ao começo, com os dados fictícios de sempre.',
   applyBusy: 'Reabrindo…',
-  applyFailed: 'Não foi possível reabrir o app agora. O tema escolhido vale na próxima vez que você abrir a Clarevo.',
+  applyFailed: 'Não foi possível reabrir o app agora. O tema escolhido vale na próxima vez que você abrir o Clarevo.',
   /** Sem como guardar no aparelho (navegação privada, armazenamento bloqueado). */
   saveFailed: 'Não foi possível guardar a escolha neste aparelho. O tema continua o de agora.',
 } as const;

@@ -235,13 +235,13 @@ describe('negócio compartilhado: regras puras (D-116, D-120)', () => {
     // Linguagem neutra no convite a sócios e ajudantes.
     expect(BUSINESS_PEOPLE_TEXT.intro).toMatch(/^Chame quem trabalha com você/);
     expect(BUSINESS_PEOPLE_TEXT.roleBody('leitor')).toContain('as retiradas dela para o Pessoal deixam de ser ligadas');
-    // Linguagem neutra: "quem administra" e "a pessoa", e "a Clarevo" no feminino.
+    // Linguagem neutra: "quem administra" e "a pessoa", e "o Clarevo" no masculino.
     expect(BUSINESS_PEOPLE_TEXT.yourRole('titular')).toBe('Você administra este negócio.');
     expect(BUSINESS_PEOPLE_TEXT.yourRole('leitor')).toBe('Seu papel: Só vê');
     expect(BUSINESS_PEOPLE_TEXT.exMember('Nina')).toBe('Nina (saiu do negócio)');
     expect(BUSINESS_PEOPLE_TEXT.seats(0)).toBe('O negócio está completo: 6 pessoas, contando os convites pendentes.');
     expect(BUSINESS_PEOPLE_TEXT.seats(1)).toBe('Cabe mais 1 pessoa, contando os convites pendentes.');
-    expect(BUSINESS_INVITE_TEXT.shareMessage('Sacolé da Maria', 'https://x')).toBe('Convite para o negócio Sacolé da Maria na Clarevo: https://x');
+    expect(BUSINESS_INVITE_TEXT.shareMessage('Sacolé da Maria', 'https://x')).toBe('Convite para o negócio Sacolé da Maria no Clarevo: https://x');
     expect(BUSINESS_INVITE_TEXT.inviteTitle).toBe('Convidar para o negócio');
   });
 });

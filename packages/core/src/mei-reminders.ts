@@ -6,7 +6,7 @@ import { ROUTINE_REMINDER_ID_PREFIX, isRoutineReminderHour, type RoutineReminder
  * mesmo caminho dos lembretes do dia a dia (routine-reminders.ts, D-087: o app cancela e agenda a cada abertura, volta ao app e escrita,
  * no horário dos lembretes do dia a dia). Só com o tipo do negócio "MEI" (D-121); os interruptores ficam em "Seu negócio", não em Conta.
  *
- * Texto neutro, de data, sem pressão e sem orientação de imposto (a Clarevo não calcula o DAS nem diz o que declarar):
+ * Texto neutro, de data, sem pressão e sem orientação de imposto (o Clarevo não calcula o DAS nem diz o que declarar):
  * - "DAS do mês": no dia 15 de cada mês, "O DAS do MEI vence no dia 20.";
  * - "Declaração anual do MEI": em 2 de maio, "A declaração anual do MEI vai até 31 de maio.".
  *
@@ -54,7 +54,7 @@ export const MEI_REMINDER_ROUTE = '/negocio';
 
 export const MEI_REMINDER_TEXT = {
   title: 'Lembretes do MEI',
-  intro: 'Dois avisos opcionais neste aparelho, desligados até você ligar. São só datas: a Clarevo não calcula imposto.',
+  intro: 'Dois avisos opcionais neste aparelho, desligados até você ligar. São só datas: o Clarevo não calcula imposto.',
   hourNote: 'Saem no horário dos lembretes do dia a dia, que você escolhe em Conta.',
   kinds: {
     das: {

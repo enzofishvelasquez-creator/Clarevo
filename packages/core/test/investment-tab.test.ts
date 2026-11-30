@@ -65,7 +65,7 @@ const checkCopy = (t: string) => {
   expect(t, t).not.toMatch(/[–—]/);
   expect(t, t).not.toMatch(new RegExp(['faz(er|endo)?', 'sentido'].join('\\s+'), 'i'));
   expect(t, t).not.toMatch(/\b(nós|calculamos|recomendamos|recomendo|invista|aplique|melhor|deveria|atrasad|parab[ée]ns|cuidado|aten[çc][ãa]o)\b/i);
-  expect(t, t).not.toMatch(/\bo Clarevo\b/);
+  expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
 };
 
 describe('D-103 item 1: de quando é cada valor', () => {
@@ -181,7 +181,7 @@ describe('D-103 item 5: modelos de registro na tela vazia', () => {
   it('quatro modelos, na ordem do estudo, com texto que descreve o que a pessoa já tem', () => {
     expect(INVESTMENT_TEMPLATES).toEqual(['reserva', 'titulo', 'banco', 'outro']);
     expect(INVESTMENT_TEMPLATES.map((t) => INVESTMENT_TEMPLATE_TEXT.label[t])).toEqual(['Reserva de emergência', 'Título do Tesouro', 'CDB, LCI ou LCA que já tenho', 'Outro investimento']);
-    expect(INVESTMENT_TEMPLATE_TEXT.note).toContain('A Clarevo não indica onde investir.');
+    expect(INVESTMENT_TEMPLATE_TEXT.note).toContain('O Clarevo não indica onde investir.');
     for (const t of allTexts(INVESTMENT_TEMPLATE_TEXT)) checkCopy(t);
   });
 

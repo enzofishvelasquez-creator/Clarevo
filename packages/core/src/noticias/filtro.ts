@@ -1,7 +1,7 @@
 import type { TemaNoticia } from './fontes';
 
 /**
- * O filtro de temas das notícias (D-117): só o mercado da Clarevo, finanças pessoais. Uma notícia entra quando o título, o resumo ou os
+ * O filtro de temas das notícias (D-117): só o mercado do Clarevo, finanças pessoais. Uma notícia entra quando o título, o resumo ou os
  * assuntos falam de um destes temas: Selic, Copom e juros; inflação e IPCA; Imposto de Renda, declaração e restituição; Pix e regras de
  * pagamento; cartão, rotativo, crédito, endividamento e renegociação; golpes e fraudes financeiras; FGC; Tesouro Direto e poupança;
  * salário mínimo e 13º (com o abono salarial e o FGTS).
@@ -96,7 +96,7 @@ const COMPILADAS = REGRAS_DE_TEMA.map((r) => ({
 }));
 
 /**
- * O tema de uma notícia, ou `null` se ela não é do mercado da Clarevo. `titulo` inclui os assuntos (categorias) do feed; `resumo` é o
+ * O tema de uma notícia, ou `null` se ela não é do mercado do Clarevo. `titulo` inclui os assuntos (categorias) do feed; `resumo` é o
  * resumo curto (pode faltar).
  */
 export function temaDaNoticia(titulo: string, resumo = ''): TemaNoticia | null {

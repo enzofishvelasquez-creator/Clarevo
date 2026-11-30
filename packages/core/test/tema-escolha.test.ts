@@ -72,26 +72,26 @@ describe('tema: as regras do núcleo', () => {
 describe('tema: os textos de Conta', () => {
   it('título, a frase que informa o padrão, as três opções e "Aplicar agora"', () => {
     expect(THEME_TEXT.section).toBe('Tema');
-    expect(THEME_TEXT.intro).toBe('Por padrão, a Clarevo segue o tema do aparelho.');
+    expect(THEME_TEXT.intro).toBe('Por padrão, o Clarevo segue o tema do aparelho.');
     expect(THEME_CHOICES.map((c) => THEME_TEXT.labels[c])).toEqual(['Igual ao aparelho', 'Claro', 'Escuro']);
     expect(THEME_TEXT.apply).toBe('Aplicar agora');
     expect(THEME_TEXT.deviceOnly).toMatch(/só para este aparelho/);
   });
 
   it('dizem que a escolha vale na próxima abertura e que "Aplicar agora" reabre o app (na web, recarrega a página)', () => {
-    expect(THEME_TEXT.pending).toMatch(/próxima vez que você abrir a Clarevo/);
+    expect(THEME_TEXT.pending).toMatch(/próxima vez que você abrir o Clarevo/);
     expect(THEME_TEXT.applyCaption.native).toMatch(/reabre o app com o novo tema/);
     expect(THEME_TEXT.applyCaption.web).toMatch(/recarrega a página com o novo tema/);
-    expect(THEME_TEXT.applyFailed).toMatch(/próxima vez que você abrir a Clarevo/);
+    expect(THEME_TEXT.applyFailed).toMatch(/próxima vez que você abrir o Clarevo/);
     expect(THEME_TEXT.applyDemo).toMatch(/demonstração/);
   });
 
-  it('sem termo proibido, travessão, cobrança nem a Clarevo no masculino', () => {
+  it('sem termo proibido, travessão, cobrança nem o Clarevo no masculino', () => {
     const texts = allTexts(THEME_TEXT);
     expect(texts.length).toBeGreaterThan(10);
     for (const t of texts) {
       expect(t, t).not.toMatch(FORBIDDEN);
-      expect(t, t).not.toMatch(/\b(o|no|do|pelo|ao) Clarevo\b/);
+      expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
       expect(t, t).not.toMatch(/\b(deve|precisa|obrigat)/i);
     }
   });

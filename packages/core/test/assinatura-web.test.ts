@@ -197,7 +197,7 @@ describe('Assinatura na web (D-084): configuração e referência', () => {
 });
 
 describe('Assinatura na web: até quando vale', () => {
-  it('o período de uma cobrança vai do vencimento até o próximo, pelo ciclo (mensal na Clarevo, com o dia limitado ao fim do mês)', () => {
+  it('o período de uma cobrança vai do vencimento até o próximo, pelo ciclo (mensal no Clarevo, com o dia limitado ao fim do mês)', () => {
     expect(periodEnd('2026-11-06', 'MONTHLY')).toBe('2026-12-06');
     expect(periodEnd('2026-01-31', 'MONTHLY')).toBe('2026-02-28');
     expect(periodEnd('2026-11-06', 'YEARLY')).toBe('2027-11-06');
@@ -493,7 +493,7 @@ describe('Assinatura na web: a função do servidor, avisos do Asaas', () => {
       expect(chargeback.applied[0]).toMatchObject({ p_valid_until: '2027-03-10T15:00:00.000Z', p_period: 'anual' });
     });
 
-    it('aviso 5 meses depois da cobrança anual (a contestação vencida pela Clarevo): a cobrança paga ainda é achada e o ano continua valendo', async () => {
+    it('aviso 5 meses depois da cobrança anual (a contestação vencida pelo Clarevo): a cobrança paga ainda é achada e o ano continua valendo', async () => {
       const late = await removedAnnual('2027-06-20T15:00:00.000Z', 'PAYMENT_AWAITING_CHARGEBACK_REVERSAL', 'AWAITING_CHARGEBACK_REVERSAL');
       // Com a janela de 4 meses (desde 20/02/2027), a cobrança de 15/01/2027 ficaria de fora e o acesso acabaria agora.
       expect(late.lookedSince).toBe('2026-04-20');
@@ -972,7 +972,7 @@ describe('Pix mês a mês (D-093, caminho B): o pedido, os avisos e o pedido do 
     });
     await refunded.h(webhookReq(event('PAYMENT_REFUNDED', { payment: pixPay({ externalReference: null, status: 'REFUNDED' }) })).req);
     expect(refunded.applied[0]).toMatchObject({ p_person: ANA, p_plan: 'individual', p_paid_on: null });
-    // Cobrança avulsa que não é da Clarevo (sem referência, sem Checkout, sem pagamento gravado): 200, sem gravar nada.
+    // Cobrança avulsa que não é do Clarevo (sem referência, sem Checkout, sem pagamento gravado): 200, sem gravar nada.
     const logs: string[] = [];
     const foreign = fakeNet({
       [`GET /v3/payments/${PIX_PAY}`]: () => ({ status: 200, body: pixPay({ externalReference: null, checkoutSession: null }) }),
@@ -982,7 +982,7 @@ describe('Pix mês a mês (D-093, caminho B): o pedido, os avisos e o pedido do 
     const rf = await hf(webhookReq(event('PAYMENT_RECEIVED', { payment: pixPay({ externalReference: null, checkoutSession: null }) })).req);
     expect(JSON.parse(rf.body)).toEqual({ received: true, outcome: 'sem_referencia' });
     expect(foreign.sent.some((s) => s.url.endsWith('/rpc/billing_pix_apply'))).toBe(false);
-    expect(logs).toEqual(['cobrança de Pix PAGA sem referência da Clarevo (PAYMENT_RECEIVED): conferir no Asaas']);
+    expect(logs).toEqual(['cobrança de Pix PAGA sem referência do Clarevo (PAYMENT_RECEIVED): conferir no Asaas']);
     expect(logs.join(' ')).not.toContain(ANA);
   });
 
@@ -1150,12 +1150,12 @@ describe('Assinatura na web: o que o app usa', () => {
     expect(W.payOtherPix('mensal', 'familiar')).toBe('Pagar um mês com Pix (R$ 69,90)');
     // Antes dos botões do cartão (D-129, como na tela das lojas): a cobrança do período, a renovação, como cancelar e quem guarda o cartão.
     const comum =
-      ' Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança da Clarevo; os dados do cartão ficam só com o Asaas, e a Clarevo não vê nem guarda.';
+      ' Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança do Clarevo; os dados do cartão ficam só com o Asaas, e o Clarevo não vê nem guarda.';
     expect(W.howItWorks('anual')).toBe(`No cartão, o plano anual é cobrado de uma vez e renova sozinho a cada 12 meses, pelo mesmo preço, até você cancelar.${comum}`);
     expect(W.howItWorks('mensal')).toBe(`No cartão, o plano mensal é cobrado todo mês e renova sozinho, pelo mesmo preço, até você cancelar.${comum}`);
     // O Pix não renova nem cobra sozinho.
     for (const t of [W.pixHowItWorks, W.pixHowItWorksAnnual]) {
-      expect(t).toContain('Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, a Clarevo avisa aqui para você pagar o próximo, se quiser continuar.');
+      expect(t).toContain('Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, o Clarevo avisa aqui para você pagar o próximo, se quiser continuar.');
     }
     // Quem assina no teste grátis (D-129): a primeira cobrança e o período pago começam no fim do teste.
     expect(W.firstChargeOn('10/12/2026')).toBe('A primeira cobrança é em 10/12/2026, quando o teste grátis acaba. Se cancelar antes dessa data, nada é cobrado.');

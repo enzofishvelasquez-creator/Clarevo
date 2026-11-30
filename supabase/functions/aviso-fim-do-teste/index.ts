@@ -250,9 +250,9 @@ const __mods = [
         return `${appUrl.replace(/\/+$/, '')}${exports.SUBSCRIPTION_PATH}`;
     }
     exports.TRIAL_ENDING_EMAIL_TEXT = {
-        subject: (date) => `O teste grátis da sua conta na Clarevo termina em ${date}`,
+        subject: (date) => `O teste grátis da sua conta no Clarevo termina em ${date}`,
         greeting: 'Olá,',
-        ends: (date) => `O teste grátis da sua conta na Clarevo termina em ${date}.`,
+        ends: (date) => `O teste grátis da sua conta no Clarevo termina em ${date}.`,
         after: 'Quando o teste terminar, sem assinatura, a conta fica só para ver e exportar; nada é apagado. Tudo o que você anotou continua guardado, ' +
             'e você pode assinar quando quiser para voltar a anotar.',
         howTo: 'Para assinar, abra Conta, Assinatura, no app ou na web:',
@@ -334,7 +334,7 @@ const __mods = [
         },
         account: {
             title: 'Privacidade e termos',
-            hint: 'Abrem o site da Clarevo no navegador.',
+            hint: 'Abrem o site do Clarevo no navegador.',
             privacy: 'Política de privacidade',
             terms: 'Termos de uso',
             deletion: 'Excluir conta: como funciona',
@@ -342,7 +342,7 @@ const __mods = [
         },
         whoSees: {
             personal: 'Única pessoa do app que vê, anota, edita e exclui registros em Pessoal.',
-            team: 'A equipe da Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+            team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
             security: 'Seus registros ficam protegidos por permissões no servidor: entre as pessoas do app, só você vê o espaço Pessoal. Na Família, cada pessoa vê o que o papel dela permite.',
         },
     };

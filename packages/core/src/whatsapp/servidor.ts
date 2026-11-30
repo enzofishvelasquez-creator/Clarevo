@@ -8,8 +8,8 @@ import { chatReply, whatsappOutcomeReply, whatsappParseReply, type ChatChannel, 
 
 /**
  * Recebimento das mensagens do WhatsApp (D-076): a função do servidor (supabase/functions/whatsapp) só chama o que está aqui.
- * Sem custo por construção: a Clarevo só RESPONDE, com texto simples, à mensagem que a pessoa acabou de mandar (dentro da janela de
- * atendimento de 24 horas, que a Meta não cobra). Não há envio por iniciativa da Clarevo nem mensagem de modelo (as cobradas).
+ * Sem custo por construção: o Clarevo só RESPONDE, com texto simples, à mensagem que a pessoa acabou de mandar (dentro da janela de
+ * atendimento de 24 horas, que a Meta não cobra). Não há envio por iniciativa do Clarevo nem mensagem de modelo (as cobradas).
  */
 
 /** Fuso do dia da mensagem ("hoje", "ontem"). O banco confere de novo a data futura no fuso da pessoa. */
@@ -76,7 +76,7 @@ function list(v: unknown): unknown[] {
 }
 
 /**
- * Mensagens recebidas numa entrega da Meta, só as do número da Clarevo (`phoneNumberId`). Avisos de entrega e leitura (statuses), o
+ * Mensagens recebidas numa entrega da Meta, só as do número do Clarevo (`phoneNumberId`). Avisos de entrega e leitura (statuses), o
  * nome do perfil (contacts) e qualquer outro campo são ignorados.
  */
 export function whatsappInbound(payload: unknown, phoneNumberId: string): WhatsAppInbound[] {
@@ -142,7 +142,7 @@ export interface ChatMessage {
 
 /**
  * Resposta a uma mensagem, igual nos dois canais (D-076 e D-080): o que ela pede, a operação do banco e o texto da resposta. null: não
- * responder. Ajuda, mídia e mensagem que a Clarevo não entendeu também passam pelo banco (note), só para a repetição do canal não
+ * responder. Ajuda, mídia e mensagem que o Clarevo não entendeu também passam pelo banco (note), só para a repetição do canal não
  * responder duas vezes e para o limite de mensagens.
  */
 export async function answerChatMessage(msg: ChatMessage, call: ChatCall): Promise<string | null> {
@@ -200,11 +200,11 @@ export async function answerChatMessage(msg: ChatMessage, call: ChatCall): Promi
   return whatsappOutcomeReply(outcome, today, msg.channel);
 }
 
-/** Tipos que não pedem resposta: reação a uma resposta da Clarevo, aviso do sistema e tipo desconhecido. */
+/** Tipos que não pedem resposta: reação a uma resposta do Clarevo, aviso do sistema e tipo desconhecido. */
 const SILENT_TYPES = new Set(['reaction', 'system', 'unsupported', 'errors']);
 
 /**
- * Uma mensagem: o que ela pede, a função do banco e o texto da resposta. null: não responder. Ajuda, mídia e mensagem que a Clarevo não
+ * Uma mensagem: o que ela pede, a função do banco e o texto da resposta. null: não responder. Ajuda, mídia e mensagem que o Clarevo não
  * entendeu também passam pelo banco (whatsapp_note), só para a repetição da Meta não responder duas vezes e para o limite de mensagens.
  * Aviso do sistema de troca de número desliga o número antigo, sem resposta.
  */
@@ -315,7 +315,7 @@ export function supabaseWhatsAppRpc(config: WhatsAppConfig, fetcher: WhatsAppFet
 
 /**
  * Resposta à mensagem `replyTo`, só em texto simples, para quem a mandou. É o único envio que existe: sem mensagem de modelo e sem
- * envio por iniciativa da Clarevo (a Meta não cobra resposta dentro da janela de atendimento).
+ * envio por iniciativa do Clarevo (a Meta não cobra resposta dentro da janela de atendimento).
  */
 export async function sendWhatsAppReply(config: WhatsAppConfig, fetcher: WhatsAppFetch, to: string, replyTo: string, body: string): Promise<void> {
   const res = await fetcher(`https://graph.facebook.com/${config.graphVersion}/${config.phoneNumberId}/messages`, {

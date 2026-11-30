@@ -136,7 +136,7 @@ p.nota::before{content:"";width:8px;height:8px;border-radius:50%;background:#D4F
 <p>${esc(BENEFICIO_DO_INICIO)}</p>
 <p class="nota">Dados fictícios</p>
 </div>
-<div class="aparelho" data-importante><div class="tela"><img src="data:image/png;base64,${b64(CAPTURA)}" alt="Tela Resumo da Clarevo, com dados fictícios de demonstração"></div></div>
+<div class="aparelho" data-importante><div class="tela"><img src="data:image/png;base64,${b64(CAPTURA)}" alt="Tela Resumo do Clarevo, com dados fictícios de demonstração"></div></div>
 </body></html>`;
 }
 

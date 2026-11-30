@@ -25,7 +25,7 @@ const T = LEVEL_TEXT;
  * Conta > Nível da conta (D-095 e D-111, `docs/48_NIVEIS.md`): o nível mostrado, com o caminho até o próximo e, a partir do 45º dia sem
  * anotar, o aviso de queda; os cinco níveis; o que ainda dá para conhecer (cada marco leva à tela dele); o grupo "Investimentos e reserva"
  * (para a Esmeralda; investir é só do Pessoal, e a tela explica quando a Família está escolhida); e o que já foi feito. Em tom discreto,
- * como no gov.br: cartões brancos, a cor do nível só no selo pequeno. O nível mede o quanto da Clarevo a pessoa já usa, nunca dinheiro;
+ * como no gov.br: cartões brancos, a cor do nível só no selo pequeno. O nível mede o quanto do Clarevo a pessoa já usa, nunca dinheiro;
  * desce um degrau depois de 60 dias sem anotar e volta ao anotar. Só consulta: nada aqui grava.
  */
 export default function NivelScreen() {

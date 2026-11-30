@@ -29,7 +29,7 @@ export const IMPORT_TEXT = {
   /** D-108: prints da tela do banco, lidos no aparelho. */
   printsTitle: 'Ou envie prints da tela do banco',
   printsIntro:
-    'Serve para a fatura do mês atual, que o banco ainda não deixa baixar, e para o extrato. Escolha um ou mais prints da lista de lançamentos: a Clarevo lê o texto e monta as linhas para você conferir.',
+    'Serve para a fatura do mês atual, que o banco ainda não deixa baixar, e para o extrato. Escolha um ou mais prints da lista de lançamentos: o Clarevo lê o texto e monta as linhas para você conferir.',
   printsPrivacy: 'Os prints são lidos aqui no aparelho e nada sai dele. As cópias das imagens são apagadas depois da leitura.',
   printsLimits: `Até ${IMPORT_MAX_IMAGES} prints por vez, com até 10 MB cada.`,
   pickImages: 'Escolher prints',
@@ -42,7 +42,7 @@ export const IMPORT_TEXT = {
     `Estas linhas vieram de prints, e a leitura de imagem pode errar. Confira a data, a descrição, o valor e se é ${destination === 'cartao' ? 'compra ou estorno' : 'gasto ou recebimento'} antes de importar.`,
   fileRead: (name: string) => `Arquivo lido: ${name}`,
   linesRead: (n: number) => `${num(n)} ${plural(n, 'linha lida', 'linhas lidas')}`,
-  balanceIgnored: 'O saldo que vem no arquivo é ignorado. A Clarevo não guarda o saldo do banco.',
+  balanceIgnored: 'O saldo que vem no arquivo é ignorado. O Clarevo não guarda o saldo do banco.',
   neverSaved: 'O arquivo em si não é guardado. Só as linhas que você confirmar são gravadas.',
   /** Escolha do destino. */
   destinationTitle: 'Para onde vão os lançamentos?',
@@ -62,7 +62,7 @@ export const IMPORT_TEXT = {
   continueToReview: 'Revisar as linhas',
   /** Planilha sem cabeçalho conhecido. */
   columnsTitle: 'Quais colunas são quais?',
-  columnsIntro: 'A Clarevo não reconheceu os nomes das colunas. Escolha qual é a data, a descrição e o valor.',
+  columnsIntro: 'O Clarevo não reconheceu os nomes das colunas. Escolha qual é a data, a descrição e o valor.',
   columnDate: 'Data',
   columnDescription: 'Descrição',
   columnAmount: 'Valor',
@@ -184,23 +184,23 @@ export const IMPORT_ERROR_TEXT: Record<ImportErrorCode, string> = {
   arquivo_vazio: 'O arquivo está vazio.',
   arquivo_grande: 'O arquivo passa de 5 MB. Peça ao banco um período menor.',
   linhas_demais: `O arquivo tem mais de ${IMPORT_MAX_LINES.toLocaleString('pt-BR')} linhas. Peça ao banco um período menor.`,
-  formato_desconhecido: 'A Clarevo não reconheceu este arquivo. Use um PDF, um OFX ou uma planilha CSV do banco.',
-  arquivo_pdf: 'Este arquivo é um PDF, e neste aparelho a Clarevo ainda não lê extrato em PDF. No app ou no site do banco, procure a opção de exportar o extrato em OFX ou CSV.',
+  formato_desconhecido: 'O Clarevo não reconheceu este arquivo. Use um PDF, um OFX ou uma planilha CSV do banco.',
+  arquivo_pdf: 'Este arquivo é um PDF, e neste aparelho o Clarevo ainda não lê extrato em PDF. No app ou no site do banco, procure a opção de exportar o extrato em OFX ou CSV.',
   pdf_sem_lancamentos:
-    'A Clarevo não achou lançamentos neste PDF. Confira se é o extrato ou a fatura (com data, descrição e valor em cada linha) ou peça ao banco o arquivo em OFX ou CSV.',
-  pdf_ilegivel: 'A Clarevo não conseguiu abrir este PDF. Se ele tem senha, peça ao banco o extrato sem senha, em OFX ou CSV.',
+    'O Clarevo não achou lançamentos neste PDF. Confira se é o extrato ou a fatura (com data, descrição e valor em cada linha) ou peça ao banco o arquivo em OFX ou CSV.',
+  pdf_ilegivel: 'O Clarevo não conseguiu abrir este PDF. Se ele tem senha, peça ao banco o extrato sem senha, em OFX ou CSV.',
   pdf_paginas_demais: 'O PDF passa de 30 páginas. Peça ao banco o extrato de um período menor, ou em OFX ou CSV.',
   planilha_excel: 'Este arquivo é uma planilha de Excel. Abra a planilha, salve uma cópia no formato CSV e escolha esse arquivo de novo.',
-  sem_lancamentos: 'A Clarevo não achou lançamentos neste arquivo.',
-  moeda_diferente: 'Este arquivo não está em reais. A Clarevo importa só valores em reais.',
-  ofx_invalido: 'A Clarevo não achou neste arquivo OFX um extrato que consiga ler.',
-  csv_invalido: 'A Clarevo não conseguiu ler esta planilha. Confira se é um CSV do banco.',
+  sem_lancamentos: 'O Clarevo não achou lançamentos neste arquivo.',
+  moeda_diferente: 'Este arquivo não está em reais. O Clarevo importa só valores em reais.',
+  ofx_invalido: 'O Clarevo não achou neste arquivo OFX um extrato que consiga ler.',
+  csv_invalido: 'O Clarevo não conseguiu ler esta planilha. Confira se é um CSV do banco.',
   imagem_sem_lancamentos:
-    'A Clarevo não achou lançamentos nestes prints. Confira se a data, a descrição e o valor de cada linha aparecem inteiros na imagem, ou use o arquivo do banco.',
-  imagem_ilegivel: 'A Clarevo não conseguiu ler o texto da imagem. Tente um print mais nítido, com as linhas inteiras, ou use o arquivo do banco.',
+    'O Clarevo não achou lançamentos nestes prints. Confira se a data, a descrição e o valor de cada linha aparecem inteiros na imagem, ou use o arquivo do banco.',
+  imagem_ilegivel: 'O Clarevo não conseguiu ler o texto da imagem. Tente um print mais nítido, com as linhas inteiras, ou use o arquivo do banco.',
   imagem_grande: 'Uma das imagens passa de 10 MB. Use um print da tela, que é menor.',
   imagens_demais: `Escolha até ${IMPORT_MAX_IMAGES} prints por vez.`,
-  imagem_indisponivel: 'Neste aparelho, a Clarevo ainda não lê imagens. Atualize o app pela loja ou use o arquivo PDF, OFX ou CSV do banco.',
+  imagem_indisponivel: 'Neste aparelho, o Clarevo ainda não lê imagens. Atualize o app pela loja ou use o arquivo PDF, OFX ou CSV do banco.',
 };
 
 /** Erros ao importar (códigos do banco), com a posição da linha quando houver. */

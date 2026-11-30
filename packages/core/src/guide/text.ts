@@ -15,12 +15,12 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
  */
 export const GUIDE_TEXT = {
   /** Card no topo de Aprender, antes das calculadoras. */
-  cardTitle: 'Como usar o app da Clarevo',
+  cardTitle: 'Como usar o app do Clarevo',
   cardCaption: 'Onde fica cada função e como usar, passo a passo',
-  cardA11y: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.',
+  cardA11y: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.',
   /** Título da lista (/aprender/guia). */
-  screenTitle: 'Como usar o app da Clarevo',
-  intro: 'Cada função da Clarevo, com para que serve, onde fica e como usar. Nada do que você abre aqui é registrado.',
+  screenTitle: 'Como usar o app do Clarevo',
+  intro: 'Cada função do Clarevo, com para que serve, onde fica e como usar. Nada do que você abre aqui é registrado.',
   /** Seções de uma entrada. */
   purposeTitle: 'Para que serve',
   whereTitle: 'Onde fica',
@@ -87,7 +87,7 @@ export const TOUR_CARDS: readonly TourCard[] = [
     id: 'anotar',
     icon: 'anotar',
     title: 'Anotar um gasto',
-    lines: ['Toque em Anotar gasto para registrar o que você pagou.', 'Com uma nota fiscal, escaneie o QR Code e confira o que a Clarevo preencheu.'],
+    lines: ['Toque em Anotar gasto para registrar o que você pagou.', 'Com uma nota fiscal, escaneie o QR Code e confira o que o Clarevo preencheu.'],
   },
   {
     id: 'contas',
@@ -105,7 +105,7 @@ export const TOUR_CARDS: readonly TourCard[] = [
     title: 'Metas e investimentos',
     lines: [
       'Em Metas, crie um objetivo, como uma viagem.',
-      'Com um prazo, a Clarevo mostra quanto guardar por mês até lá.',
+      'Com um prazo, o Clarevo mostra quanto guardar por mês até lá.',
       'Em Investir, acompanhe o que você já investe e quanto rendeu.',
     ],
   },
@@ -114,7 +114,7 @@ export const TOUR_CARDS: readonly TourCard[] = [
     icon: 'ajuda',
     title: 'Onde achar ajuda',
     lines: [
-      'Em Aprender › Como usar o app da Clarevo, veja o passo a passo.',
+      'Em Aprender › Como usar o app do Clarevo, veja o passo a passo.',
       'Em algumas telas, o botão ? explica o que aparece.',
       'Algo deu errado ou teve uma ideia? Em Conta, Enviar sugestão ou problema.',
     ],
@@ -124,9 +124,9 @@ export const TOUR_CARDS: readonly TourCard[] = [
 /** Textos do tour: botões, progresso e nomes acessíveis. */
 export const TOUR_TEXT = {
   /** Nome acessível da janela. */
-  dialogLabel: 'Primeiros passos na Clarevo',
+  dialogLabel: 'Primeiros passos no Clarevo',
   skip: 'Pular',
-  skipHint: 'Fecha o tour. Você pode rever em Aprender, em Como usar o app da Clarevo.',
+  skipHint: 'Fecha o tour. Você pode rever em Aprender, em Como usar o app do Clarevo.',
   next: 'Próximo',
   /** Volta ao cartão anterior (do segundo cartão em diante). */
   back: 'Voltar',
@@ -139,12 +139,12 @@ export const TOUR_TEXT = {
 
 /** Textos do manual para compartilhar (docs/manual/index.html, gerado por scripts/gerar-manual.js). */
 export const MANUAL_TEXT = {
-  title: 'Como usar o app da Clarevo',
+  title: 'Como usar o app do Clarevo',
   subtitle: 'Manual de uso, com as funções, onde achar e como usar.',
   /** Faixa em toda captura de tela e na capa: as imagens são da demonstração. */
   demoBand: 'Dados fictícios de demonstração',
   intro:
-    'Este manual mostra, função por função, para que serve, onde fica e como usar. As telas são da demonstração da Clarevo, com dados fictícios. O mesmo texto está no app, em Aprender, em Como usar o app da Clarevo.',
+    'Este manual mostra, função por função, para que serve, onde fica e como usar. As telas são da demonstração do Clarevo, com dados fictícios. O mesmo texto está no app, em Aprender, em Como usar o app do Clarevo.',
   tocTitle: 'Sumário',
   figureAlt: (title: string): string => `Tela de exemplo: ${title}`,
   footer: 'Clarevo. Conteúdo educativo e geral, com dados fictícios de demonstração.',

@@ -122,23 +122,23 @@ function diasDeTeste() {
   return require('./catalogo').catalogo().PLANOS.diasDeTeste;
 }
 
-/** Onde a Clarevo está aberta depois do lançamento: "na web", mais cada loja com endereço ("na web, na App Store e no Google Play"). */
+/** Onde o Clarevo está aberto depois do lançamento: "na web", mais cada loja com endereço ("na web, na App Store e no Google Play"). */
 function ondeEstaAberta(estado) {
   const onde = ['na web', ...lojasPublicadas(estado).map((l) => (l.id === 'appStore' ? 'na App Store' : 'no Google Play'))];
   return onde.length === 1 ? onde[0] : `${onde.slice(0, -1).join(', ')} e ${onde[onde.length - 1]}`;
 }
 
 /**
- * O acesso, numa frase, só no site lançado (o fim do início e do MEI): onde a Clarevo está aberta e o teste grátis. Antes do lançamento, nada
+ * O acesso, numa frase, só no site lançado (o fim do início e do MEI): onde o Clarevo está aberto e o teste grátis. Antes do lançamento, nada
  * (D-128: nenhuma frase de fase de testes nem de "abre no lançamento"; os planos dizem "Em breve").
  */
 function textoDoAcesso(estado) {
   if (!estado.lancado) return '';
-  return `A Clarevo está aberta para todas as pessoas ${ondeEstaAberta(estado)}. Toda conta começa com ${diasDeTeste()} dias grátis, sem cartão.`;
+  return `O Clarevo está aberto para todas as pessoas ${ondeEstaAberta(estado)}. Toda conta começa com ${diasDeTeste()} dias grátis, sem cartão.`;
 }
 
 /**
- * "Onde usar", nos fatos do kit de imprensa: antes do lançamento, a web e as lojas em breve; depois, onde a Clarevo está aberta (a web e cada
+ * "Onde usar", nos fatos do kit de imprensa: antes do lançamento, a web e as lojas em breve; depois, onde o Clarevo está aberto (a web e cada
  * loja com endereço). Depois do lançamento, a loja sem endereço simplesmente não aparece.
  */
 function ondeUsar(estado) {
@@ -301,14 +301,14 @@ function chamadasDoConvite(arquivo, estado, { secundaria = 'app', plano = null }
 
 /**
  * A ponte do conteúdo para o produto (jornada de compra de 27/11/2026, item S2): uma linha calma no fim de Aprender, das calculadoras, da
- * Ajuda e das Novidades, que antes terminavam sem nenhum caminho para o app. Nos dois estados, "crie a sua conta na Clarevo", para a tela de
- * criar conta: lançado, com o teste grátis; antes do lançamento (desde 27/11/2026, era "conheça o app da Clarevo"), com a linha honesta do
+ * Ajuda e das Novidades, que antes terminavam sem nenhum caminho para o app. Nos dois estados, "crie a sua conta no Clarevo", para a tela de
+ * criar conta: lançado, com o teste grátis; antes do lançamento (desde 27/11/2026, era "conheça o app do Clarevo"), com a linha honesta do
  * convite (`linhaDoConvite`). Sem pressa nem promessa. Entra pelo modelo de página (`montarPagina`, opção `ponte`).
  */
 function ponteParaOProduto(arquivo, estado) {
   const inicio = 'Para organizar as contas, os cartões e os gastos do mês com os seus números, no navegador ou no celular,';
   const depois = estado.lancado ? `Toda conta começa com ${diasDeTeste()} dias grátis, sem cartão.` : linhaDoConvite(estado);
-  return `<p class="ponte">${esc(inicio)} <a href="${esc(urlDoCadastro())}" rel="noopener noreferrer">crie a sua conta na Clarevo</a>. ${esc(depois)}</p>`;
+  return `<p class="ponte">${esc(inicio)} <a href="${esc(urlDoCadastro())}" rel="noopener noreferrer">crie a sua conta no Clarevo</a>. ${esc(depois)}</p>`;
 }
 
 /**
@@ -352,7 +352,7 @@ function linkDaVersaoWeb(estado) {
 }
 
 /**
- * O app que qualquer pessoa pode abrir agora, para a nota das calculadoras ("ou use a versão web da Clarevo"): só depois do lançamento.
+ * O app que qualquer pessoa pode abrir agora, para a nota das calculadoras ("ou use a versão web do Clarevo"): só depois do lançamento.
  * Antes, nenhum (D-128: a demonstração não é mais oferecida fora de O app e de Use no navegador; a tela inicial do app web fala do teste
  * grátis, e antes do lançamento o site só leva à tela de criar conta, com a linha do convite, e à de entrar). As calculadoras já terminam
  * com a linha para o app (`ponteParaOProduto`), que antes do lançamento convida a criar a conta.
@@ -375,7 +375,7 @@ function selosDasLojas(estado, { pequenos = false } = {}) {
   return `<p class="selos-lojas">${links.join('\n')}</p>`;
 }
 
-/** Os sistemas em que a Clarevo funciona hoje, para os dados estruturados (SoftwareApplication). */
+/** Os sistemas em que o Clarevo funciona hoje, para os dados estruturados (SoftwareApplication). */
 function sistemas(estado) {
   const lojas = lojasPublicadas(estado);
   return ['Web', ...(lojas.some((l) => l.id === 'appStore') ? ['iOS'] : []), ...(lojas.some((l) => l.id === 'googlePlay') ? ['Android'] : [])].join(', ');

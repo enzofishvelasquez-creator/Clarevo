@@ -8,7 +8,7 @@ import { formatBRL } from './money';
 
 /**
  * Regras de imposto dos investimentos (D-099, `docs/49_ESTUDO_INVESTIMENTOS.md`, seção b.6 e item 7), num lugar só, com vigência e
- * fonte, para mudar no dia em que a lei mudar. A Clarevo só ESTIMA: nunca escreve "imposto devido", nunca diz o que fazer.
+ * fonte, para mudar no dia em que a lei mudar. O Clarevo só ESTIMA: nunca escreve "imposto devido", nunca diz o que fazer.
  *
  * Revisão a cada 6 meses, como os temas de Aprender sobre imposto. Fontes (consulta de 13/11/2026):
  * - Lei 11.033/2004, art. 1º: tabela regressiva da renda fixa (22,5% até 180 dias; 20% de 181 a 360; 17,5% de 361 a 720; 15% acima).
@@ -146,7 +146,7 @@ function estimateLotsNet(movements: readonly Flow[], today: IsoDate, irRate: (da
 }
 
 /**
- * Rendimento bruto, IR e IOF estimados e rendimento líquido estimado (D-104, item 3), nas regras que a Clarevo calcula: a tabela regressiva
+ * Rendimento bruto, IR e IOF estimados e rendimento líquido estimado (D-104, item 3), nas regras que o Clarevo calcula: a tabela regressiva
  * (IR e IOF) e os isentos de IR (só o IOF dos primeiros 30 dias; a poupança, sem nenhum dos dois). Nas outras regras, null: a tela explica
  * sem calcular. Os rendimentos recebidos já saíram (com o imposto na fonte) e não entram.
  */
@@ -184,11 +184,11 @@ export const NET_INCOME_TEXT = {
   a11y: (l: NetIncomeLine) => `${l.label}: ${l.minus ? 'menos ' : ''}${formatBRL(l.cents)}`,
   /** O rendimento é o valor de hoje menos o que continua aplicado. */
   grossNote: 'O rendimento bruto é o valor de hoje menos o que continua aplicado. Rendimentos que já caíram na conta não entram.',
-  /** Regras que a Clarevo não calcula: só o rendimento bruto, e a explicação. */
+  /** Regras que o Clarevo não calcula: só o rendimento bruto, e a explicação. */
   grossOnly: (c: Cents) => `Rendimento bruto até hoje: ${formatBRL(c)}`,
 } as const;
 
-/** O que a tela mostra no lugar do cálculo, para as regras que a Clarevo explica sem calcular. */
+/** O que a tela mostra no lugar do cálculo, para as regras que o Clarevo explica sem calcular. */
 export function taxExplanation(regime: TaxRegime, kind: InvestmentKind, subkind: InvestmentSubkind | null): string {
   switch (regime) {
     case 'isento':
@@ -232,7 +232,7 @@ export const TAX_TEXT = {
   rule: (on: IsoDate) => `Estimativa pela regra em vigor em ${on.slice(8, 10)}/${on.slice(5, 7)}/${on.slice(0, 4)}, sem a taxa de custódia. O valor do resgate no seu extrato é o que vale.`,
   noRegime: 'Escolha "Qual é o investimento?" em Editar para ver a regra de imposto.',
   /** Tipo "Outro" (D-104, item 12): não há tipo exato para escolher. */
-  noRegimeOther: 'Para um investimento do tipo Outro, a Clarevo não estima o imposto: a regra depende do que ele é. O informe da instituição mostra o que vale.',
+  noRegimeOther: 'Para um investimento do tipo Outro, o Clarevo não estima o imposto: a regra depende do que ele é. O informe da instituição mostra o que vale.',
 } as const;
 
 /**

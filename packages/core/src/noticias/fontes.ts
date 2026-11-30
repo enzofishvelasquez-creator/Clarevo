@@ -174,7 +174,7 @@ export const NOTICIAS_TEXT = {
   lerNaFonte: 'Ler na fonte',
   tituloDeOnde: 'De onde vêm as notícias',
   deOnde:
-    'O servidor da Clarevo lê os feeds públicos da Agência Brasil, do Banco Central do Brasil, da Receita Federal e do Ministério da Fazenda e mostra só os temas de finanças pessoais. Notícias sobre ações, bolsa, empresas listadas ou dicas de investimento ficam de fora. O navegador de quem visita só fala com o próprio site da Clarevo.',
+    'O servidor do Clarevo lê os feeds públicos da Agência Brasil, do Banco Central do Brasil, da Receita Federal e do Ministério da Fazenda e mostra só os temas de finanças pessoais. Notícias sobre ações, bolsa, empresas listadas ou dicas de investimento ficam de fora. O navegador de quem visita só fala com o próprio site do Clarevo.',
   comoLer:
     'Quando a licença da fonte permite, o texto aparece aqui, sem alterações e com o crédito, em "Ler aqui". Nos outros casos, a página mostra o título, a data, a fonte e um resumo curto do próprio feed, e o texto fica na fonte, em "Ler na fonte". Imagens de outros sites nunca aparecem aqui.',
   regraTextoCompleto: 'o texto pode aparecer aqui quando o feed traz a matéria inteira',
@@ -190,5 +190,5 @@ export const NOTICIAS_TEXT = {
   materiaNaoEncontrada: 'Esta notícia não está mais disponível aqui. Ela pode ter saído da lista ou ser de uma fonte que só permite o resumo. Veja a lista de notícias ou leia direto nas fontes:',
   verOriginal: 'Ver a matéria original',
   verTodas: 'Ver todas as notícias',
-  notaDaMateria: 'O texto é da fonte indicada no alto da página. A Clarevo não muda o conteúdo e não responde pelo que a fonte publica.',
+  notaDaMateria: 'O texto é da fonte indicada no alto da página. O Clarevo não muda o conteúdo e não responde pelo que a fonte publica.',
 } as const;

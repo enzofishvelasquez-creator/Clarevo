@@ -275,7 +275,7 @@ describe('Criar conta diz o teste grátis (item 2)', () => {
 describe('a compra na web e nas lojas (itens 3 e 5)', () => {
   it('antes dos botões, o que a página de pagamento do cartão pede, como diz docs/39 (nome, CPF, e-mail e o cartão)', () => {
     expect(WEB_SUBSCRIPTION_TEXT.paymentPageAsks).toBe('Na página de pagamento, você informa nome, CPF, e-mail e os dados do cartão.');
-    expect(ler('docs/39_ASAAS.md')).toContain('Lá a pessoa informa nome, CPF, e-mail e o cartão (a Clarevo não coleta nada disso).');
+    expect(ler('docs/39_ASAAS.md')).toContain('Lá a pessoa informa nome, CPF, e-mail e o cartão (o Clarevo não coleta nada disso).');
   });
 
   it('o texto da renovação nas lojas não depende de o preço estar acima (o resumo do contrato vem antes dos planos)', () => {

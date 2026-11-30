@@ -77,10 +77,10 @@ export const WEB_SUBSCRIPTION_TEXT = {
       period === 'anual'
         ? 'No cartão, o plano anual é cobrado de uma vez e renova sozinho a cada 12 meses, pelo mesmo preço, até você cancelar.'
         : 'No cartão, o plano mensal é cobrado todo mês e renova sozinho, pelo mesmo preço, até você cancelar.'
-    } Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança da Clarevo; os dados do cartão ficam só com o Asaas, e a Clarevo não vê nem guarda.`,
+    } Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança do Clarevo; os dados do cartão ficam só com o Asaas, e o Clarevo não vê nem guarda.`,
   /**
    * O que a página de pagamento do cartão pede (jornada de compra de 27/11/2026: o CPF pedido sem aviso fazia muita gente parar), dito antes
-   * dos botões. É o que o Asaas pede no Checkout (docs/39, seção 1, item 2); a Clarevo não coleta nenhum desses dados.
+   * dos botões. É o que o Asaas pede no Checkout (docs/39, seção 1, item 2); o Clarevo não coleta nenhum desses dados.
    */
   paymentPageAsks: 'Na página de pagamento, você informa nome, CPF, e-mail e os dados do cartão.',
   /**
@@ -93,11 +93,11 @@ export const WEB_SUBSCRIPTION_TEXT = {
   /** Pix mês a mês (D-093, caminho B). */
   pixTitle: 'Ou pague um mês por vez, com Pix',
   pixHowItWorks:
-    'Com Pix, você paga um mês por vez, na página do Asaas. Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, a Clarevo avisa aqui para você pagar o próximo, se quiser continuar.',
+    'Com Pix, você paga um mês por vez, na página do Asaas. Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, o Clarevo avisa aqui para você pagar o próximo, se quiser continuar.',
   /** Pix de um ano (D-127): um pagamento vale 12 meses. */
   pixTitleAnnual: 'Ou pague o ano de uma vez, com Pix',
   pixHowItWorksAnnual:
-    'Com Pix, você paga um ano de uma vez, na página do Asaas. Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, a Clarevo avisa aqui para você pagar o próximo, se quiser continuar.',
+    'Com Pix, você paga um ano de uma vez, na página do Asaas. Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, o Clarevo avisa aqui para você pagar o próximo, se quiser continuar.',
   /** Quem paga com Pix no teste grátis (D-129): o período pago começa no fim do teste (billing_pix_apply, migração 0048). */
   pixStartsOn: (date: string, rel: TrialEndRelation = 'mesmo-dia') => `O período pago começa em ${date}, ${trialEndPhrase(rel)}.`,
   /** "Pagar um mês do plano Individual com Pix" ou, no anual, "Pagar um ano do plano Individual com Pix". */

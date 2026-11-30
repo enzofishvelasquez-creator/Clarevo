@@ -160,7 +160,7 @@ describe('primeiro passo (Onda 1, item 8)', () => {
   it('textos de "Sua primeira conta" e de "Primeiros passos" (a ordem do card é conferida no roteiro web, scripts/e2e-web.js)', () => {
     expect(FIRST_ACCOUNT_TEXT.importLabel).toBe('Importar extrato, fatura ou print');
     expect(FIRST_ACCOUNT_TEXT.telegramLabel).toBe('Anotar pelo Telegram');
-    expect(FIRST_STEPS_TEXT.intro).toBe('Quatro passos para a Clarevo mostrar o seu mês de verdade.');
+    expect(FIRST_STEPS_TEXT.intro).toBe('Quatro passos para o Clarevo mostrar o seu mês de verdade.');
     for (const t of [...Object.values(FIRST_ACCOUNT_TEXT), ...Object.values(FIRST_STEPS_TEXT)]) expect(t).not.toMatch(FORBIDDEN);
   });
 

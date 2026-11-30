@@ -70,7 +70,7 @@ const ESTADO_DO_PRODUTO = {
   // Notícias (D-117, revisão independente da D-131): com as rotas desligadas (sem NOTICIAS=ligado na Cloudflare, até a resposta do
   // advogado), a página de notícias só mostra "Em breve" e os links das fontes; com `false`, ela fica com `noindex` e fora do sitemap
   // (`semIndexar`, em `paginas/noticias.js`). Mude para `true` no mesmo dia em que ligar NOTICIAS=ligado. Os resumos da semana, escritos
-  // pela Clarevo, entram na busca nos dois casos.
+  // pelo Clarevo, entram na busca nos dois casos.
   noticiasLigadas: false,
   lojas: { appStore: '', googlePlay: '' },
   prazoDeResposta: 'até 1 dia útil, de segunda a sexta',
@@ -90,11 +90,11 @@ const HOSTS_BASE = [HOST_APP, HOST_DEMO, 'www.gov.br', 'www.planalto.gov.br', 'a
 
 /** As páginas que vêm de `docs/legal/`, na ordem do rodapé. */
 const PAGINAS_LEGAIS = [
-  { arquivo: 'privacidade.html', md: 'politica-de-privacidade.md', titulo: 'Política de privacidade', rotulo: 'Privacidade', descricao: 'Como a Clarevo trata os dados pessoais de quem usa o app.' },
-  { arquivo: 'termos.html', md: 'termos-de-uso.md', titulo: 'Termos de uso', rotulo: 'Termos', descricao: 'As regras para usar o app e o serviço da Clarevo, de organização de finanças pessoais e da família.' },
-  { arquivo: 'excluir-conta.html', md: 'exclusao-de-conta.md', titulo: 'Excluir conta e dados', rotulo: 'Excluir conta', descricao: 'Como pedir a exclusão da sua conta e dos seus dados da Clarevo.' },
+  { arquivo: 'privacidade.html', md: 'politica-de-privacidade.md', titulo: 'Política de privacidade', rotulo: 'Privacidade', descricao: 'Como o Clarevo trata os dados pessoais de quem usa o app.' },
+  { arquivo: 'termos.html', md: 'termos-de-uso.md', titulo: 'Termos de uso', rotulo: 'Termos', descricao: 'As regras para usar o app e o serviço do Clarevo, de organização de finanças pessoais e da família.' },
+  { arquivo: 'excluir-conta.html', md: 'exclusao-de-conta.md', titulo: 'Excluir conta e dados', rotulo: 'Excluir conta', descricao: 'Como pedir a exclusão da sua conta e dos seus dados do Clarevo.' },
   // A16 (aprovada em 04/11/2026): as versões anteriores ficam publicadas, em vez de "mediante pedido".
-  { arquivo: 'versoes.html', md: 'versoes.md', titulo: 'Versões dos termos e da política', rotulo: 'Versões dos textos', descricao: 'As versões dos Termos de uso e da Política de privacidade da Clarevo, com a data de cada uma.' },
+  { arquivo: 'versoes.html', md: 'versoes.md', titulo: 'Versões dos termos e da política', rotulo: 'Versões dos textos', descricao: 'As versões dos Termos de uso e da Política de privacidade do Clarevo, com a data de cada uma.' },
 ];
 /** Links entre os textos jurídicos: o Markdown aponta para o arquivo, o site para a página. */
 const MAPA_LINKS_SITE = Object.fromEntries(PAGINAS_LEGAIS.map((p) => [p.md, p.arquivo]));

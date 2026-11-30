@@ -157,7 +157,7 @@ export function AllocationCard({ items }: { items: readonly Investment[] }) {
         </>
       ) : null}
       <Txt variant="caption" color={colors.textSecondary}>
-        Pelo valor de hoje dos investimentos ativos, como você registrou. A Clarevo não indica como dividir.
+        Pelo valor de hoje dos investimentos ativos, como você registrou. O Clarevo não indica como dividir.
       </Txt>
     </Card>
   );

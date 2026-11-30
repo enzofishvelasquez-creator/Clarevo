@@ -246,11 +246,11 @@ describe('accessView: a tela Assinatura e o card de Conta', () => {
     // Sem falar de lançamento (D-129). O teste de quem já usa conta do início da cobrança (my_access, migração 0047).
     expect(accessView(at('pre_lancamento', null), NOW, TZ)).toEqual({
       situation: 'Acesso completo',
-      body: 'Por enquanto, o acesso é completo e sem cobrança. Quando a Clarevo passar a ser paga, você terá 14 dias grátis antes de precisar assinar.',
+      body: 'Por enquanto, o acesso é completo e sem cobrança. Quando o Clarevo passar a ser pago, você terá 14 dias grátis antes de precisar assinar.',
       showPlans: true,
     });
     expect(accessView(at('pre_lancamento', '2026-12-01T03:00:00.000Z'), NOW, TZ).body).toBe(
-      'A partir de 01/12/2026, a Clarevo passa a ser paga. Quem já usa ganha 14 dias grátis a contar dessa data. Até essa data, o acesso é completo e sem cobrança.',
+      'A partir de 01/12/2026, o Clarevo passa a ser pago. Quem já usa ganha 14 dias grátis a contar dessa data. Até essa data, o acesso é completo e sem cobrança.',
     );
   });
 
@@ -337,7 +337,7 @@ describe('accessView: a tela Assinatura e o card de Conta', () => {
     expect(paid).toMatchObject({ situation: 'Plano Família', showPlans: false });
     expect(paid.body).toContain('renova em 04/12/2026');
     expect(accessView(at('beneficio', null, 'individual'), NOW, TZ)).toMatchObject({ situation: 'Benefício pela empresa', showPlans: false });
-    expect(accessView(at('cortesia', null, 'individual'), NOW, TZ).body).toBe('Acesso completo oferecido pela Clarevo, sem cobrança.');
+    expect(accessView(at('cortesia', null, 'individual'), NOW, TZ).body).toBe('Acesso completo oferecido pelo Clarevo, sem cobrança.');
     expect(accessView(at('familia', null, 'familiar'), NOW, TZ)).toMatchObject({ situation: 'Plano Família', showPlans: false });
   });
 });

@@ -4,11 +4,11 @@
  * (as seções citadas são as da política). O que na política ainda depende da revisão jurídica (`[PROPOSTA]` e `[A DEFINIR]`) não é afirmado
  * aqui: a página manda para a política, que faz o `--final` recusar enquanto sobrar pendência.
  *
- * Desde 19/11/2026 (pedido do Enzo: o bloco do que a Clarevo não faz "não vende", "deixar isso mais oculto"), a parte visível começa pelo
+ * Desde 19/11/2026 (pedido do Enzo: o bloco do que o Clarevo não faz "não vende", "deixar isso mais oculto"), a parte visível começa pelo
  * que é prático e positivo: o essencial, quem vê os seus dados (os quatro cartões em 2 x 2, com a tela "Quem vê estes dados?" ao lado),
  * como protegemos e o que guardamos. No fim, em "Mais detalhes", quatro perguntas recolhidas (`<details>` fechado, como numa lista de
- * perguntas, sem caixa), com o texto inteiro de antes: o que a Clarevo faz e não faz (D-115, que juntou "O que a Clarevo não é" da página
- * inicial e "O que o app não faz" de O app; também serve a quem revisa o app nas lojas), com o aviso de saúde; os dados que a Clarevo não
+ * perguntas, sem caixa), com o texto inteiro de antes: o que o Clarevo faz e não faz (D-115, que juntou "O que o Clarevo não é" da página
+ * inicial e "O que o app não faz" de O app; também serve a quem revisa o app nas lojas), com o aviso de saúde; os dados que o Clarevo não
  * guarda (que espelham as seções 5 e 8 da política, palavra por palavra no parágrafo do ML Kit); este site; e como excluir a conta. Visível
  * no fim, só a linha com os links da política, dos termos e da Ajuda. Cada `<details>` leva o `id` da seção de antes (`nao-faz`,
  * `nao-guardamos`, `este-site`, `excluir`), mas nenhum link do site aponta para eles: a faixa de confiança da capa leva à página.
@@ -23,10 +23,10 @@ const { montarPagina, marcadoresEmHtml, bloco, celular } = require('../modelo');
 const ARQUIVO = 'seguranca.html';
 /**
  * O aviso de saúde, revisado no pacote do advogado (`docs/legal/resumo-para-advogado.md`, seção j, "Saúde"): o texto não muda. Desde
- * 19/11/2026 (pedido do Enzo) ele sai do fim da página inicial e de Sobre e fica aqui, dentro da pergunta recolhida "O que a Clarevo faz e
+ * 19/11/2026 (pedido do Enzo) ele sai do fim da página inicial e de Sobre e fica aqui, dentro da pergunta recolhida "O que o Clarevo faz e
  * não faz", e na nota de ressalvas de Para empresas, depois de "Como funciona".
  */
-const AVISO_DE_SAUDE = 'A Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.';
+const AVISO_DE_SAUDE = 'O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.';
 
 /** Uma pergunta recolhida do fim da página: `<details>` fechado, com o `id` da seção que ela substituiu. */
 const duvida = (id, resumo, corpo) => `<details class="duvida" id="${id}">
@@ -47,7 +47,7 @@ function paginaSeguranca({ valores, img }) {
 <ul class="nao-e">
 <li>Você decide o que entra: guardamos só o que você, ou as pessoas da sua Família, anotam, mandam por mensagem ou escolhem importar.</li>
 <li>Não guardamos número completo de cartão, código de segurança, validade, CPF de nota fiscal nem imagens de notas ou comprovantes.</li>
-<li>Se a sua empresa oferecer a Clarevo como benefício, ela nunca vê as suas finanças, nem somadas às de outras pessoas.</li>
+<li>Se a sua empresa oferecer o Clarevo como benefício, ela nunca vê as suas finanças, nem somadas às de outras pessoas.</li>
 <li>Sem anúncios, sem venda de dados e sem rastreamento para publicidade.</li>
 <li>Você leva os seus gastos e recebimentos para uma planilha ou um resumo em PDF quando quiser, e pode excluir a sua conta dentro do app.</li>
 </ul>`,
@@ -70,13 +70,13 @@ function paginaSeguranca({ valores, img }) {
 <p>Se ela oferecer o benefício, vê só os e-mails que convidou, a situação de cada licença, as datas e as contagens. Nunca vê valores, categorias, metas, investimentos, contas, cartões, a Família de ninguém, nem números somados, e também não vê quando você abre o app nem o que você anota. <a href="${u('empresas/index.html')}">Veja Para empresas</a>.</p>
 </article>
 <article class="cartao">
-<h3>A equipe da Clarevo</h3>
-<p>A Clarevo não consulta o conteúdo financeiro de ninguém no dia a dia. Tecnicamente, pessoas da equipe com acesso ao banco de dados conseguem chegar aos dados guardados. As regras sobre isso estão na seção "Quem vê os seus dados" da <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>
+<h3>A equipe do Clarevo</h3>
+<p>O Clarevo não consulta o conteúdo financeiro de ninguém no dia a dia. Tecnicamente, pessoas da equipe com acesso ao banco de dados conseguem chegar aos dados guardados. As regras sobre isso estão na seção "Quem vê os seus dados" da <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>
 </article>
 </div>
 ${celular(img['quem-ve'], ARQUIVO)}
 </div>
-<p class="nota">A Clarevo não vende dados e não compartilha dados para publicidade.</p>`,
+<p class="nota">O Clarevo não vende dados e não compartilha dados para publicidade.</p>`,
       { variante: 'alt', rotulo: 'quem-ve' },
     ),
     bloco(
@@ -94,7 +94,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
     ),
     bloco(
       `<h2 id="guardamos">O que guardamos</h2>
-<p class="lead-bloco">Tudo o que está na lista é digitado, importado ou confirmado por você ou pelas pessoas da sua Família. A Clarevo não busca esses dados em bancos.</p>
+<p class="lead-bloco">Tudo o que está na lista é digitado, importado ou confirmado por você ou pelas pessoas da sua Família. O Clarevo não busca esses dados em bancos.</p>
 <div class="grade">
 <article class="cartao">
 <h3>Cadastro e login</h3>
@@ -122,7 +122,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
 </article>
 <article class="cartao">
 <h3>Anotar por mensagem (opcional)</h3>
-<p>Quem liga a conta do Telegram à Clarevo pode anotar por mensagem escrita. O que vira registro é guardado como qualquer anotação. Da conta do Telegram, fica só um resumo do identificador, feito com uma chave secreta. De cada mensagem tratada, por 30 dias, ficam um resumo do identificador dela, o resultado e o registro criado, para não anotar duas vezes a mesma mensagem e para você poder desfazer. Não guardamos o texto das mensagens, o seu nome nem o seu usuário. Ao desligar, o vínculo é apagado na hora.</p>
+<p>Quem liga a conta do Telegram ao Clarevo pode anotar por mensagem escrita. O que vira registro é guardado como qualquer anotação. Da conta do Telegram, fica só um resumo do identificador, feito com uma chave secreta. De cada mensagem tratada, por 30 dias, ficam um resumo do identificador dela, o resultado e o registro criado, para não anotar duas vezes a mesma mensagem e para você poder desfazer. Não guardamos o texto das mensagens, o seu nome nem o seu usuário. Ao desligar, o vínculo é apagado na hora.</p>
 </article>
 <article class="cartao">
 <h3>Dados técnicos</h3>
@@ -134,16 +134,16 @@ ${celular(img['quem-ve'], ARQUIVO)}
     bloco(
       `<h2 id="detalhes">Mais detalhes</h2>
 <div class="duvidas">
-${duvida('nao-faz', 'O que a Clarevo faz e não faz', `<ul>
+${duvida('nao-faz', 'O que o Clarevo faz e não faz', `<ul>
 <li>Não se conecta ao seu banco e não pede senha bancária: tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família.</li>
 <li>Não é banco e não guarda o seu dinheiro.</li>
 <li>Não movimenta dinheiro: não faz pagamentos nem transferências.</li>
 <li>Não oferece crédito e não recomenda produtos financeiros.</li>
 <li>Não é atendimento de saúde e não substitui o acompanhamento de profissionais.</li>
 </ul>
-<p>A Clarevo é uma ferramenta de organização e de educação financeira. Ela não promete resultado financeiro nem de saúde, e as simulações são exemplos feitos com os números que você digita. Os dados de cartão e de notas que nunca ficam guardados estão em "Dados que a Clarevo não guarda", logo abaixo, e a resposta completa está na <a href="${u('ajuda/comecar.html')}#tema-o-que-a-clarevo-nao-faz">Ajuda</a>.</p>
+<p>O Clarevo é uma ferramenta de organização e de educação financeira. Ele não promete resultado financeiro nem de saúde, e as simulações são exemplos feitos com os números que você digita. Os dados de cartão e de notas que nunca ficam guardados estão em "Dados que o Clarevo não guarda", logo abaixo, e a resposta completa está na <a href="${u('ajuda/comecar.html')}#tema-o-que-a-clarevo-nao-faz">Ajuda</a>.</p>
 <p>${esc(AVISO_DE_SAUDE)}</p>`)}
-${duvida('nao-guardamos', 'Dados que a Clarevo não guarda', `<h3>Nunca fica guardado</h3>
+${duvida('nao-guardamos', 'Dados que o Clarevo não guarda', `<h3>Nunca fica guardado</h3>
 <ul>
 <li>número completo de cartão, código de segurança (CVV) e validade;</li>
 <li>senha ou qualquer dado de acesso a banco;</li>
@@ -151,14 +151,14 @@ ${duvida('nao-guardamos', 'Dados que a Clarevo não guarda', `<h3>Nunca fica gua
 <li>dados do comprovante de Pix ou de pagamento, como CPF, CNPJ, chave Pix, banco, agência, conta, identificador da transação, código de autenticação e número de cartão;</li>
 <li>o saldo de cada conta.</li>
 </ul>
-<h3>Não chega à Clarevo</h3>
+<h3>Não chega ao Clarevo</h3>
 <ul>
 <li>fotos e imagens da câmera: ela só lê o código da nota;</li>
 <li>os arquivos que você escolhe ler: PDF de nota, PDF de comprovante, extrato e fatura;</li>
 <li>o código de um boleto: se você colar um, o app avisa e não o guarda;</li>
 <li>biometria, localização, contatos, fotos da galeria, microfone e identificador de publicidade.</li>
 </ul>
-<p>A leitura de nota, de comprovante e de extrato acontece no seu aparelho: a Clarevo não tem servidor que receba esses arquivos. O app só preenche o formulário, e nada é gravado sem você tocar em "Salvar".</p>
+<p>A leitura de nota, de comprovante e de extrato acontece no seu aparelho: o Clarevo não tem servidor que receba esses arquivos. O app só preenche o formulário, e nada é gravado sem você tocar em "Salvar".</p>
 <p>No Android, a leitura do QR Code usa um componente do Google (ML Kit) incluído no app. A imagem é lida no aparelho, mas o componente pode enviar ao Google dados técnicos de uso e do aparelho. Os detalhes estão nas seções 5 e 8 da <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>`)}
 ${duvida('este-site', 'Sobre este site', `<p>O site não usa cookies próprios, não tem análise de acesso, não tem anúncios e não carrega fontes, imagens, scripts nem estilos de outros endereços. Os links para fontes oficiais em Aprender são só links de texto. A busca da Ajuda roda no seu navegador e não envia o que você digita. O site guarda no navegador só o tema que você escolher no rodapé (claro ou escuro), se escolher um: essa escolha nunca sai do seu aparelho e serve só para mostrar o tema escolhido. Como em qualquer site, a hospedagem recebe o endereço da página que você abre e o seu IP. Os detalhes estão na <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>`)}
 ${duvida('excluir', 'Como excluir a conta', `<p>No app, abra Conta e, no último item, toque em "Excluir minha conta". Você digita EXCLUIR e o seu Pessoal é apagado de verdade, na hora. O que você anotou numa Família de outras pessoas continua como histórico da casa, com a autoria "Pessoa que saiu", sem o seu nome e sem e-mail. Se você tem uma licença de empresa, ela termina na hora. Quem não consegue entrar no app pede pela página <a href="${u('excluir-conta.html')}">Excluir conta</a>.</p>`)}
@@ -170,7 +170,7 @@ ${duvida('excluir', 'Como excluir a conta', `<p>No app, abra Conta e, no último
   return montarPagina({
     arquivo: ARQUIVO,
     titulo: 'Segurança e privacidade',
-    descricao: 'Quem vê os seus dados na Clarevo, como protegemos, o que guardamos e o que não guardamos e como excluir a conta, em linguagem simples.',
+    descricao: 'Quem vê os seus dados no Clarevo, como protegemos, o que guardamos e o que não guardamos e como excluir a conta, em linguagem simples.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,

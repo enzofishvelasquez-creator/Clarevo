@@ -1,6 +1,6 @@
 // @ts-nocheck
 // GERADO por scripts/gerar-funcoes.js a partir de packages/core/src/telegram. Não editar à mão: mude o núcleo e rode `npm run telegram`.
-// Clarevo · função do servidor "telegram" (Edge Function do Supabase, D-080): recebe as mensagens do bot da Clarevo no Telegram,
+// Clarevo · função do servidor "telegram" (Edge Function do Supabase, D-080): recebe as mensagens do bot do Clarevo no Telegram,
 // confere o segredo do endereço, lê o texto (as mesmas regras do WhatsApp, sem IA), chama as funções telegram_* do banco com a chave de
 // serviço e RESPONDE só a quem escreveu, em texto simples, no corpo da resposta à entrega. Não tem o token do bot: nunca inicia
 // conversa. Segredos no painel do Supabase (Edge Functions, Secrets): TELEGRAM_WEBHOOK_SECRET e TELEGRAM_ID_KEY.
@@ -319,7 +319,7 @@ const __mods = [
         const w = CHANNEL_WORDS[channel];
         if (w.inAccount) {
             return {
-                link: `No app da Clarevo, abra Conta, toque em ${w.name} e siga os passos.`,
+                link: `No app do Clarevo, abra Conta, toque em ${w.name} e siga os passos.`,
                 newCode: `No app, abra Conta, toque em ${w.name} e gere outro.`,
                 relink: `No app, abra Conta, toque em ${w.name} e ligue de novo, escolhendo o espaço.`,
             };
@@ -335,30 +335,30 @@ const __mods = [
     function chatReplies(channel) {
         const w = CHANNEL_WORDS[channel];
         const where = whereTo(channel);
-        const words = `DESFAZER apaga a última anotação feita por aqui, AJUDA mostra os exemplos e DESLIGAR desliga ${w.who} da Clarevo.`;
+        const words = `DESFAZER apaga a última anotação feita por aqui, AJUDA mostra os exemplos e DESLIGAR desliga ${w.who} do Clarevo.`;
         const howToLink = where.link;
-        const help = (business) => `Oi! Por aqui você anota gastos e recebimentos na Clarevo.\n\n${examplesFor(business)}\n\n${words}\n\nSe ${w.who} ainda não está ligado: ${howToLink}`;
+        const help = (business) => `Oi! Por aqui você anota gastos e recebimentos no Clarevo.\n\n${examplesFor(business)}\n\n${words}\n\nSe ${w.who} ainda não está ligado: ${howToLink}`;
         return {
             words,
             ajuda: help(false),
             ajuda_negocio: help(true),
-            midia: 'Por enquanto, a Clarevo entende só mensagens escritas. Dica: o microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
-            nao_ligado: `${upperFirst(w.who)} ainda não está ligado a uma conta da Clarevo. ${howToLink}`,
+            midia: 'Por enquanto, o Clarevo entende só mensagens escritas. Dica: o microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
+            nao_ligado: `${upperFirst(w.who)} ainda não está ligado a uma conta do Clarevo. ${howToLink}`,
             codigo_invalido: `Este código não vale mais ou não existe. ${where.newCode} Cada código vale por ${exports.WHATSAPP_CODE_MINUTES} minutos.`,
-            ja_ligado: `${upperFirst(w.who)} já está ligado a outra conta da Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.`,
-            sem_assinatura: 'A sua conta da Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
+            ja_ligado: `${upperFirst(w.who)} já está ligado a outra conta do Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.`,
+            sem_assinatura: 'A sua conta do Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
             muitas_tentativas: 'Muitas tentativas com códigos que não valem. Espere uma hora e gere um código novo no app.',
             muitas_mensagens: 'Muitas mensagens em pouco tempo. Espere alguns minutos e mande de novo.',
             nada_para_desfazer: 'Não há anotação recente feita por aqui para desfazer. Para mudar algo mais antigo, use o app.',
             pagamento_de_fatura: 'A última anotação feita por aqui virou o pagamento de uma fatura no app e não sai por aqui. No app, abra o gasto e toque em Desligar da fatura; depois, se quiser, exclua o gasto.',
-            desligado: `Pronto, ${w.whoLinked} foi desligado da Clarevo e nada mais será anotado por aqui. Para ligar de novo, use o app.`,
+            desligado: `Pronto, ${w.whoLinked} foi desligado do Clarevo e nada mais será anotado por aqui. Para ligar de novo, use o app.`,
             sem_negocio: 'Nada foi anotado. Para anotar no negócio por aqui, crie antes o espaço Negócio no app: abra Conta e toque em Criar o espaço Negócio. Sem a palavra negócio no começo, a mensagem anota como sempre.',
             data_futura: 'A data fica no futuro. Para uma conta que ainda vai vencer, use Contas a pagar no app.',
             valor_invalido: 'O valor precisa ser maior que zero. Por exemplo: mercado 52,30',
             valor_acima_do_limite: `O valor passa do limite de ${(0, money_1.formatBRL)(money_1.MAX_RECORD_CENTS)} por registro.`,
             descricao_invalida: 'A descrição ficou longa demais. Escreva em poucas palavras o que foi e o valor, por exemplo: mercado 52,30',
             erro: `Não foi possível anotar agora. Tente de novo em alguns minutos. Se continuar, escreva para ${legal_1.SUPPORT_EMAIL}.`,
-            ligado: (space, name, business = false) => `Pronto, ${w.whoLinked} está ligado à ${name ? `conta de ${name} na ` : ''}Clarevo, no ${spaceLabel(space)}.\n\n${examplesFor(business)}\n\n${words}`,
+            ligado: (space, name, business = false) => `Pronto, ${w.whoLinked} está ligado ${name ? `à conta de ${name} no ` : 'ao '}Clarevo, no ${spaceLabel(space)}.\n\n${examplesFor(business)}\n\n${words}`,
             sem_permissao: (space) => space.kind === 'negocio' ? `Você não anota mais no ${spaceLabel(space)}.` : `Você não anota mais no ${spaceLabel(space)}. ${where.relink}`,
         };
     }
@@ -680,7 +680,7 @@ const __mods = [
         },
         account: {
             title: 'Privacidade e termos',
-            hint: 'Abrem o site da Clarevo no navegador.',
+            hint: 'Abrem o site do Clarevo no navegador.',
             privacy: 'Política de privacidade',
             terms: 'Termos de uso',
             deletion: 'Excluir conta: como funciona',
@@ -688,7 +688,7 @@ const __mods = [
         },
         whoSees: {
             personal: 'Única pessoa do app que vê, anota, edita e exclui registros em Pessoal.',
-            team: 'A equipe da Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+            team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
             security: 'Seus registros ficam protegidos por permissões no servidor: entre as pessoas do app, só você vê o espaço Pessoal. Na Família, cada pessoa vê o que o papel dela permite.',
         },
     };

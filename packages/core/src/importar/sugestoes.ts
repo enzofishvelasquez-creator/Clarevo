@@ -129,7 +129,7 @@ export function importSuggestions(
 /** Textos das sugestões, na tela de fim da importação. */
 export const IMPORT_SUGGESTION_TEXT = {
   title: 'Sugestões a partir do arquivo',
-  intro: 'A Clarevo olhou só as linhas que você importou, aqui no aparelho. Nada muda sem você confirmar.',
+  intro: 'O Clarevo olhou só as linhas que você importou, aqui no aparelho. Nada muda sem você confirmar.',
   recurringTitle: 'Contas que se repetem',
   recurringIntro: 'Estes pagamentos aparecem todo mês. Anotar como gasto fixo põe cada um nas contas a pagar dos próximos meses.',
   /** "Luz · R$ 180,00 · todo dia 12 · em 3 meses" */

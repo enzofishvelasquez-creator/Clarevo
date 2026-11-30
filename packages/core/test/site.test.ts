@@ -939,7 +939,7 @@ describe('site público: as páginas geradas', () => {
     expect(capa).toContain(faixa);
     // Segurança continua dizendo, como informação, que o app não se conecta ao banco (uma vez, na pergunta recolhida).
     const seg = html('seguranca.html');
-    const naoFaz = /<details class="duvida" id="nao-faz">\n<summary>O que a Clarevo faz e não faz<\/summary>[\s\S]*?<\/details>/.exec(seg)?.[0] ?? '';
+    const naoFaz = /<details class="duvida" id="nao-faz">\n<summary>O que o Clarevo faz e não faz<\/summary>[\s\S]*?<\/details>/.exec(seg)?.[0] ?? '';
     for (const frase of ['Não é banco', 'Não movimenta dinheiro', 'Não oferece crédito', 'não recomenda produtos financeiros', 'Não é atendimento de saúde e não substitui o acompanhamento de profissionais', 'Não se conecta ao seu banco e não pede senha bancária', 'tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família']) expect(naoFaz, frase).toContain(frase);
     expect(seg.match(/não se conecta ao seu banco/gi)?.length).toBe(1);
     // As três portas, cada uma com um link só.
@@ -948,7 +948,7 @@ describe('site público: as páginas geradas', () => {
     expect([...portas.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1])).toEqual(['planos/familia', 'mei', 'empresas/']);
     // "Você decide o que entra": o modelo de negócio e a empresa que nunca vê finanças.
     const decide = /<section[^>]*aria-labelledby="voce-decide"[\s\S]*?<\/section>/.exec(h)![0];
-    for (const t of ['Só aparece no app o que você anota, importa ou manda por mensagem.', 'A Clarevo ganha com a assinatura', 'Sem anúncios, sem venda de dados e sem indicar produto financeiro.', 'A empresa nunca vê as suas finanças']) expect(decide, t).toContain(t);
+    for (const t of ['Só aparece no app o que você anota, importa ou manda por mensagem.', 'O Clarevo ganha com a assinatura', 'Sem anúncios, sem venda de dados e sem indicar produto financeiro.', 'A empresa nunca vê as suas finanças']) expect(decide, t).toContain(t);
     expect(h).not.toMatch(PROMESSAS_PROIBIDAS);
     expect(h).not.toContain('não é atendimento de saúde');
     expect(h).not.toContain('eficácia clínica');
@@ -1000,7 +1000,7 @@ describe('site público: as páginas geradas', () => {
     expect(resumos).toEqual([
       'Posso cancelar quando quiser?',
       'Quem vê os meus dados?',
-      'A Clarevo se conecta ao meu banco?',
+      'O Clarevo se conecta ao meu banco?',
       'Como funciona o plano Família?',
       'Tenho MEI ou trabalho por conta. Serve para mim?',
       'O que acontece depois dos 14 dias grátis?',
@@ -1075,7 +1075,7 @@ describe('site público: as páginas geradas', () => {
     expect(recurso).toContain(`<p>${esc(guia.purpose)}</p>`);
     // Revisão de 18/11/2026: o Espaço Negócio não é diferença entre os planos (o app não limita por plano), com o mesmo texto neutro em
     // O app, na página inicial e em Planos.
-    expect(recurso).toContain('<li>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: a Clarevo não faz contabilidade nem cálculo de impostos.</li>');
+    expect(recurso).toContain('<li>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.</li>');
     expect(recurso).toContain('Retirada para o Pessoal');
     expect(recurso).toContain('Numa tela própria do negócio, quanto entrou, quanto saiu e quanto sobrou');
     expect(recurso).toContain('href="../ajuda/negocio#guia-negocio"');
@@ -1098,7 +1098,7 @@ describe('site público: as páginas geradas', () => {
     expect(paraQuem).toContain('Incluído na assinatura.');
     const mei = html('mei.html');
     expect(mei).toContain('<h1>O dinheiro do negócio separado do da casa.</h1>');
-    for (const t of ['Retirada para o Pessoal', 'Trazer dinheiro do Pessoal', 'A receber', 'Recebi', 'Nota e quem pagou', 'limite anual do MEI', 'DAS do mês', 'Incluído na assinatura, no plano Individual e no Família: um negócio por pessoa, sem custo a mais.', 'A Clarevo não faz contabilidade, não calcula imposto e não diz o que declarar']) expect(mei, t).toContain(t);
+    for (const t of ['Retirada para o Pessoal', 'Trazer dinheiro do Pessoal', 'A receber', 'Recebi', 'Nota e quem pagou', 'limite anual do MEI', 'DAS do mês', 'Incluído na assinatura, no plano Individual e no Família: um negócio por pessoa, sem custo a mais.', 'O Clarevo não faz contabilidade, não calcula imposto e não diz o que declarar']) expect(mei, t).toContain(t);
     // Nada do Clarevo Plus (D-116, D-123, D-124): negócio compartilhado, sócios, ajudantes, papéis, vários negócios ou acesso de contabilidade.
     const textoMei = mei.replace(/<script[\s\S]*?<\/script>/g, '');
     expect(textoMei).not.toMatch(/Plus|sóci|ajudante|compartilh|vários negócios|Contabilidade|contador/);
@@ -1116,28 +1116,28 @@ describe('site público: as páginas geradas', () => {
 
   // O aviso de saúde (revisado no pacote do advogado, seção j) sem mudar o texto, fora do começo das páginas (D-115, retorno de quem testa:
   // "O negativo não deveria estar logo no começo da página. Isso é advertência, não propaganda."). Desde 19/11/2026 (pedido do Enzo), sai do
-  // fim da página inicial e de Sobre e fica em Segurança e privacidade, dentro da pergunta recolhida "O que a Clarevo faz e não faz", e na
+  // fim da página inicial e de Sobre e fica em Segurança e privacidade, dentro da pergunta recolhida "O que o Clarevo faz e não faz", e na
   // nota de ressalvas de Para empresas.
   it('o aviso de saúde, com o mesmo texto, fica na pergunta recolhida de Segurança e na nota de ressalvas de Para empresas, e não na página inicial nem em Sobre', () => {
     const { AVISO_DE_SAUDE } = require(join(ROOT, 'scripts', 'site', 'paginas', 'seguranca.js')) as { AVISO_DE_SAUDE: string };
-    expect(AVISO_DE_SAUDE).toBe('A Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.');
-    expect(readFileSync(join(ROOT, 'docs', 'legal', 'resumo-para-advogado.md'), 'utf8')).toContain('"A Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade."');
-    // Desde 25/11/2026 (D-125), o texto de "Bem-estar financeiro, com apoio prático" está em Sobre ("Por que a Clarevo existe"), sem ressalva.
+    expect(AVISO_DE_SAUDE).toBe('O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.');
+    expect(readFileSync(join(ROOT, 'docs', 'legal', 'resumo-para-advogado.md'), 'utf8')).toContain('"O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade."');
+    // Desde 25/11/2026 (D-125), o texto de "Bem-estar financeiro, com apoio prático" está em Sobre ("Por que o Clarevo existe"), sem ressalva.
     const sobre = html('sobre.html');
     const porQue = /<section[^>]*aria-labelledby="por-que"[\s\S]*?<\/section>/.exec(sobre)![0];
-    expect(porQue).not.toMatch(/não promete|O que a Clarevo não/);
+    expect(porQue).not.toMatch(/não promete|O que o Clarevo não/);
     expect(porQue).toContain('dificuldade financeira não é falta de disciplina');
     for (const p of ['index.html', 'sobre.html', 'app/index.html', 'planos.html', 'mei.html']) {
       expect(html(p), p).not.toContain('eficácia clínica');
       expect(html(p), p).not.toContain('class="aviso-final"');
     }
     expect(html('estilo.css')).not.toContain('.aviso-final');
-    // Em Segurança: uma vez só, dentro da pergunta recolhida (fechada) "O que a Clarevo faz e não faz", depois da nota sobre organização e educação financeira.
+    // Em Segurança: uma vez só, dentro da pergunta recolhida (fechada) "O que o Clarevo faz e não faz", depois da nota sobre organização e educação financeira.
     const seg = html('seguranca.html');
     expect(seg.split(esc(AVISO_DE_SAUDE)).length - 1).toBe(1);
     const naoFaz = /<details class="duvida" id="nao-faz">[\s\S]*?<\/details>/.exec(seg)?.[0] ?? '';
     expect(naoFaz).toContain(`<p>${esc(AVISO_DE_SAUDE)}</p>`);
-    expect(naoFaz.indexOf(esc(AVISO_DE_SAUDE))).toBeGreaterThan(naoFaz.indexOf('A Clarevo é uma ferramenta de organização e de educação financeira.'));
+    expect(naoFaz.indexOf(esc(AVISO_DE_SAUDE))).toBeGreaterThan(naoFaz.indexOf('O Clarevo é uma ferramenta de organização e de educação financeira.'));
     expect(naoFaz).not.toMatch(/<details[^>]*\sopen/);
     const empresas = html('empresas/index.html');
     const primeira = /<section[^>]*aria-labelledby="bem-estar"[\s\S]*?<\/section>/.exec(empresas)![0];
@@ -1148,9 +1148,9 @@ describe('site público: as páginas geradas', () => {
     expect(nr1).not.toMatch(/<h3>O que não está incluído<\/h3>|não é atendimento de saúde/);
     const comoFunciona = /<section[^>]*aria-labelledby="como-funciona"[\s\S]*?<\/section>/.exec(empresas)![0];
     const nota = /<p class="nota nota-ressalvas">[\s\S]*?<\/p>/.exec(comoFunciona)?.[0] ?? '';
-    for (const t of ['Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que a Clarevo oferece hoje.', 'não promete redução de absenteísmo, de estresse nem de adoecimento', esc(AVISO_DE_SAUDE)]) expect(nota, t).toContain(t);
+    for (const t of ['Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que o Clarevo oferece hoje.', 'não promete redução de absenteísmo, de estresse nem de adoecimento', esc(AVISO_DE_SAUDE)]) expect(nota, t).toContain(t);
     expect(comoFunciona.indexOf('nota-ressalvas')).toBeGreaterThan(comoFunciona.indexOf('</ol>'));
-    // Os Termos de uso não falam de saúde (seção 2, "O que a Clarevo não é", lista banco, dinheiro, crédito, conexão com banco, recomendação
+    // Os Termos de uso não falam de saúde (seção 2, "O que o Clarevo não é", lista banco, dinheiro, crédito, conexão com banco, recomendação
     // e consultoria): o aviso continua só no site, revisado no pacote do advogado. Se os Termos ganharem uma cláusula de saúde, revise este teste.
     expect(readFileSync(join(ROOT, 'docs', 'legal', 'termos-de-uso.md'), 'utf8')).not.toMatch(/saúde/i);
   });
@@ -1193,7 +1193,7 @@ describe('site público: as páginas geradas', () => {
 
     // planos.html: o resumo curto, sem a lista de recursos.
     const h = html('planos.html');
-    expect(h).toContain('<h1>Planos da Clarevo</h1>');
+    expect(h).toContain('<h1>Planos do Clarevo</h1>');
     expect([...h.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1])).toEqual(['comparar']);
     expect(h).not.toMatch(/id="recursos"|O que os dois planos incluem|grupos-recursos|recursos-plano/);
     for (const plano of ['individual', 'familiar'] as const) {
@@ -1309,13 +1309,13 @@ describe('site público: as páginas geradas', () => {
 
   // Desde 26/11/2026 (D-128, pedido do Enzo), Comece aqui deixou de explicar a fase de testes: é uma página neutra de como começar, igual nos
   // dois estados do produto (só as chamadas e o celular seguem o estado), no mesmo endereço (a bio e os links que já circulam continuam).
-  it('Comece aqui (o link da bio, D-067): o que é a Clarevo, "Assine aqui", três passos para começar e oito caminhos, sem fase de testes, sem espera, sem data, sem demonstração, sem script e sem rastreamento', () => {
+  it('Comece aqui (o link da bio, D-067): o que é o Clarevo, "Assine aqui", três passos para começar e oito caminhos, sem fase de testes, sem espera, sem data, sem demonstração, sem script e sem rastreamento', () => {
     const h = html('comece.html');
     const principal = /<main[\s\S]*<\/main>/.exec(h)![0];
     expect(h).toContain('<h1>Comece aqui</h1>');
     expect(h).not.toContain('class="assinatura-marca"');
     const lead = /<p class="lead">([^<]+)<\/p>/.exec(h)![1]!;
-    expect(lead).toContain('A Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
+    expect(lead).toContain('O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
     expect(lead).toContain('Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
     expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
@@ -1358,7 +1358,7 @@ describe('site público: as páginas geradas', () => {
 
   it('O app passeia por todos os recursos pedidos, cada um com a captura da demonstração e o texto do guia de uso do app', () => {
     const h = html('app/index.html');
-    expect(h).toContain('<h1>A Clarevo por dentro</h1>');
+    expect(h).toContain('<h1>O Clarevo por dentro</h1>');
     for (const titulo of ['Resumo do mês', 'Anotar gasto e recebimento', 'Leitura de nota fiscal e de comprovante', 'Contas a pagar e gastos fixos', 'Cartões e faturas', 'Metas e reserva', 'Investir', 'Família', 'Aprender e calculadoras', 'Lembretes']) expect(h, titulo).toContain(`>${titulo}</h`);
     for (const id of ['resumo', 'anotar-gasto', 'nota-fiscal', 'contas-a-pagar', 'cartoes', 'metas', 'investimentos', 'familia', 'aprender']) {
       const e = GUIDE_ENTRIES.find((x) => x.id === id)!;
@@ -1389,16 +1389,16 @@ describe('site público: as páginas geradas', () => {
     // "Seus dados": o essencial de privacidade, à vista, com o link de Segurança e privacidade.
     const dados = /<section class="bloco[^"]*" aria-labelledby="seus-dados">[\s\S]*?<\/section>/.exec(h)![0];
     for (const t of ['O seu Pessoal é só seu', 'Você decide o que entra', 'Do cartão, só o apelido', 'Sem anúncios e sem venda de dados']) expect(dados, t).toContain(`<h3>${t}</h3>`);
-    expect(dados).toContain('A Clarevo não se conecta ao banco e não pede senha bancária.');
+    expect(dados).toContain('O Clarevo não se conecta ao banco e não pede senha bancária.');
     expect(dados).toContain('<a href="../seguranca">Segurança e privacidade</a>');
     // A chamada dos planos, no fim: "Assine aqui" (antes do lançamento, para os planos) e "Use no navegador".
     const planos = /<section class="bloco[^"]*" aria-labelledby="planos">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(planos).toContain('<h2 id="planos">Individual ou Família</h2>\n<p>Os dois planos têm tudo o que a Clarevo oferece. O que muda é para quem é a assinatura.</p>\n<div class="acoes">\n<a class="botao botao-principal" href="../planos">Assine aqui</a>\n<a class="botao botao-suave" href="../web">Use no navegador</a>\n</div>');
+    expect(planos).toContain('<h2 id="planos">Individual ou Família</h2>\n<p>Os dois planos têm tudo o que o Clarevo oferece. O que muda é para quem é a assinatura.</p>\n<div class="acoes">\n<a class="botao botao-principal" href="../planos">Assine aqui</a>\n<a class="botao botao-suave" href="../web">Use no navegador</a>\n</div>');
     // D-128: nada de fase de testes; a web com o link para Use no navegador e, antes do lançamento, só a tela de entrar de quem já tem conta
     // (D-064), nenhum link para a tela inicial do app.
     expect(h).toContain('<h3>Na web</h3>');
     expect(h).not.toMatch(/fase de testes|quem (?:já )?testa/);
-    expect(h).toContain('<p>A versão web da Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="../web">Use a Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
+    expect(h).toContain('<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="../web">Use o Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
     expect(h).not.toContain('href="https://app.clarevo.app.br"');
     expect(h).not.toContain('Abrir a versão web');
     // As chamadas da capa: "Assine aqui" (para os planos, antes do lançamento) e "Use no navegador"; a demonstração só como link de texto
@@ -1456,9 +1456,9 @@ describe('site público: as páginas geradas', () => {
     expect(html('planos/individual.html')).not.toContain('planos Individuais separados');
   });
 
-  it('Use a Clarevo no navegador (web.html): os vídeos do computador logo depois da capa, sem instalar, a mesma conta, cartão ou Pix pelo serviço de pagamento, os mesmos preços, "Assine aqui", o convite ao cadastro e a demonstração como link de texto', () => {
+  it('Use o Clarevo no navegador (web.html): os vídeos do computador logo depois da capa, sem instalar, a mesma conta, cartão ou Pix pelo serviço de pagamento, os mesmos preços, "Assine aqui", o convite ao cadastro e a demonstração como link de texto', () => {
     const h = html('web.html');
-    expect(h).toContain('<h1>Use a Clarevo no navegador</h1>');
+    expect(h).toContain('<h1>Use o Clarevo no navegador</h1>');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
     expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     expect(capa).toContain('<p class="link-demo"><a href="https://demo.clarevo.app.br" rel="noopener noreferrer">Ver uma demonstração com dados fictícios</a></p>');
@@ -1487,10 +1487,10 @@ describe('site público: as páginas geradas', () => {
     expect(final).toContain('<div class="acoes">\n<a class="botao botao-principal" href="https://app.clarevo.app.br/criar-conta" rel="noopener noreferrer">Criar conta grátis</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     expect(h).not.toContain('Por enquanto, veja o app por dentro');
     // O pagamento na web: cartão (renova sozinho, mês ou ano, cancela na tela Assinatura) e Pix (um mês ou um ano por vez, com o aviso do
-    // Resumo), pelo serviço de pagamento, sem dado do cartão na Clarevo, e os mesmos preços das lojas; antes do lançamento, "Em breve".
+    // Resumo), pelo serviço de pagamento, sem dado do cartão no Clarevo, e os mesmos preços das lojas; antes do lançamento, "Em breve".
     const pagar = /<h2 id="pagar">[\s\S]*?<\/section>/.exec(h)![0];
     expect(pagar).toContain('<h2 id="pagar">Assinar na web <span class="etiqueta">Em breve</span></h2>');
-    for (const t of ['renova sozinha a cada mês ou a cada ano', 'use a tela Assinatura do app', 'Com Pix, você paga um mês ou um ano de cada vez.', 'O Pix não renova sozinho', 'pelo serviço de pagamento', 'nunca na Clarevo', 'Os preços são os mesmos na web, na App Store e no Google Play']) expect(pagar, t).toContain(t);
+    for (const t of ['renova sozinha a cada mês ou a cada ano', 'use a tela Assinatura do app', 'Com Pix, você paga um mês ou um ano de cada vez.', 'O Pix não renova sozinho', 'pelo serviço de pagamento', 'nunca no Clarevo', 'Os preços são os mesmos na web, na App Store e no Google Play']) expect(pagar, t).toContain(t);
     expect(h).not.toMatch(/desconto|mais barat|economi|R\$\s?\d|Open Finance|fase de testes|Clarevo Plus/i);
     // Nenhum nome de serviço de pagamento, banco ou concorrente.
     expect(h).not.toMatch(/asaas|stripe|mercado pago|pagseguro|nubank|ita[uú]|bradesco|santander|picpay/i);
@@ -1525,16 +1525,16 @@ describe('site público: as páginas geradas', () => {
     const h = html('empresas/index.html');
     // D-068: o herói é o do Manual v2.2 (seção 19), com o subtexto sem "colaboradores" (linguagem neutra) e a chamada "Solicitar apresentação".
     expect(h).toContain('<h1>Bem-estar financeiro também faz parte do cuidado com sua equipe.</h1>');
-    expect(h).toContain('<p class="lead">Conheça a proposta da Clarevo para apoiar a organização financeira das pessoas da equipe e integrar esse cuidado ao programa de bem-estar da empresa.</p>');
+    expect(h).toContain('<p class="lead">Conheça a proposta do Clarevo para apoiar a organização financeira das pessoas da equipe e integrar esse cuidado ao programa de bem-estar da empresa.</p>');
     expect(h).toContain('<a class="botao botao-principal" href="#apresentacao">Solicitar apresentação</a>');
     expect(h).toContain('<h2 id="apresentacao">Solicitar apresentação</h2>');
     expect(h).not.toContain('Falar sobre um piloto');
     // Nada de psicologia, mentoria, palestras, laudos, PGR ou relatórios de risco como incluídos: a página diz que não fazem parte.
-    expect(h).toContain('Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que a Clarevo oferece hoje.');
+    expect(h).toContain('Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que o Clarevo oferece hoje.');
     expect(h).toContain('não promete redução de absenteísmo, de estresse nem de adoecimento');
     // O bloco da NR-1 (Manual v2.2, seção 12): a norma não exige app financeiro, a proposta é ação complementar, a contratação isolada não comprova nada.
     // Desde 27/11/2026 (análise de 26/11, lista "Depois": a página tinha cerca de 12 telas de celular), à vista ficam o que a empresa recebe,
-    // o que vê e o que nunca vê, como funciona (com as ressalvas) e como falar com a Clarevo; o painel, o fim do benefício e a NR-1 ficam
+    // o que vê e o que nunca vê, como funciona (com as ressalvas) e como falar com o Clarevo; o painel, o fim do benefício e a NR-1 ficam
     // recolhidos em "Mais detalhes", com o mesmo texto, cada um com o id da seção de antes.
     expect([...h.matchAll(/<section class="bloco[^"]*" aria-labelledby="([^"]+)"/g)].map((m) => m[1])).toEqual(['bem-estar', 'o-que-ve', 'como-funciona', 'detalhes', 'apresentacao']);
     expect([...h.matchAll(/<details class="duvida" id="([^"]+)">\n<summary>([^<]+)<\/summary>/g)].map((m) => [m[1], m[2]])).toEqual([['painel', 'O painel, só na web'], ['fim', 'Quando o benefício acaba'], ['nr-1', 'Bem-estar financeiro e a NR-1']]);
@@ -1543,7 +1543,7 @@ describe('site público: as páginas geradas', () => {
       'A NR-1 trata dos fatores de risco psicossociais relacionados ao trabalho, dentro do gerenciamento de riscos ocupacionais.',
       'A NR-1 não exige a contratação de um aplicativo financeiro.',
       'pode ser considerada como ação complementar, conforme a avaliação técnica da empresa.',
-      'Contratar a Clarevo, sozinha, não comprova atendimento à norma.',
+      'Contratar o Clarevo, sozinho, não comprova atendimento à norma.',
       'não substitui as ações sobre a organização do trabalho, como sobrecarga e assédio',
       'O endividamento pessoal não deve ser classificado automaticamente como risco ocupacional',
       'não equivale a uma avaliação clínica individual',
@@ -1562,7 +1562,7 @@ describe('site público: as páginas geradas', () => {
     for (const nunca of ['gastos, recebimentos e valores', 'categorias, metas, contas a pagar e cartões', 'a Família da pessoa', 'números somados de finanças']) expect(h, nunca).toContain(nunca);
     expect(h).toContain('de 1 a 500 por vez');
     expect(h).toContain('link de uso único');
-    expect(h).toContain('a Clarevo não envia e-mail de convite');
+    expect(h).toContain('o Clarevo não envia e-mail de convite');
     // O fim do benefício: só o que o código garante (nada é apagado; 30 dias de acesso pleno, o prazo de `BENEFIT_GRACE_DAYS` e da migração
     // de empresas) e, depois, o acesso da própria pessoa (assinatura paga, D-083, migração 0023). Não existe plano gratuito.
     expect(h).toContain('O acesso pleno continua por 30 dias, contados do encerramento da licença ou do fim do contrato');
@@ -1582,16 +1582,16 @@ describe('site público: as páginas geradas', () => {
 
   it('Segurança e privacidade traz o que guardamos, o que não guardamos, quem vê, a empresa, a exclusão e o link para a política', () => {
     const h = html('seguranca.html');
-    for (const frase of ['O essencial', 'O que guardamos', 'Dados que a Clarevo não guarda', 'Quem vê os seus dados', 'Como protegemos', 'Sobre este site', 'Como excluir a conta']) expect(h, frase).toContain(frase);
-    // Desde 19/11/2026 (pedido do Enzo): a parte visível começa pelo essencial, quem vê, como protegemos e o que guardamos; o que a Clarevo faz
+    for (const frase of ['O essencial', 'O que guardamos', 'Dados que o Clarevo não guarda', 'Quem vê os seus dados', 'Como protegemos', 'Sobre este site', 'Como excluir a conta']) expect(h, frase).toContain(frase);
+    // Desde 19/11/2026 (pedido do Enzo): a parte visível começa pelo essencial, quem vê, como protegemos e o que guardamos; o que o Clarevo faz
     // e não faz, os dados que ela não guarda, este site e como excluir a conta ficam em perguntas recolhidas (fechadas) no fim, com o texto
     // inteiro, e só a linha dos links fica visível depois delas.
     const principal = /<main[\s\S]*<\/main>/.exec(h)![0];
     expect([...principal.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1])).toEqual(['essencial', 'quem-ve', 'protecao', 'guardamos', 'detalhes']);
     const detalhes = /<h2 id="detalhes">Mais detalhes<\/h2>[\s\S]*?<\/section>/.exec(h)![0];
     expect([...detalhes.matchAll(/<details class="duvida" id="([^"]+)">\n<summary>([^<]+)<\/summary>/g)].map((m) => [m[1], m[2]])).toEqual([
-      ['nao-faz', 'O que a Clarevo faz e não faz'],
-      ['nao-guardamos', 'Dados que a Clarevo não guarda'],
+      ['nao-faz', 'O que o Clarevo faz e não faz'],
+      ['nao-guardamos', 'Dados que o Clarevo não guarda'],
       ['este-site', 'Sobre este site'],
       ['excluir', 'Como excluir a conta'],
     ]);
@@ -1630,7 +1630,7 @@ describe('site público: as páginas geradas', () => {
     expect(h).not.toContain('[PROPOSTA');
   });
 
-  it('Sobre fala do que move a Clarevo e de quem está por trás, sem nomes de pessoas, fotos nem números de uso', () => {
+  it('Sobre fala do que move o Clarevo e de quem está por trás, sem nomes de pessoas, fotos nem números de uso', () => {
     const h = html('sobre.html');
     for (const frase of ['Clareza', 'Sem anúncio', 'Sem venda de dados', 'Sem recomendar produtos']) expect(h, frase).toContain(frase);
     expect(h).toContain(razaoSocialDoSite());
@@ -1804,7 +1804,7 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
   });
 
   it('as áreas do app nas descrições incluem Investir: O app, a Ajuda e "O que é" do kit de imprensa', () => {
-    expect(descricaoDe('app/index.html')).toContain('cinco abas da Clarevo: Resumo, Movimentos, Metas, Investir e Aprender');
+    expect(descricaoDe('app/index.html')).toContain('cinco abas do Clarevo: Resumo, Movimentos, Metas, Investir e Aprender');
     expect(descricaoDe('ajuda/organizar.html')).toContain('metas, investimentos, simulador e calculadoras');
     expect(html('ajuda/index.html')).toContain('metas, investimentos, simulador e calculadoras');
     expect(html('imprensa.html')).toContain('<li><strong>O que é:</strong> um aplicativo e uma versão web para organizar finanças pessoais e da família, em cinco abas (Resumo, Movimentos, Metas, Investir e Aprender), com educação financeira com fonte.</li>');
@@ -1886,20 +1886,20 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
   it('títulos e descrições: O app e Sobre têm assunto no título, e as descrições mais longas foram encurtadas sem perder a mensagem', () => {
     // Desde 25/11/2026 (D-125), títulos com os termos que as pessoas buscam (controle de gastos, app para MEI, planos e preços).
     expect(tituloDe('app/index.html')).toBe('O app por dentro: contas, cartões e controle de gastos · Clarevo');
-    expect(tituloDe('sobre.html')).toBe('Sobre a Clarevo: por que existimos e como a empresa funciona');
+    expect(tituloDe('sobre.html')).toBe('Sobre o Clarevo: por que existimos e como a empresa funciona');
     expect(tituloDe('index.html')).toBe('Clarevo: controle de gastos, contas e cartões do mês');
     expect(tituloDe('planos.html')).toBe('Planos e preços: Individual e Família · Clarevo');
     expect(tituloDe('mei.html')).toBe('App para MEI e quem trabalha por conta · Clarevo');
-    expect(tituloDe('comece.html')).toBe('Comece aqui: como começar a usar a Clarevo · Clarevo');
-    expect(tituloDe('web.html')).toBe('Use a Clarevo no navegador: controle de gastos na web · Clarevo');
+    expect(tituloDe('comece.html')).toBe('Comece aqui: como começar a usar o Clarevo · Clarevo');
+    expect(tituloDe('web.html')).toBe('Use o Clarevo no navegador: controle de gastos na web · Clarevo');
     expect(descricaoDe('index.html')).toBe('Controle de gastos sem planilha: contas, cartões e gastos do mês num app, com o pessoal, a família e o negócio separados. Você decide o que entra.');
-    expect(descricaoDe('empresas/index.html')).toBe('Bem-estar financeiro também faz parte do cuidado com sua equipe. A Clarevo entra no programa de bem-estar, e a empresa nunca vê as finanças das pessoas.');
-    expect(descricaoDe('comece.html')).toMatch(/^Como começar na Clarevo: crie a conta, use no navegador ou no celular/);
+    expect(descricaoDe('empresas/index.html')).toBe('Bem-estar financeiro também faz parte do cuidado com sua equipe. O Clarevo entra no programa de bem-estar, e a empresa nunca vê as finanças das pessoas.');
+    expect(descricaoDe('comece.html')).toMatch(/^Como começar no Clarevo: crie a conta, use no navegador ou no celular/);
     // Um resumo de post maior que 160 caracteres é cortado no fim de uma palavra, com reticências; o resumo inteiro continua na página.
     const conheca = 'novidades/2026-10-23-conheca-a-clarevo.html';
     expect(descricaoDe(conheca).length).toBeLessThanOrEqual(160);
     expect(descricaoDe(conheca)).toMatch(/\S\.\.\.$/);
-    expect(html(conheca)).toContain('<p class="lead">A Clarevo é uma solução de bem-estar financeiro, apoiada por um aplicativo de finanças pessoais e da família. Veja o que ela faz, o que não faz e onde já dá para usar.</p>');
+    expect(html(conheca)).toContain('<p class="lead">O Clarevo é uma solução de bem-estar financeiro, apoiada por um aplicativo de finanças pessoais e da família. Veja o que ele faz, o que não faz e onde já dá para usar.</p>');
     // Nenhum título de página se repete.
     const titulos = [...gerado.arquivos.keys()].filter((k) => k.endsWith('.html')).map(tituloDe);
     expect(titulos.filter((t, i) => titulos.indexOf(t) !== i)).toEqual([]);
@@ -1986,8 +1986,8 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
       ['planos/individual.html', 'Veja Para empresas'],
     ];
     for (const [pagina, trecho] of proibidos) expect(html(pagina), `${pagina}: ${trecho}`).not.toContain(trecho);
-    expect(html('index.html')).toContain('<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem a Clarevo à equipe.</p>');
-    expect(html('index.html')).toContain('<a href="empresas/">Ver a Clarevo para empresas</a>');
+    expect(html('index.html')).toContain('<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem o Clarevo à equipe.</p>');
+    expect(html('index.html')).toContain('<a href="empresas/">Ver o Clarevo para empresas</a>');
     expect(html('comece.html')).toContain('Numa conta nova, o Resumo mostra os primeiros passos, com um atalho para cada um.');
     // O app, antes do lançamento: "No celular" (o "Em breve" fica na etiqueta e na linha das lojas da capa).
     const app = html('app/index.html');
@@ -2035,7 +2035,7 @@ describe('site público: Aprender (o catálogo do app, uma fonte de verdade)', (
         expect(pagina, `fonte ${i + 1}`).toContain(`id="fonte-${i + 1}"`);
         if (s.kind === 'clarevo') {
           // As referências internas do projeto ("Clarevo: D-011") não aparecem no site público: só "Regra do próprio Clarevo".
-          expect(pagina).toContain(`id="fonte-${i + 1}">Regra da própria Clarevo<`);
+          expect(pagina).toContain(`id="fonte-${i + 1}">Regra do próprio Clarevo<`);
           expect(pagina).not.toContain(esc(LEARN_UI_TEXT.sourceLine(s)));
           for (const ref of s.refs) expect(pagina, `código ${ref}`).not.toContain(ref);
         } else expect(pagina).toContain(esc(LEARN_UI_TEXT.sourceLine(s)));
@@ -2156,7 +2156,7 @@ describe('site público: Ajuda, busca e perguntas do suporte', () => {
     for (const t of publishedTopics().filter((x) => (x.section === 'usar' || x.section === 'duvidas') && !x.legacy)) {
       const arquivo = TEMAS_DA_AJUDA.find((a) => new RegExp(`id="tema-${t.slug}"`).test(h(`ajuda/${a}.html`)))!;
       const r = resposta(arquivo, t.slug);
-      expect(r, t.slug).toContain(`Revisado em ${formatDateBR(t.reviewedOn)}. Fonte: Regra da própria Clarevo.`);
+      expect(r, t.slug).toContain(`Revisado em ${formatDateBR(t.reviewedOn)}. Fonte: Regra do próprio Clarevo.`);
       for (const s of t.sources) if (s.kind === 'clarevo') for (const ref of s.refs) expect(r, `${t.slug}: ${ref}`).not.toContain(ref);
     }
     expect(JSON.stringify(indice)).not.toMatch(/\bD-\d{3}\b/);
@@ -2274,11 +2274,11 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     for (const nome of POSTS_INICIAIS) {
       const pagina = h(nome);
       expect(pagina, nome).toContain('<time datetime="2026-10-23">23 de outubro de 2026</time> · Equipe Clarevo');
-      // D-115: as fontes em grupos ("Na Clarevo" e "Fontes oficiais"), sem numeração e sem lista dentro de lista.
+      // D-115: as fontes em grupos ("No Clarevo" e "Fontes oficiais"), sem numeração e sem lista dentro de lista.
       const fontes = /<h2 id="fontes">Fontes<\/h2>([\s\S]*?)<p class="revisao">/.exec(pagina)?.[1] ?? '';
       expect((fontes.match(/<li/g) ?? []).length, `${nome}: fontes`).toBeGreaterThanOrEqual(2);
       expect(fontes, nome).not.toMatch(/<ol\b|<li>(?:(?!<\/li>)[\s\S])*<(ul|ol)\b/);
-      expect(fontes, nome).toMatch(/^\n<h3 id="fontes-clarevo">Na Clarevo<\/h3>\n<ul class="fontes-lista">/);
+      expect(fontes, nome).toMatch(/^\n<h3 id="fontes-clarevo">No Clarevo<\/h3>\n<ul class="fontes-lista">/);
       const ld = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(pagina)![1]!);
       expect(ld).toMatchObject({ '@type': 'Article', datePublished: '2026-10-23', author: { name: 'Equipe Clarevo' } });
       expect(ld.headline.length).toBeGreaterThan(10);
@@ -2286,10 +2286,10 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     }
   });
 
-  it('"Conheça a Clarevo" só afirma o que o produto faz e manda para as páginas do site como fonte', () => {
+  it('"Conheça o Clarevo" só afirma o que o produto faz e manda para as páginas do site como fonte', () => {
     const p = h(POSTS[0]!);
-    expect(p).toContain('<h1>Conheça a Clarevo</h1>');
-    expect(p).toContain('A Clarevo não é banco');
+    expect(p).toContain('<h1>Conheça o Clarevo</h1>');
+    expect(p).toContain('O Clarevo não é banco');
     expect(p).toContain('tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família');
     expect(p).toContain('href="../app/"');
     expect(p).toContain('href="../seguranca"');
@@ -2321,7 +2321,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     // As cinco abas, pelo nome.
     expect(p).toContain('cinco abas: Resumo, Movimentos, Metas, Investir e Aprender');
     // Fontes: as páginas do site e as fontes do tema.
-    const fontes = /<h3 id="fontes-clarevo">Na Clarevo<\/h3>\n<ul class="fontes-lista">([\s\S]*?)<\/ul>/.exec(p)?.[1] ?? '';
+    const fontes = /<h3 id="fontes-clarevo">No Clarevo<\/h3>\n<ul class="fontes-lista">([\s\S]*?)<\/ul>/.exec(p)?.[1] ?? '';
     for (const destino of ['../app/', '../ajuda/organizar#guia-investimentos', '../ajuda/organizar#guia-metas', '../calculadoras/multa-e-juros', '../seguranca', '../aprender/rotativo-cartao']) expect(fontes, destino).toContain(`href="${destino}"`);
     // O tema de Aprender com a data de revisão na mesma linha, e as fontes oficiais dele no outro grupo, cada uma com a organização em
     // negrito, o título como link e a data de consulta.
@@ -2331,7 +2331,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
       if (s.kind !== 'oficial') continue;
       expect(oficiais, s.url).toContain(`<li><strong>${esc(s.publisher)}</strong>: <a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a> <span class="fonte-data">consultada em ${s.consultedOn!.split('-').reverse().join('/')}</span></li>`);
     }
-    expect(p).toContain('<p class="fontes-nota">Os temas também se apoiam em regras da própria Clarevo, que dizem como o app funciona e por isso não têm link.</p>');
+    expect(p).toContain('<p class="fontes-nota">Os temas também se apoiam em regras do próprio Clarevo, que dizem como o app funciona e por isso não têm link.</p>');
     // A regra vigente: nada de preço, "grátis", período de teste, data de lançamento, lojas nem convite a cadastrar, baixar ou assinar no
     // texto da matéria. A linha do fim das páginas de conteúdo (`ponteParaOProduto`, que antes do lançamento convida a criar a conta, com a
     // linha do convite) fica de fora: ela tem o próprio teste, em site-estado.test.ts.
@@ -2352,10 +2352,10 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     expect(p).toContain(`<p>${esc(t.example!)}</p>`);
     expect(p).toContain(`<p>${esc(t.hypotheses!)}</p>`);
     // As fontes dos dois temas, sem repetir endereço, cada uma numa linha com a organização em negrito e o título como link (D-115); as
-    // regras da própria Clarevo viram a nota do fim, sem os códigos internos.
+    // regras do próprio Clarevo viram a nota do fim, sem os códigos internos.
     for (const s of t.sources) {
       if (s.kind === 'clarevo') {
-        expect(p).toContain('regras da própria Clarevo, que dizem como o app funciona');
+        expect(p).toContain('regras do próprio Clarevo, que dizem como o app funciona');
         expect(p).not.toContain(esc(LEARN_UI_TEXT.sourceLine(s)));
       } else if (s.kind === 'oficial') {
         expect(p).toContain(`<strong>${esc(s.publisher)}</strong>: <a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a>`);
@@ -2371,12 +2371,12 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     }
   });
 
-  it('"Como a empresa oferece a Clarevo sem ver suas finanças" bate com a página Para empresas e com o texto jurídico', () => {
+  it('"Como a empresa oferece o Clarevo sem ver suas finanças" bate com a página Para empresas e com o texto jurídico', () => {
     const p = h(POSTS[2]!);
     expect(p).toContain('os e-mails que ela mesma convidou');
     expect(p).toContain('convite enviado, convite cancelado, ativa ou encerrada');
     expect(p).toContain('números somados de finanças');
-    expect(p).toContain('a Clarevo não envia e-mail de convite');
+    expect(p).toContain('o Clarevo não envia e-mail de convite');
     expect(p).toContain('href="../ajuda/beneficio#tema-empresa-ve"');
     expect(p).toContain('O banco de dados nega a leitura a quem administra o benefício, e isso é testado.');
     // O fim do benefício diz só o que o código garante: nada é apagado e 30 dias de acesso pleno. O plano gratuito é [A DEFINIR] e não aparece.
@@ -2417,8 +2417,8 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     expect(rss).not.toMatch(/class="botao[^"]*" href="feed\.xml"/);
     expect(rss).not.toMatch(/xsl|stylesheet[^"]*feed/i);
     expect(semDominio.arquivos.has('novidades/rss.html')).toBe(false);
-    expect(ic).toContain('<link rel="alternate" type="application/rss+xml" title="Novidades da Clarevo" href="feed.xml">');
-    for (const nome of POSTS) expect(texto(comDominio.arquivos.get(nome)), nome).toContain('<link rel="alternate" type="application/rss+xml" title="Novidades da Clarevo" href="feed.xml">');
+    expect(ic).toContain('<link rel="alternate" type="application/rss+xml" title="Novidades do Clarevo" href="feed.xml">');
+    for (const nome of POSTS) expect(texto(comDominio.arquivos.get(nome)), nome).toContain('<link rel="alternate" type="application/rss+xml" title="Novidades do Clarevo" href="feed.xml">');
   });
 
   it('o feed RSS (só com domínio) é XML bem formado, com um item por post, data, descrição e endereços completos, nunca relativos', () => {
@@ -2704,7 +2704,7 @@ describe('site público: vídeos de uso do app e imagens das Novidades (D-114)',
     }
     // A matéria sem tela: a ilustração da marca, em SVG feito no repositório, com largura, altura e texto alternativo.
     const treze = h('novidades/2026-10-23-13o-salario-quando-cai-e-como-se-organizar.html');
-    expect(treze).toMatch(/<figure class="capa-ilustracao"><img src="\.\.\/imagens\/ilustracao-decimo-terceiro\.[0-9a-f]{10}\.svg" alt="Ilustração da Clarevo: [^"]+" width="400" height="400" decoding="async"><\/figure>/);
+    expect(treze).toMatch(/<figure class="capa-ilustracao"><img src="\.\.\/imagens\/ilustracao-decimo-terceiro\.[0-9a-f]{10}\.svg" alt="Ilustração do Clarevo: [^"]+" width="400" height="400" decoding="async"><\/figure>/);
     const svg = texto([...gerado.arquivos.entries()].find(([k]) => /^imagens\/ilustracao-decimo-terceiro\.[0-9a-f]{10}\.svg$/.test(k))?.[1]);
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 400 400"/);
     expect(svg, 'a ilustração não carrega nada de fora nem tem script').not.toMatch(/<script|<image|href=|url\(/i);
@@ -2888,7 +2888,7 @@ describe('site público: gerar-site.js na linha de comando', () => {
   it('--final recusa cada caso de rascunho (marca, proposta, travessão, link interno quebrado, expressão proibida) e, sem --final, os mesmos casos só viram aviso ou ficam visíveis', () => {
     const pastas: string[] = [];
     try {
-      const FRASE = 'Rascunho preparado pela equipe da Clarevo para revisão jurídica. Não é parecer jurídico.';
+      const FRASE = 'Rascunho preparado pela equipe do Clarevo para revisão jurídica. Não é parecer jurídico.';
       const casos: [string, (md: Record<string, string>) => void, string[]][] = [
         ['a frase de rascunho', (md) => (md['termos-de-uso.md'] = `${FRASE}\n\n${md['termos-de-uso.md']}`), ['termos.html: frase de rascunho']],
         ['"Proposta:"', (md) => (md['exclusao-de-conta.md'] += '\nProposta: pedir a confirmação pelo e-mail.\n'), ['excluir-conta.html: texto de proposta ("Proposta:")']],
@@ -3200,7 +3200,7 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
       for (const s of e.secoes) expect(pagina, `${e.slug}: ${s.titulo}`).toContain(`>${esc(s.titulo)}</h2>`);
       expect(pagina, e.slug).toContain('<h2 id="fontes">Fontes</h2>');
     }
-    expect(h(repo, 'indicadores/quando-a-selic-muda.html')).toContain('A Clarevo não prevê a Selic');
+    expect(h(repo, 'indicadores/quando-a-selic-muda.html')).toContain('O Clarevo não prevê a Selic');
   });
 
   it('Indicadores e Glossário estão no rodapé de todas as páginas; nenhuma página de mercado fala de ação, empresa, ranking ou "melhores"', () => {
@@ -3262,7 +3262,7 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
       expect(h(g, 'indicadores/index.html')).toContain('href="../noticias/"');
       const sitemap = h(g, 'sitemap.xml');
       expect(sitemap).toContain('<url><loc>https://exemplo.test/noticias/semana-2026-11-12</loc><lastmod>2026-11-12</lastmod></url>');
-      // A lista de notícias, com as notícias desligadas (o padrão), fica fora; o resumo da semana, escrito pela Clarevo, entra.
+      // A lista de notícias, com as notícias desligadas (o padrão), fica fora; o resumo da semana, escrito pelo Clarevo, entra.
       expect(sitemap).not.toContain('<loc>https://exemplo.test/noticias/</loc>');
       expect(h(g, 'noticias/semana-2026-11-12.html')).not.toContain('noindex');
       for (const nome of ['noticias/index.html', 'noticias/semana-2026-11-12.html']) {

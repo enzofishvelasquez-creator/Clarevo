@@ -45,7 +45,7 @@ export const WIDGET_TEXT = {
   /** Conta › "Widget na tela inicial". */
   section: 'Widget na tela inicial',
   /** Na web (e na demonstração): o widget só existe no app de celular. */
-  availabilityWeb: 'Disponível no app da Clarevo para celular.',
+  availabilityWeb: 'Disponível no app do Clarevo para celular.',
   /** No celular com o widget (D-093: ligado nos builds de teste e de produção): como pôr na tela inicial. */
   howTo: {
     ios: 'Para pôr na tela inicial: toque e segure num espaço vazio da tela inicial, toque em Editar e em Adicionar widget e procure Clarevo.',
@@ -59,15 +59,15 @@ export const WIDGET_TEXT = {
   /** Widget pequeno. */
   small: {
     label: 'Anotar gasto',
-    a11y: 'Anotar gasto. Abre o app da Clarevo no formulário de gasto.',
-    a11ySignedOut: 'Anotar gasto. Abre o app da Clarevo para você entrar.',
+    a11y: 'Anotar gasto. Abre o app do Clarevo no formulário de gasto.',
+    a11ySignedOut: 'Anotar gasto. Abre o app do Clarevo para você entrar.',
   },
   /** Widget médio. */
   medium: {
     title: (month: IsoMonth): string => `Ainda a pagar em ${formatMonthName(month)}`,
     empty: 'Nada em aberto neste mês',
-    signedOut: 'Entre na Clarevo para ver',
-    noData: 'Abra o app da Clarevo para atualizar',
+    signedOut: 'Entre no Clarevo para ver',
+    noData: 'Abra o app do Clarevo para atualizar',
     /** "1 vencida", "2 vencidas". */
     overdue: (n: number): string => (n === 1 ? '1 vencida' : `${n} vencidas`),
     estimated: 'estimado',

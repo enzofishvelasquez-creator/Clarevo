@@ -111,7 +111,7 @@ export default function QuemVeScreen() {
         ) : null}
         {/* O que a empresa vê (D-056): administra o acesso, os e-mails que convidou, a situação e as datas das licenças. */}
         <Item icon={Building2} label={T.companyLabel} text={T.companySees} />
-        {/* A equipe da Clarevo (D-064, política seção 7, pergunta 14 ao advogado): a redação que a política propõe. */}
+        {/* A equipe do Clarevo (D-064, política seção 7, pergunta 14 ao advogado): a redação que a política propõe. */}
         <Item icon={ShieldCheck} label={T.teamLabel} text={T.team} />
       </Card>
 

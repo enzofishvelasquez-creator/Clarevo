@@ -21,7 +21,7 @@ export const FEEDBACK_TEXT = {
   bodyIntro: 'Escreva aqui a sua sugestão ou o que aconteceu:',
   /** A linha que separa o texto da pessoa das informações técnicas (hífens comuns, sem travessão). */
   separator: '--------------------',
-  techTitle: 'Para a equipe da Clarevo (sem dados da sua conta):',
+  techTitle: 'Para a equipe do Clarevo (sem dados da sua conta):',
   label: {
     version: 'Versão do app',
     update: 'Atualização',

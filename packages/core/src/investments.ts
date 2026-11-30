@@ -6,7 +6,7 @@ import { MAX_RECORD_CENTS, formatBRL, parseBRL } from './money';
 
 /**
  * Investimentos (D-093, `docs/45_INVESTIMENTOS.md`): acompanhamento manual, só no Pessoal. A pessoa registra aportes, resgates,
- * rendimentos recebidos e o valor atual que vê no extrato; a Clarevo calcula o aportado, o valor, o ganho e a rentabilidade, e
+ * rendimentos recebidos e o valor atual que vê no extrato; o Clarevo calcula o aportado, o valor, o ganho e a rentabilidade, e
  * compara com o CDI e o IPCA (séries públicas do Banco Central). Nada aqui recomenda investimento, nem cotação automática, nem
  * conexão com corretora. Regras repetidas no banco (funções de investimentos, migração 0032).
  *
@@ -577,7 +577,7 @@ export const INVESTMENT_TEXT = {
   /** O título da aba é o nome dela na barra (auditoria de 18/11/2026: a aba "Investir" abria com o título "Investimentos"). */
   tabTitle: 'Investir',
   tabLabel: 'Investir',
-  intro: 'Acompanhe o que você já investe: registre aportes, resgates e o valor que aparece no seu extrato. A Clarevo calcula quanto rendeu.',
+  intro: 'Acompanhe o que você já investe: registre aportes, resgates e o valor que aparece no seu extrato. O Clarevo calcula quanto rendeu.',
   totalTitle: 'Seus investimentos hoje',
   /** "R$ 12.345,67" */
   value: (c: Cents) => formatBRL(c),
@@ -617,11 +617,11 @@ export const INVESTMENT_TEXT = {
    * O aviso único do fim da aba, numa frase curta (auditoria de 18/11/2026: o parágrafo de seis linhas repetia o detalhe e o Desempenho).
    * Que aportes e resgates não entram em Pago nem em Recebido fica no detalhe do investimento (`rule`) e no guia.
    */
-  closingNote: 'Os valores são os que você registra, e a Clarevo não indica investimentos.',
+  closingNote: 'Os valores são os que você registra, e o Clarevo não indica investimentos.',
   /** No detalhe e no Desempenho, uma frase: de onde vem a rentabilidade e que o passado não garante o futuro. */
   disclaimer: 'A rentabilidade vem dos valores que você registra; o que rendeu antes não garante o futuro.',
   rule: 'Aportes, resgates e rendimentos não entram em Pago nem em Recebido: o dinheiro continua seu, só mudou de lugar.',
-  footer: 'A Clarevo não guarda, não movimenta nem indica investimentos. Os valores mostram só o que você registrou.',
+  footer: 'O Clarevo não guarda, não movimenta nem indica investimentos. Os valores mostram só o que você registrou.',
   emptyTitle: 'Nenhum investimento ainda',
   emptyBody: 'Cadastre o que você já tem investido, com quanto aplicou e quanto vale hoje. Dá para atualizar o valor quando quiser.',
   newInvestment: 'Novo investimento',
@@ -636,7 +636,7 @@ export const INVESTMENT_TEXT = {
     investedLabel: 'Quanto você aplicou até hoje?',
     investedHint: 'A soma do que você colocou, sem os rendimentos.',
     currentLabel: 'Quanto vale hoje? (opcional)',
-    currentHint: 'O valor que aparece no extrato. Sem ele, a Clarevo usa o valor aplicado.',
+    currentHint: 'O valor que aparece no extrato. Sem ele, o Clarevo usa o valor aplicado.',
     startLabel: 'Desde quando? (opcional)',
     startHint: 'A data da primeira aplicação. Sem ela, hoje.',
     create: 'Criar investimento',

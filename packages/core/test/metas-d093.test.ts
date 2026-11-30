@@ -211,7 +211,7 @@ describe('D-093: lembrete do aporte', () => {
 });
 
 describe('D-093: textos novos seguem as regras de redação', () => {
-  it('sem travessão, sem a expressão proibida e com a marca no feminino', () => {
+  it('sem travessão, sem a expressão proibida e com a marca no masculino', () => {
     const all = [
       ...Object.values(GOALS_TEXT.order).map((v) => (typeof v === 'function' ? v('Viagem' as never) : v)),
       GOALS_TEXT.pace.onTrack,
@@ -226,7 +226,7 @@ describe('D-093: textos novos seguem as regras de redação', () => {
     for (const t of all) {
       expect(t).not.toMatch(/—|–/);
       expect(t).not.toMatch(/fazer sentido/i);
-      expect(t).not.toMatch(/\bo Clarevo\b/);
+      expect(t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
   });
 });

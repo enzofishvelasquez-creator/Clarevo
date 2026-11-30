@@ -28,7 +28,7 @@ import { checkSvg, plusSvg, refreshSvg, signInSvg, symbolSvg } from './android-a
  * "Ainda a pagar" (médio). Só entram no app com `CLAREVO_WIDGET=1`; sem a variável o Metro troca este arquivo por um módulo vazio.
  *
  * O widget só DESENHA o que o app gravou (`planWidgetSync`, no núcleo), com a conferência de data de `widgetContentToday`: em outro dia,
- * "Abra o app da Clarevo para atualizar". Nenhuma regra financeira e nenhum texto próprio existem aqui: todo texto vem do núcleo. O
+ * "Abra o app do Clarevo para atualizar". Nenhuma regra financeira e nenhum texto próprio existem aqui: todo texto vem do núcleo. O
  * armazenamento compartilhado é o AsyncStorage: o widget é desenhado pelo próprio JavaScript do app, em segundo plano (`widgetTaskHandler`,
  * registrado antes do app abrir por `android-register.ts`), e lê a mesma chave que o app grava (`WIDGET_NATIVE.storageKey`). Não há
  * SharedPreferences próprias nem identificador de conta.

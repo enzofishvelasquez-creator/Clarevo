@@ -44,10 +44,10 @@ export function legalAcceptanceNeeded(a: LegalAcceptance): boolean {
 export const LEGAL_ACCEPT_TEXT = {
   title: 'Termos de uso e política de privacidade',
   /** Quem ainda não tem aceite guardado (contas criadas antes do registro do aceite). */
-  first: 'Para continuar, confirme que tem 18 anos ou mais e que concorda com os termos de uso e a política de privacidade da Clarevo.',
+  first: 'Para continuar, confirme que tem 18 anos ou mais e que concorda com os termos de uso e a política de privacidade do Clarevo.',
   /** Versão nova que pede novo aceite (A5). */
   updated:
-    'Os termos de uso e a política de privacidade mudaram. Leia o que mudou e confirme que concorda para continuar usando a Clarevo.',
+    'Os termos de uso e a política de privacidade mudaram. Leia o que mudou e confirme que concorda para continuar usando o Clarevo.',
   terms: 'Ler os termos de uso',
   privacy: 'Ler a política de privacidade',
   accept: 'Concordar e continuar',

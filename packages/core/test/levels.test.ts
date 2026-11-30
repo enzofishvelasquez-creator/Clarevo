@@ -187,7 +187,7 @@ describe('níveis de conta (D-111): a queda por tempo sem anotar', () => {
     expect(LEVEL_TEXT.below(2, 'ouro')).toContain('2 degraus abaixo');
     expect(LEVEL_TEXT.below(3, 'ouro')).not.toMatch(/\d+ dias/);
     expect(LEVEL_TEXT.what).toBe(
-      'O nível mostra o quanto da Clarevo você já usa e não tem a ver com quanto dinheiro você tem. O nível desce um degrau depois de 60 dias sem anotar nada e volta assim que você voltar a anotar.',
+      'O nível mostra o quanto do Clarevo você já usa e não tem a ver com quanto dinheiro você tem. O nível desce um degrau depois de 60 dias sem anotar nada e volta assim que você voltar a anotar.',
     );
     expect(LEVEL_TEXT.what).not.toMatch(/nunca desce/);
     expect(LEVEL_TEXT.warningDismiss).toBe('Agora não');
@@ -217,7 +217,7 @@ describe('níveis de conta (D-111): a queda por tempo sem anotar', () => {
       fireAt: `${addDays(TODAY, 35)}T20:00`,
       hour: 20,
       title: 'Nível da conta',
-      body: 'Veja como está o nível da sua conta na Clarevo.',
+      body: 'Veja como está o nível da sua conta no Clarevo.',
       route: '/conta/nivel',
     });
     // Revisão de 17/11/2026: o lembrete é montado quando é agendado, e quem anota só pelo WhatsApp ou pelo Telegram zera a contagem no
@@ -236,7 +236,7 @@ describe('níveis de conta (D-111): a queda por tempo sem anotar', () => {
       fireAt: `${addDays(TODAY, 60)}T20:00`,
       hour: 20,
       title: 'Nível da conta',
-      body: 'Veja como está o nível da sua conta na Clarevo.',
+      body: 'Veja como está o nível da sua conta no Clarevo.',
       route: '/conta/nivel',
     });
     expect(levelWarningReminder(state(ouro, daysAgo(105)), TODAY, 8, 9 * 60)).toBeNull();
