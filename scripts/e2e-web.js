@@ -4231,7 +4231,7 @@ setInterval(async () => {
   await waitInvoice('Aberta');
   await btn('Informar encargos').click(); await waitText('Tipo do encargo'); await p.waitForTimeout(400); t = await body();
   ok('E Informar encargos: tipos (juros, multa, IOF, anuidade, tarifa), a explicação de que o app não calcula juros e o valor', (await h1Name()) === 'Informar encargos' && ['Juros', 'Multa', 'IOF', 'Anuidade', 'Tarifa'].length === 5 &&
-    t.includes('Juros, multa, IOF, anuidade ou tarifa que o banco cobrou nesta fatura. O Clarevo não calcula juros sozinha.') && t.includes('Fatura de novembro · Cartão Exemplo') && (await visibleCount('radio', /^(Juros|Multa|IOF|Anuidade|Tarifa)$/)) === 5);
+    t.includes('Juros, multa, IOF, anuidade ou tarifa que o banco cobrou nesta fatura. O Clarevo não calcula juros sozinho.') && t.includes('Fatura de novembro · Cartão Exemplo') && (await visibleCount('radio', /^(Juros|Multa|IOF|Anuidade|Tarifa)$/)) === 5);
   await keepText();
   await innerChecks('informar encargos 390px');
   await shot('140_informar_encargos');
@@ -6470,7 +6470,7 @@ setInterval(async () => {
   await radio('Sim, muda todo ano (como IPVA e IPTU)').click(); await p.waitForTimeout(300);
   ok('D42 cadastro em parcelas, valor que muda: a dica antiga continua e ganha o exemplo da parcela', (await body()).includes('Use o valor do último ano. Ele aparece como estimado até você informar o valor do ano. Ex.: a parcela de R$ 180,00 do IPTU.'));
   await radio('Dezembro').click(); await field('Dia do vencimento').fill('10'); await field('Quantas parcelas por ano?').fill('4'); await p.waitForTimeout(400);
-  ok('D42 cadastro em parcelas: "Primeiro ano" ganha a explicação de que o Clarevo cuida dos anos seguintes', (await body()).includes('O ano da primeira conta que o Clarevo vai criar. Dos anos seguintes ela cuida sozinha.'));
+  ok('D42 cadastro em parcelas: "Primeiro ano" ganha a explicação de que o Clarevo cuida dos anos seguintes', (await body()).includes('O ano da primeira conta que o Clarevo vai criar. Dos anos seguintes ele cuida sozinho.'));
   await keepText();
   await scrollTo('Como você paga?');
   await shot('223_conta_do_ano_cadastro_como_paga');

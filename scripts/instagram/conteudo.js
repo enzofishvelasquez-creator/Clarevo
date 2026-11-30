@@ -554,7 +554,7 @@ const PECAS = [
     ],
     legenda: 'Observar o contexto de uma compra pode ser um começo para entender seus hábitos. Escolha uma pergunta do vídeo para observar uma próxima decisão de compra.',
     alt: 'Capa de vídeo em fundo azul com a pergunta "O que acontece antes de uma compra?" e o quadro reservado à gravação com uma pessoa real da equipe (a escolher pela equipe).',
-    ajustes: ['A fala diz "No perfil do Clarevo", com a marca no feminino (D-068). A função profissional da pessoa só aparece se estiver confirmada.'],
+    ajustes: ['A fala diz "No perfil do Clarevo", com a marca no masculino (D-134). A função profissional da pessoa só aparece se estiver confirmada.'],
     depende: [
       'Gravação com a pessoa integrante da equipe (integrante real), função confirmada, autorização de imagem e de fala; a própria pessoa revisa o texto de acordo com a sua atuação.',
       'Manter a fala educativa: nada de rótulo de transtorno, culpa ou promessa de corrigir emoções pelo aplicativo.',
