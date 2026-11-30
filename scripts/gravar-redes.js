@@ -9,6 +9,8 @@
  *   - P08: criar uma meta (modelo "Estudos") e ver o progresso;
  *   - P11: anotar o primeiro gasto (R$ 35,00) e ver onde ele aparece;
  *   - reels (D-089 F): salvar uma compra de mercado (Feira, R$ 38,90, com a linha do orçamento no aviso) e abrir o orçamento, no card de Mercado;
+ *   - reels-destaque (retorno da Elis, 30/11/2026): a mesma compra com a tela aproximada em cada campo usado, o resto escurecido e a última
+ *     cena mais longa (com a tela ampliada, uma etiqueta fixa "Demonstração · dados fictícios" fica no alto);
  *   - camera (item 25 do retorno de 31/10, peça R02): uma nota fiscal em PDF, um comprovante de Pix e um boleto lidos, sem digitar (os
  *     arquivos são PDFs fictícios gerados aqui, lidos no próprio navegador; nada é salvo);
  *   - capturas estáticas 1080 x 1350 (4:5) do orçamento, do Resumo, de Contas a pagar, de "Seu mês em 30 segundos" e das leituras (nota,
@@ -30,7 +32,7 @@
  *
  * Uso:
  *   node scripts/gravar-redes.js --saida <pasta>        grava tudo (padrão da pasta: <pasta temporária>/clarevo-redes)
- *   node scripts/gravar-redes.js --so p02,p05,capturas  só estas peças (p02, p05, p08, p11, reels, camera, capturas)
+ *   node scripts/gravar-redes.js --so p02,p05,capturas  só estas peças (p02, p05, p08, p11, reels, reels-destaque, camera, capturas)
  *   node scripts/gravar-redes.js --build                refaz o build de demonstração antes (sem ele, usa apps/app/dist se existir)
  *   node scripts/gravar-redes.js --manter-quadros       guarda os quadros brutos da captura em <pasta>/quadros-brutos
  *   node scripts/gravar-redes.js --apresentacao         só os clipes da apresentação (abaixo), em vez das peças das redes
@@ -67,7 +69,7 @@ const opcao = (nome) => { const i = argv.indexOf(nome); return i >= 0 ? argv[i +
 const SAIDA = path.resolve(opcao('--saida') || path.join(os.tmpdir(), argv.includes('--apresentacao') ? 'clarevo-apresentacao' : 'clarevo-redes'));
 const APRESENTACAO = argv.includes('--apresentacao');
 const PORTA = Number(opcao('--porta') || 8599);
-const SO = (opcao('--so') || (APRESENTACAO ? 'clipe-1,clipe-2,clipe-3,clipe-4,clipe-5' : 'p02,p05,p08,p11,reels,camera,capturas')).split(',').map((s) => s.trim()).filter(Boolean);
+const SO = (opcao('--so') || (APRESENTACAO ? 'clipe-1,clipe-2,clipe-3,clipe-4,clipe-5' : 'p02,p05,p08,p11,reels,reels-destaque,camera,capturas')).split(',').map((s) => s.trim()).filter(Boolean);
 const FFMPEG = process.env.FFMPEG || (fs.existsSync('/usr/bin/ffmpeg') ? '/usr/bin/ffmpeg' : 'ffmpeg');
 const FFPROBE = process.env.FFPROBE || (fs.existsSync('/usr/bin/ffprobe') ? '/usr/bin/ffprobe' : 'ffprobe');
 
@@ -262,7 +264,85 @@ function prepararPagina(cfg) {
     };
     requestAnimationFrame(passo);
   });
+  // Destaque (retorno da Elis em 30/11/2026 sobre o Reels do mercado): aproxima a tela no campo em uso e escurece o resto. A página é
+  // ampliada com `transform` no body (o navegador desenha de novo, então o vídeo continua nítido); a luz é uma moldura lima fixa que segue
+  // o elemento a cada quadro. Enquanto a tela está ampliada, a etiqueta "Demonstração" do app pode sair do quadro, então uma etiqueta
+  // fixa "Demonstração · dados fictícios" fica no alto, acima do escurecido.
+  let zoom = { s: 1, tx: 0, ty: 0 };
+  let luz = null;
+  let alvoLuz = null;
+  let etiqueta = null;
+  let girando = false;
+  const aplicar = (z, ms) => {
+    const b = document.body;
+    b.style.transformOrigin = '0 0';
+    b.style.transition = ms > 0 ? `transform ${ms}ms cubic-bezier(.65,0,.35,1)` : 'none';
+    b.style.transform = z.s === 1 && z.tx === 0 && z.ty === 0 ? '' : `translate(${z.tx}px, ${z.ty}px) scale(${z.s})`;
+    zoom = z;
+  };
+  const extras = () => {
+    if (luz) return;
+    luz = document.createElement('div');
+    luz.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;border:2.5px solid #D4F05B;border-radius:12px;pointer-events:none;'
+      + 'box-shadow:0 0 0 2400px rgba(23,34,59,.52);opacity:0;transition:opacity .35s ease;z-index:2147483400;';
+    etiqueta = document.createElement('div');
+    etiqueta.textContent = 'Demonstração · dados fictícios';
+    etiqueta.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:4px 11px;border-radius:999px;background:#17223B;'
+      + 'color:#fff;font:700 11.5px/1.3 system-ui,sans-serif;letter-spacing:.2px;pointer-events:none;display:none;z-index:2147483450;white-space:nowrap;';
+    document.documentElement.appendChild(luz);
+    document.documentElement.appendChild(etiqueta);
+  };
+  const seguir = () => {
+    if (!alvoLuz) { girando = false; return; }
+    const r = alvoLuz.isConnected ? alvoLuz.getBoundingClientRect() : null;
+    if (!r || r.width === 0) luz.style.opacity = '0';
+    else {
+      const m = 5;
+      luz.style.left = `${r.left - m}px`;
+      luz.style.top = `${r.top - m}px`;
+      luz.style.width = `${r.width + 2 * m}px`;
+      luz.style.height = `${r.height + 2 * m}px`;
+      luz.style.opacity = '1';
+    }
+    requestAnimationFrame(seguir);
+  };
   window.__demo = {
+    /** Aproxima a tela (`escala`) com o elemento no centro da largura e a `y` da altura, e acende a moldura nele. */
+    focar(el, escala, ms, y) {
+      extras();
+      const r = el.getBoundingClientRect();
+      const x0 = (r.left - zoom.tx) / zoom.s;
+      const y0 = (r.top - zoom.ty) / zoom.s;
+      const w0 = r.width / zoom.s;
+      const h0 = r.height / zoom.s;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      // O elemento inteiro cabe na largura (com folga para a moldura); se quase não dá para aproximar, fica só a moldura.
+      let s = Math.min(escala, (W - 30) / w0, (H * 0.7) / h0);
+      if (s < 1.08) s = 1;
+      const tx = Math.min(0, Math.max(W - W * s, W / 2 - (x0 + w0 / 2) * s));
+      const ty = Math.min(0, Math.max(H - H * s, H * y - (y0 + h0 / 2) * s));
+      aplicar({ s, tx, ty }, ms);
+      alvoLuz = el;
+      etiqueta.style.display = s > 1 ? 'block' : 'none';
+      if (!girando) { girando = true; requestAnimationFrame(seguir); }
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    },
+    /** O elemento está fora da área livre (entre `topo` e `base`) quando a tela está no tamanho normal? */
+    fora(el, topo, base) {
+      const r = el.getBoundingClientRect();
+      const y0 = (r.top - zoom.ty) / zoom.s;
+      return y0 < topo || y0 + r.height / zoom.s > base;
+    },
+    /** Volta ao tamanho normal e apaga a moldura. */
+    desfocar(ms) {
+      extras();
+      aplicar({ s: 1, tx: 0, ty: 0 }, ms);
+      alvoLuz = null;
+      luz.style.opacity = '0';
+      etiqueta.style.display = 'none';
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    },
     rolarAte(el, ms, margem) {
       const cont = rolavel(el);
       if (!cont) return Promise.resolve();
@@ -305,7 +385,13 @@ function ferramentas(p, { altura, largura = LARGURA, ritmo = 1 }) {
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.top >= 0 && r.bottom <= d.h && r.left >= 0 && r.right <= d.w;
   }), { h: altura, w: largura });
-  return { pausa, botao, aba, radio, campo, texto, esperar, rolarAte, rolarPara, tocar, digitar, etiquetaVisivel };
+  /** Aproxima a tela no elemento e escurece o resto (veja `__demo.focar`). Com a tela ampliada, toque com `loc.click()`, não com `tocar`. */
+  const focar = async (loc, { escala = 1.55, ms = 750, y = 0.45 } = {}) => {
+    await loc.waitFor({ timeout: 12000 });
+    await loc.evaluate((el, a) => window.__demo.focar(el, a.escala, a.ms, a.y), { escala, ms, y });
+  };
+  const desfocar = (ms = 650) => p.evaluate((m) => window.__demo.desfocar(m), ms);
+  return { pausa, botao, aba, radio, campo, texto, esperar, rolarAte, rolarPara, tocar, digitar, etiquetaVisivel, focar, desfocar };
 }
 
 /** Entra na demonstração (a mesma que `video-demonstracao.js` usa) e espera o Resumo de outubro. */
@@ -921,6 +1007,108 @@ const VIDEOS = [
       await s.fim();
       s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio.');
       await pausa(2600);
+      await s.fim();
+    },
+  },
+  {
+    // Retorno da Elis em 30/11/2026 sobre o Reels do mercado: entre 8 e 18,5 s a tela aparecia pequena e a parte que usa o app ficava
+    // confusa. Esta versão mostra a mesma compra (Feira, R$ 38,90, Mercado) com a tela aproximada em cada campo usado, o resto escurecido,
+    // e a última cena mais longa. Os números continuam lidos da tela.
+    id: 'reels-destaque',
+    slug: 'reels-compra-de-mercado-com-destaque',
+    titulo: 'uma compra de mercado e o orçamento do mês, com cada campo em destaque',
+    preparar: async (c) => {
+      await c.rolarPara(0, 0);
+      await c.pausa(500);
+    },
+    roteiro: async (c) => {
+      const { p, botao, campo, radio, esperar, pausa, rolarAte, tocar, digitar, focar, desfocar } = c;
+      /** Mostra o elemento em destaque; se ele está fora da tela, volta ao tamanho normal e rola até ele antes. */
+      const mostrar = async (loc, op = {}) => {
+        await loc.waitFor({ timeout: 12000 });
+        const fora = await loc.evaluate((e) => window.__demo.fora(e, 90, 570));
+        if (fora) { await desfocar(450); await rolarAte(loc, 900, 200); await pausa(150); }
+        await focar(loc, op);
+      };
+      // O Resumo e o botão "Anotar gasto", em destaque.
+      let s = await c.fala('Uma compra de mercado e o orçamento do mês, lado a lado.', { min: 3.8 });
+      await c.quadro('conferencia', 0.6);
+      await pausa(900);
+      const anotar = botao('Anotar gasto');
+      await mostrar(anotar, { escala: 1.6, y: 0.55 });
+      await pausa(450);
+      await anotar.click();
+      await desfocar(350);
+      await esperar('Será salvo em');
+      await s.fim();
+      // Descrição, valor e a categoria Mercado: um campo de cada vez, de perto.
+      s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado.');
+      const descricao = campo('Descrição');
+      await mostrar(descricao, { escala: 1.75, y: 0.4 });
+      await digitar(descricao, 'Feira', 120);
+      await pausa(350);
+      const valor = campo('Valor em reais');
+      await mostrar(valor, { escala: 1.75, y: 0.4, ms: 600 });
+      await digitar(valor, '38,90', 150);
+      await pausa(450);
+      const mercado = radio('Mercado');
+      await mostrar(mercado, { escala: 1.6, y: 0.5 });
+      await pausa(350);
+      await mercado.click();
+      await pausa(700);
+      await c.quadro('conferencia', 0);
+      await s.fim();
+      // Salvar e o aviso com a linha do orçamento de Mercado (D-089 E), de perto.
+      s = await c.fala('Ao salvar, o aviso mostra quanto do orçamento de Mercado já foi usado no mês.');
+      const salvar = botao('Salvar gasto');
+      await mostrar(salvar, { escala: 1.5, y: 0.55 });
+      await pausa(400);
+      await salvar.click();
+      await desfocar(350);
+      await esperar('Gasto salvo');
+      await p.waitForFunction(() => /Mercado: R\$|Mercado (chegou a|passou)/.test(document.body.innerText), null, { timeout: 12000 });
+      const corpo = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+      const uso = new RegExp(`Mercado: (${REAIS}) de (${REAIS}) em ([a-zç]+) \\((\\d+%)\\)\\.`).exec(corpo);
+      const cruzou = /Mercado (chegou a \d+%|passou) do orçamento de ([a-zç]+)/.exec(corpo);
+      if (!uso && !cruzou) throw new Error(`não achei o orçamento no aviso de "Gasto salvo": ${corpo.slice(0, 400)}`);
+      const aviso = uso ? uso[0] : cruzou[0];
+      await pausa(400);
+      await mostrar(p.getByText(/Mercado: R\$|Mercado (chegou a|passou)/).filter({ visible: true }).first(), { escala: 1.5, y: 0.42 });
+      await pausa(500);
+      await c.quadro('capa', 0);
+      await s.fim();
+      s = await c.fala(
+        uso
+          ? `Neste exemplo, Mercado fica em ${uso[1]} de ${uso[2]} em ${uso[3]}: ${uso[4]} do orçamento.`
+          : `Neste exemplo, o aviso diz: ${cruzou[0]}.`,
+      );
+      await s.fim();
+      // Orçamento por categoria, pela aba Movimentos, e o card de Mercado em destaque.
+      s = await c.fala('O mesmo número aparece em Orçamento por categoria.');
+      await desfocar(450);
+      await tocar(p.getByRole('tab', { name: /^Movimentos/ }).filter({ visible: true }).first(), { antes: 300 });
+      await esperar('Registrar recebimento');
+      const linha = botao(/^Orçamento por categoria/);
+      await rolarAte(linha, 1200, 250);
+      await mostrar(linha, { escala: 1.4, y: 0.5, ms: 550 });
+      await pausa(300);
+      await linha.click();
+      await desfocar(300);
+      await esperar('Orçado R$');
+      await s.fim();
+      const card = await c.lerCategoria('Mercado');
+      c.numeros = { descricao: 'Feira', valor: 'R$ 38,90', aviso, mercado: card };
+      s = await c.fala(`O card de Mercado mostra ${card.usado} de ${card.orcado}, ${card.percentual}. ${card.situacao}.`);
+      const cardMercado = botao(/^Mercado, R\$/);
+      await rolarAte(cardMercado, 1300, 215);
+      await mostrar(cardMercado, { escala: 1.3, y: 0.45 });
+      await pausa(1000);
+      await c.quadro('conferencia', 0);
+      await s.fim();
+      // A última cena fica mais tempo na tela (pedido da Elis): o card em destaque e, no fim, a tela inteira.
+      s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio.', { min: 9 });
+      await pausa(3800);
+      await desfocar(1400);
       await s.fim();
     },
   },
