@@ -218,17 +218,34 @@ function tempoSrt(s) {
 }
 
 /** Quebra a narração em legendas de até duas linhas de 42 caracteres, repartindo o tempo da cena pelo tamanho do texto. */
+function partirLegenda(palavras, max) {
+  const juntar = (limite) => {
+    const out = [];
+    let atual = '';
+    for (const w of palavras) {
+      if (atual && `${atual} ${w}`.length > limite) { out.push(atual); atual = w; } else atual = atual ? `${atual} ${w}` : w;
+    }
+    if (atual) out.push(atual);
+    return out;
+  };
+  const simples = juntar(max);
+  if (simples.length < 2) return simples;
+  const alvo = Math.ceil(palavras.join(' ').length / simples.length);
+  // Tenta um limite perto do tamanho médio; fica com ele só se não aumentar o número de partes nem passar do máximo.
+  for (let limite = alvo; limite < max; limite++) {
+    const p = juntar(limite);
+    if (p.length === simples.length && p.every((x) => x.length <= max)) return p;
+  }
+  return simples;
+}
+
 function legendas(cenas) {
   const cues = [];
   for (const c of cenas) {
     // "R$" fica grudado no valor (espaço inseparável), para a legenda nunca partir o número em duas linhas.
     const palavras = c.narracao.replace(/R\$ /g, 'R$\u00a0').split(/ +/);
-    const partes = [];
-    let atual = '';
-    for (const w of palavras) {
-      if ((`${atual} ${w}`).trim().length > 84) { partes.push(atual.trim()); atual = w; } else atual = `${atual} ${w}`;
-    }
-    if (atual.trim()) partes.push(atual.trim());
+    // Partes de tamanho parecido (até 84 caracteres), para não sobrar um pedaço curto, como "lazer.", que some da tela em meio segundo.
+    const partes = partirLegenda(palavras, 84);
     const total = partes.reduce((s, x) => s + x.length, 0);
     const util = c.dur - 0.5;
     let t = c.ini + 0.3;

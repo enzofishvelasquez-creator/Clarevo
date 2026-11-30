@@ -48,6 +48,22 @@ function lerExemploReserva(exemplo) {
   };
 }
 
+/**
+ * Os valores do exemplo de "gasto-fixo-variavel": "Aluguel de R$ 2.500,00 e internet de R$ 120,00 somam R$ 2.620,00 em gastos fixos.
+ * Mercado de R$ 1.100,00 e luz de R$ 172,40 somam R$ 1.272,40 em gastos variáveis. O mês fica em R$ 3.892,40."
+ */
+function lerExemploFixoVariavel(exemplo) {
+  const v = '(R\\$ [\\d.]+,\\d{2})';
+  const grupo = (tipo) => new RegExp(`(\\p{L}+) de ${v} e (\\p{L}+) de ${v} somam ${v} em gastos ${tipo}`, 'u').exec(exemplo);
+  const f = grupo('fixos');
+  const g = grupo('variáveis');
+  const mes = new RegExp(`O mês fica em ${v}`).exec(exemplo);
+  if (!f || !g || !mes) throw new Error(`o exemplo do tema "gasto-fixo-variavel" mudou e o vídeo Y04 precisa ser revisto: ${exemplo}`);
+  const nome = (x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
+  const itens = (m) => [{ nome: nome(m[1]), valor: m[2] }, { nome: nome(m[3]), valor: m[4] }];
+  return { fixos: { itens: itens(f), total: f[5] }, variaveis: { itens: itens(g), total: g[5] }, mes: mes[1] };
+}
+
 /** Converte "R$ 1.800,00" em centavos. */
 const centavos = (reais) => Number(reais.replace(/[^\d]/g, ''));
 
@@ -97,6 +113,19 @@ function videos(cat) {
   const guardadoAntes = reais(centavos(er.mensal) * (er.mesCompleto - 1));
   const fonteRes = res.sources.find((s) => /CVM/.test(s.publisher || ''));
   if (!fonteRes) throw new Error('o tema "reserva-imprevistos" não traz mais a fonte da CVM que o vídeo Y03 cita');
+
+  // Y04: o exemplo de "gasto-fixo-variavel", com as somas conferidas aqui.
+  const fv = tema('gasto-fixo-variavel');
+  const ef = lerExemploFixoVariavel(fv.example);
+  for (const grupo of [ef.fixos, ef.variaveis]) {
+    if (grupo.itens.reduce((t, i) => t + centavos(i.valor), 0) !== centavos(grupo.total)) throw new Error(`Y04: a soma de ${grupo.total} não fecha`);
+  }
+  if (centavos(ef.fixos.total) + centavos(ef.variaveis.total) !== centavos(ef.mes)) throw new Error('Y04: o total do mês não fecha');
+  const fonteBc = fv.sources.find((s) => /Banco Central/.test(s.publisher || ''));
+  const fonteCvmFv = fv.sources.find((s) => /CVM/.test(s.publisher || ''));
+  if (!fonteBc || !fonteCvmFv) throw new Error('o tema "gasto-fixo-variavel" não traz mais as fontes que o vídeo Y04 cita');
+  // Espaço que não quebra depois de "R$", para o valor não ficar partido entre duas linhas do cartão.
+  const somaGrupo = (g) => g.itens.map((i) => `${i.nome} ${i.valor.replace('R$ ', 'R$\u00a0')}`).join(' + ');
 
   return [
     {
@@ -399,7 +428,110 @@ function videos(cat) {
       ],
       fontes: res.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
     },
+    {
+      id: 'y04',
+      slug: 'y04-gasto-fixo-e-variavel',
+      titulo: 'Gasto fixo e gasto variável: o que se repete e o que muda todo mês',
+      temas: [fv.slug],
+      capa: { titulo: 'Gasto fixo ou variável?', chips: ['Aluguel', 'Internet', 'Mercado', 'Luz'] },
+      cenas: [
+        {
+          tipo: 'abertura',
+          rotulo: fv.title,
+          titulo: 'O que se repete e o que muda todo mês.',
+          sub: 'Separar os dois ajuda a planejar o mês.',
+          narracao: 'Gasto fixo e gasto variável: o que se repete e o que muda todo mês.',
+          min: 5,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Gasto fixo',
+          titulo: 'Se repete com valor igual ou quase igual todo mês.',
+          itens: ['Aluguel', 'Escola', 'Internet', 'Prestações'],
+          // "Prestações" no lugar de "parcelas": na Clarevo, parcela de compra no cartão fica na fatura, não vira gasto fixo.
+          narracao: frases(fv.paragraphs[0], 1).replace('e parcelas', 'e prestações de financiamento'),
+          min: 7,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'A definição do Banco Central',
+          titulo: 'Despesa fixa varia pouco ou nada.',
+          texto: 'Despesas fixas são as que não variam ou variam muito pouco, como o aluguel e a prestação de um financiamento.',
+          fonte: 'Fonte: Banco Central do Brasil, Caderno de Educação Financeira',
+          narracao: 'No Caderno de Educação Financeira do Banco Central, despesas fixas são as que não variam ou variam muito pouco, como o aluguel e a prestação de um financiamento.',
+          min: 9,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Gasto variável',
+          titulo: 'Muda conforme o uso ou as escolhas do mês.',
+          itens: ['Mercado', 'Luz', 'Água', 'Lazer'],
+          narracao: fv.paragraphs[0].split(/(?<=\.)\s+/).slice(1).join(' '),
+          min: 10,
+        },
+        {
+          tipo: 'compara',
+          rotulo: 'Exemplo fictício',
+          titulo: 'Um mês, dois grupos',
+          esquerda: { nome: 'Gastos fixos', valor: ef.fixos.total, total: somaGrupo(ef.fixos) },
+          direita: { nome: 'Gastos variáveis', valor: ef.variaveis.total, total: somaGrupo(ef.variaveis) },
+          diferenca: `O mês fica em ${ef.mes}`,
+          rodape: fv.hypotheses,
+          narracao: `Num exemplo fictício, ${fv.example.charAt(0).toLowerCase()}${fv.example.slice(1)}`,
+          // Seis valores em reais ditos por extenso levam mais tempo que o texto escrito.
+          min: 19,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Contas de certas épocas',
+          titulo: 'Impostos, seguros e matrícula entram no planejamento do ano.',
+          texto: 'O guia de planejamento da CVM fala em registrar as despesas que não são mensais. E o Portal do Investidor lembra que a reserva é só para imprevistos, não para tributos e matrículas, que já se sabe que vão chegar.',
+          fonte: `Fonte: ${fonteCvmFv.publisher}`,
+          narracao: fv.paragraphs[1].replace(/ \(veja "[^"]+"\)/, ''),
+          min: 9,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Por que separar',
+          titulo: 'Separar os dois ajuda a ver:',
+          itens: ['O que já tem destino antes de o mês começar', 'Onde há espaço para ajustes'],
+          narracao: frases(fv.paragraphs[2], 1),
+          min: 8,
+        },
+        {
+          tipo: 'tela',
+          rotulo: 'Na Clarevo',
+          titulo: 'O que vem todo mês vira gasto fixo.',
+          texto: 'Mesmo a conta de luz, que muda de valor: ela entra com o valor de referência que você informou, marcado como estimado, até você informar o valor da conta. Cada mês vira uma conta a pagar, e só o que você marca como paga entra em Pago.',
+          imagem: 'docs/telas/25_gastos_fixos.png',
+          destaque: { topo: 185, altura: 410 },
+          nota: 'Tela da demonstração, com outros valores fictícios',
+          // A luz é gasto variável no exemplo e pode ser gasto fixo na Clarevo: a fala liga as duas ideias (D-024, item 4).
+          narracao: 'Na Clarevo, o que vem todo mês pode virar um gasto fixo, mesmo quando o valor muda, como a luz. Cada mês vira uma conta a pagar. A conta de luz entra com o valor de referência que você informou, marcado como estimado, até você informar o valor da conta.',
+          min: 12,
+        },
+        {
+          tipo: 'fechamento',
+          titulo: 'Cuidar da vida financeira faz parte de cuidar de você.',
+          convite: 'Conheça a Clarevo pelo link na descrição.',
+          narracao: 'Cuidar da vida financeira faz parte de cuidar de você. Conheça a Clarevo pelo link na descrição.',
+          min: 7,
+        },
+      ],
+      descricao: [
+        'Qual a diferença entre gasto fixo e gasto variável? Neste vídeo: o que se repete e o que muda todo mês, um exemplo fictício com os dois grupos somados, onde entram as contas de certas épocas, como impostos e matrícula, e como deixar o que se repete anotado na Clarevo.',
+        '',
+        'Valores do exemplo são fictícios. A tela é da demonstração da Clarevo, com dados fictícios. Este vídeo não é recomendação financeira.',
+        '',
+        'Para ler com calma, com as fontes:',
+        `${fv.title}: https://clarevo.app.br/aprender/${fv.slug}`,
+        `${contas.title}: https://clarevo.app.br/aprender/${contas.slug}`,
+        '',
+        'Conheça a Clarevo: https://clarevo.app.br/comece',
+      ],
+      fontes: fv.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
+    },
   ];
 }
 
-module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, centavos };
+module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, centavos };
