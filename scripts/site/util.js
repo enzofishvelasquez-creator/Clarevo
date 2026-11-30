@@ -1,15 +1,23 @@
 'use strict';
 /** Funções pequenas de caminho, data e HTML que as páginas usam. */
 const path = require('node:path');
-const { esc } = require('./texto');
+const { esc, paginaLimpa, relativoDoSite } = require('./texto');
 
-/** Caminho relativo de uma página (`aprender/x.html`) até outro arquivo do site (`estilo.css`), para os links e as imagens. */
+/**
+ * Caminho relativo de uma página (`aprender/x.html`) até outro arquivo do site (`estilo.css`), para os links e as imagens.
+ *
+ * Uma página (`.html`) sai com o endereço limpo (`paginaLimpa`), como o Cloudflare Pages serve e como o `canonical` e o sitemap já dizem:
+ * `planos.html` vira `planos` e `ajuda/index.html` vira `ajuda/` (30/11/2026). Com o `.html`, cada link interno passava por um
+ * redirecionamento, e o Search Console listava essas páginas como "Página com redirecionamento". O relativo vale igual, porque
+ * `aprender/x.html` é servida em `/aprender/x` e `ajuda/index.html` em `/ajuda/`: a pasta de onde o link parte é a mesma do arquivo. O
+ * servidor local (`scripts/site/servir.js`) resolve os endereços limpos do mesmo jeito; o site não abre direto do disco (`file://`).
+ */
 function rel(de, para) {
   // A 404 é servida em qualquer endereço que não existe, então só caminhos a partir da raiz funcionam nela.
-  if (de === '404.html') return `/${para}`;
+  if (de === '404.html') return paginaLimpa(`/${para}`);
   const [alvo, ancora] = para.split('#');
-  const r = path.posix.relative(path.posix.dirname(de), alvo) || path.posix.basename(alvo);
-  return ancora !== undefined ? `${r}#${ancora}` : r;
+  const r = relativoDoSite(path.posix.dirname(de), alvo);
+  return paginaLimpa(ancora !== undefined ? `${r}#${ancora}` : r);
 }
 
 /** A página de uma calculadora do app (`packages/core/src/calculators`), no site, e o índice delas. */

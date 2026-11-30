@@ -3,7 +3,7 @@
  * Junta tudo: gera todos os arquivos do site em memória (`Map` de caminho, relativo a `site/`, para texto ou `Buffer`), sem gravar
  * nada. Quem grava é `scripts/gerar-site.js`. Devolve também `avisos`, `pendencias` (por página, os marcadores que ainda faltam) e
  * `problemasFinais` (o que o `--final` recusa além dos marcadores: marca de rascunho ou de proposta, travessão, título fora de
- * ordem, link interno quebrado, post de Novidades com problema, domínio sem valor).
+ * ordem, link interno quebrado ou que passa por redirecionamento, post de Novidades com problema, domínio sem valor).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -311,7 +311,7 @@ function gerarComEstado({ raiz = RAIZ, legal = path.join(raiz, 'docs', 'legal'),
 
   const quebrados = linksQuebrados(arquivos);
   avisos.push(...quebrados);
-  problemasFinais.push(...quebrados.map((q) => `link interno quebrado em ${q}`));
+  problemasFinais.push(...quebrados.map((q) => `link interno com problema em ${q}`));
   return { arquivos, avisos, pendencias, problemasFinais, valores, posts: novidades.posts, retrato: lidoRetrato.retrato, edicoes: resumo.edicoes, estado };
 }
 

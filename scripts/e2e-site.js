@@ -419,6 +419,14 @@ function varrerPagina() {
     const ctx = await navegador.newContext({ viewport: { width: 390, height: 900 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
     const problemas = [];
     const pedidosDeFora = [];
+    // 30/11/2026: os links internos saem com o endereço limpo, e o servidor local redireciona (308) os mesmos endereços que o Cloudflare
+    // Pages redireciona (`x.html`, a pasta sem a barra no fim). Nenhuma página do site, imagem ou script pode chegar por um redirecionamento;
+    // só as respostas dos formulários (`/api/...`, 303) redirecionam de propósito.
+    const redirecionados = [];
+    ctx.on('response', (r) => {
+      const u = new URL(r.url());
+      if (r.status() >= 300 && r.status() < 400 && (u.hostname === '127.0.0.1' || u.hostname === 'localhost') && !u.pathname.startsWith('/api/')) redirecionados.push(`${r.status()} ${u.pathname}${u.search} -> ${r.headers().location || ''}`);
+    });
     await ctx.addInitScript(() => {
       document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
     });
@@ -443,7 +451,7 @@ function varrerPagina() {
         // O script do tema do site (D-115), em todas as páginas, é um script comum do <head>, não um módulo da calculadora.
         if (r.url().endsWith('.js') && !r.url().endsWith('/js/tema.js')) modulos.push({ url: r.url(), bytes: (await r.body()).length });
       });
-      await p.goto(`${origem}/calculadoras/${rot.slug}.html`);
+      await p.goto(`${origem}/calculadoras/${rot.slug}`);
       await p.waitForSelector('[data-pronta]');
       {
         const preCarga = await p.$$eval('link[rel="modulepreload"]', (ls) => ls.map((l) => l.href));
@@ -472,7 +480,7 @@ function varrerPagina() {
     // 2. "Cota única ou parcelado?" é a mesma calculadora aberta com o parâmetro que o tema de Aprender usa.
     {
       const p = await pagina();
-      await p.goto(`${origem}/calculadoras/parcelado-ou-a-vista.html?modo=cota-unica`);
+      await p.goto(`${origem}/calculadoras/parcelado-ou-a-vista?modo=cota-unica`);
       await p.waitForSelector('[data-pronta]');
       ok('cota única: o título e os campos são os da conta do ano', (await p.textContent('h1')) === 'Cota única ou parcelado?' && (await p.textContent('label[for="c-aVista"]')) === 'Valor da cota única');
       await p.fill('#c-aVista', '2400');
@@ -485,13 +493,13 @@ function varrerPagina() {
       const q = await pagina();
       const dinamicos = [];
       q.on('request', (r) => r.url().endsWith('/calculators/links.js') && dinamicos.push(r.url()));
-      await q.goto(`${origem}/calculadoras/custo-da-divida.html?modo=emprestimo`);
+      await q.goto(`${origem}/calculadoras/custo-da-divida?modo=emprestimo`);
       await q.waitForSelector('[data-pronta]');
       ok('dívida: o links.js (séries e cartões do core) só é pedido porque o endereço traz ?modo=', dinamicos.length === 1);
       const sem = await pagina();
       const semModo = [];
       sem.on('request', (r) => r.url().endsWith('/calculators/links.js') && semModo.push(r.url()));
-      await sem.goto(`${origem}/calculadoras/custo-da-divida.html`);
+      await sem.goto(`${origem}/calculadoras/custo-da-divida`);
       await sem.waitForSelector('[data-pronta]');
       ok('dívida: sem ?modo= o links.js nem é pedido', semModo.length === 0);
       await sem.close();
@@ -502,7 +510,7 @@ function varrerPagina() {
     // 3. Erros de validação e foco: os textos são os do core.
     {
       const p = await pagina();
-      await p.goto(`${origem}/calculadoras/multa-e-juros.html`);
+      await p.goto(`${origem}/calculadoras/multa-e-juros`);
       await p.waitForSelector('[data-pronta]');
       await p.fill('#c-valor', 'abc');
       await p.press('#c-valor', 'Tab');
@@ -519,7 +527,7 @@ function varrerPagina() {
     {
       const semJs = await navegador.newContext({ javaScriptEnabled: false });
       const p = await semJs.newPage();
-      await p.goto(`${origem}/calculadoras/reserva.html`);
+      await p.goto(`${origem}/calculadoras/reserva`);
       const t = await p.textContent('main');
       ok('sem JavaScript: a calculadora diz que precisa de JavaScript, lista os campos e mostra o exemplo', t.includes('precisa de JavaScript') && t.includes('Gastos essenciais por mês') && t.includes('Um exemplo, com números fictícios'));
       // O formulário de contato continua enviando por POST comum.
@@ -546,7 +554,7 @@ function varrerPagina() {
       ok('sem JavaScript: o e-mail inválido (com os outros campos certos) é redirecionado para a página de erro do e-mail', invalido.status() === 303 && invalido.headers().location === '/contato-erro-email', `${invalido.status()} ${invalido.headers().location}`);
       await p.goto(`${origem}/contato-erro-email`);
       const erro = await p.textContent('main');
-      ok('sem JavaScript: a página de erro diz qual campo conferir e como voltar', (await p.textContent('h1')) === 'Confira o campo E-mail' && erro.includes('O campo "E-mail" está vazio') && (await p.$('a[href="empresas/index.html#formulario-contato"]')) !== null);
+      ok('sem JavaScript: a página de erro diz qual campo conferir e como voltar', (await p.textContent('h1')) === 'Confira o campo E-mail' && erro.includes('O campo "E-mail" está vazio') && (await p.$('a[href="empresas/#formulario-contato"]')) !== null);
       ok('sem JavaScript: nenhuma chamada ao Resend foi feita para o e-mail inválido', chamadas.length === antes + 1);
       await semJs.close();
     }
@@ -612,7 +620,7 @@ function varrerPagina() {
       await Promise.all([p.waitForURL('**/novidades/receber-enviado'), p.click('button[type=submit]')]);
       const n = chamadas[chamadas.length - 1];
       ok('newsletter: o envio chega ao Brevo pela dupla confirmação, só com e-mail, lista, modelo e retorno', chamadas.length === antesN + 1 && n.url === 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation' && JSON.stringify(Object.keys(n.corpo).sort()) === JSON.stringify(['email', 'includeListIds', 'redirectionUrl', 'templateId']) && n.corpo.includeListIds[0] === 7 && n.corpo.templateId === 3 && n.corpo.redirectionUrl === `${origem}/novidades/receber-confirmado`);
-      await p.goto(`${origem}/novidades/receber.html`);
+      await p.goto(`${origem}/novidades/receber`);
       await p.evaluate(() => { document.querySelector('form.formulario').noValidate = true; });
       await p.fill('#nv-email', 'leitora@exemplo.test');
       await Promise.all([p.waitForURL('**/novidades/receber-erro-consentimento'), p.click('button[type=submit]')]);
@@ -652,7 +660,7 @@ function varrerPagina() {
         JSON.stringify(await p.$$eval('#passos + ol > li:first-child a.botao', (as) => as.map((a) => [a.textContent, a.getAttribute('href')]))) === JSON.stringify([['Criar conta grátis', 'https://app.clarevo.app.br/criar-conta']]) &&
         (await p.textContent('#passos + ol > li:first-child')).includes('A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado.'));
       ok('comece aqui: título, "Assine aqui" e "Conheça o app", três passos e oito caminhos, sem fase de testes nem demonstração', (await p.textContent('h1')) === 'Comece aqui' &&
-        JSON.stringify(await p.$$eval('.capa .acoes a', (as) => as.map((a) => [a.textContent, a.getAttribute('href')]))) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) &&
+        JSON.stringify(await p.$$eval('.capa .acoes a', (as) => as.map((a) => [a.textContent, a.getAttribute('href')]))) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
         (await p.$$eval('#passos + ol > li > h3', (hs) => hs.map((h) => h.textContent))).join('|') === 'Crie a sua conta|Use no navegador ou no celular|Dê os primeiros passos' &&
         (await p.$$eval('main a.cartao', (as) => as.map((a) => a.querySelector('.titulo-cartao').textContent))).join('|') === 'O app|Use no navegador|Planos|Para quem trabalha por conta e MEI|Para empresas|Aprender|Calculadoras|Ajuda' &&
         !/fase de testes|piloto|quem testa|lançamento|Ver a demonstração/i.test(corpo) && (await p.$$('a[href*="demo.clarevo"]')).length === 0);
@@ -660,7 +668,7 @@ function varrerPagina() {
       ok('comece aqui: nenhum link leva parâmetro', comParametro.length === 0, JSON.stringify(comParametro));
       ok('comece aqui: sem script (só dados estruturados, se houver, e o tema do site) e sem formulário', (await p.$$eval('script', (ss) => ss.filter((x) => x.type !== 'application/ld+json' && !x.src.endsWith('/js/tema.js')).length)) === 0 && (await p.$$('form')).length === 0);
       // "Assine aqui", antes do lançamento, leva aos planos, que mostram a fita "Em breve".
-      await Promise.all([p.waitForURL(/\/planos(\.html)?$/), p.click('.capa .acoes a.botao-principal')]);
+      await Promise.all([p.waitForURL(/\/planos$/), p.click('.capa .acoes a.botao-principal')]);
       ok('comece aqui: "Assine aqui" leva aos planos, com a fita "Em breve" nos dois cartões', (await p.$$('.plano .fita-em-breve')).length === 2, p.url());
       await p.close();
     }
@@ -742,15 +750,15 @@ function varrerPagina() {
       const g = await pagina();
       await g.goto(`${origem}/indicadores/glossario`);
       const termos = await g.$$eval('.termo h2', (es) => es.map((e) => e.textContent));
-      ok('glossário: os termos pedidos, com link para Aprender', ['CDI', 'Come-cotas', 'FGC', 'IOF', 'IPCA', 'IR regressivo', 'Liquidez', 'Marcação a mercado', 'PTAX', 'Selic'].every((t) => termos.includes(t)) && (await g.$('a[href="../aprender/fgc.html"]')) !== null, termos.join(', '));
+      ok('glossário: os termos pedidos, com link para Aprender', ['CDI', 'Come-cotas', 'FGC', 'IOF', 'IPCA', 'IR regressivo', 'Liquidez', 'Marcação a mercado', 'PTAX', 'Selic'].every((t) => termos.includes(t)) && (await g.$('a[href="../aprender/fgc"]')) !== null, termos.join(', '));
       await g.goto(`${origem}/noticias/semana-${HOJE}`);
       const noticia = await g.evaluate(() => ({ imagens: document.querySelectorAll('main img').length, scripts: [...document.scripts].filter((x) => x.type !== 'application/ld+json' && !x.src.endsWith('/js/tema.js')).length, link: [...document.querySelectorAll('main a[href^="https://"]')].map((a) => ({ href: a.href, rel: a.rel })) }));
       ok('resumo semanal: a edição de teste abre, com link simples para a matéria (noopener), sem imagem nem script', noticia.imagens === 0 && noticia.scripts === 0 && noticia.link.length === 1 && noticia.link[0].href === 'https://noticias.exemplo.test/copom' && /noopener/.test(noticia.link[0].rel), JSON.stringify(noticia));
-      ok('resumo semanal: o aviso de mercado no rodapé e o link no rodapé de todas as páginas', (await textoDe(g, '.rodape-aviso')) === 'Conteúdo educativo. Não é recomendação nem análise de valores mobiliários.' && (await g.$('footer a[href="index.html"]')) !== null);
+      ok('resumo semanal: o aviso de mercado no rodapé e o link no rodapé de todas as páginas', (await textoDe(g, '.rodape-aviso')) === 'Conteúdo educativo. Não é recomendação nem análise de valores mobiliários.' && (await g.$('footer a[href="./"]')) !== null);
       await g.goto(`${origem}/sobre`);
-      ok('resumo semanal: o rodapé tem "Notícias", a página que lista as edições', (await g.$('footer a[href="noticias/index.html"]')) !== null);
+      ok('resumo semanal: o rodapé tem "Notícias", a página que lista as edições', (await g.$('footer a[href="noticias/"]')) !== null);
       await g.goto(`${origem}/noticias/`);
-      ok('resumo semanal: a página de notícias lista a edição de teste em "Resumos da semana"', (await g.$(`#resumos ~ ul a[href="semana-${HOJE}.html"]`)) !== null);
+      ok('resumo semanal: a página de notícias lista a edição de teste em "Resumos da semana"', (await g.$(`#resumos ~ ul a[href="semana-${HOJE}"]`)) !== null);
       await g.close();
     }
 
@@ -783,7 +791,7 @@ function varrerPagina() {
       );
       ok('notícias, ligadas: a lista com as notícias dos temas acompanhados, a mais nova primeiro, cada uma com data e fonte em negrito', itens.length === 8 && itens.every((i) => /^\d{2}\/\d{2}\/\d{4} · .+$/.test(i.meta) && i.fonteEmNegrito && i.meta.endsWith(i.fonteEmNegrito) && i.data) && itens.map((i) => i.data).every((d, k, a) => k === 0 || a[k - 1] >= d), JSON.stringify(itens.map((i) => [i.meta, i.titulo])));
       const durigan = itens.find((i) => i.titulo === 'Durigan prevê impacto inicial da reforma tributária sobre inflação');
-      ok('notícias: "Ler aqui" só na matéria da Agência Brasil com crédito próprio, com o primeiro parágrafo como resumo', durigan && durigan.acao === 'Ler aqui' && /^materia\.html\?id=[0-9a-f]{16}$/.test(durigan.href) && durigan.resumo.startsWith('O ministro da Fazenda, Dario Durigan, afirmou') && itens.filter((i) => i.acao === 'Ler aqui').length === 1, JSON.stringify(durigan));
+      ok('notícias: "Ler aqui" só na matéria da Agência Brasil com crédito próprio, com o primeiro parágrafo como resumo', durigan && durigan.acao === 'Ler aqui' && /^materia\?id=[0-9a-f]{16}$/.test(durigan.href) && durigan.resumo.startsWith('O ministro da Fazenda, Dario Durigan, afirmou') && itens.filter((i) => i.acao === 'Ler aqui').length === 1, JSON.stringify(durigan));
       const naFonte = itens.filter((i) => i.acao === 'Ler na fonte');
       ok('notícias: "Ler na fonte" leva ao endereço original, com noopener e noreferrer', naFonte.length === 7 && naFonte.every((i) => /^https:\/\/(agenciabrasil\.ebc\.com\.br|www\.bcb\.gov\.br|www\.gov\.br)\//.test(i.href) && i.rel === 'noopener noreferrer'), JSON.stringify(naFonte.map((i) => [i.href, i.rel])));
       const receita = itens.filter((i) => i.fonteEmNegrito === 'Receita Federal');
@@ -814,7 +822,7 @@ function varrerPagina() {
         nota: !document.querySelector('[data-materia-nota]').hidden,
       }));
       const original = 'https://agenciabrasil.ebc.com.br/economia/noticia/2026-11/durigan-preve-impacto-inicial-da-reforma-tributaria-sobre-inflacao';
-      ok('notícias: "Ler aqui" abre a página de leitura com o título, a data, a fonte em negrito e a autoria', /^\/noticias\/materia(\.html)?\?id=[0-9a-f]{16}$/.test(materia.url) && materia.h1 === durigan.titulo && materia.titulo === `${durigan.titulo} · Clarevo` && materia.meta === '17/11/2026 · Agência Brasil' && materia.fonte === 'Agência Brasil' && materia.credito === 'Por Pedro Peduzzi, repórter da Agência Brasil', JSON.stringify(materia));
+      ok('notícias: "Ler aqui" abre a página de leitura com o título, a data, a fonte em negrito e a autoria', /^\/noticias\/materia\?id=[0-9a-f]{16}$/.test(materia.url) && materia.h1 === durigan.titulo && materia.titulo === `${durigan.titulo} · Clarevo` && materia.meta === '17/11/2026 · Agência Brasil' && materia.fonte === 'Agência Brasil' && materia.credito === 'Por Pedro Peduzzi, repórter da Agência Brasil', JSON.stringify(materia));
       ok('notícias: a linha de licença e "Ver a matéria original" (em destaque, no alto e no fim), para o endereço original', materia.licenca.startsWith('Texto da Agência Brasil (EBC), reproduzido sem alterações e com o crédito da autoria.') && materia.originais.length === 2 && materia.originais.every((a) => a.texto === 'Ver a matéria original' && a.href === original && a.rel === 'noopener noreferrer' && a.classe === 'botao botao-principal'), JSON.stringify(materia.originais));
       ok('notícias: o texto filtrado, sem imagem, vídeo ou atributo além do href dos links, e a nota de que o texto é da fonte', materia.h2.includes('Tributação corporativa') && materia.imagens === 0 && materia.atributos.length === 0 && materia.links && materia.nota, JSON.stringify({ h2: materia.h2, imagens: materia.imagens, atributos: materia.atributos.slice(0, 5) }));
       ok('notícias: nenhuma imagem de outro site na página de leitura e nenhum pedido para fora', await p.evaluate((o) => performance.getEntriesByType('resource').every((r) => r.name.startsWith(o)), origem));
@@ -850,7 +858,7 @@ function varrerPagina() {
       // Na página de leitura, matéria que não tem texto aqui: o aviso e os links para as fontes.
       {
         const { q, erros } = await paginaQueEspera(ctx, 404);
-        await q.goto(`${origem}/noticias/materia.html?id=${soResumo.id}`);
+        await q.goto(`${origem}/noticias/materia?id=${soResumo.id}`);
         await q.waitForSelector('[data-estado="nao-encontrada"]:not([hidden])');
         ok('notícias: matéria sem texto aqui mostra o aviso e os links para as fontes, sem erro', (await visivel(q, '[data-fontes-para-ler]')) && (await q.$$('[data-fontes-para-ler] a[rel="noopener noreferrer"]')).length === 4 && erros.length === 0, erros.join(' | '));
         await q.close();
@@ -862,7 +870,7 @@ function varrerPagina() {
       await s0.goto(`${origem}/noticias/`);
       const fontesSemJs = await s0.$$eval('[data-fontes-para-ler] a', (as) => as.map((a) => [a.textContent, a.href, a.rel]));
       ok('notícias, sem JavaScript: a frase curta e os links para as fontes, sem lista', (await visivel(s0, '[data-estado="sem-js"]')) && JSON.stringify(fontesSemJs.map((f) => f[0])) === JSON.stringify(['Agência Brasil', 'Banco Central do Brasil', 'Receita Federal', 'Ministério da Fazenda']) && fontesSemJs.every((f) => f[2] === 'noopener noreferrer') && !(await visivel(s0, '[data-noticias-lista]')), JSON.stringify(fontesSemJs));
-      await s0.goto(`${origem}/noticias/materia.html?id=${durigan.href.slice(-16)}`);
+      await s0.goto(`${origem}/noticias/materia?id=${durigan.href.slice(-16)}`);
       ok('notícias, sem JavaScript: a página de leitura diz que usa JavaScript e mostra as fontes', (await visivel(s0, '[data-estado="sem-js"]')) && (await visivel(s0, '[data-fontes-para-ler]')));
       await semJs.close();
 
@@ -876,7 +884,7 @@ function varrerPagina() {
         const resposta = await r404;
         await q.waitForSelector('[data-estado="em-breve"]:not([hidden])');
         ok('notícias, desligadas: a API responde 404 e a página mostra "Em breve" com os links para as fontes, sem lista e sem erro', resposta.status() === 404 && (await textoDe(q, '[data-estado="em-breve"]')).startsWith('Em breve.') && (await visivel(q, '[data-fontes-para-ler]')) && !(await visivel(q, '[data-noticias-lista]')) && erros.length === 0, erros.join(' | '));
-        await q.goto(`${desligado.url}/noticias/materia.html?id=${durigan.href.slice(-16)}`);
+        await q.goto(`${desligado.url}/noticias/materia?id=${durigan.href.slice(-16)}`);
         await q.waitForSelector('[data-estado="em-breve"]:not([hidden])');
         ok('notícias, desligadas: a página de leitura também mostra "Em breve"', (await visivel(q, '[data-fontes-para-ler]')) && !(await visivel(q, '[data-materia-texto]')));
         ok('notícias, desligadas: nenhum feed é buscado', chamadasFeeds.length === antesDesligado, `${chamadasFeeds.length - antesDesligado} buscas`);
@@ -1072,7 +1080,7 @@ function varrerPagina() {
             externasSemOrganizacao: [...s.querySelectorAll('#fontes-externas + ul > li')].filter((li) => !li.querySelector('strong') || !li.querySelector('a[href^="https://"]') || !/consultada em \d{2}\/\d{2}\/\d{4}$/.test(li.textContent.trim())).length,
             temas: [...s.querySelectorAll('#fontes-clarevo + ul > li')].filter((li) => /Aprender:/.test(li.textContent)).map((li) => /revisado em \d{2}\/\d{2}\/\d{4}$/.test(li.textContent.trim())),
             revisao: Boolean(s.querySelector('.revisao')) && /corrigimos neste mesmo texto/.test(s.querySelector('.revisao').textContent),
-            voltar: Boolean(document.querySelector('.voltar a[href="index.html"]')),
+            voltar: Boolean(document.querySelector('.voltar a[href="./"]')),
           };
         });
         const comExternas = /13o-salario|novembro/.test(post);
@@ -1091,7 +1099,7 @@ function varrerPagina() {
       const p = await pagina();
       await p.goto(`${origem}/`);
       const cartoes = await p.$$eval('section[aria-labelledby="planos"] article.plano-link', (as) => as.map((a) => ({ links: a.querySelectorAll('a, button, input').length, nome: a.querySelector('a').textContent, href: a.querySelector('a').getAttribute('href') })));
-      ok('planos: os dois cartões da página inicial com um link só cada, com nome claro, para a página de cada plano', JSON.stringify(cartoes) === JSON.stringify([{ links: 1, nome: 'Ver o que o plano Individual inclui', href: 'planos/individual.html' }, { links: 1, nome: 'Ver o que o plano Família inclui', href: 'planos/familia.html' }]), JSON.stringify(cartoes));
+      ok('planos: os dois cartões da página inicial com um link só cada, com nome claro, para a página de cada plano', JSON.stringify(cartoes) === JSON.stringify([{ links: 1, nome: 'Ver o que o plano Individual inclui', href: 'planos/individual' }, { links: 1, nome: 'Ver o que o plano Família inclui', href: 'planos/familia' }]), JSON.stringify(cartoes));
       // D-127: cada cartão mostra também o anual, logo abaixo do mensal, com o equivalente por mês dito como equivalente.
       const anuais = await p.$$eval('section[aria-labelledby="planos"] article.plano-link', (as) => as.map((a) => [a.querySelector('.preco').textContent, a.querySelector('.preco-anual')?.textContent ?? ''].map((t) => t.replace(/\u00a0/g, ' '))));
       ok('planos: cada cartão da página inicial com o mensal e o anual (com o equivalente por mês), do núcleo',
@@ -1102,7 +1110,7 @@ function varrerPagina() {
       await familia.scrollIntoViewIfNeeded();
       const caixa = await familia.boundingBox();
       await p.mouse.click(caixa.x + caixa.width - 20, caixa.y + 20);
-      await p.waitForURL(/\/planos\/familia(\.html)?$/);
+      await p.waitForURL(/\/planos\/familia$/);
       ok('planos: clicar em qualquer ponto do cartão Família da página inicial abre a página do plano Família', (await p.textContent('h1')) === 'Plano Família');
       // O resumo: só os dois cartões e o que muda, sem a lista de recursos; cada cartão leva à página do plano.
       await p.goto(`${origem}/planos`);
@@ -1112,11 +1120,11 @@ function varrerPagina() {
         cartoes: [...document.querySelectorAll('article.plano-link')].map((a) => ({ titulo: a.querySelector('h3').textContent, links: a.querySelectorAll('a').length, href: a.querySelector('a').getAttribute('href') })),
       }));
       ok('planos: planos.html é um resumo curto, com os dois cartões (um link só cada, para a página do plano) e sem a lista de recursos',
-        JSON.stringify(resumo.secoes) === JSON.stringify(['comparar']) && resumo.recursos === 0 && JSON.stringify(resumo.cartoes) === JSON.stringify([{ titulo: 'Individual (em breve)', links: 1, href: 'planos/individual.html' }, { titulo: 'Família (em breve)', links: 1, href: 'planos/familia.html' }]), JSON.stringify(resumo));
+        JSON.stringify(resumo.secoes) === JSON.stringify(['comparar']) && resumo.recursos === 0 && JSON.stringify(resumo.cartoes) === JSON.stringify([{ titulo: 'Individual (em breve)', links: 1, href: 'planos/individual' }, { titulo: 'Família (em breve)', links: 1, href: 'planos/familia' }]), JSON.stringify(resumo));
       const individual = p.locator('article.plano-link').nth(0);
       const caixaInd = await individual.boundingBox();
       await p.mouse.click(caixaInd.x + caixaInd.width - 20, caixaInd.y + 20);
-      await p.waitForURL(/\/planos\/individual(\.html)?$/);
+      await p.waitForURL(/\/planos\/individual$/);
       ok('planos: clicar no cartão Individual do resumo abre a página do plano Individual', (await p.textContent('h1')) === 'Plano Individual');
       // Cada página de plano: só o que é dele, os 14 recursos com links que abrem, a assinatura e os caminhos do fim.
       for (const [caminho, nome, outro, secoesEsperadas] of [['planos/individual', 'Individual', 'Família', ['para-quem', 'inclui', 'assinatura']], ['planos/familia', 'Família', 'Individual', ['para-quem', 'inclui', 'assinatura', 'perguntas']]]) {
@@ -1160,14 +1168,14 @@ function varrerPagina() {
         // negócio, com a palavra "negócio" no começo da mensagem.
         ok(`planos (D-129 e 27/11/2026): antes do lançamento, a capa do plano ${nome} tem "Criar conta grátis" (com ?plano=) e "Conheça o app", e diz à vista "A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado."; ${familiaPg ? 'o Telegram anota no Pessoal, na Família em que a pessoa anota e, com a palavra negócio, no negócio' : 'sem etiqueta de onde vale'}`,
           pg.avisoNaCapa === 'A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado.' &&
-            JSON.stringify(pg.capa) === JSON.stringify([['Criar conta grátis', `https://app.clarevo.app.br/criar-conta?plano=${familiaPg ? 'familia' : 'individual'}`], ['Conheça o app', '../app/index.html']]) &&
+            JSON.stringify(pg.capa) === JSON.stringify([['Criar conta grátis', `https://app.clarevo.app.br/criar-conta?plano=${familiaPg ? 'familia' : 'individual'}`], ['Conheça o app', '../app/']]) &&
             pg.telegram === (familiaPg ? 'No seu Pessoal ou na Família em que você anota e, com a palavra negócio no começo da mensagem, no seu negócio.' : null),
           JSON.stringify({ capa: pg.capa, aviso: pg.avisoNaCapa, telegram: pg.telegram }));
-        const outroHref = familiaPg ? 'individual.html' : 'familia.html';
-        ok(`planos: no fim da página do plano ${nome}, "Ver o plano ${outro}" e "Comparar os planos"`, JSON.stringify(pg.fim) === JSON.stringify([[`Ver o plano ${outro}`, outroHref], ['Comparar os planos', '../planos.html']]), JSON.stringify(pg.fim));
+        const outroHref = familiaPg ? 'individual' : 'familia';
+        ok(`planos: no fim da página do plano ${nome}, "Ver o plano ${outro}" e "Comparar os planos"`, JSON.stringify(pg.fim) === JSON.stringify([[`Ver o plano ${outro}`, outroHref], ['Comparar os planos', '../planos']]), JSON.stringify(pg.fim));
       }
       await p.click('main > section.bloco .acoes a:text-is("Comparar os planos")');
-      await p.waitForURL(/\/planos(\.html)?$/);
+      await p.waitForURL(/\/planos$/);
       ok('planos: "Comparar os planos" volta ao resumo', (await p.textContent('h1')) === 'Planos da Clarevo');
       const largas = [];
       for (const largura of [320, 390, 1280]) {
@@ -1234,7 +1242,7 @@ function varrerPagina() {
       await investir.scrollIntoViewIfNeeded();
       const caixa = await investir.boundingBox();
       await p.mouse.click(caixa.x + caixa.width - 12, caixa.y + caixa.height - 12);
-      await p.waitForURL(/\/ajuda\/organizar(\.html)?#guia-investimentos$/);
+      await p.waitForURL(/\/ajuda\/organizar#guia-investimentos$/);
       ok('planos em cartões: clicar no canto do cartão Investir abre "Investir" na Ajuda', true);
       // O foco pelo teclado aparece no cartão inteiro.
       await p.goto(`${origem}/planos/individual`);
@@ -1353,9 +1361,9 @@ function varrerPagina() {
         }));
       }
       ok('faixa de confiança: na capa do início e de O app, três frases num link só para a página Segurança e privacidade (sem âncora), com o convite "Segurança e privacidade", nome em frase para leitor de tela, e sem as seções antigas',
-        faixas.every((f) => f.links === 1 && /(^|\/)seguranca\.html$/.test(f.href) && JSON.stringify(f.itens) === JSON.stringify(['Você decide o que entra', 'Sem anúncios e sem venda de dados', 'Não movimenta dinheiro nem oferece crédito']) && f.mais === 'Segurança e privacidade' && /crédito\. Mais em Segurança e privacidade\.$/.test(f.nome) && f.antigas === 0), JSON.stringify(faixas));
+        faixas.every((f) => f.links === 1 && /(^|\/)seguranca$/.test(f.href) && JSON.stringify(f.itens) === JSON.stringify(['Você decide o que entra', 'Sem anúncios e sem venda de dados', 'Não movimenta dinheiro nem oferece crédito']) && f.mais === 'Segurança e privacidade' && /crédito\. Mais em Segurança e privacidade\.$/.test(f.nome) && f.antigas === 0), JSON.stringify(faixas));
       await p.click('.capa .confianca a');
-      await p.waitForURL(/\/seguranca(\.html)?$/);
+      await p.waitForURL(/\/seguranca$/);
       const seg = await p.evaluate(() => ({
         titulo: document.querySelector('h1').textContent,
         topo: window.scrollY,
@@ -1397,13 +1405,13 @@ function varrerPagina() {
       await p.goto(`${origem}/`);
       const portas = await p.$$eval('section[aria-labelledby="para-quem"] li.porta', (ls) => ls.map((l) => ({ titulo: l.querySelector('h3').textContent, links: l.querySelectorAll('a').length, href: l.querySelector('a').getAttribute('href') })));
       ok('as três portas da página inicial: pessoas e famílias, quem trabalha por conta e MEI e empresas, cada uma com um link só',
-        JSON.stringify(portas) === JSON.stringify([{ titulo: 'Pessoas e famílias', links: 1, href: 'planos/familia.html' }, { titulo: 'Quem trabalha por conta e MEI', links: 1, href: 'mei.html' }, { titulo: 'Empresas', links: 1, href: 'empresas/index.html' }]), JSON.stringify(portas));
+        JSON.stringify(portas) === JSON.stringify([{ titulo: 'Pessoas e famílias', links: 1, href: 'planos/familia' }, { titulo: 'Quem trabalha por conta e MEI', links: 1, href: 'mei' }, { titulo: 'Empresas', links: 1, href: 'empresas/' }]), JSON.stringify(portas));
       // Clicar em qualquer ponto da porta (fora do texto do link) abre a página dela.
       const portaMei = p.locator('section[aria-labelledby="para-quem"] li.porta').nth(1);
       await portaMei.scrollIntoViewIfNeeded();
       const caixaMei = await portaMei.boundingBox();
       await p.mouse.click(caixaMei.x + caixaMei.width - 16, caixaMei.y + 16);
-      await p.waitForURL(/\/mei(\.html)?$/);
+      await p.waitForURL(/\/mei$/);
       const mei = await p.evaluate(() => {
         const texto = document.querySelector('main').innerText;
         return {
@@ -1418,12 +1426,12 @@ function varrerPagina() {
           // D-128: nada de demonstração na página do MEI; "Assine aqui" (para os planos, antes do lançamento) e "Conheça o app".
           demo: document.querySelectorAll('a[href*="demo.clarevo"]').length,
           chamadas: [...document.querySelectorAll('.capa .acoes a')].map((a) => [a.textContent, a.getAttribute('href')]),
-          ajuda: document.querySelector('a[href="ajuda/negocio.html#guia-negocio"]') !== null,
+          ajuda: document.querySelector('a[href="ajuda/negocio#guia-negocio"]') !== null,
         };
       });
       ok('página do MEI: o título, os seis cartões do que o Espaço Negócio faz hoje (sem link), o limite e os lembretes do MEI, "Incluído na assinatura", "Assine aqui" e "Conheça o app" (sem demonstração, D-128) e a Ajuda, sem nada do Plus nem cálculo de imposto',
         mei.h1 === 'O dinheiro do negócio separado do da casa.' && JSON.stringify(mei.cartoes) === JSON.stringify(['O negócio no espaço dele', 'Categorias de quem vende e presta serviço', 'Quanto entrou, saiu e sobrou', 'Retirada para o Pessoal', 'A receber', 'Nota e quem pagou']) &&
-        mei.links === 0 && mei.mei && mei.incluido && !mei.plus && mei.semImposto && mei.tela && mei.demo === 0 && JSON.stringify(mei.chamadas) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) && mei.ajuda, JSON.stringify(mei));
+        mei.links === 0 && mei.mei && mei.incluido && !mei.plus && mei.semImposto && mei.tela && mei.demo === 0 && JSON.stringify(mei.chamadas) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) && mei.ajuda, JSON.stringify(mei));
       // D-128 (pedido do Enzo): os links de texto embaixo dos botões da chamada final ("Como usar o Espaço Negócio, na Ajuda · Ver os
       // planos") com o respiro da escala do site, no celular (16 px) e no computador (20 px), nunca colados nos botões.
       const respiros = [];
@@ -1441,20 +1449,20 @@ function varrerPagina() {
       const recurso = await p.evaluate(() => {
         const a = document.querySelector('#negocio');
         const img = a.querySelector('figure.celular img');
-        return { titulo: a.querySelector('h3').textContent, ajuda: a.querySelector('a[href="../ajuda/negocio.html#guia-negocio"]') !== null, img: img ? { ok: img.complete && img.naturalWidth > 0, alt: img.alt } : null, plano: /Incluído na assinatura: um negócio por pessoa, sem custo a mais\./.test(a.textContent) };
+        return { titulo: a.querySelector('h3').textContent, ajuda: a.querySelector('a[href="../ajuda/negocio#guia-negocio"]') !== null, img: img ? { ok: img.complete && img.naturalWidth > 0, alt: img.alt } : null, plano: /Incluído na assinatura: um negócio por pessoa, sem custo a mais\./.test(a.textContent) };
       });
       ok('Espaço Negócio: o recurso em O app, com a tela do negócio, o link da Ajuda e "Incluído na assinatura"', recurso.titulo === 'Espaço Negócio' && recurso.ajuda && recurso.plano && recurso.img && /^Tela do negócio/.test(recurso.img.alt), JSON.stringify(recurso));
       const negocioNosPlanos = [];
       for (const c of ['planos/individual', 'planos/familia']) {
         await p.goto(`${origem}/${c}`);
-        negocioNosPlanos.push(!/Negócio/.test(await p.textContent('#para-quem ~ ul')) && /Incluído na assinatura: um negócio por pessoa, sem custo a mais\./.test(await p.textContent('#inclui ~ .grupos-recursos')) && (await p.$('a[href="../ajuda/negocio.html#guia-negocio"]')) !== null);
+        negocioNosPlanos.push(!/Negócio/.test(await p.textContent('#para-quem ~ ul')) && /Incluído na assinatura: um negócio por pessoa, sem custo a mais\./.test(await p.textContent('#inclui ~ .grupos-recursos')) && (await p.$('a[href="../ajuda/negocio#guia-negocio"]')) !== null);
       }
       ok('Espaço Negócio: na página de cada plano, "Incluído na assinatura: um negócio por pessoa", fora do que só aquele plano tem', negocioNosPlanos.every(Boolean), JSON.stringify(negocioNosPlanos));
       await p.goto(`${origem}/ajuda/`);
-      const naAjuda = (await p.$('a[href="negocio.html"]')) !== null;
+      const naAjuda = (await p.$('a[href="negocio"]')) !== null;
       await p.fill('input[type="search"]', 'negócio');
-      await p.waitForFunction(() => [...document.querySelectorAll('.resultados a')].some((a) => /negocio\.html#guia-negocio/.test(a.getAttribute('href'))), null, { timeout: 5000 }).catch(() => {});
-      const naBusca = await p.$$eval('.resultados a', (as) => as.some((a) => /negocio\.html#guia-negocio/.test(a.getAttribute('href'))));
+      await p.waitForFunction(() => [...document.querySelectorAll('.resultados a')].some((a) => /negocio#guia-negocio/.test(a.getAttribute('href'))), null, { timeout: 5000 }).catch(() => {});
+      const naBusca = await p.$$eval('.resultados a', (as) => as.some((a) => /negocio#guia-negocio/.test(a.getAttribute('href'))));
       ok('Espaço Negócio: a Ajuda tem o tema no índice e a busca acha a entrada do guia', naAjuda && naBusca, `${naAjuda} ${naBusca}`);
       await p.close();
     }
@@ -1470,7 +1478,7 @@ function varrerPagina() {
       p.on('pageerror', (e) => erros.push(e.message));
       await p.goto(`${origem}/novidades/`);
       await p.click('a.botao:text-is("Feed RSS")');
-      await p.waitForURL(/\/novidades\/rss(\.html)?$/);
+      await p.waitForURL(/\/novidades\/rss$/);
       const pagina = await p.evaluate(() => {
         const campo = document.getElementById('rss-endereco');
         const botao = document.querySelector('button[data-copiar]');
@@ -1509,12 +1517,12 @@ function varrerPagina() {
     {
       const p = await pagina();
       await p.goto(`${origem}/`);
-      const inicio = await p.evaluate(() => ({ painel: document.querySelectorAll('.indicadores-inicio, [data-painel]').length, rodape: document.querySelector('.rodape a[href="indicadores/index.html"]')?.textContent || null, script: [...document.scripts].some((x) => /painel\.js/.test(x.src)) }));
+      const inicio = await p.evaluate(() => ({ painel: document.querySelectorAll('.indicadores-inicio, [data-painel]').length, rodape: document.querySelector('.rodape a[href="indicadores/"]')?.textContent || null, script: [...document.scripts].some((x) => /painel\.js/.test(x.src)) }));
       ok('indicadores: fora da página inicial (sem painel nem script), com o link "Indicadores" no rodapé', inicio.painel === 0 && inicio.rodape === 'Indicadores' && !inicio.script, JSON.stringify(inicio));
       const atalhos = [];
       for (const c of ['aprender/', 'novidades/']) {
         await p.goto(`${origem}/${c}`);
-        atalhos.push(await p.evaluate(() => { const a = document.querySelector('main a.cartao[href="../indicadores/index.html"]'); return a ? a.querySelector('.titulo-cartao').textContent : null; }));
+        atalhos.push(await p.evaluate(() => { const a = document.querySelector('main a.cartao[href="../indicadores/"]'); return a ? a.querySelector('.titulo-cartao').textContent : null; }));
       }
       ok('indicadores: o cartão "Indicadores oficiais" em Aprender e em Novidades', atalhos.every((t) => t === 'Indicadores oficiais'), JSON.stringify(atalhos));
       await p.close();
@@ -1811,16 +1819,16 @@ function varrerPagina() {
         JSON.stringify(Object.fromEntries(Object.entries(pre).map(([c, x]) => [c, [x.convite, x.conviteNoMenu, x.linhaDoConvite]]))));
       ok('estado do produto, antes do lançamento (D-129 e 27/11/2026): os planos nunca são beco sem saída: "A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado." à vista na seção Planos do início, em planos.html e na capa de cada plano, com "Criar conta grátis" e "Conheça o app"; Use no navegador diz "Já tem conta? Entrar no navegador" embaixo das duas chamadas',
         pre['início'].avisoDaAssinatura === 1 && ['planos', 'planos/individual', 'planos/familia'].every((c) => pre[c].avisoDaAssinatura === 1) &&
-          JSON.stringify(pre.planos.capa) === JSON.stringify([['Criar conta grátis', CRIAR], ['Conheça o app', 'app/index.html']]) &&
-          JSON.stringify(pre['planos/familia'].capa) === JSON.stringify([['Criar conta grátis', `${CRIAR}?plano=familia`], ['Conheça o app', '../app/index.html']]) &&
+          JSON.stringify(pre.planos.capa) === JSON.stringify([['Criar conta grátis', CRIAR], ['Conheça o app', 'app/']]) &&
+          JSON.stringify(pre['planos/familia'].capa) === JSON.stringify([['Criar conta grátis', `${CRIAR}?plano=familia`], ['Conheça o app', '../app/']]) &&
           JSON.stringify(pre.web.jaTemConta) === JSON.stringify([['Entrar no navegador', `${URL_APP}/entrar`], ['Entrar no navegador', `${URL_APP}/entrar`]]),
         JSON.stringify(Object.fromEntries(['início', 'planos', 'planos/individual', 'planos/familia', 'web'].map((c) => [c, [pre[c].avisoDaAssinatura, pre[c].capa, pre[c].jaTemConta]]))));
       ok('estado do produto, antes do lançamento: "Assine aqui" é a chamada principal das capas (para os planos: a seção Planos no início, planos.html nas outras), com "Conheça o app" ou "Use no navegador" ao lado, e a demonstração só como link de texto em O app e em Use no navegador',
-        JSON.stringify(pre['início'].capa) === JSON.stringify([['Assine aqui', '#planos'], ['Conheça o app', 'app/index.html']]) &&
-        JSON.stringify(pre.comece.capa) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) &&
-        JSON.stringify(pre['app/'].capa) === JSON.stringify([['Assine aqui', '../planos.html'], ['Use no navegador', '../web.html']]) &&
-        JSON.stringify(pre.web.capa) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) &&
-        JSON.stringify(pre.mei.capa) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) && demoCerta(pre), JSON.stringify(Object.fromEntries(Object.entries(pre).map(([c, x]) => [c, [x.capa, x.demo]]))));
+        JSON.stringify(pre['início'].capa) === JSON.stringify([['Assine aqui', '#planos'], ['Conheça o app', 'app/']]) &&
+        JSON.stringify(pre.comece.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
+        JSON.stringify(pre['app/'].capa) === JSON.stringify([['Assine aqui', '../planos'], ['Use no navegador', '../web']]) &&
+        JSON.stringify(pre.web.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
+        JSON.stringify(pre.mei.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) && demoCerta(pre), JSON.stringify(Object.fromEntries(Object.entries(pre).map(([c, x]) => [c, [x.capa, x.demo]]))));
       ok('estado do produto, antes do lançamento: a fita "Em breve" nos dois cartões de plano do início e de planos.html, e o preço anual (D-127) no início e nas três páginas de planos',
         pre['início'].fita === 2 && pre.planos.fita === 2 && ['início', 'planos', 'planos/individual', 'planos/familia'].every((c) => pre[c].anual), JSON.stringify(Object.fromEntries(Object.entries(pre).map(([c, x]) => [c, [x.fita, x.anual]]))));
       // "Assine aqui", antes do lançamento, clicado: no início, a seção Planos na tela; nas outras páginas, planos.html, com a fita nos cartões.
@@ -1832,7 +1840,7 @@ function varrerPagina() {
       const chegadas = [];
       for (const c of ['app/', 'web', 'mei', 'comece']) {
         await p.goto(`${origem}/${c}`);
-        await Promise.all([p.waitForURL(/\/planos(\.html)?$/), p.click('.capa .acoes a.botao-principal')]);
+        await Promise.all([p.waitForURL(/\/planos$/), p.click('.capa .acoes a.botao-principal')]);
         chegadas.push([c, await p.textContent('h1'), (await p.$$('.plano .fita-em-breve')).length]);
       }
       ok('estado do produto, antes do lançamento: "Assine aqui" clicado leva à seção Planos no início e a planos.html em O app, Use no navegador, MEI e Comece aqui, sempre com a fita "Em breve" nos dois cartões',
@@ -1886,10 +1894,10 @@ function varrerPagina() {
         ok('estado do produto, lançado: nenhuma página fala de fase de testes, piloto, "quem testa", "em breve", "abre no lançamento" nem "Preços no lançamento" (inclusive o kit de imprensa), e a fita some; o menu diz "Assine aqui" e aponta para a tela de criar conta, com "Entrar" ao lado (D-129), sem "Segurança"',
           w.every((x) => semFaseDeTestes(x) && !x.breve && x.fita === 0 && x.menu[0] === 'Assine aqui' && x.menu[1] === CRIAR && x.entrar[0] === 'Entrar' && x.entrar[1] === `${URL_APP}/entrar` && !x.seguranca && x.avisoDaAssinatura === 0 && x.botoesPorBloco.every((n) => n <= 2)) && demoCerta(pos) && erros.length === 0, JSON.stringify({ pos, erros }));
         ok('estado do produto, lançado (D-129): planos.html e a capa de cada plano com "Assine aqui" (criar conta) e "Conheça o app"; Use no navegador com "Já tem conta? Entrar no navegador" embaixo das duas chamadas',
-          JSON.stringify(pos.planos.capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/index.html']]) &&
+          JSON.stringify(pos.planos.capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/']]) &&
             // Desde 27/11/2026 (jornada de compra, S3), a capa de cada plano leva o plano ao cadastro.
-            JSON.stringify(pos['planos/individual'].capa) === JSON.stringify([['Assine aqui', `${CRIAR}?plano=individual`], ['Conheça o app', '../app/index.html']]) &&
-            JSON.stringify(pos['planos/familia'].capa) === JSON.stringify([['Assine aqui', `${CRIAR}?plano=familia`], ['Conheça o app', '../app/index.html']]) &&
+            JSON.stringify(pos['planos/individual'].capa) === JSON.stringify([['Assine aqui', `${CRIAR}?plano=individual`], ['Conheça o app', '../app/']]) &&
+            JSON.stringify(pos['planos/familia'].capa) === JSON.stringify([['Assine aqui', `${CRIAR}?plano=familia`], ['Conheça o app', '../app/']]) &&
             JSON.stringify(pos.web.jaTemConta) === JSON.stringify([['Entrar no navegador', `${URL_APP}/entrar`], ['Entrar no navegador', `${URL_APP}/entrar`]]),
           JSON.stringify({ planos: pos.planos.capa, individual: pos['planos/individual'].capa, web: pos.web.jaTemConta }));
         // Lançado, os cliques do menu e de "Assine aqui" levam à tela de criar conta, e o link de O app, à tela inicial do app web.
@@ -1913,9 +1921,9 @@ function varrerPagina() {
         });
         await q.setViewportSize({ width: 390, height: 900 });
         ok('estado do produto, lançado: a capa do início e a do MEI com "Assine aqui" (criar conta) e "Conheça o app" e os selos das duas lojas (D-129: o Google Play com details?id=) numa linha pequena de texto embaixo, sem terceiro botão',
-          JSON.stringify(pos['início'].capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/index.html']]) &&
-          JSON.stringify(pos.mei.capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/index.html']]) &&
-          JSON.stringify(pos['app/'].capa) === JSON.stringify([['Assine aqui', CRIAR], ['Use no navegador', '../web.html']]) &&
+          JSON.stringify(pos['início'].capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/']]) &&
+          JSON.stringify(pos.mei.capa) === JSON.stringify([['Assine aqui', CRIAR], ['Conheça o app', 'app/']]) &&
+          JSON.stringify(pos['app/'].capa) === JSON.stringify([['Assine aqui', CRIAR], ['Use no navegador', '../web']]) &&
           JSON.stringify(pos['início'].selos) === JSON.stringify(selos) && JSON.stringify(pos.comece.selos) === JSON.stringify(selos) &&
           capaLancada.texto === 'No celular: Baixar na App Store · Disponível no Google Play' && capaLancada.embaixo && capaLancada.botoes === 2 && /rgba\(0, 0, 0, 0\)|transparent/.test(capaLancada.fundo),
           JSON.stringify({ inicio: pos['início'].capa, selos: pos['início'].selos, mei: pos.mei.capa, comece: pos.comece.selos, capaLancada }));
@@ -1994,8 +2002,8 @@ function varrerPagina() {
         assinatura: document.querySelectorAll('.assinatura-marca').length,
         tipos: [...document.querySelectorAll('script[type="application/ld+json"]')].map((x) => JSON.parse(x.textContent)['@type']),
         menu: [...document.querySelectorAll('.menu-lista a')].map((a) => a.textContent),
-        rodapeMei: document.querySelector('.rodape a[href="mei.html"]')?.textContent || null,
-        rodapeWeb: document.querySelector('.rodape a[href="web.html"]')?.textContent || null,
+        rodapeMei: document.querySelector('.rodape a[href="mei"]')?.textContent || null,
+        rodapeWeb: document.querySelector('.rodape a[href="web"]')?.textContent || null,
         perguntas: [...document.querySelectorAll('#perguntas ~ .duvidas details')].map((d) => [d.querySelector('summary').textContent, d.open]),
       }));
       ok('início: os blocos na ordem (capa, para quem é, como funciona, você decide o que entra, planos, use no navegador ou no celular, perguntas e a chamada final), o título da marca sem frase acima, o benefício no subtítulo, dados de organização, de app e das perguntas, "Na web" e "Para MEI" no menu e as páginas do MEI e da web no rodapé',
@@ -2028,7 +2036,7 @@ function varrerPagina() {
         medidas[0].respiro >= 16 && medidas[1].respiro >= 20 && medidas[2].respiro >= 20 && medidas.every((m) => m.topo <= 80 && m.folga >= 16 && !m.largo), JSON.stringify(medidas));
       // "Ver como é usar no navegador" leva a Use no navegador.
       await p.goto(`${origem}/`);
-      await Promise.all([p.waitForURL(/\/web(\.html)?$/), p.click('#na-web ~ .acoes a, section[aria-labelledby="na-web"] .acoes a')]);
+      await Promise.all([p.waitForURL(/\/web$/), p.click('#na-web ~ .acoes a, section[aria-labelledby="na-web"] .acoes a')]);
       ok('início: "Ver como é usar no navegador" abre Use a Clarevo no navegador', (await p.textContent('h1')) === 'Use a Clarevo no navegador', p.url());
       await p.close();
     }
@@ -2059,13 +2067,13 @@ function varrerPagina() {
       });
       ok('web: o título, as seções (os vídeos do computador logo depois da capa), "Assine aqui" (para os planos) e "Conheça o app", a demonstração como link de texto menor (não botão, com noopener), os quatro vídeos do computador com capa e descrição, cartão ou Pix pelo serviço de pagamento com os mesmos preços, sem desconto, e "Na web" marcado no menu',
         web.h1 === 'Use a Clarevo no navegador' && JSON.stringify(web.secoes) === JSON.stringify(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']) &&
-        JSON.stringify(web.capa) === JSON.stringify([['Assine aqui', 'planos.html'], ['Conheça o app', 'app/index.html']]) &&
+        JSON.stringify(web.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
         web.demo && web.demo.texto === 'Ver uma demonstração com dados fictícios' && !web.demo.botao && /noopener/.test(web.demo.rel) && web.demo.fonte <= 16 &&
         web.telas.length === 4 && web.telas.every((t) => t.ok && t.local && t.alt) && web.capturasParadas === 0 && web.pagar && !web.proibido && web.menuAtual === 'Na web', JSON.stringify(web));
       // No menu do celular, "Na web" leva à página.
       await p.goto(`${origem}/`);
       await p.click('details.menu-movel > summary');
-      await Promise.all([p.waitForURL(/\/web(\.html)?$/), p.click('details.menu-movel a:text-is("Na web")')]);
+      await Promise.all([p.waitForURL(/\/web$/), p.click('details.menu-movel a:text-is("Na web")')]);
       ok('web: "Na web" no menu do celular abre a página', (await p.textContent('h1')) === 'Use a Clarevo no navegador', p.url());
       const largas = [];
       for (const largura of [320, 390, 1280]) {
@@ -2101,7 +2109,7 @@ function varrerPagina() {
       ok('O app (27/11): Como funciona com Resumo, Anotar e Contas à vista, o resto recolhido e fechado em "Ver todos os recursos", Seus dados, Onde usar e a chamada dos planos, com até 12 telas de 844 px em 390 px',
         JSON.stringify(app.secoes) === JSON.stringify(['como-funciona', 'recursos', 'seus-dados', 'onde', 'planos']) && JSON.stringify(app.aVista) === JSON.stringify(['resumo', 'anotar', 'contas']) &&
         app.fechado && app.dentro.length === 8 && app.resumo === 'Ver todos os recursos' && app.altura <= 12 * 844 &&
-        JSON.stringify(app.planos) === JSON.stringify([['Assine aqui', '../planos.html'], ['Use no navegador', '../web.html']]), JSON.stringify(app));
+        JSON.stringify(app.planos) === JSON.stringify([['Assine aqui', '../planos'], ['Use no navegador', '../web']]), JSON.stringify(app));
       // Rolar a página inteira com o <details> fechado: nenhum vídeo de dentro dele baixa.
       deVideo.length = 0;
       await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 80)); } });
@@ -2350,6 +2358,7 @@ function varrerPagina() {
     if (process.env.PESOS_DAS_CALCULADORAS) console.log(`\nJavaScript carregado por página de calculadora (sem compressão):\n${Object.entries(pesos).map(([s, v]) => `  ${s.padEnd(22)} ${String(v.pedidos).padStart(3)} pedidos ${String(v.bytes).padStart(7)} B`).join('\n')}\n`);
     ok('nenhuma violação da política de segurança, erro de console ou de página', problemas.length === 0, problemas.slice(0, 3).join(' | '));
     ok('nenhum pedido para fora do próprio site', pedidosDeFora.length === 0, pedidosDeFora.slice(0, 3).join(' | '));
+    ok('nenhum link, página ou arquivo do site chegou por um redirecionamento (30/11/2026: os links internos saem com o endereço limpo)', redirecionados.length === 0, redirecionados.slice(0, 5).join(' | '));
     ok('nenhum cookie definido pelo site', (await ctx.cookies()).length === 0, JSON.stringify(await ctx.cookies()));
   } catch (e) {
     ok('o roteiro rodou até o fim', false, e.stack || String(e));

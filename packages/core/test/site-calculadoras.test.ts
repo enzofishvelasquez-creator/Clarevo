@@ -258,7 +258,7 @@ describe('site público: páginas das calculadoras', () => {
     let posicao = 0;
     // As do app na ordem do catálogo; as que só o site mostra (D-106) no fim do grupo delas ("Guardar e dividir", o último).
     for (const c of TODAS) {
-      const trecho = `<a class="cartao" href="${c.slug}.html"><span class="titulo-cartao">${esc(c.title)}</span><span class="tema-sub">${esc(c.subtitle)}</span></a>`;
+      const trecho = `<a class="cartao" href="${c.slug}"><span class="titulo-cartao">${esc(c.title)}</span><span class="tema-sub">${esc(c.subtitle)}</span></a>`;
       const i = h.indexOf(trecho);
       expect(i, c.slug).toBeGreaterThan(posicao);
       posicao = i;
@@ -281,7 +281,7 @@ describe('site público: páginas das calculadoras', () => {
       expect(descricao.length, `${c.slug}: descrição`).toBeLessThanOrEqual(160);
       expect(descricao).not.toMatch(/gr[aá]t/i);
       expect(h).toContain(esc(c.subtitle));
-      expect(h).toContain(`<p class="migalha"><a href="index.html">Calculadoras</a> · ${esc(CALC_GROUPS.find((g) => g.id === c.group)!.title)}</p>`);
+      expect(h).toContain(`<p class="migalha"><a href="./">Calculadoras</a> · ${esc(CALC_GROUPS.find((g) => g.id === c.group)!.title)}</p>`);
       // O aviso do app, mais a frase sobre estimativa; o ponto de montagem do script e o módulo, que é do próprio site.
       expect(h).toContain(esc(calcDisclaimer(c.slug)));
       expect(h).toContain('não garantem resultado');
@@ -316,7 +316,7 @@ describe('site público: páginas das calculadoras', () => {
       }
       // Os temas de Aprender do catálogo que apontam para esta calculadora.
       const temas = publishedTopics().filter((t) => !t.legacy && ['organizar', 'juros', 'tempo'].includes(t.section) && topicCalculator(t.slug)?.slug === c.slug);
-      for (const t of temas) expect(h, `tema ${t.slug}`).toContain(`href="../aprender/${t.slug}.html"`);
+      for (const t of temas) expect(h, `tema ${t.slug}`).toContain(`href="../aprender/${t.slug}"`);
       // Nada que mande ou guarde: a página só tem o módulo e os dados estruturados como script.
       expect(h).not.toMatch(/<form\b|<iframe\b/i);
     });
@@ -327,7 +327,7 @@ describe('site público: páginas das calculadoras', () => {
       const h = pagina(`calculadoras/${c.slug}.html`);
       expect(h).toContain(`<title>Calculadora: ${esc(c.title)} · Clarevo</title>`);
       expect(h).toContain(`<h1>${esc(c.title)}</h1>`);
-      expect(h).toContain(`<p class="migalha"><a href="index.html">Calculadoras</a> · ${esc(CALC_GROUPS.find((g) => g.id === c.group)!.title)}</p>`);
+      expect(h).toContain(`<p class="migalha"><a href="./">Calculadoras</a> · ${esc(CALC_GROUPS.find((g) => g.id === c.group)!.title)}</p>`);
       expect(h).toContain(esc(c.disclaimer));
       expect(h).toContain('não garantem resultado');
       expect(h).toContain(`<div class="calc" data-calculadora="${c.slug}">`);
@@ -340,7 +340,7 @@ describe('site público: páginas das calculadoras', () => {
       // O resultado é sempre marcado como estimativa, com as premissas escritas.
       expect(ex.resultado.resultLines[0]).toMatch(/^Estimativa: /);
       expect(ex.resultado.hypotheses.length).toBeGreaterThanOrEqual(3);
-      for (const t of TEMAS_DAS_DO_SITE[c.slug]!) expect(h, `tema ${t}`).toContain(`href="../aprender/${t}.html"`);
+      for (const t of TEMAS_DAS_DO_SITE[c.slug]!) expect(h, `tema ${t}`).toContain(`href="../aprender/${t}"`);
       const descricao = /<meta name="description" content="([^"]+)">/.exec(h)?.[1] ?? '';
       expect(descricao.length).toBeLessThanOrEqual(160);
       expect(h).not.toMatch(/<form\b|<iframe\b/i);
@@ -552,24 +552,24 @@ process.stdout.write(JSON.stringify({ conta, resultadoDaConta, fatura, modoDepoi
         com++;
         const modo = (l.params as Record<string, string>).modo;
         const no = /<p class="no-app">([\s\S]*?)<\/p>/.exec(h)?.[1] ?? '';
-        expect(no, t.slug).toContain(`<a href="../calculadoras/${l.slug}.html${modo ? `?modo=${encodeURIComponent(modo)}` : ''}">${esc(calcTitle(l.slug, modo))}</a>`);
+        expect(no, t.slug).toContain(`<a href="../calculadoras/${l.slug}${modo ? `?modo=${encodeURIComponent(modo)}` : ''}">${esc(calcTitle(l.slug, modo))}</a>`);
         expect(no, t.slug).toContain('sem enviar nada');
       } else expect(h, t.slug).not.toContain('class="no-app"');
     }
     expect(com).toBeGreaterThanOrEqual(8);
     // O parâmetro é só `modo`, o mesmo que o app usa.
-    for (const m of Object.values(Object.fromEntries(gerado.arquivos)).map(texto).join('\n').matchAll(/\.\.\/calculadoras\/[a-z-]+\.html\?([^"]+)"/g)) expect(m[1]).toMatch(/^modo=[a-z_-]+$/);
+    for (const m of Object.values(Object.fromEntries(gerado.arquivos)).map(texto).join('\n').matchAll(/\.\.\/calculadoras\/[a-z-]+\?([^"]+)"/g)) expect(m[1]).toMatch(/^modo=[a-z_-]+$/);
   });
 
   it('"Calculadoras" está no menu principal, no rodapé, no índice e no início de Aprender e na 404', () => {
     for (const [nome, h] of [...gerado.arquivos].filter(([n]) => n.endsWith('.html')).map(([n, v]) => [n, texto(v)] as const)) {
-      expect(h, `${nome}: menu`).toMatch(/<ul class="menu-lista">.*<li><a href="[^"]*index\.html"[^>]*>Calculadoras<\/a><\/li>/);
-      expect(h, `${nome}: rodapé`).toMatch(/<footer class="rodape">[\s\S]*<a href="[^"]*index\.html">Calculadoras<\/a>/);
+      expect(h, `${nome}: menu`).toMatch(/<ul class="menu-lista">.*<li><a href="(\.\/|\/calculadoras\/|(\.\.\/)*calculadoras\/)"[^>]*>Calculadoras<\/a><\/li>/);
+      expect(h, `${nome}: rodapé`).toMatch(/<footer class="rodape">[\s\S]*<a href="(\.\/|\/calculadoras\/|(\.\.\/)*calculadoras\/)">Calculadoras<\/a>/);
     }
-    expect(pagina('aprender/index.html')).toContain(`href="../calculadoras/index.html"><span class="titulo-cartao">${esc(CALC_UI_TEXT.learnCardTitle)}</span>`);
+    expect(pagina('aprender/index.html')).toContain(`href="../calculadoras/"><span class="titulo-cartao">${esc(CALC_UI_TEXT.learnCardTitle)}</span>`);
     expect(pagina('aprender/index.html')).toContain('>Calculadoras</a>');
     // Desde 25/11/2026 (D-125), a página inicial não tem mais a grade de atalhos: Calculadoras fica no menu e no rodapé (conferidos acima).
-    expect(pagina('404.html')).toContain('href="/calculadoras/index.html">Calculadoras</a>');
+    expect(pagina('404.html')).toContain('href="/calculadoras/">Calculadoras</a>');
   });
 
   it('os scripts das calculadoras só montam a tela: nada de envio, armazenamento, cookie, HTML solto nem escrita na URL', () => {
