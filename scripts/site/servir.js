@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Servidor local mínimo para o teste de navegador do site (`scripts/e2e-site.js`) e para as capturas: serve a pasta `site/` como o
- * Cloudflare Pages faz (`/x` abre `x.html`, `/pasta/` abre `pasta/index.html`, 404 com `404.html`), aplica os cabeçalhos do
+ * Cloudflare Pages faz (`/x` abre `x.html`, `/pasta/` abre `pasta/index.html`, 404 com `404.html`, e redireciona com 308 os mesmos endereços
+ * que o Pages redireciona, como `/x.html` e `/pasta`, desde 30/11/2026), aplica os cabeçalhos do
  * `_headers` (a política de segurança inclusive, para o navegador acusar qualquer violação, e a guarda longa de `/fontes/*`, `/imagens/*` e
  * `/marca/*` nos arquivos estáticos), responde pedidos de um pedaço (`Range`, 206, como o Pages faz com os vídeos) e, se houver `_worker.js` (modo avançado),
  * entrega a ele só o que o `_routes.json` manda (`include` menos `exclude`, com `*` no fim ou no meio, como o Pages; sem o arquivo, tudo),
@@ -71,6 +72,30 @@ function resolverArquivo(pasta, caminho) {
   return null;
 }
 
+/**
+ * O endereço para onde o Cloudflare Pages redireciona um caminho (308), ou `null` (30/11/2026): `x.html` vai para `x`, `pasta/index.html`
+ * e `pasta/index` para `pasta/`, a pasta sem a barra no fim para `pasta/`, e `x/` para `x` quando só existe `x.html`. Assim o teste do site
+ * vê um link que passaria por um redirecionamento no ar, e a pasta de onde os links relativos partem é a mesma do Cloudflare.
+ */
+function redirecionamento(pasta, caminho) {
+  let limpo;
+  try {
+    limpo = decodeURIComponent(caminho);
+  } catch {
+    return null;
+  }
+  const existe = (rel) => {
+    const alvo = path.resolve(pasta, rel);
+    return alvo.startsWith(path.resolve(pasta) + path.sep) && fs.existsSync(alvo) && fs.statSync(alvo).isFile() && !path.basename(alvo).startsWith('_');
+  };
+  const sem = limpo.replace(/^\/+/, '');
+  if (/(^|\/)index(\.html)?$/.test(sem) && existe(sem.endsWith('.html') ? sem : `${sem}.html`)) return `/${sem.replace(/index(\.html)?$/, '')}`;
+  if (sem.endsWith('.html') && existe(sem)) return `/${sem.slice(0, -'.html'.length)}`;
+  if (sem !== '' && !sem.endsWith('/') && !existe(sem) && !existe(`${sem}.html`) && existe(`${sem}/index.html`)) return `/${sem}/`;
+  if (sem.endsWith('/') && sem !== '' && !existe(`${sem}index.html`) && existe(`${sem.slice(0, -1)}.html`)) return `/${sem.slice(0, -1)}`;
+  return null;
+}
+
 /** Quantos servidores este processo já subiu (para cada um carregar uma instância nova do worker). */
 let servidores = 0;
 
@@ -133,6 +158,8 @@ async function servir(pasta, { porta = 0, env = {}, hostDoSite = false, fetchDoW
       if (worker && noWorker(url.pathname)) {
         doWorker.push(`${q.method} ${url.pathname}`);
         resposta = await worker.fetch(requisicao, { ...variaveis, ASSETS: { fetch: (req) => Promise.resolve(estatico(new URL(req.url).pathname, req.method)) } });
+      } else if ((q.method === 'GET' || q.method === 'HEAD') && redirecionamento(pasta, url.pathname)) {
+        resposta = new Response(null, { status: 308, headers: { location: `${redirecionamento(pasta, url.pathname)}${url.search}` } });
       } else {
         resposta = estatico(url.pathname, q.method, q.headers.range || null);
         if (resposta.status === 200 || resposta.status === 206) doCaminho = cabecalhosDoCaminho(url.pathname);
@@ -159,4 +186,11 @@ async function servir(pasta, { porta = 0, env = {}, hostDoSite = false, fetchDoW
   };
 }
 
-module.exports = { servir, lerCabecalhos, lerCabecalhosPorCaminho, lerRotas, resolverArquivo };
+module.exports = { servir, lerCabecalhos, lerCabecalhosPorCaminho, lerRotas, resolverArquivo, redirecionamento };
+
+// Para ver o site no computador (o site não abre direto do disco): `node scripts/site/servir.js [pasta]`, e abra o endereço que aparece.
+// Sem variáveis, as rotas de envio respondem 503, como o site "pronto e desligado". A porta é a de `PORTA`, ou 8080.
+if (require.main === module) {
+  const pasta = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'site'));
+  servir(pasta, { porta: Number(process.env.PORTA) || 8080 }).then(({ url }) => console.log(`site de ${pasta} em ${url}/ (Ctrl+C para parar)`));
+}

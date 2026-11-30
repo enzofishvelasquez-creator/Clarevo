@@ -911,7 +911,7 @@ describe('site público: formulários prontos e desligados', () => {
     expect(e).toContain('só para responder sobre a Clarevo para empresas');
     expect(e).toContain('O site não guarda a mensagem');
     expect(e).toContain('Resend');
-    expect(e).toContain('<a href="../privacidade.html">Política de privacidade</a>');
+    expect(e).toContain('<a href="../privacidade">Política de privacidade</a>');
     // O e-mail de contato continua à mão, para quem prefere.
     expect(e).toContain('escreva para <a href="mailto:contato@exemplo.test">contato@exemplo.test</a>');
     // Só há um campo de cada tipo que o gerador conhece.
@@ -932,7 +932,7 @@ describe('site público: formulários prontos e desligados', () => {
       expect(p).toContain('Só começa a receber as Novidades depois de clicar no link dela');
       expect(p).toContain('link para cancelar');
       expect(p).toContain('Brevo');
-      expect(p).toMatch(/<a href="(\.\.\/)?privacidade\.html">Política de privacidade<\/a>/);
+      expect(p).toMatch(/<a href="(\.\.\/)?privacidade">Política de privacidade<\/a>/);
     }
     const r = h(ligado, 'novidades/receber.html');
     expect(r).toContain('dupla confirmação');
@@ -954,8 +954,8 @@ describe('site público: formulários prontos e desligados', () => {
   });
 
   it('ligados, as páginas de resposta não entram na busca (noindex) e o rodapé ganha "Novidades por e-mail" só com a newsletter ligada', () => {
-    expect(h(ligado, 'index.html')).toContain('<a href="novidades/receber.html">Novidades por e-mail</a>');
-    expect(h(desligado, 'index.html')).not.toContain('novidades/receber.html');
+    expect(h(ligado, 'index.html')).toContain('<a href="novidades/receber">Novidades por e-mail</a>');
+    expect(h(desligado, 'index.html')).not.toMatch(/href="novidades\/receber(\.html)?"/);
     const soContato = gerador.gerarSite({ dados: { ...PREENCHIDOS, formulario_contato: true } });
     expect(soContato.arquivos.has('contato-enviado.html')).toBe(true);
     expect(soContato.arquivos.has('novidades/receber.html')).toBe(false);
@@ -980,7 +980,7 @@ describe('site público: formulários prontos e desligados', () => {
       expect(p, arquivo).toContain('<meta name="robots" content="noindex">');
       expect(semTema(p), arquivo).not.toMatch(/<form\b|<script\b|<input\b/);
       // O que a pessoa pode fazer: voltar ao formulário (o link existe) ou usar o outro caminho.
-      expect(p, arquivo).toMatch(/<a href="(empresas\/index\.html#formulario-contato|receber\.html)">Voltar para (o formulário|a inscrição)<\/a>/);
+      expect(p, arquivo).toMatch(/<a href="(empresas\/#formulario-contato|receber)">Voltar para (o formulário|a inscrição)<\/a>/);
     }
     // O que cada página diz: o campo e o que costuma estar errado, com os limites do worker.
     const T = formularios.TAMANHOS;
@@ -1082,6 +1082,39 @@ describe('site público: servir.js entrega ao worker só o que o _routes.json ma
     const r = await fetch(url);
     return [r.status, await r.text()] as const;
   };
+
+  // 30/11/2026: os links internos saem com o endereço limpo; o servidor local redireciona como o Cloudflare Pages, para o teste do site ver
+  // um link que passaria por um redirecionamento no ar.
+  it('redireciona com 308, mantendo os parâmetros, os mesmos endereços que o Cloudflare Pages redireciona; os limpos abrem direto', async () => {
+    const dir = pastaDeSite({ version: 1, include: ['/api/*'], exclude: [] });
+    mkdirSync(join(dir, 'ajuda'));
+    writeFileSync(join(dir, 'ajuda', 'index.html'), '<h1>ajuda</h1>');
+    writeFileSync(join(dir, 'ajuda', 'conta.html'), '<h1>conta</h1>');
+    mkdirSync(join(dir, 'x'));
+    writeFileSync(join(dir, 'x', 'y.html'), '<h1>y</h1>');
+    const servidor = await servir(dir);
+    const destino = async (caminho: string) => {
+      const r = await fetch(`${servidor.url}${caminho}`, { redirect: 'manual' });
+      return [r.status, r.headers.get('location')] as const;
+    };
+    try {
+      expect(await destino('/x.html')).toEqual([308, '/x']);
+      expect(await destino('/x.html?id=1')).toEqual([308, '/x?id=1']);
+      expect(await destino('/index.html')).toEqual([308, '/']);
+      expect(await destino('/index')).toEqual([308, '/']);
+      expect(await destino('/ajuda')).toEqual([308, '/ajuda/']);
+      expect(await destino('/ajuda/index.html')).toEqual([308, '/ajuda/']);
+      expect(await destino('/ajuda/index')).toEqual([308, '/ajuda/']);
+      expect(await destino('/ajuda/conta.html')).toEqual([308, '/ajuda/conta']);
+      // `x.html` e a pasta `x/` (sem index): `/x` é a página, e `/x/` volta para ela.
+      expect(await destino('/x/')).toEqual([308, '/x']);
+      for (const limpo of ['/', '/x', '/ajuda/', '/ajuda/conta', '/x/y']) expect((await destino(limpo))[0], limpo).toBe(200);
+      expect((await destino('/nao-existe.html'))[0]).toBe(404);
+    } finally {
+      await servidor.fechar();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   it('com include e exclude, só o que casa com include (e não com exclude) vai para o worker; o resto sai direto dos arquivos', async () => {
     const dir = pastaDeSite({ version: 1, include: ['/api/*'], exclude: ['/api/livre*'] });
@@ -1408,7 +1441,7 @@ describe('site público: kit de imprensa', () => {
   });
 
   it('a página entra no rodapé e no sitemap, e tem um h1 só', () => {
-    expect(texto(g.arquivos.get('index.html'))).toContain('<a href="imprensa.html">Imprensa</a>');
+    expect(texto(g.arquivos.get('index.html'))).toContain('<a href="imprensa">Imprensa</a>');
     expect(h.match(/<h1[\s>]/g)).toHaveLength(1);
     const comDominio = gerador.gerarSite({ dados: { ...PREENCHIDOS } });
     expect(texto(comDominio.arquivos.get('sitemap.xml'))).toContain('<loc>https://exemplo.test/imprensa</loc>');

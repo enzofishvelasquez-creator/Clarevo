@@ -281,12 +281,12 @@ ${listaDeAtalhos(comuns.map(atalhoDe), { tres: true })}
   return { arquivo, ...pg };
 }
 
-/** O índice da busca: uma linha por resposta, com o texto simples para comparar. */
+/** O índice da busca: uma linha por resposta, com o texto simples para comparar. O endereço é o limpo (`comecar#p-banco`), relativo à pasta da Ajuda. */
 function indiceDaBusca(porTema) {
   const itens = [];
   for (const t of TEMAS) {
     for (const r of porTema.get(t.id)) {
-      itens.push({ i: r.id, t: r.pergunta, a: t.titulo, u: `${t.id}.html#${r.id}`, k: r.palavras, x: textoSimples(r.html).slice(0, 1600) });
+      itens.push({ i: r.id, t: r.pergunta, a: t.titulo, u: `${t.id}#${r.id}`, k: r.palavras, x: textoSimples(r.html).slice(0, 1600) });
     }
   }
   return itens;

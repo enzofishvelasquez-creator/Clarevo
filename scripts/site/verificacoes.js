@@ -20,12 +20,27 @@ function linksQuebrados(arquivos) {
       // O endereço pode trazer parâmetros (`?modo=emprestimo`, como nos temas de Aprender): o arquivo é o que vem antes.
       const [semAncora, ancora] = url.split('#');
       const alvo = semAncora.split('?')[0];
-      let destino = alvo === '' ? nome : alvo.startsWith('/') ? path.posix.normalize(alvo.slice(1)) : path.posix.normalize(path.posix.join(path.posix.dirname(nome), alvo));
-      if (destino === '.' || destino === '' || destino.endsWith('/')) destino = `${destino === '.' ? '' : destino}index.html`;
-      if (!arquivos.has(destino)) {
-        problemas.push(`${nome}: "${url}" aponta para um arquivo que não existe`);
+      // 30/11/2026: os links internos para páginas saem com o endereço limpo (`planos`, `ajuda/`), como o Cloudflare Pages serve. Um
+      // `.html` num link interno passaria por um redirecionamento, e o Search Console lista a página como "Página com redirecionamento".
+      if (alvo.endsWith('.html')) problemas.push(`${nome}: "${url}" é um link interno com ".html"; use o endereço limpo (sem ".html")`);
+      // A pasta de onde o link parte é a mesma do arquivo: `aprender/x.html` é servida em `/aprender/x` e `ajuda/index.html` em `/ajuda/`.
+      const bruto = alvo === '' ? nome : alvo.startsWith('/') ? path.posix.normalize(alvo.slice(1)) : path.posix.normalize(path.posix.join(path.posix.dirname(nome), alvo));
+      const semBarra = bruto.replace(/\/+$/, '');
+      const base = semBarra === '.' ? '' : semBarra;
+      const pasta = alvo !== '' && (alvo.endsWith('/') || base === '');
+      // Como o Cloudflare Pages resolve: `pasta/` é `pasta/index.html`; `x` é o arquivo `x`, `x.html` ou `x/index.html`.
+      const candidatos = pasta ? [`${base === '' ? '' : `${base}/`}index.html`] : [base, `${base}.html`, `${base}/index.html`];
+      const destino = candidatos.find((c) => arquivos.has(c));
+      if (!destino) {
+        // `x/` quando só existe `x.html`: o Cloudflare redireciona `/x/` para `/x`.
+        if (pasta && base !== '' && arquivos.has(`${base}.html`)) problemas.push(`${nome}: "${url}" passa por um redirecionamento; use o endereço sem a barra no fim`);
+        else problemas.push(`${nome}: "${url}" aponta para um arquivo que não existe`);
         continue;
       }
+      // Os outros endereços que o Cloudflare responde com um redirecionamento (308): a pasta sem a barra no fim (`/ajuda` para `/ajuda/`)
+      // e o `index` escrito (`/ajuda/index` e `/index` para a pasta).
+      if (!pasta && destino === `${base}/index.html`) problemas.push(`${nome}: "${url}" passa por um redirecionamento; use o endereço da pasta, com a barra no fim`);
+      else if (!pasta && path.posix.basename(base) === 'index') problemas.push(`${nome}: "${url}" passa por um redirecionamento; use o endereço da pasta, com a barra no fim`);
       if (ancora && destino.endsWith('.html') && !idsDe(String(arquivos.get(destino))).has(ancora)) problemas.push(`${nome}: "${url}" aponta para uma âncora que não existe`);
     }
   }

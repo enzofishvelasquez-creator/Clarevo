@@ -129,6 +129,33 @@ function textoDoDestino(destino, guardados) {
   return destino.replace(TOKEN, (_, i) => guardados[i].texto ?? '');
 }
 
+/**
+ * O endereço limpo de um link interno para uma página (30/11/2026): `x.html` vira `x`, `pasta/index.html` vira `pasta/` e `index.html` vira
+ * `./`, com os parâmetros e a âncora. Endereço completo, âncora sozinha e arquivo que não é página (imagem, PDF, feed) ficam como estão.
+ * É o mesmo endereço que o Cloudflare Pages serve: com o `.html`, o link passava por um redirecionamento.
+ */
+function paginaLimpa(url) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//') || url.startsWith('#')) return url;
+  const m = /^([^?#]*)([?#][\s\S]*)?$/.exec(url);
+  const caminho = m[1];
+  const resto = m[2] || '';
+  if (!caminho.endsWith('.html')) return url;
+  if (caminho === 'index.html') return `./${resto}`;
+  if (caminho.endsWith('/index.html')) return `${caminho.slice(0, -'index.html'.length)}${resto}`;
+  return `${caminho.slice(0, -'.html'.length)}${resto}`;
+}
+
+/**
+ * O caminho relativo de uma pasta do site (`aprender`) até um arquivo ou uma pasta (`ajuda/`). Uma pasta continua com a barra no fim
+ * (`../ajuda/`, e `./` de dentro dela): sem a barra, o Cloudflare Pages responde com um redirecionamento (`/ajuda` para `/ajuda/`), e da
+ * própria pasta o link cairia em `ajuda/ajuda`.
+ */
+function relativoDoSite(pasta, alvo) {
+  const r = path.posix.relative(pasta, alvo);
+  if (alvo.endsWith('/')) return r === '' ? './' : `${r}/`;
+  return r || path.posix.basename(alvo);
+}
+
 /** Cria o contexto de conversão: valores dos marcadores, mapa de links e prefixo das âncoras. */
 function contexto(opcoes = {}) {
   const prefixo = opcoes.prefixoId || '';
@@ -142,9 +169,13 @@ function contexto(opcoes = {}) {
     titulos: [],
     /**
      * Troca o destino de um link: arquivo `.md` conhecido vira a página; `#âncora` ganha o prefixo do documento; com `paginaAtual`,
-     * o que não é endereço completo é caminho a partir da raiz do site e vira relativo a essa página.
+     * o que não é endereço completo é caminho a partir da raiz do site e vira relativo a essa página. Uma página sai com o endereço
+     * limpo (`paginaLimpa`).
      */
     reescrever(url) {
+      return paginaLimpa(this.destino(url));
+    },
+    destino(url) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
       const [base, ancora] = url.split('#');
       if (!base && ancora !== undefined) return `#${prefixo}${ancora}`;
@@ -154,7 +185,7 @@ function contexto(opcoes = {}) {
         return ancora !== undefined && !alvo.startsWith('#') ? `${alvo}#${ancora}` : alvo;
       }
       if (paginaAtual && base && !base.startsWith('../') && !base.startsWith('./')) {
-        const relativo = path.posix.relative(path.posix.dirname(paginaAtual), base.replace(/^\//, '')) || path.posix.basename(base);
+        const relativo = relativoDoSite(path.posix.dirname(paginaAtual), base.replace(/^\//, ''));
         return ancora !== undefined ? `${relativo}#${ancora}` : relativo;
       }
       return url;
@@ -434,4 +465,6 @@ module.exports = {
   problemasDeTitulos,
   lerDados,
   avisosDeRedacao,
+  paginaLimpa,
+  relativoDoSite,
 };

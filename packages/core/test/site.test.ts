@@ -275,10 +275,26 @@ function pastaDeExemplo(): string {
 
 const texto = (v: string | Buffer | undefined): string => (typeof v === 'string' ? v : v ? v.toString('utf8') : '');
 
-/** Caminho de um arquivo do site visto de uma página: relativo, e a partir da raiz na 404. */
+/**
+ * Endereço limpo de uma página, como o Cloudflare Pages serve (30/11/2026): `x.html` é `x`, `pasta/index.html` é `pasta/`, `index.html` é
+ * `./` (ou `/` a partir da raiz). Outros arquivos ficam como estão.
+ */
+function limpo(u: string): string {
+  const [semAncora, ancora] = u.split('#') as [string, string | undefined];
+  const [c, consulta] = semAncora.split('?') as [string, string | undefined];
+  let r = c;
+  if (c === 'index.html') r = './';
+  else if (c === '/index.html') r = '/';
+  else if (c.endsWith('/index.html')) r = c.slice(0, -'index.html'.length);
+  else if (c.endsWith('.html')) r = c.slice(0, -'.html'.length);
+  if (consulta !== undefined) r += `?${consulta}`;
+  return ancora !== undefined ? `${r}#${ancora}` : r;
+}
+
+/** Caminho de um arquivo do site visto de uma página: relativo, e a partir da raiz na 404; uma página sai com o endereço limpo. */
 function visto(de: string, para: string): string {
-  if (de === '404.html') return `/${para}`;
-  return posix.relative(posix.dirname(de), para) || posix.basename(para);
+  if (de === '404.html') return limpo(`/${para}`);
+  return limpo(posix.relative(posix.dirname(de), para) || posix.basename(para));
 }
 
 /** O que o `--final` imprime como pendência: os marcadores por página e os problemas de texto. */
@@ -450,7 +466,7 @@ describe('site público: conversor de Markdown (scripts/gerar-site.js)', () => {
     expect(markdownParaHtml('o_nome_da_coisa')).toBe('<p>o_nome_da_coisa</p>');
     expect(markdownParaHtml('[veja](https://clarevo.pages.dev/a_b_c)')).toBe('<p><a href="https://clarevo.pages.dev/a_b_c" rel="noopener noreferrer">veja</a></p>');
     expect(markdownParaHtml('[interno](termos.html#x) e [e-mail](mailto:a@b.test) e <https://clarevo.pages.dev>')).toBe(
-      '<p><a href="termos.html#x">interno</a> e <a href="mailto:a@b.test">e-mail</a> e <a href="https://clarevo.pages.dev" rel="noopener noreferrer">https://clarevo.pages.dev</a></p>',
+      '<p><a href="termos#x">interno</a> e <a href="mailto:a@b.test">e-mail</a> e <a href="https://clarevo.pages.dev" rel="noopener noreferrer">https://clarevo.pages.dev</a></p>',
     );
   });
 
@@ -511,7 +527,7 @@ describe('site público: conversor de Markdown (scripts/gerar-site.js)', () => {
 
   it('links entre os textos jurídicos apontam para as páginas do site, e a âncora ganha o prefixo quando vários documentos dividem uma página', () => {
     const mapa = { 'termos-de-uso.md': 'termos.html' };
-    expect(markdownParaHtml('[t](termos-de-uso.md#quem) [t](./termos-de-uso.md) [o](outro.md)', { mapaLinks: mapa })).toBe('<p><a href="termos.html#quem">t</a> <a href="termos.html">t</a> <a href="outro.md">o</a></p>');
+    expect(markdownParaHtml('[t](termos-de-uso.md#quem) [t](./termos-de-uso.md) [o](outro.md)', { mapaLinks: mapa })).toBe('<p><a href="termos#quem">t</a> <a href="termos">t</a> <a href="outro.md">o</a></p>');
     expect(markdownParaHtml('[t](#secao)', { prefixoId: 'doc-' })).toBe('<p><a href="#doc-secao">t</a></p>');
     expect(markdownParaHtml('[t](https://x.test/termos-de-uso.md)', { mapaLinks: mapa })).toContain('href="https://x.test/termos-de-uso.md"');
   });
@@ -536,7 +552,7 @@ describe('site público: conversor de Markdown (scripts/gerar-site.js)', () => {
     expect(html).toContain('<blockquote><p>Vigência a partir de <mark class="pendente">[DATA DE VIGÊNCIA]</mark>.</p></blockquote>');
     expect(html).toContain('<td data-rotulo="Para quê" class="alinha-c">Entrar</td>');
     expect(html).toContain('<td data-rotulo="Prazo" class="alinha-d"><mark class="pendente">[A DEFINIR: prazo]</mark></td>');
-    expect(html).toContain('<a href="termos.html#quem-pode-usar">termos</a>');
+    expect(html).toContain('<a href="termos#quem-pode-usar">termos</a>');
     expect(html).toContain('<hr>\n<p>Texto final.</p>');
   });
 });
@@ -545,10 +561,50 @@ describe('site público: conversor de Markdown (scripts/gerar-site.js)', () => {
 describe('site público: conversor de Markdown, novidades', () => {
   it('links sem endereço completo são caminhos a partir da raiz do site e ficam relativos à página', () => {
     expect(markdownParaHtml('[o app](app/index.html) e [a política](privacidade.html#x)', { paginaAtual: 'novidades/post.html' })).toBe(
-      '<p><a href="../app/index.html">o app</a> e <a href="../privacidade.html#x">a política</a></p>',
+      '<p><a href="../app/">o app</a> e <a href="../privacidade#x">a política</a></p>',
     );
-    expect(markdownParaHtml('[o app](app/index.html)', { paginaAtual: 'index.html' })).toBe('<p><a href="app/index.html">o app</a></p>');
+    expect(markdownParaHtml('[o app](app/index.html)', { paginaAtual: 'index.html' })).toBe('<p><a href="app/">o app</a></p>');
     expect(markdownParaHtml('[fora](https://www.gov.br/x) [e-mail](mailto:a@b.test) [âncora](#x)', { paginaAtual: 'a/b.html' })).toContain('href="https://www.gov.br/x"');
+  });
+
+  // 30/11/2026: com o ".html", cada link interno passava por um redirecionamento do Cloudflare Pages, e o Search Console listava as páginas
+  // como "Página com redirecionamento". Os links saem com o endereço limpo, o mesmo do canonical e do sitemap.
+  it('links internos saem com o endereço limpo, e o verificador recusa ".html" e acha os endereços limpos', () => {
+    expect(markdownParaHtml('[t](termos.html#x) [a](ajuda/index.html) [i](index.html) [c](calculadoras/juros.html?modo=x) [f](feed.xml) [p](arquivo.pdf)')).toBe(
+      '<p><a href="termos#x">t</a> <a href="ajuda/">a</a> <a href="./">i</a> <a href="calculadoras/juros?modo=x">c</a> <a href="feed.xml">f</a> <a href="arquivo.pdf">p</a></p>',
+    );
+    // De dentro de uma pasta com o mesmo nome de uma página (planos/familia.html e planos.html), o link volta uma pasta.
+    expect(markdownParaHtml('[os planos](planos.html)', { paginaAtual: 'planos/familia.html' })).toBe('<p><a href="../planos">os planos</a></p>');
+    const arquivos = new Map<string, string>([
+      ['index.html', '<a href="planos">p</a> <a href="ajuda/">a</a> <a href="./">i</a> <a href="ajuda/conta#x">c</a> <a href="planos.html">velho</a> <a href="nao-existe">x</a> <a href="ajuda/conta#y">y</a>'],
+      ['planos.html', '<a href="planos/familia">f</a>'],
+      ['planos/familia.html', '<a href="../planos">p</a> <a href="../">i</a>'],
+      ['ajuda/index.html', '<a href="../">i</a> <a href="conta#x">c</a> <a href="../planos">p</a> <a href="./">a</a>'],
+      ['ajuda/conta.html', '<h2 id="x">X</h2>'],
+    ]);
+    expect(gerador.linksQuebrados(arquivos)).toEqual([
+      'index.html: "planos.html" é um link interno com ".html"; use o endereço limpo (sem ".html")',
+      'index.html: "nao-existe" aponta para um arquivo que não existe',
+      'index.html: "ajuda/conta#y" aponta para uma âncora que não existe',
+    ]);
+    // O que o Cloudflare responde com um redirecionamento: a pasta sem a barra no fim, o `index` escrito e a barra no fim de uma página.
+    const redirecionam = new Map<string, string>([
+      ['index.html', '<a href="ajuda">a</a> <a href="index">i</a> <a href="ajuda/index">ai</a> <a href="planos/">p</a> <a href="/ajuda#x">ax</a>'],
+      ['planos.html', ''],
+      ['ajuda/index.html', '<h2 id="x">X</h2> <a href="../aprender">ap</a>'],
+      ['aprender/index.html', ''],
+    ]);
+    expect(gerador.linksQuebrados(redirecionam)).toEqual([
+      'index.html: "ajuda" passa por um redirecionamento; use o endereço da pasta, com a barra no fim',
+      'index.html: "index" passa por um redirecionamento; use o endereço da pasta, com a barra no fim',
+      'index.html: "ajuda/index" passa por um redirecionamento; use o endereço da pasta, com a barra no fim',
+      'index.html: "planos/" passa por um redirecionamento; use o endereço sem a barra no fim',
+      'index.html: "/ajuda#x" passa por um redirecionamento; use o endereço da pasta, com a barra no fim',
+      'ajuda/index.html: "../aprender" passa por um redirecionamento; use o endereço da pasta, com a barra no fim',
+    ]);
+    // Um link para uma pasta escrito com a barra (`ajuda/`) continua com ela, também de dentro da própria pasta.
+    expect(markdownParaHtml('[a](ajuda/) [b](aprender/)', { paginaAtual: 'novidades/post.html' })).toBe('<p><a href="../ajuda/">a</a> <a href="../aprender/">b</a></p>');
+    expect(markdownParaHtml('[n](novidades/)', { paginaAtual: 'novidades/post.html' })).toBe('<p><a href="./">n</a></p>');
   });
 
   it('o marcador [E-MAIL DE CONTATO] é um marcador de dado, com valor ou destacado', () => {
@@ -818,8 +874,8 @@ describe('site público: as páginas geradas', () => {
       const g = gerarSite({ legal: dir, dados: PREENCHIDOS, referencia: REFERENCIA_DOS_POSTS });
       verificarPaginas(g.arquivos, 'exemplo.test', [...PAGINAS, 'novidades/rss.html']);
       const h = texto(g.arquivos.get('privacidade.html'));
-      expect(h).toContain('href="termos.html#quem-pode-usar"');
-      expect(h).toContain('href="excluir-conta.html"');
+      expect(h).toContain('href="termos#quem-pode-usar"');
+      expect(h).toContain('href="excluir-conta"');
       expect(g.avisos.filter((a) => !a.includes('dados-da-empresa'))).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -857,10 +913,10 @@ describe('site público: as páginas geradas', () => {
     // Antes do lançamento (o padrão em config.js): "Assine aqui" para a seção Planos e "Conheça o app"; nada de demonstração nem de fase de
     // testes; a linha curta da assinatura em breve. Desde 27/11/2026, o cadastro só pelo convite da seção Planos ("Criar conta grátis").
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="#planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/index.html">Conheça o app</a>\n</div>');
+    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="#planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     expect(capa).toContain('<p class="estado-produto">Assinatura em breve, com 14 dias grátis, sem cartão. Cancele quando quiser.</p>');
     expect(h).toContain('<h2 id="planos">');
-    expect(h).not.toMatch(/demo\.clarevo|Ver a demonstração|Como ter acesso|fase de testes|comece\.html#acesso/);
+    expect(h).not.toMatch(/demo\.clarevo|Ver a demonstração|Como ter acesso|fase de testes|comece(\.html)?#acesso/);
     expect(h.match(/\/criar-conta/g)?.length).toBe(1);
     expect(/<section[^>]*aria-labelledby="planos"[\s\S]*?<\/section>/.exec(h)![0]).toContain('<a class="botao botao-principal" href="https://app.clarevo.app.br/criar-conta" rel="noopener noreferrer">Criar conta grátis</a>');
     expect(h).not.toContain('class="selo-loja"');
@@ -871,12 +927,12 @@ describe('site público: as páginas geradas', () => {
     // A chamada final: "Assine aqui" e "Use no navegador".
     const final = /<div class="chamada-final">[\s\S]*?<\/div>\n<\/div>/.exec(h)![0];
     expect(final).toContain('<h2 id="comecar">Comece pelo seu mês</h2>');
-    expect(final).toContain('<a class="botao botao-principal" href="#planos">Assine aqui</a>\n<a class="botao botao-suave" href="web.html">Use no navegador</a>');
+    expect(final).toContain('<a class="botao botao-principal" href="#planos">Assine aqui</a>\n<a class="botao botao-suave" href="web">Use no navegador</a>');
     // Nenhum bloco de chamadas com mais de dois botões.
     for (const m of h.matchAll(/<(?:div|p) class="acoes">([\s\S]*?)<\/(?:div|p)>/g)) expect(m[1]!.match(/class="botao /g)?.length ?? 0).toBeLessThanOrEqual(2);
     // A faixa de confiança: um link só para Segurança e privacidade, com "Você decide o que entra" (era "Sem conexão com o seu banco").
     expect(h).not.toContain('Sem conexão com o seu banco');
-    const faixa = /<p class="confianca"><a href="seguranca\.html">[\s\S]*?<\/a><\/p>/.exec(h)?.[0] ?? '';
+    const faixa = /<p class="confianca"><a href="seguranca">[\s\S]*?<\/a><\/p>/.exec(h)?.[0] ?? '';
     for (const frase of ['Você decide o que entra', 'Sem anúncios e sem venda de dados', 'Não movimenta dinheiro nem oferece crédito']) expect(faixa, frase).toContain(`${frase}</span>`);
     expect(faixa.match(/<a\b/g)?.length).toBe(1);
     expect(faixa).toContain('<span class="so-leitor">. Mais em </span><span class="confianca-mais">Segurança e privacidade<svg');
@@ -889,7 +945,7 @@ describe('site público: as páginas geradas', () => {
     // As três portas, cada uma com um link só.
     const portas = /<ul class="portas" role="list">[\s\S]*?<\/ul>/.exec(h)![0];
     expect([...portas.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual(['Pessoas e famílias', 'Quem trabalha por conta e MEI', 'Empresas']);
-    expect([...portas.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1])).toEqual(['planos/familia.html', 'mei.html', 'empresas/index.html']);
+    expect([...portas.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1])).toEqual(['planos/familia', 'mei', 'empresas/']);
     // "Você decide o que entra": o modelo de negócio e a empresa que nunca vê finanças.
     const decide = /<section[^>]*aria-labelledby="voce-decide"[\s\S]*?<\/section>/.exec(h)![0];
     for (const t of ['Só aparece no app o que você anota, importa ou manda por mensagem.', 'A Clarevo ganha com a assinatura', 'Sem anúncios, sem venda de dados e sem indicar produto financeiro.', 'A empresa nunca vê as suas finanças']) expect(decide, t).toContain(t);
@@ -903,7 +959,7 @@ describe('site público: as páginas geradas', () => {
     expect(h.match(/<figure class="larga larga-video so-tela-larga" data-video /g)?.length).toBe(1);
     expect(h).not.toMatch(/<figure class="celular">|<figure class="larga">/);
     expect(h.match(/<figcaption>Tela da demonstração, com dados fictícios<\/figcaption>/g)?.length).toBe(3);
-    for (const alvo of ['app/index.html', 'web.html', 'empresas/index.html', 'mei.html', 'planos.html', 'seguranca.html', 'sobre.html']) expect(h, alvo).toContain(`href="${alvo}"`);
+    for (const alvo of ['app/', 'web', 'empresas/', 'mei', 'planos', 'seguranca', 'sobre']) expect(h, alvo).toContain(`href="${alvo}"`);
     // Sem selos das lojas, depoimento, cliente, prêmio nem número de uso inventado. "R$" com número só na seção Planos; "grátis" só na
     // seção Planos, na linha curta da capa e nas perguntas (o teste grátis é uma condição do plano).
     const foraDosPlanos = h.replace(/<section[^>]*aria-labelledby="planos"[\s\S]*?<\/section>/, '');
@@ -935,7 +991,7 @@ describe('site público: as páginas geradas', () => {
     const web = /<section[^>]*aria-labelledby="na-web"[\s\S]*?<\/section>/.exec(h)![0];
     expect(web).toContain('<h2 id="na-web">Use no navegador ou no celular</h2>');
     for (const t of ['A mesma conta na web e no celular, com os mesmos dados', 'nada para instalar', 'o menu ao lado', 'cartão ou Pix, pelo serviço de pagamento, com os mesmos preços das lojas', 'chega em breve à App Store e ao Google Play']) expect(web, t).toContain(t);
-    expect(web).toContain('<a class="botao botao-suave" href="web.html">Ver como é usar no navegador</a>');
+    expect(web).toContain('<a class="botao botao-suave" href="web">Ver como é usar no navegador</a>');
     // Desde 27/11/2026, o vídeo do Resumo no computador (no lugar da captura parada), só na tela larga.
     expect(web).toMatch(/<figure class="larga larga-video so-tela-larga" data-video data-titulo="O Resumo no computador"><div class="larga-moldura"><video muted loop playsinline preload="none" width="1600" height="1000" poster="imagens\/video-computador-resumo\.[0-9a-f]{10}\.png"/);
     expect(web).not.toMatch(/desconto|mais barato|R\$\s?\d/i);
@@ -999,6 +1055,7 @@ describe('site público: as páginas geradas', () => {
     expect(secao).toContain('R$\u00a0629,90</span> por ano (equivale a R$\u00a052,49 por mês, R$\u00a0208,90 a menos que 12 mensalidades)');
     for (const p of ACCESS_TEXT.plans) expect(secao).toContain(p.who);
     // Uma linha só embaixo dos cartões: o teste, o cancelamento e o "só ver e exportar", com o passo a passo da assinatura na Ajuda.
+    // Aqui o link vem como o gerador o entrega (`(d) => d`); na página, ele sai limpo (`ajuda/conta#guia-assinatura`).
     expect(secao).toContain('<p class="nota nota-planos">14 dias grátis, sem cartão. Cancele quando quiser. Depois do teste, sem assinatura, só ver e exportar. <a href="ajuda/conta.html#guia-assinatura">Como funciona a assinatura</a></p>');
     expect(html('ajuda/conta.html')).toContain('id="guia-assinatura"');
     expect(secao).not.toMatch(/[\u2013\u2014]|\b(?:no|até o|antes do|para o) lançamento\b/);
@@ -1021,7 +1078,7 @@ describe('site público: as páginas geradas', () => {
     expect(recurso).toContain('<li>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: a Clarevo não faz contabilidade nem cálculo de impostos.</li>');
     expect(recurso).toContain('Retirada para o Pessoal');
     expect(recurso).toContain('Numa tela própria do negócio, quanto entrou, quanto saiu e quanto sobrou');
-    expect(recurso).toContain('href="../ajuda/negocio.html#guia-negocio"');
+    expect(recurso).toContain('href="../ajuda/negocio#guia-negocio"');
     // Só no tema claro, como as outras telas de O app (revisão: um celular escuro entre os claros parecia defeito).
     expect(recurso).toMatch(/<img src="\.\.\/imagens\/negocio\.[0-9a-f]{10}\.png" alt="Tela do negócio Sacolé da Maria/);
     expect(recurso).not.toContain('<picture>');
@@ -1030,14 +1087,14 @@ describe('site público: as páginas geradas', () => {
     expect(app.indexOf('id="t-negocio"')).toBeGreaterThan(app.indexOf('id="t-familia"'));
     // A Ajuda tem a entrada e a busca acha.
     expect(html('ajuda/negocio.html')).toContain('id="guia-negocio"');
-    expect(html('ajuda/index.html')).toContain('href="negocio.html"');
+    expect(html('ajuda/index.html')).toContain('href="negocio"');
     expect(html('ajuda/indice.json')).toContain('guia-negocio');
     // A porta "Quem trabalha por conta e MEI" da página inicial (D-125) leva à página do MEI, que mostra só o Espaço Negócio de hoje.
     const inicio = html('index.html');
     const paraQuem = /<section[^>]*aria-labelledby="para-quem"[\s\S]*?<\/section>/.exec(inicio)![0];
     expect(paraQuem.match(/<li class="porta">/g)?.length).toBe(3);
     expect(paraQuem).toContain('<h3>Quem trabalha por conta e MEI</h3>');
-    expect(paraQuem).toContain('<a href="mei.html">Ver o Espaço Negócio</a>');
+    expect(paraQuem).toContain('<a href="mei">Ver o Espaço Negócio</a>');
     expect(paraQuem).toContain('Incluído na assinatura.');
     const mei = html('mei.html');
     expect(mei).toContain('<h1>O dinheiro do negócio separado do da casa.</h1>');
@@ -1050,9 +1107,9 @@ describe('site público: as páginas geradas', () => {
     // D-128: a demonstração saiu da página do MEI (só fica como link de texto em O app e em Use no navegador); as chamadas são "Assine aqui",
     // para os planos, e "Conheça o app" na capa e "Use no navegador" no fim.
     expect(mei).not.toContain('demo.clarevo.app.br');
-    expect(mei).toContain('<a class="botao botao-principal" href="planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="app/index.html">Conheça o app</a>');
-    expect(mei).toContain('<a class="botao botao-principal" href="planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="web.html">Use no navegador</a>');
-    expect(mei).toContain('href="ajuda/negocio.html#guia-negocio"');
+    expect(mei).toContain('<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>');
+    expect(mei).toContain('<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="web">Use no navegador</a>');
+    expect(mei).toContain('href="ajuda/negocio#guia-negocio"');
     for (const p of ['planos/individual.html', 'planos/familia.html']) expect(html(p), p).toContain('Incluído na assinatura: um negócio por pessoa, sem custo a mais.');
     for (const p of ['index.html', 'app/index.html', 'planos.html', 'planos/individual.html', 'planos/familia.html', 'mei.html']) expect(html(p), p).not.toMatch(/plano Individual inclui um negócio|Inclui o Espaço Negócio|Incluído no plano Individual/);
   });
@@ -1108,11 +1165,11 @@ describe('site público: as páginas geradas', () => {
     expect(inicio).not.toContain('id="indicadores"');
     expect(inicio).not.toContain('data-painel');
     expect(inicio).not.toContain('indicadores/painel.js');
-    expect(inicio).toContain('<a href="indicadores/index.html">Indicadores</a>');
+    expect(inicio).toContain('<a href="indicadores/">Indicadores</a>');
     const painel = html('indicadores/index.html');
     expect(painel).toContain('data-painel');
     for (const id of ['selic', 'cdi', 'ipca', 'poupanca', 'ptax']) expect(painel, id).toContain(`data-indicador="${id}"`);
-    for (const [pagina, alvo] of [['aprender/index.html', '../indicadores/index.html'], ['novidades/index.html', '../indicadores/index.html']] as const) {
+    for (const [pagina, alvo] of [['aprender/index.html', '../indicadores/'], ['novidades/index.html', '../indicadores/']] as const) {
       expect(html(pagina), pagina).toContain(`<a class="cartao cartao-calculadoras" href="${alvo}"><span class="titulo-cartao">Indicadores oficiais</span>`);
     }
     const cabecalho = /<header class="topo">([\s\S]*?)<\/header>/.exec(inicio)![1]!;
@@ -1129,10 +1186,10 @@ describe('site público: as páginas geradas', () => {
     const secao = /<section[^>]*aria-labelledby="planos"[\s\S]*?<\/section>/.exec(inicio)![0];
     for (const plano of ['individual', 'familiar'] as const) {
       const cartao = new RegExp(`<article class="cartao plano plano-link com-fita">\\n<span class="fita-em-breve" aria-hidden="true">Em breve</span>\\n<h3>${PLAN_NAME[plano]}<span class="so-leitor"> \\(em breve\\)</span></h3>[\\s\\S]*?</article>`).exec(secao)?.[0] ?? '';
-      expect(cartao, plano).toContain(`<a href="${PAGINAS_DOS_PLANOS[plano]}">Ver o que o plano ${PLAN_NAME[plano]} inclui</a>`);
+      expect(cartao, plano).toContain(`<a href="${PAGINAS_DOS_PLANOS[plano].replace(/\.html$/, '')}">Ver o que o plano ${PLAN_NAME[plano]} inclui</a>`);
       expect(cartao.match(/<a\b/g)?.length, plano).toBe(1);
     }
-    expect(inicio).not.toMatch(/planos\.html#/);
+    expect(inicio).not.toMatch(/planos(\.html)?#/);
 
     // planos.html: o resumo curto, sem a lista de recursos.
     const h = html('planos.html');
@@ -1145,12 +1202,12 @@ describe('site público: as páginas geradas', () => {
       expect(cartao, plano).toContain(`<span class="preco-valor">${planPriceAmount(plano).replace('R$ ', 'R$\u00a0')}</span>${SUBSCRIPTION_SCREEN_TEXT.perMonth}</p>`);
       expect(cartao, plano).toContain(`<span class="preco-valor-anual">${planPeriodPriceAmount(plano, 'anual').replace('R$ ', 'R$\u00a0')}</span> por ano`);
       expect(cartao, plano).toContain(ACCESS_TEXT.plans.find((p) => p.plan === plano)!.who);
-      expect(cartao, plano).toContain(`<p class="ver-plano"><a href="${PAGINAS_DOS_PLANOS[plano]}">Ver o plano ${PLAN_NAME[plano]}</a></p>`);
+      expect(cartao, plano).toContain(`<p class="ver-plano"><a href="${PAGINAS_DOS_PLANOS[plano].replace(/\.html$/, '')}">Ver o plano ${PLAN_NAME[plano]}</a></p>`);
       expect(cartao.match(/<a\b/g)?.length, plano).toBe(1);
     }
     expect(h).toContain('Uma assinatura só, paga pela pessoa titular.');
     // D-128: uma linha só com o teste, o cancelamento e o "só ver e exportar"; nada de "Preços no lançamento" nem da frase da assinatura fechada.
-    expect(h).toContain('<p class="nota nota-planos">14 dias grátis, sem cartão. Cancele quando quiser. Depois do teste, sem assinatura, só ver e exportar. <a href="ajuda/conta.html#guia-assinatura">Como funciona a assinatura</a></p>');
+    expect(h).toContain('<p class="nota nota-planos">14 dias grátis, sem cartão. Cancele quando quiser. Depois do teste, sem assinatura, só ver e exportar. <a href="ajuda/conta#guia-assinatura">Como funciona a assinatura</a></p>');
     // D-129: a nota do anual do site diz que o cartão e as lojas renovam e que o Pix não (sem nome de loja); sem texto sobre a própria página.
     expect(h).toContain(esc(PLAN_PERIOD_TEXT.noteSite));
     expect(h).not.toContain('A página de cada plano mostra');
@@ -1176,7 +1233,7 @@ describe('site público: as páginas geradas', () => {
       const outro = plano === 'individual' ? 'familiar' : 'individual';
       const p = html(arquivo);
       const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(p)![0];
-      expect(capa, arquivo).toContain('<p class="migalha"><a href="../planos.html">Planos</a></p>');
+      expect(capa, arquivo).toContain('<p class="migalha"><a href="../planos">Planos</a></p>');
       expect(capa, arquivo).toContain(`<h1>Plano ${PLAN_NAME[plano]}</h1>`);
       // Antes do lançamento (D-128, o estado do produto em config.js), o preço leva a etiqueta "Em breve", como a fita dos cartões.
       expect(capa, arquivo).toContain(`<p class="preco-capa"><span class="preco-valor">${planPriceAmount(plano).replace('R$ ', 'R$\u00a0')}</span>${SUBSCRIPTION_SCREEN_TEXT.perMonth} <span class="etiqueta etiqueta-capa">Em breve</span></p>`);
@@ -1208,7 +1265,9 @@ describe('site público: as páginas geradas', () => {
       for (const [destino] of links) {
         expect(destino, destino).toMatch(/^\.\.\//);
         const [alvoRel, ancora] = destino.split('#');
-        const alvo = html(posix.normalize(posix.join('planos', alvoRel!)));
+        // O endereço limpo é o arquivo: `../app/` é `app/index.html`, `../mei` é `mei.html`.
+        const caminho = posix.join('planos', alvoRel!);
+        const alvo = html(caminho.endsWith('/') ? `${caminho}index.html` : `${posix.normalize(caminho)}.html`);
         expect(alvo, destino).toBeTruthy();
         if (ancora) expect(alvo, destino).toContain(`id="${ancora}"`);
       }
@@ -1222,8 +1281,8 @@ describe('site público: as páginas geradas', () => {
       expect(p, arquivo).not.toContain(esc(ACCESS_TEXT.notOpenYet));
       expect(assinatura).toContain('Com Pix, você paga um mês por vez ou o ano de uma vez.');
       // No fim: o outro plano e o resumo.
-      const fim = PAGINAS_DOS_PLANOS[outro].replace('planos/', '');
-      expect(p, arquivo).toContain(`<p class="acoes"><a class="botao botao-principal" href="${fim}">Ver o plano ${PLAN_NAME[outro]}</a> <a class="botao botao-suave" href="../planos.html">Comparar os planos</a></p>`);
+      const fim = PAGINAS_DOS_PLANOS[outro].replace('planos/', '').replace(/\.html$/, '');
+      expect(p, arquivo).toContain(`<p class="acoes"><a class="botao botao-principal" href="${fim}">Ver o plano ${PLAN_NAME[outro]}</a> <a class="botao botao-suave" href="../planos">Comparar os planos</a></p>`);
       expect(p).not.toMatch(/[\u2013\u2014]|faz\w*\s+sentido|melhor|depoimento|milh[õo]es/i);
     }
     // No Família, as perguntas não repetem o resto da página e respondem direto.
@@ -1243,7 +1302,7 @@ describe('site público: as páginas geradas', () => {
     expect(cartaoDe(html('planos/individual.html'), 'Investir')).toContain('Não é recomendação de investimento.');
     expect(html('planos/individual.html')).not.toContain('recurso-onde');
     // No rodapé de todas as páginas, o resumo dos planos; as páginas dos planos entram no mapa do site.
-    expect(html('sobre.html')).toContain('<a href="planos.html">Planos</a>');
+    expect(html('sobre.html')).toContain('<a href="planos">Planos</a>');
     const g = gerarSite({ dados: PREENCHIDOS, referencia: REFERENCIA_DOS_POSTS });
     for (const loc of ['/planos', '/planos/individual', '/planos/familia']) expect(texto(g.arquivos.get('sitemap.xml')), loc).toContain(`<loc>https://exemplo.test${loc}</loc>`);
   });
@@ -1259,13 +1318,13 @@ describe('site público: as páginas geradas', () => {
     expect(lead).toContain('A Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
     expect(lead).toContain('Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="app/index.html">Conheça o app</a>\n</div>');
+    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     // Os três passos, na ordem, cada um com o link dele; a âncora de antes (#acesso) deu lugar a #passos.
     expect(h).not.toContain('id="acesso"');
     const passos = /<h2 id="passos">Três passos para começar<\/h2>\n<ol class="passos">[\s\S]*?<\/ol>/.exec(h)![0];
     // Antes do lançamento (27/11/2026), o primeiro passo convida a criar a conta, com a linha honesta e o botão; os planos, no link do passo.
     expect([...passos.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual(['Crie a sua conta', 'Use no navegador ou no celular', 'Dê os primeiros passos']);
-    expect([...passos.matchAll(/<p class="passo-link"><a href="([^"]+)">/g)].map((m) => m[1])).toEqual(['planos.html', 'web.html', 'ajuda/comecar.html']);
+    expect([...passos.matchAll(/<p class="passo-link"><a href="([^"]+)">/g)].map((m) => m[1])).toEqual(['planos', 'web', 'ajuda/comecar']);
     expect(passos).toContain('<li><h3>Crie a sua conta</h3><p>A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado. Os planos Individual, para uma pessoa, e Família, para até 6 pessoas, têm todos os recursos.</p><p class="acoes acoes-passo"><a class="botao botao-principal" href="https://app.clarevo.app.br/criar-conta" rel="noopener noreferrer">Criar conta grátis</a></p>');
     const lancadoComece = texto(gerarSite({ referencia: REFERENCIA_DOS_POSTS, estado: { lancado: true, simularAssinaturaAberta: true } }).arquivos.get('comece.html'));
     expect([...lancadoComece.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]).slice(0, 1)).toEqual(['Escolha o plano']);
@@ -1277,14 +1336,14 @@ describe('site público: as páginas geradas', () => {
     // Os oito caminhos, nesta ordem, sem a demonstração (D-128), e nenhum link leva parâmetro de rastreamento.
     const links = [...h.matchAll(/<a class="cartao" href="([^"]+)"[^>]*><span class="titulo-cartao">([^<]+)<\/span>/g)].map((m) => [m[2], m[1]]);
     expect(links).toEqual([
-      ['O app', 'app/index.html'],
-      ['Use no navegador', 'web.html'],
-      ['Planos', 'planos.html'],
-      ['Para quem trabalha por conta e MEI', 'mei.html'],
-      ['Para empresas', 'empresas/index.html'],
-      ['Aprender', 'aprender/index.html'],
-      ['Calculadoras', 'calculadoras/index.html'],
-      ['Ajuda', 'ajuda/index.html'],
+      ['O app', 'app/'],
+      ['Use no navegador', 'web'],
+      ['Planos', 'planos'],
+      ['Para quem trabalha por conta e MEI', 'mei'],
+      ['Para empresas', 'empresas/'],
+      ['Aprender', 'aprender/'],
+      ['Calculadoras', 'calculadoras/'],
+      ['Ajuda', 'ajuda/'],
     ]);
     for (const m of h.matchAll(/\s(?:href|src)="([^"]*)"/g)) expect(m[1], `link com parâmetro: ${m[1]}`).not.toMatch(/[?&]|utm_|fbclid|gclid|igshid/i);
     // Nenhum script (só dados estruturados, se houver, e o tema do site, que toda página tem desde D-115), nenhum formulário e nenhum
@@ -1292,7 +1351,7 @@ describe('site público: as páginas geradas', () => {
     expect([...h.matchAll(/<script\b([^>]*)>/g)].filter((m) => !/application\/ld\+json|^ src="js\/tema\.js"$/.test(m[1]!))).toEqual([]);
     expect(h).not.toMatch(/<form\b/);
     // O rodapé leva a ela, e ela entra no mapa do site quando há domínio.
-    expect(html('index.html')).toContain('<a href="comece.html">Comece aqui</a>');
+    expect(html('index.html')).toContain('<a href="comece">Comece aqui</a>');
     const g = gerarSite({ dados: PREENCHIDOS, referencia: REFERENCIA_DOS_POSTS });
     expect(texto(g.arquivos.get('sitemap.xml'))).toContain('<loc>https://exemplo.test/comece</loc>');
   });
@@ -1331,21 +1390,21 @@ describe('site público: as páginas geradas', () => {
     const dados = /<section class="bloco[^"]*" aria-labelledby="seus-dados">[\s\S]*?<\/section>/.exec(h)![0];
     for (const t of ['O seu Pessoal é só seu', 'Você decide o que entra', 'Do cartão, só o apelido', 'Sem anúncios e sem venda de dados']) expect(dados, t).toContain(`<h3>${t}</h3>`);
     expect(dados).toContain('A Clarevo não se conecta ao banco e não pede senha bancária.');
-    expect(dados).toContain('<a href="../seguranca.html">Segurança e privacidade</a>');
+    expect(dados).toContain('<a href="../seguranca">Segurança e privacidade</a>');
     // A chamada dos planos, no fim: "Assine aqui" (antes do lançamento, para os planos) e "Use no navegador".
     const planos = /<section class="bloco[^"]*" aria-labelledby="planos">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(planos).toContain('<h2 id="planos">Individual ou Família</h2>\n<p>Os dois planos têm tudo o que a Clarevo oferece. O que muda é para quem é a assinatura.</p>\n<div class="acoes">\n<a class="botao botao-principal" href="../planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="../web.html">Use no navegador</a>\n</div>');
+    expect(planos).toContain('<h2 id="planos">Individual ou Família</h2>\n<p>Os dois planos têm tudo o que a Clarevo oferece. O que muda é para quem é a assinatura.</p>\n<div class="acoes">\n<a class="botao botao-principal" href="../planos">Assine aqui</a>\n<a class="botao botao-suave" href="../web">Use no navegador</a>\n</div>');
     // D-128: nada de fase de testes; a web com o link para Use no navegador e, antes do lançamento, só a tela de entrar de quem já tem conta
     // (D-064), nenhum link para a tela inicial do app.
     expect(h).toContain('<h3>Na web</h3>');
     expect(h).not.toMatch(/fase de testes|quem (?:já )?testa/);
-    expect(h).toContain('<p>A versão web da Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="../web.html">Use a Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
+    expect(h).toContain('<p>A versão web da Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="../web">Use a Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
     expect(h).not.toContain('href="https://app.clarevo.app.br"');
     expect(h).not.toContain('Abrir a versão web');
     // As chamadas da capa: "Assine aqui" (para os planos, antes do lançamento) e "Use no navegador"; a demonstração só como link de texto
     // discreto logo abaixo (D-128), nunca como botão.
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="../planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="../web.html">Use no navegador</a>\n</div>\n<p class="link-demo"><a href="https://demo.clarevo.app.br" rel="noopener noreferrer">Ver uma demonstração com dados fictícios</a></p>');
+    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="../planos">Assine aqui</a>\n<a class="botao botao-suave" href="../web">Use no navegador</a>\n</div>\n<p class="link-demo"><a href="https://demo.clarevo.app.br" rel="noopener noreferrer">Ver uma demonstração com dados fictícios</a></p>');
     expect(h.match(/demo\.clarevo\.app\.br/g)?.length).toBe(1);
     expect(h).not.toMatch(/class="botao[^"]*" href="https:\/\/demo\./);
     // Sem texto sobre a própria página (D-129 e a análise de 26/11, lista "Depois"): saíram "Um passeio pelos recursos do app" e a frase de
@@ -1360,7 +1419,7 @@ describe('site público: as páginas geradas', () => {
     expect(h).toContain('<p class="lead">Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados. As telas e os vídeos usam dados fictícios, e uma conta nova começa vazia.</p>');
     // O que o app não faz: a faixa curta da capa, com link para o bloco completo de Segurança e privacidade (D-115).
     expect(h).not.toContain('id="nao-faz"');
-    expect(h).toContain('<p class="confianca"><a href="../seguranca.html">');
+    expect(h).toContain('<p class="confianca"><a href="../seguranca">');
     // Lembretes são do app para celular: a única captura que existe é a da web, que só avisa que eles não existem, então não há imagem.
     expect(h).toContain('>Lembretes</h3>');
     expect(h).not.toContain('imagens/lembretes.png');
@@ -1401,7 +1460,7 @@ describe('site público: as páginas geradas', () => {
     const h = html('web.html');
     expect(h).toContain('<h1>Use a Clarevo no navegador</h1>');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
-    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos.html">Assine aqui</a>\n<a class="botao botao-suave" href="app/index.html">Conheça o app</a>\n</div>');
+    expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     expect(capa).toContain('<p class="link-demo"><a href="https://demo.clarevo.app.br" rel="noopener noreferrer">Ver uma demonstração com dados fictícios</a></p>');
     expect(h.match(/demo\.clarevo\.app\.br/g)?.length).toBe(1);
     // Desde 27/11/2026 (pedido do Enzo, "focar em demonstração por vídeos do app"), os vídeos do computador vêm logo depois da capa.
@@ -1425,7 +1484,7 @@ describe('site público: as páginas geradas', () => {
     // A chamada final, antes do lançamento (27/11/2026): o convite ao cadastro, com a linha honesta, no lugar de "Por enquanto, veja o app por dentro."
     const final = /<div class="chamada-final">[\s\S]*?<\/div>\n<p class="ja-tem-conta">/.exec(h)![0];
     expect(final).toContain('Crie a sua conta, anote os gastos de hoje e veja o mês tomar forma no computador. A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado.');
-    expect(final).toContain('<div class="acoes">\n<a class="botao botao-principal" href="https://app.clarevo.app.br/criar-conta" rel="noopener noreferrer">Criar conta grátis</a>\n<a class="botao botao-suave" href="app/index.html">Conheça o app</a>\n</div>');
+    expect(final).toContain('<div class="acoes">\n<a class="botao botao-principal" href="https://app.clarevo.app.br/criar-conta" rel="noopener noreferrer">Criar conta grátis</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     expect(h).not.toContain('Por enquanto, veja o app por dentro');
     // O pagamento na web: cartão (renova sozinho, mês ou ano, cancela na tela Assinatura) e Pix (um mês ou um ano por vez, com o aviso do
     // Resumo), pelo serviço de pagamento, sem dado do cartão na Clarevo, e os mesmos preços das lojas; antes do lançamento, "Em breve".
@@ -1436,8 +1495,8 @@ describe('site público: as páginas geradas', () => {
     // Nenhum nome de serviço de pagamento, banco ou concorrente.
     expect(h).not.toMatch(/asaas|stripe|mercado pago|pagseguro|nubank|ita[uú]|bradesco|santander|picpay/i);
     // No menu ("Na web"), no rodapé ("Use no navegador"), na página inicial, em O app e em Comece aqui.
-    expect(h).toContain('<li><a href="web.html" aria-current="page">Na web</a></li>');
-    for (const p of ['index.html', 'app/index.html', 'comece.html', 'mei.html']) expect(html(p), p).toMatch(/href="(?:\.\.\/)?web\.html"/);
+    expect(h).toContain('<li><a href="web" aria-current="page">Na web</a></li>');
+    for (const p of ['index.html', 'app/index.html', 'comece.html', 'mei.html']) expect(html(p), p).toMatch(/href="(?:\.\.\/)?web"/);
     const g = gerarSite({ dados: PREENCHIDOS, referencia: REFERENCIA_DOS_POSTS });
     expect(texto(g.arquivos.get('sitemap.xml'))).toContain('<loc>https://exemplo.test/web</loc>');
   });
@@ -1538,14 +1597,14 @@ describe('site público: as páginas geradas', () => {
     ]);
     expect(h).not.toMatch(/<details[^>]*\sopen/);
     expect(detalhes).not.toMatch(/class="cartao|nunca-ve|ve-nao-ve|lista-nao-faz/);
-    expect(detalhes).toMatch(/<\/details>\n<\/div>\n<p>Leia também a <a href="privacidade\.html">Política de privacidade<\/a>, os <a href="termos\.html">Termos de uso<\/a> e as respostas da <a href="ajuda\/privacidade\.html">Ajuda sobre privacidade e segurança<\/a>\. Dúvidas sobre os seus dados: /);
+    expect(detalhes).toMatch(/<\/details>\n<\/div>\n<p>Leia também a <a href="privacidade">Política de privacidade<\/a>, os <a href="termos">Termos de uso<\/a> e as respostas da <a href="ajuda\/privacidade">Ajuda sobre privacidade e segurança<\/a>\. Dúvidas sobre os seus dados: /);
     const duvida = (id: string) => new RegExp(`<details class="duvida" id="${id}">[\\s\\S]*?</details>`).exec(h)?.[0] ?? '';
     expect(duvida('excluir')).toContain('No app, abra Conta e, no último item, toque em "Excluir minha conta". Você digita EXCLUIR e o seu Pessoal é apagado de verdade, na hora.');
-    expect(duvida('excluir')).toContain('Quem não consegue entrar no app pede pela página <a href="excluir-conta.html">Excluir conta</a>.');
+    expect(duvida('excluir')).toContain('Quem não consegue entrar no app pede pela página <a href="excluir-conta">Excluir conta</a>.');
     expect(duvida('este-site')).toContain('O site guarda no navegador só o tema que você escolher no rodapé (claro ou escuro), se escolher um: essa escolha nunca sai do seu aparelho e serve só para mostrar o tema escolhido.');
     for (const nao of ['número completo de cartão, código de segurança (CVV) e validade', 'CPF da nota fiscal', 'dados do comprovante de Pix ou de pagamento', 'fotos e imagens da câmera', 'No Android, a leitura do QR Code usa um componente do Google (ML Kit) incluído no app']) expect(duvida('nao-guardamos'), nao).toContain(nao);
     // A página pública de exclusão de conta (as lojas pedem) continua no rodapé de todas as páginas.
-    expect(/<footer[\s\S]*<\/footer>/.exec(h)![0]).toContain('<a href="excluir-conta.html">Excluir conta</a>');
+    expect(/<footer[\s\S]*<\/footer>/.exec(h)![0]).toContain('<a href="excluir-conta">Excluir conta</a>');
     // Nenhum link do site leva a uma pergunta recolhida: nem os de outras páginas (seguranca.html#...) nem os de dentro da página (#...).
     for (const [arquivo, conteudo] of gerado.arquivos) {
       if (!arquivo.endsWith('.html')) continue;
@@ -1565,9 +1624,9 @@ describe('site público: as páginas geradas', () => {
     expect(h).toContain('seções 5 e 8 da');
     // Na Família, as pessoas anotam também: o que está guardado não é "só o que você anota".
     expect(h).toContain('Você decide o que entra: guardamos só o que você, ou as pessoas da sua Família, anotam, mandam por mensagem ou escolhem importar.');
-    expect(h).toContain('href="privacidade.html"');
-    expect(h).toContain('href="excluir-conta.html"');
-    expect(h).toContain('href="termos.html"');
+    expect(h).toContain('href="privacidade"');
+    expect(h).toContain('href="excluir-conta"');
+    expect(h).toContain('href="termos"');
     expect(h).not.toContain('[PROPOSTA');
   });
 
@@ -1584,8 +1643,8 @@ describe('site público: as páginas geradas', () => {
     const h = html('suporte.html');
     expect(h).toContain(dadoDoSite('E-MAIL DE SUPORTE'));
     expect(h).toContain(dadoDoSite('E-MAIL DE PRIVACIDADE'));
-    expect(h).toContain('href="privacidade.html"');
-    expect(h).toContain('href="ajuda/index.html"');
+    expect(h).toContain('href="privacidade"');
+    expect(h).toContain('href="ajuda/"');
     for (const p of conteudo.lerPerguntas(join(ROOT, 'site-src', 'ajuda', 'perguntas.md'))) expect(h, p.pergunta).toContain(esc(p.pergunta));
     expect(h).toContain('o suporte nunca pede essas informações');
   });
@@ -1717,7 +1776,7 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     // passo fica na Ajuda. A captura antiga saiu do site (nenhuma página a usava).
     expect(secao).toMatch(/<figure class="celular celular-video" data-video data-titulo="Investir">/);
     expect(secao).toContain('Tela da demonstração, com dados fictícios');
-    expect(secao).toContain('href="../ajuda/organizar.html#guia-investimentos"');
+    expect(secao).toContain('href="../ajuda/organizar#guia-investimentos"');
     expect([...gerado.arquivos.keys()].some((k) => /^imagens\/investimentos\.[0-9a-f]{10}\.png$/.test(k))).toBe(false);
     // Vem depois de Metas e antes de Família, na ordem das abas, e a página diz quais são as cinco.
     expect(h.indexOf('<article class="recurso" id="metas"')).toBeGreaterThan(0);
@@ -1817,11 +1876,11 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     for (const p of ['index.html', 'comece.html', 'sobre.html']) expect(html(p), p).not.toContain('assinatura-marca');
     const menu = /<ul class="menu-lista">[\s\S]*?<\/ul>/.exec(h)![0];
     const rodape = /<footer class="rodape">[\s\S]*?<\/footer>/.exec(h)![0];
-    for (const alvo of ['aprender/index.html', 'calculadoras/index.html', 'ajuda/index.html']) expect(menu, alvo).toContain(`href="${alvo}"`);
+    for (const alvo of ['aprender/', 'calculadoras/', 'ajuda/']) expect(menu, alvo).toContain(`href="${alvo}"`);
     // D-129: Segurança saiu do menu (o site lançado tem "Entrar" ao lado de "Assine aqui"); continua no rodapé e na faixa de confiança.
-    expect(menu).not.toContain('href="seguranca.html"');
-    for (const alvo of ['aprender/agenda.html', 'novidades/index.html', 'indicadores/index.html', 'mei.html', 'planos.html', 'web.html', 'seguranca.html']) expect(rodape, alvo).toContain(`href="${alvo}"`);
-    expect(menu).toContain('<li><a href="web.html">Na web</a></li>');
+    expect(menu).not.toContain('href="seguranca"');
+    for (const alvo of ['aprender/agenda', 'novidades/', 'indicadores/', 'mei', 'planos', 'web', 'seguranca']) expect(rodape, alvo).toContain(`href="${alvo}"`);
+    expect(menu).toContain('<li><a href="web">Na web</a></li>');
   });
 
   it('títulos e descrições: O app e Sobre têm assunto no título, e as descrições mais longas foram encurtadas sem perder a mensagem', () => {
@@ -1853,8 +1912,8 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(css).toMatch(/@media \(min-width:48rem\)\{\s*\.rodape-grade\{[^}]*grid-template-columns:repeat\(auto-fit,/);
     // Migalhas, "Voltar para..." e "Fonte N": 44 px de área de toque sem mudar a altura da linha.
     expect(css).toContain('.migalha a,.voltar a,.fatos li a{display:inline-block;padding:.65rem .3rem;margin:-.65rem -.3rem}');
-    expect(html('aprender/decimo-terceiro.html')).toContain('<p class="voltar"><a href="index.html">Voltar para Aprender</a></p>');
-    expect(html(POST_DE_NOVEMBRO)).toContain('<p class="voltar"><a href="index.html">Voltar para Novidades</a></p>');
+    expect(html('aprender/decimo-terceiro.html')).toContain('<p class="voltar"><a href="./">Voltar para Aprender</a></p>');
+    expect(html(POST_DE_NOVEMBRO)).toContain('<p class="voltar"><a href="./">Voltar para Novidades</a></p>');
     // 14 px (era 13 px) nas linhas de apoio dos cartões e nas etiquetas.
     expect(/\.tema-meta\{[^}]*\}/.exec(css)?.[0]).toContain('font-size:.875rem');
     expect(/\.etiqueta\{[^}]*\}/.exec(css)?.[0]).toContain('font-size:.875rem');
@@ -1928,7 +1987,7 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     ];
     for (const [pagina, trecho] of proibidos) expect(html(pagina), `${pagina}: ${trecho}`).not.toContain(trecho);
     expect(html('index.html')).toContain('<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem a Clarevo à equipe.</p>');
-    expect(html('index.html')).toContain('<a href="empresas/index.html">Ver a Clarevo para empresas</a>');
+    expect(html('index.html')).toContain('<a href="empresas/">Ver a Clarevo para empresas</a>');
     expect(html('comece.html')).toContain('Numa conta nova, o Resumo mostra os primeiros passos, com um atalho para cada um.');
     // O app, antes do lançamento: "No celular" (o "Em breve" fica na etiqueta e na linha das lojas da capa).
     const app = html('app/index.html');
@@ -1987,7 +2046,7 @@ describe('site público: Aprender (o catálogo do app, uma fonte de verdade)', (
       });
       if (t.reviewEveryMonths) expect(pagina).toContain(`Revisamos este tema a cada ${t.reviewEveryMonths} meses.`);
       expect(pagina).toContain(esc(LEARN_UI_TEXT.disclaimer));
-      for (const r of relatedTopics(t.slug).filter((x) => !x.legacy && TEMAS_DO_SITE.includes(x))) expect(pagina).toContain(`href="${r.slug}.html"`);
+      for (const r of relatedTopics(t.slug).filter((x) => !x.legacy && TEMAS_DO_SITE.includes(x))) expect(pagina).toContain(`href="${r.slug}"`);
       // Dados estruturados do artigo.
       const ld = /<script type="application\/ld\+json">([^<]*)<\/script>/.exec(pagina)![1]!;
       expect(JSON.parse(ld)).toMatchObject({ '@type': 'Article', headline: t.title, dateModified: t.reviewedOn });
@@ -2004,8 +2063,8 @@ describe('site público: Aprender (o catálogo do app, uma fonte de verdade)', (
       expect(pos, id).toBeGreaterThan(ultimo);
       ultimo = pos;
     }
-    for (const t of TEMAS_DO_SITE) expect(indice.split(`href="${t.slug}.html"`).length - 1, t.slug).toBe(1);
-    expect(indice).toContain('href="agenda.html"');
+    for (const t of TEMAS_DO_SITE) expect(indice.split(`href="${t.slug}"`).length - 1, t.slug).toBe(1);
+    expect(indice).toContain('href="agenda"');
   });
 
   it('a Agenda financeira vem do calendário de época do catálogo: os doze meses, cada tema com link, data de revisão e fontes oficiais', () => {
@@ -2018,7 +2077,7 @@ describe('site público: Aprender (o catálogo do app, uma fonte de verdade)', (
       if (m.slugs.length === 0) expect(secao).toContain('Sem tema de época neste mês');
       for (const slug of m.slugs) {
         const t = TEMAS_DO_SITE.find((x) => x.slug === slug)!;
-        expect(secao, `${nomes[m.month - 1]}: ${slug}`).toContain(`href="${slug}.html"`);
+        expect(secao, `${nomes[m.month - 1]}: ${slug}`).toContain(`href="${slug}"`);
         expect(secao).toContain(esc(t.short));
         expect(secao).toContain(`Revisado em ${formatDateBR(t.reviewedOn)}`);
         expect(secao).toContain('Fontes oficiais:');
@@ -2122,13 +2181,13 @@ describe('site público: Ajuda, busca e perguntas do suporte', () => {
       const item = indice.find((x) => x.i === p.id);
       expect(item, p.id).toBeDefined();
       expect(item!.t).toBe(p.pergunta.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
-      expect(item!.u).toBe(`${p.nome.replace('ajuda/', '')}#${p.id}`);
+      expect(item!.u).toBe(`${p.nome.replace('ajuda/', '').replace(/\.html$/, '')}#${p.id}`);
       expect(item!.x.length).toBeGreaterThan(20);
       expect(item!.a.length).toBeGreaterThan(3);
     }
     for (const item of indice) {
       const [pagina, ancora] = item.u.split('#');
-      expect(h(`ajuda/${pagina}`), item.u).toContain(`id="${ancora}"`);
+      expect(h(`ajuda/${pagina}.html`), item.u).toContain(`id="${ancora}"`);
     }
     // Termos que a pessoa procura achariam resposta: senha, fatura, Família, empresa, exportar.
     const acha = (t: string) => indice.filter((i) => `${i.t} ${i.k} ${i.x}`.toLowerCase().includes(t)).length;
@@ -2191,7 +2250,7 @@ describe('site público: Ajuda, busca e perguntas do suporte', () => {
     expect(escondido.hidden).toBe(true);
     expect(estado.textContent).toMatch(/respostas? para "SENHA"/);
     expect(lista.children.length).toBeGreaterThan(0);
-    expect(lista.children[0]!.children[0]!.href).toMatch(/^[a-z]+\.html#/);
+    expect(lista.children[0]!.children[0]!.href).toMatch(/^[a-z]+#/);
     campo.value = 'familía';
     campo.listeners.input!();
     expect(lista.children.length).toBeGreaterThan(0);
@@ -2232,9 +2291,9 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     expect(p).toContain('<h1>Conheça a Clarevo</h1>');
     expect(p).toContain('A Clarevo não é banco');
     expect(p).toContain('tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família');
-    expect(p).toContain('href="../app/index.html"');
-    expect(p).toContain('href="../seguranca.html"');
-    expect(p).toContain('href="../empresas/index.html"');
+    expect(p).toContain('href="../app/"');
+    expect(p).toContain('href="../seguranca"');
+    expect(p).toContain('href="../empresas/"');
     expect(p).not.toMatch(/R\$\s?\d|gr[áa]tis|milh[õo]es|melhor/i);
   });
 
@@ -2256,14 +2315,14 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     expect(p).toContain('Em &quot;Fatura do cartão&quot;, ela soma os juros do rotativo, os juros de mora, a multa e o IOF estimado');
     const tema = publishedTopics().find((t) => t.slug === 'rotativo-cartao')!;
     expect(p).toContain(`<p>${esc(tema.short)}</p>`);
-    expect(p).toContain('href="../calculadoras/multa-e-juros.html"');
-    expect(p).toContain('href="../aprender/rotativo-cartao.html"');
+    expect(p).toContain('href="../calculadoras/multa-e-juros"');
+    expect(p).toContain('href="../aprender/rotativo-cartao"');
     expect(p).not.toMatch(/\{\{/);
     // As cinco abas, pelo nome.
     expect(p).toContain('cinco abas: Resumo, Movimentos, Metas, Investir e Aprender');
     // Fontes: as páginas do site e as fontes do tema.
     const fontes = /<h3 id="fontes-clarevo">Na Clarevo<\/h3>\n<ul class="fontes-lista">([\s\S]*?)<\/ul>/.exec(p)?.[1] ?? '';
-    for (const destino of ['../app/index.html', '../ajuda/organizar.html#guia-investimentos', '../ajuda/organizar.html#guia-metas', '../calculadoras/multa-e-juros.html', '../seguranca.html', '../aprender/rotativo-cartao.html']) expect(fontes, destino).toContain(`href="${destino}"`);
+    for (const destino of ['../app/', '../ajuda/organizar#guia-investimentos', '../ajuda/organizar#guia-metas', '../calculadoras/multa-e-juros', '../seguranca', '../aprender/rotativo-cartao']) expect(fontes, destino).toContain(`href="${destino}"`);
     // O tema de Aprender com a data de revisão na mesma linha, e as fontes oficiais dele no outro grupo, cada uma com a organização em
     // negrito, o título como link e a data de consulta.
     expect(fontes).toContain(`Aprender: ${esc(tema.title)}</a> <span class="fonte-data">revisado em ${tema.reviewedOn.split('-').reverse().join('/')}</span></li>`);
@@ -2282,7 +2341,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     // O resumo cabe no limite dos posts e aparece no índice.
     const post = gerado.posts.find((x) => x.arquivo === POST_DE_NOVEMBRO)!;
     expect(post.data).toBe('2026-11-12');
-    expect(h('novidades/index.html').indexOf('2026-11-12-o-que-chegou-ao-app-em-novembro.html')).toBeLessThan(h('novidades/index.html').indexOf('2026-10-23-conheca-a-clarevo.html'));
+    expect(h('novidades/index.html').indexOf('href="2026-11-12-o-que-chegou-ao-app-em-novembro"')).toBeLessThan(h('novidades/index.html').indexOf('href="2026-10-23-conheca-a-clarevo"'));
   });
 
   it('"13º salário" usa o texto e as fontes do tema decimo-terceiro do catálogo, sem copiar à mão', () => {
@@ -2304,7 +2363,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
       }
     }
     expect(p).not.toMatch(/<ol class="fontes">/);
-    expect(p).toContain('href="../aprender/decimo-terceiro.html"');
+    expect(p).toContain('href="../aprender/decimo-terceiro"');
     expect(p).not.toMatch(/\{\{/);
     // Nada sobra de diretiva: toda "{{tema:...}}" dos posts existe no catálogo.
     for (const f of readdirSync(join(ROOT, 'site-src', 'novidades'))) {
@@ -2318,7 +2377,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     expect(p).toContain('convite enviado, convite cancelado, ativa ou encerrada');
     expect(p).toContain('números somados de finanças');
     expect(p).toContain('a Clarevo não envia e-mail de convite');
-    expect(p).toContain('href="../ajuda/beneficio.html#tema-empresa-ve"');
+    expect(p).toContain('href="../ajuda/beneficio#tema-empresa-ve"');
     expect(p).toContain('O banco de dados nega a leitura a quem administra o benefício, e isso é testado.');
     // O fim do benefício diz só o que o código garante: nada é apagado e 30 dias de acesso pleno. O plano gratuito é [A DEFINIR] e não aparece.
     expect(p).toContain('o acesso pleno continua por 30 dias, contados do encerramento da licença ou do fim do contrato');
@@ -2334,8 +2393,8 @@ describe('site público: Novidades, feed e dados estruturados', () => {
   it('o índice de Novidades lista os posts do mais novo para o mais antigo, com "Como escrevemos"; o feed e o link para ele só existem com domínio', () => {
     const i = h('novidades/index.html');
     expect(i).toContain('<h1>Novidades</h1>');
-    for (const nome of POSTS) expect(i).toContain(`href="${nome.replace('novidades/', '')}"`);
-    expect(i).toContain('href="como-escrevemos.html"');
+    for (const nome of POSTS) expect(i).toContain(`href="${nome.replace('novidades/', '').replace(/\.html$/, '')}"`);
+    expect(i).toContain('href="como-escrevemos"');
     // Sem domínio (o caso do repositório hoje) não há feed.xml, nem botão, nem <link rel="alternate"> para ele.
     const semDominio = gerarSite({ dados: { ...PREENCHIDOS, DOMÍNIO: '' }, referencia: REFERENCIA_DOS_POSTS });
     expect(semDominio.arquivos.has('novidades/feed.xml')).toBe(false);
@@ -2348,7 +2407,7 @@ describe('site público: Novidades, feed e dados estruturados', () => {
     const comDominio = gerarSite({ dados: PREENCHIDOS, referencia: REFERENCIA_DOS_POSTS });
     const ic = texto(comDominio.arquivos.get('novidades/index.html'));
     // D-115: o botão "Feed RSS" leva à página que explica o RSS e mostra o endereço; o <link rel="alternate"> continua no XML.
-    expect(ic).toContain('href="rss.html">Feed RSS</a>');
+    expect(ic).toContain('href="rss">Feed RSS</a>');
     const rss = texto(comDominio.arquivos.get('novidades/rss.html'));
     expect(rss).toContain('<h1>Acompanhar as Novidades por RSS</h1>');
     expect(rss).toContain('<input id="rss-endereco" type="text" readonly value="https://exemplo.test/novidades/feed.xml"');
@@ -2582,7 +2641,7 @@ describe('site público: vídeos de uso do app e imagens das Novidades (D-114)',
     expect(h('index.html').match(/<video\b/g)?.length).toBe(3);
     expect(h('web.html').match(/<video\b/g)?.length).toBe(4);
     // O cartão do tema leva à resposta da Ajuda sobre o tema.
-    expect(h('app/index.html')).toMatch(/<h3>Tema claro ou escuro<\/h3>[\s\S]*?<a href="\.\.\/ajuda\/conta\.html#p-tema">Como usar<\/a>/);
+    expect(h('app/index.html')).toMatch(/<h3>Tema claro ou escuro<\/h3>[\s\S]*?<a href="\.\.\/ajuda\/conta#p-tema">Como usar<\/a>/);
     expect(h('ajuda/conta.html')).toContain('id="p-tema"');
     // O script dos vídeos: do próprio site, sem rede, sem guardar nada, com as preferências de movimento e de dados. Sem botão de pausar
     // (D-115c, 19/11/2026): o próprio vídeo é o controle, com papel de botão, foco pelo teclado, Enter e Espaço e o nome que diz o que um
@@ -2836,8 +2895,8 @@ describe('site público: gerar-site.js na linha de comando', () => {
         ['"proposta, ainda sem confirmação"', (md) => (md['politica-de-privacidade.md'] += '\nAs bases abaixo são uma proposta, ainda sem confirmação jurídica.\n'), ['privacidade.html: texto de proposta ("proposta, ainda sem confirmação")']],
         ['a marca [PROPOSTA]', (md) => (md['termos-de-uso.md'] += '\n[PROPOSTA: prazo de 30 dias]\n'), ['termos.html: [PROPOSTA: prazo de 30 dias]']],
         ['travessão', (md) => (md['termos-de-uso.md'] += '\nTexto com travessão \u2014 aqui.\n'), ['termos.html: travessão']],
-        ['link interno para arquivo que não existe', (md) => (md['politica-de-privacidade.md'] += '\nVeja [o contrato](contrato.md).\n'), ['link interno quebrado em privacidade.html', 'contrato.md']],
-        ['link interno para âncora que não existe', (md) => (md['politica-de-privacidade.md'] += '\nVeja [os termos](termos-de-uso.md#nao-existe).\n'), ['link interno quebrado em privacidade.html', '#nao-existe']],
+        ['link interno para arquivo que não existe', (md) => (md['politica-de-privacidade.md'] += '\nVeja [o contrato](contrato.md).\n'), ['link interno com problema em privacidade.html', 'contrato.md']],
+        ['link interno para âncora que não existe', (md) => (md['politica-de-privacidade.md'] += '\nVeja [os termos](termos-de-uso.md#nao-existe).\n'), ['link interno com problema em privacidade.html', '#nao-existe']],
         ['[A DEFINIR', (md) => (md['exclusao-de-conta.md'] += '\nPrazo: [A DEFINIR: prazo]\n'), ['excluir-conta.html: [A DEFINIR: prazo]']],
         ['a expressão proibida', (md) => (md['termos-de-uso.md'] += `\nIsso não faz ${'sentido'}.\n`), ['termos.html: expressão proibida']],
       ];
@@ -3112,8 +3171,8 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
       expect(pagina, nome).toContain('<h2 id="o-que-muda">O que muda na sua vida</h2>');
       for (const secao of p.oQueMuda) expect(pagina, `${nome}: ${secao.titulo}`).toContain(`<h3>${esc(secao.titulo)}</h3>`);
       expect(pagina, nome).toContain(esc(p.origem));
-      for (const t of p.temas) expect(pagina, `${nome}: ${t}`).toContain(`href="../aprender/${t}.html"`);
-      for (const c of p.calculadoras) expect(pagina, `${nome}: ${c}`).toContain(`href="../calculadoras/${c}.html"`);
+      for (const t of p.temas) expect(pagina, `${nome}: ${t}`).toContain(`href="../aprender/${t}"`);
+      for (const c of p.calculadoras) expect(pagina, `${nome}: ${c}`).toContain(`href="../calculadoras/${c}"`);
       // A descrição traz o número do retrato e a fonte.
       expect(/<meta name="description" content="([^"]+)">/.exec(pagina)?.[1], nome).toContain(esc(ex.numero));
       expect(pagina, nome).toContain('<script src="painel.js" defer></script>');
@@ -3127,7 +3186,7 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
     for (const t of GLOSSARIO) {
       expect(pagina, t.termo).toContain(`<h2 id="${t.id}">${esc(t.termo)}</h2>`);
       expect(pagina, t.termo).toContain(`<a href="#${t.id}">${esc(t.termo)}</a>`);
-      for (const tema of t.temas) expect(pagina, `${t.termo}: ${tema}`).toContain(`href="../aprender/${tema}.html"`);
+      for (const tema of t.temas) expect(pagina, `${t.termo}: ${tema}`).toContain(`href="../aprender/${tema}"`);
     }
     for (const termo of ['CDI', 'IPCA', 'Selic', 'FGC', 'Come-cotas', 'Marcação a mercado', 'Liquidez', 'IR regressivo', 'IOF', 'PTAX']) expect(pagina, termo).toContain(`>${esc(termo)}</h2>`);
   });
@@ -3158,12 +3217,12 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
 
   it('as duas calculadoras novas estão no índice, no grupo "Guardar e dividir", e a do CDI liga para "CDI hoje"', () => {
     const indice = h(repo, 'calculadoras/index.html');
-    for (const c of SITE_CALCULATORS) expect(indice, c.slug).toContain(`<a class="cartao" href="${c.slug}.html"><span class="titulo-cartao">${esc(c.title)}</span>`);
-    expect(indice.indexOf('href="dividir-contas.html"')).toBeLessThan(indice.indexOf('href="juros-compostos.html"'));
-    expect(h(repo, 'calculadoras/rendimento-cdi.html')).toContain('href="../indicadores/cdi-hoje.html">CDI hoje</a>');
+    for (const c of SITE_CALCULATORS) expect(indice, c.slug).toContain(`<a class="cartao" href="${c.slug}"><span class="titulo-cartao">${esc(c.title)}</span>`);
+    expect(indice.indexOf('href="dividir-contas"')).toBeLessThan(indice.indexOf('href="juros-compostos"'));
+    expect(h(repo, 'calculadoras/rendimento-cdi.html')).toContain('href="../indicadores/cdi-hoje">CDI hoje</a>');
     // Desde 25/11/2026 (D-125), a página inicial não lista as calculadoras: o índice tem as 12, e o menu leva a ele.
-    expect(indice.match(/<a class="cartao" href="[a-z-]+\.html"><span class="titulo-cartao">/g)?.length).toBe(12);
-    expect(h(repo, 'index.html')).toContain('href="calculadoras/index.html">Calculadoras</a>');
+    expect(indice.match(/<a class="cartao" href="[a-z-]+"><span class="titulo-cartao">/g)?.length).toBe(12);
+    expect(h(repo, 'index.html')).toContain('href="calculadoras/">Calculadoras</a>');
   });
 
   it('resumo semanal: sem edição, só a página de notícias (D-117), sem "Resumos da semana" e sem página de edição', () => {
@@ -3196,11 +3255,11 @@ describe('site público: indicadores oficiais, páginas de mercado e resumo sema
       expect(edicao).toContain(`<p class="rodape-aviso">${esc(AVISO)}</p>`);
       const main = /<main[\s\S]*<\/main>/.exec(edicao)?.[0] ?? '';
       expect(main).not.toMatch(/<img\b|<script\b|<iframe\b/);
-      expect(h(g, 'noticias/index.html')).toContain('href="semana-2026-11-12.html"');
+      expect(h(g, 'noticias/index.html')).toContain('href="semana-2026-11-12"');
       expect(h(g, 'noticias/index.html')).toContain('<h2 id="resumos">Resumos da semana</h2>');
-      expect(edicao).toContain('<a href="index.html#resumos">Ver todas as edições</a>');
-      expect(h(g, 'sobre.html')).toContain('<a href="noticias/index.html">Notícias</a>');
-      expect(h(g, 'indicadores/index.html')).toContain('href="../noticias/index.html"');
+      expect(edicao).toContain('<a href="./#resumos">Ver todas as edições</a>');
+      expect(h(g, 'sobre.html')).toContain('<a href="noticias/">Notícias</a>');
+      expect(h(g, 'indicadores/index.html')).toContain('href="../noticias/"');
       const sitemap = h(g, 'sitemap.xml');
       expect(sitemap).toContain('<url><loc>https://exemplo.test/noticias/semana-2026-11-12</loc><lastmod>2026-11-12</lastmod></url>');
       // A lista de notícias, com as notícias desligadas (o padrão), fica fora; o resumo da semana, escrito pela Clarevo, entra.
@@ -3266,7 +3325,7 @@ describe('site público: notícias de fontes públicas (D-117), prontas e deslig
     expect(pagina).toContain(esc(NOTICIAS_TEXT.deOnde));
     expect(pagina).toContain('<strong>Banco Central do Brasil</strong></a>: só título, data, link e, quando o feed traz, um resumo curto.');
     expect(pagina).toContain('<strong>Agência Brasil</strong></a>: o texto pode aparecer aqui quando o feed traz a matéria inteira.');
-    expect(pagina).toContain('data-endereco-materia="materia.html" data-ler-aqui="Ler aqui" data-ler-na-fonte="Ler na fonte"');
+    expect(pagina).toContain('data-endereco-materia="materia" data-ler-aqui="Ler aqui" data-ler-na-fonte="Ler na fonte"');
     expect(pagina).toContain(`<p class="rodape-aviso">${esc(AVISO)}</p>`);
     // Nenhuma notícia vem escrita na página (a lista vem da API) e nada de imagem, iframe ou script de outro site.
     expect(main(pagina)).not.toMatch(/<img\b|<iframe\b|<video\b|<li class="noticia-item"/);

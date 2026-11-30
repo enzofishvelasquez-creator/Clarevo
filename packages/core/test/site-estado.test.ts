@@ -247,7 +247,7 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
             expect(b[0], `${nome} (${estado}), chamada final`).toEqual(['botao-principal', URL_CRIAR_CONTA, CONVITE]);
             continue;
           }
-          const destino = estado === 'lançado' ? URL_CRIAR_CONTA : nome === 'index.html' ? '#planos' : nome.includes('/') ? '../planos.html' : 'planos.html';
+          const destino = estado === 'lançado' ? URL_CRIAR_CONTA : nome === 'index.html' ? '#planos' : nome.includes('/') ? '../planos' : 'planos';
           expect(b[0], `${nome} (${estado})`).toEqual(['botao-principal', destino, 'Assine aqui']);
           // A segunda, quando há: Conheça o app ou Use no navegador, nunca a demonstração.
           if (b[1]) expect(['Conheça o app', 'Use no navegador'], `${nome} (${estado})`).toContain(b[1][2]);
@@ -294,9 +294,9 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     expect(config.MENU.map((m) => m.rotulo)).not.toContain('Segurança');
     for (const g of [pre, lancado]) {
       const h = texto(g, 'index.html');
-      expect(/<ul class="menu-lista">[\s\S]*?<\/ul>/.exec(h)?.[0]).not.toContain('seguranca.html');
-      expect(h).toContain('<li><a href="seguranca.html">Segurança e privacidade</a></li>');
-      expect(h).toMatch(/<p class="confianca"><a href="seguranca\.html">/);
+      expect(/<ul class="menu-lista">[\s\S]*?<\/ul>/.exec(h)?.[0]).not.toMatch(/href="seguranca(\.html)?"/);
+      expect(h).toContain('<li><a href="seguranca">Segurança e privacidade</a></li>');
+      expect(h).toMatch(/<p class="confianca"><a href="seguranca">/);
     }
   });
 
@@ -306,12 +306,12 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     for (const [nome, [sobe, doPlano]] of Object.entries(PLANOS)) {
       const capaDe = (g: Gerado) => /<section class="capa[^"]*">([\s\S]*?)<\/section>/.exec(texto(g, nome))?.[1] ?? '';
       expect(capaDe(lancado), nome).toContain(
-        `<div class="acoes">\n<a class="botao botao-principal" href="${URL_CRIAR_CONTA}${doPlano}" rel="noopener noreferrer">Assine aqui</a>\n<a class="botao botao-suave" href="${sobe}app/index.html">Conheça o app</a>\n</div>\n<p class="estado-produto">${TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.</p>`,
+        `<div class="acoes">\n<a class="botao botao-principal" href="${URL_CRIAR_CONTA}${doPlano}" rel="noopener noreferrer">Assine aqui</a>\n<a class="botao botao-suave" href="${sobe}app/">Conheça o app</a>\n</div>\n<p class="estado-produto">${TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.</p>`,
       );
       // Antes do lançamento, desde 27/11/2026: "Criar conta grátis" (o cadastro, com o plano da página) e "Conheça o app", com a linha do
       // convite embaixo; nenhum "Assine aqui" na capa (os planos são aonde ele leva).
       expect(capaDe(pre), nome).toContain(
-        `<div class="acoes">\n<a class="botao botao-principal" href="${URL_CRIAR_CONTA}${doPlano}" rel="noopener noreferrer">${CONVITE}</a>\n<a class="botao botao-suave" href="${sobe}app/index.html">Conheça o app</a>\n</div>\n<p class="estado-produto">${AVISO_DOS_PLANOS}</p>`,
+        `<div class="acoes">\n<a class="botao botao-principal" href="${URL_CRIAR_CONTA}${doPlano}" rel="noopener noreferrer">${CONVITE}</a>\n<a class="botao botao-suave" href="${sobe}app/">Conheça o app</a>\n</div>\n<p class="estado-produto">${AVISO_DOS_PLANOS}</p>`,
       );
       expect(capaDe(pre), nome).not.toContain('Assine aqui');
       expect(capaDe(lancado), nome).not.toContain(AVISO_DOS_PLANOS);
@@ -500,7 +500,7 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     const appLancado = texto(lancado, 'app/index.html');
     expect(appPre).toContain(`Já tem conta? <a href="${URL_ENTRAR}" rel="noopener noreferrer">Entrar na versão web</a>.`);
     expect(appLancado).toContain(`<a href="${URL_APP}" rel="noopener noreferrer">Abrir a versão web</a>.`);
-    for (const g of [pre, lancado]) expect(texto(g, 'app/index.html')).toContain('<a href="../web.html">Use a Clarevo no navegador</a>.');
+    for (const g of [pre, lancado]) expect(texto(g, 'app/index.html')).toContain('<a href="../web">Use a Clarevo no navegador</a>.');
     // As calculadoras: antes do lançamento, nenhum app para abrir (D-128: nem a demonstração); depois, a versão web.
     const calcPre = texto(pre, 'calculadoras/reserva.html');
     const calcLancado = texto(lancado, 'calculadoras/reserva.html');
