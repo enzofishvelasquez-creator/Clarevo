@@ -910,7 +910,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Reúne até 6 pessoas para ver e anotar as contas da casa em conjunto. O Pessoal de cada pessoa continua só dela.',
     where: [ACCOUNT_SCREEN, FAMILY_TEXT.title],
     steps: [
-      `Em Conta, no card ${q(FAMILY_TEXT.title)}, toque em ${q(FAMILY_TEXT.create)}, dê um nome e confirme. Quem cria é titular. Com mais de um espaço, o + do seletor de espaço, no topo das abas, também tem ${q(SPACE_TEXT.familyOption)}.`,
+      `Em Conta, no card ${q(FAMILY_TEXT.title)}, toque em ${q(FAMILY_TEXT.create)}, dê um nome e confirme. Quem cria é titular. O + do seletor de espaço, no topo das abas, também tem ${q(SPACE_TEXT.familyOption)}.`,
       `Toque em ${q(FAMILY_TEXT.invite)}, escolha ${q('Anota e vê')} ou ${q('Só vê')} e toque em ${q(FAMILY_TEXT.inviteGenerate)}. Envie o link com ${q(FAMILY_TEXT.share)}: ele vale por 7 dias e serve uma vez.`,
       `Quem recebe o link entra ou cria a conta, vê o nome da Família e quem convidou e toca em ${q(INVITE_TEXT.accept)}.`,
       `Com Família, o seletor do topo das abas mostra ${q('Pessoal')} e ${q(FAMILY_TEXT.context)}: cada tela usa o espaço escolhido, e os formulários dizem onde a anotação vai ficar. Nas telas de consulta, a pílula do espaço, no topo da tela, também troca.`,
@@ -930,7 +930,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Para quem tem CNPJ ou trabalha por conta: separa as contas do negócio das pessoais. Você anota o que entrou e o que saiu do negócio e vê quanto sobrou no mês, sem virar contabilidade.',
     where: [ACCOUNT_SCREEN, BUSINESS_TEXT.accountTitle],
     steps: [
-      `Em Conta, toque em ${q(BUSINESS_TEXT.accountCreate)}, ou, no Resumo de uma conta nova, em ${q(BUSINESS_TEXT.firstStepsTip)}. Com mais de um espaço, o + do seletor, no topo das abas, também tem ${q(SPACE_TEXT.businessOption)}. Dê o nome do negócio e confirme. O plano inclui um negócio por pessoa.`,
+      `Em Conta, toque em ${q(BUSINESS_TEXT.accountCreate)}, ou, no Resumo de uma conta nova, em ${q(BUSINESS_TEXT.firstStepsTip)}. O + do seletor, no topo das abas, e a pílula "Salvando em" de um gasto novo também têm ${q(SPACE_TEXT.businessOption)}. Dê o nome do negócio e confirme. O plano inclui um negócio por pessoa.`,
       `O nome do negócio aparece no seletor do topo das abas, ao lado de ${q('Pessoal')}: com ele escolhido, os gastos, recebimentos, contas a pagar, cartões e bancos e carteira são do negócio, com as categorias do negócio. Nas telas de consulta, como Análises, a pílula do espaço, no topo da tela, troca o espaço.`,
       `Em ${q(BUSINESS_TEXT.overviewTitle)}, veja quanto entrou, saiu e sobrou na operação no mês e nos últimos meses, as maiores saídas e, à parte, o que ficou ${q(BUSINESS_TEXT.outsideTitle)} (empréstimo, equipamento, dinheiro trazido do Pessoal). Em ${q(BUSINESS_TEXT.yearTitle)}, o ano por categoria. Em ${q(BUSINESS_TEXT.profileTitle)}, quem escolhe ${q('MEI')} vê também o limite anual.`,
       `O cartão ${q(RECEIVABLE_TEXT.cardTitle)} junta o que o negócio ainda vai receber (fiado, venda que vai cair da maquininha ou outro valor). Quando o dinheiro entrar, toque em ${q(RECEIVABLE_TEXT.receive)}: vira uma entrada comum. Na entrada, ${q(RECORD_MARKS_TEXT.section)} tem ${q(RECORD_MARKS_TEXT.invoiceLabel)} e ${q(RECORD_MARKS_TEXT.payerLabel)}. Com o tipo ${q('MEI')}, ${q(MEI_REMINDER_TEXT.title)} tem dois avisos de data.`,

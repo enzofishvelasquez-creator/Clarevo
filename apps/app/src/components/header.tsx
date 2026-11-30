@@ -1,15 +1,27 @@
-import { DEMO_PILL_MAX_FONT_SCALE, SPACE_TEXT, SUMMARY_NAV_TEXT, addMonths, contextLabelFor, contextPillText, formatMonthBR, normalizePath, type SpaceChoice } from '@clarevo/core';
+import {
+  DEMO_PILL_MAX_FONT_SCALE,
+  SPACE_TEXT,
+  SUMMARY_NAV_TEXT,
+  addMonths,
+  contextLabelFor,
+  contextPillText,
+  formPillSwitches,
+  formatMonthBR,
+  normalizePath,
+  tabsSelector,
+  type SpaceChoice,
+} from '@clarevo/core';
 import { router, useNavigation, usePathname } from 'expo-router';
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Store, Users } from 'lucide-react-native';
-import { Children, createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { PixelRatio, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, PixelRatio, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Logo } from '@/components/brand';
 import { InPanelContext } from '@/components/form-panel';
 import { HelpButton } from '@/components/help-button';
 import { yearA11yLabel } from '@/components/series-parts';
-import { SpaceSheet, useSpaceChoices } from '@/components/space-sheet';
+import { SpaceSheet, useFormSpaceChoices, useSpaceChoices } from '@/components/space-sheet';
 import { DemoPill, TopInset, Txt } from '@/components/ui';
 import { STORE_CAPTURE } from '@/lib/capture';
 import type { HelpScreen } from '@/lib/guide';
@@ -17,6 +29,7 @@ import { WIDE_CONTENT_MAX, WIDE_GUTTER, WIDE_TAB_MAX, WIDE_TOP, useShortLandscap
 import { PRIVACY_TEXT, setValuesHidden, useValuesHidden } from '@/lib/privacy';
 import { ProfileAvatar } from '@/components/profile-photo';
 import { canGoForward, useView } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { useBusiness } from '@/state/business';
 import { useSession } from '@/state/session';
 import { LOGOTYPE_HEIGHT, LOGOTYPE_WIDTH } from '@/theme/logo-paths';
@@ -308,26 +321,63 @@ const StackedPillContext = createContext(false);
  * ficar: "Salvando em Família". `fixed`: a pílula não muda, porque a tela é só do Pessoal (exportar) ou porque o rótulo já traz o
  * contexto do item aberto (pagar e editar uma conta ou um registro de outro contexto que o do seletor).
  * `switchable` (D-113b): nas telas de consulta que leem o espaço escolhido (Análises, Calendário, Evolução, Contas a pagar, Cartões,
- * Orçamento, busca), a pílula vira um botão com a seta para baixo, com mais de um espaço ou com um espaço para criar, e abre a folha de
- * espaços: trocar de espaço ali recarrega a tela com os dados do espaço escolhido. O alvo de toque tem 44 px de altura; o desenho da
- * pílula não muda. Formulários e detalhes não passam `switchable`: o espaço não muda no meio de um preenchimento.
+ * Orçamento, busca), a pílula vira um botão com a seta para baixo, com mais de um espaço, e abre a folha de espaços: trocar de espaço ali
+ * recarrega a tela com os dados do espaço escolhido. O alvo de toque tem 44 px de altura; o desenho da pílula não muda. Esta pílula segue a
+ * regra de 25/11/2026 (D-125, sinal 22: só troca com mais de um espaço); a D-133 (30/11/2026) trouxe de volta só o seletor das abas.
+ * `choose` (D-133, retorno da Elis: "achei que clicando ali em cima em Salvando em Pessoal fosse mudar para o negócio"): nos formulários
+ * que criam um registro novo, "Salvando em ..." vira um botão com a seta e abre "Onde salvar", com os espaços em que a pessoa anota e o
+ * que ainda dá para criar; escolher troca só o formulário (o que foi digitado fica). Enquanto o espaço escolhido carrega, a pílula diz
+ * "Abrindo ..." (`choose.pending`). `locked`: enquanto salva e enquanto uma tentativa com resultado incerto não foi conferida, a pílula não
+ * abre a folha (o que a falha de conexão pode ter gravado é do espaço de agora). Editar um registro que já existe não passa `choose`: a
+ * pílula fica fixa (mudar de espaço é "Mover para o espaço Negócio"). Em só ver e exportar, também fixa.
  */
-export function ContextPill({ label: given, fixed, inTab, switchable }: { label: string; fixed?: boolean; inTab?: boolean; switchable?: boolean }) {
+export function ContextPill({
+  label: given,
+  fixed,
+  inTab,
+  switchable,
+  choose,
+  locked = false,
+}: {
+  label: string;
+  fixed?: boolean;
+  inTab?: boolean;
+  switchable?: boolean;
+  /** A pílula dos formulários de registro novo: abre "Onde salvar" (D-133). */
+  choose?: FormSpaceControl;
+  /** Com `choose`: o formulário está salvando ou tem uma tentativa incerta por conferir; a pílula continua à vista, sem abrir a folha. */
+  locked?: boolean;
+}) {
   const { auth } = useSession();
   const { space: kind } = useView();
   const business = useBusiness();
   const choices = useSpaceChoices();
+  const formChoices = useFormSpaceChoices();
   const [open, setOpen] = useState(false);
+  const target = useRef<View>(null);
   // As capturas das lojas mostram a pílula de uma conta real ("Salvando em Pessoal"), sem o selo (`STORE_CAPTURE`).
   const demo = auth.mode === 'demo' && !STORE_CAPTURE;
-  // No negócio (D-113), o último "Pessoal" vira o nome do negócio ("Salvando em Sacolé da Mãe").
-  const label = fixed ? given : contextLabelFor(given, kind, business.data?.name);
+  // No negócio (D-113), o último "Pessoal" vira o nome do negócio ("Salvando em Sacolé da Mãe"). A pílula do formulário já recebe o nome
+  // do espaço do formulário, que pode ser outro que o das telas; com a troca em andamento, "Abrindo Sacolé da Maria…".
+  const label = choose?.pending ? SPACE_TEXT.opening(choose.pending.name) : fixed || choose ? given : contextLabelFor(given, kind, business.data?.name);
   // Nas abas, o selo "Demonstração" já está no cabeçalho: a pílula fica branca e diz só o contexto.
   const text = contextPillText(label, demo, inTab);
   const lime = demo && !inTab;
   const color = lime ? colors.textOnAccent : colors.brand;
-  // A pílula só troca de espaço com mais de um espaço (estudo de 25/11/2026, sinal 22): só com o Pessoal, ela só diz o espaço.
-  const canSwitch = Boolean(switchable) && !fixed && choices.spaces.length > 1;
+  // Nas telas de consulta, a pílula só troca de espaço com mais de um espaço (estudo de 25/11/2026, sinal 22, mantido na D-133): só com o
+  // Pessoal, ela só diz o espaço. No formulário de um registro novo (`choose`, D-133), troca também só com o Pessoal, porque a folha oferece
+  // criar o espaço Negócio e a Família; vale o acesso da conta (`choose.canWrite`), e a folha só oferece os espaços em que a pessoa anota.
+  const canSwitch = choose ? formPillSwitches(formChoices, choose.canWrite) : Boolean(switchable) && !fixed && choices.spaces.length > 1;
+  // Ao fechar a folha, o foco volta para a pílula: na web, o fechar do Modal deixava o foco no começo da página; no celular, o leitor de
+  // tela recebe o foco nela depois de a folha sair.
+  const close = () => {
+    setOpen(false);
+    if (Platform.OS === 'web') setTimeout(() => (target.current as unknown as { focus?: () => void } | null)?.focus?.(), 0);
+    else
+      setTimeout(() => {
+        if (target.current) AccessibilityInfo.sendAccessibilityEvent(target.current, 'focus');
+      }, 400);
+  };
   // Na linha de baixo do cabeçalho do celular (StackedPillContext), a pílula tem a largura da faixa toda e não precisa da margem da direita
   // (era para afastar do "?"). O alvo de 44 px da pílula que troca de espaço avança por igual sobre o respiro de cima e de baixo, até a
   // altura da pílula fixa: a faixa tem a mesma altura com ou sem a seta (a pílula tem 18 px de linha, que crescem com a letra do aparelho,
@@ -347,13 +397,16 @@ export function ContextPill({ label: given, fixed, inTab, switchable }: { label:
   return (
     <>
       <Pressable
+        ref={target}
         accessibilityRole="button"
         accessibilityLabel={`Espaço: ${text}`}
-        accessibilityHint={SPACE_TEXT.pillHint}
+        accessibilityHint={choose ? SPACE_TEXT.formPillHint : SPACE_TEXT.pillHint}
+        accessibilityState={{ disabled: locked }}
+        disabled={locked}
         onPress={() => setOpen(true)}
         style={(s) => [styles.pillTarget, slack > 0 && { marginVertical: -slack }, (s as { focused?: boolean }).focused && focusOnBrand]}>
         {({ pressed }) => (
-          <View style={[styles.pill, styles.pillRow, stacked && styles.pillStacked, lime && styles.pillDemo, pressed && { opacity: 0.85 }]}>
+          <View style={[styles.pill, styles.pillRow, stacked && styles.pillStacked, lime && styles.pillDemo, pressed && { opacity: 0.85 }, locked && styles.pillLocked]}>
             <Txt variant="caption" color={color} style={{ fontFamily: fonts.bold, flexShrink: 1 }}>
               {text}
             </Txt>
@@ -364,29 +417,36 @@ export function ContextPill({ label: given, fixed, inTab, switchable }: { label:
           </View>
         )}
       </Pressable>
-      {open ? <SpaceSheet mode="trocar" onClose={() => setOpen(false)} /> : null}
+      {open && choose ? (
+        // Com a troca em andamento, a folha marca o espaço pedido; tocar no espaço que está na tela cancela a troca.
+        <SpaceSheet mode="salvar" current={choose.pending?.kind ?? choose.current} onChoose={choose.choose} onCreate={choose.create} onClose={close} />
+      ) : null}
+      {open && !choose ? <SpaceSheet mode="trocar" onClose={close} /> : null}
     </>
   );
 }
 
 /**
  * Seletor de espaço nas abas (CL-V002, D-113b): Pessoal, a Família (D-055, quem tem uma) e o negócio (D-113, pelo nome, quem tem um). A
- * pílula branca desliza em 200 ms (sem animação com "reduzir movimento"). Aparece nas abas que dependem do espaço (Resumo, Movimentos e
- * Metas) só com mais de um espaço (estudo de 25/11/2026, sinal 22: o seletor para quem só tem o Pessoal, e o "Pessoal" repetido em Metas,
- * pareciam descuido). É a única indicação do espaço na tela. O "+" fica enquanto houver um espaço para criar e abre a folha "Criar um
- * espaço"; só com o Pessoal, o espaço Negócio e a Família se criam em Conta ("Plano e espaços") e pelo atalho de Primeiros passos.
- * Investir é só do Pessoal e não tem o seletor.
+ * pílula branca desliza em 200 ms (sem animação com "reduzir movimento"). Aparece sempre nas abas que dependem do espaço (Resumo,
+ * Movimentos e Metas), também só com o Pessoal (D-133, 30/11/2026, retorno da Elis: "Precisa ter uma área mais visível na página
+ * principal, pq pra mim tá escondido"; de 25/11 a 30/11, o estudo de 25/11/2026, sinal 22, o escondia só com o Pessoal). Só com o
+ * Pessoal, ele fica compacto: a pílula "Pessoal" e o "+" discreto, encostados à esquerda (`tabsSelector`, no núcleo). É a única
+ * indicação do espaço na tela. O "+" fica enquanto houver um espaço para criar e abre a folha "Criar um espaço". Investir é só do Pessoal
+ * e não tem o seletor.
  */
 export function ContextSwitch() {
-  const { spaces, creatable } = useSpaceChoices();
-  if (spaces.length < 2) return null;
-  return <ContextSwitchTrack options={spaces} creatable={creatable.length > 0 ? SPACE_TEXT.createA11y(creatable) : null} />;
+  const choices = useSpaceChoices();
+  const layout = tabsSelector(choices);
+  if (!layout.shown) return null;
+  return <ContextSwitchTrack options={choices.spaces} single={layout.compact} creatable={layout.plus ? SPACE_TEXT.createA11y(choices.creatable) : null} />;
 }
 
-function ContextSwitchTrack({ options, creatable }: { options: readonly SpaceChoice[]; creatable: string | null }) {
+function ContextSwitchTrack({ options, single, creatable }: { options: readonly SpaceChoice[]; single: boolean; creatable: string | null }) {
   const { space: active, setSpace } = useView();
   // Versão para computador (pedido do Enzo, 23/11/2026): o seletor fica compacto, com cada opção de 160 a 240 px, em vez de ocupar o
-  // cartão de ponta a ponta (só com o Pessoal, era uma barra branca larga). No celular, continua na largura da faixa.
+  // cartão de ponta a ponta (só com o Pessoal, era uma barra branca larga). No celular, continua na largura da faixa; só com o Pessoal
+  // (`single`, D-133, 30/11/2026), fica compacto também no celular: a pílula "Pessoal" e o "+", encostados à esquerda.
   const compact = useWideLayout();
   const reduced = useReducedMotion();
   // Onde cada opção ficou no trilho (x e largura). No celular, cada opção tem a largura do nome (revisão de 23/11/2026: em partes iguais,
@@ -406,8 +466,9 @@ function ContextSwitchTrack({ options, creatable }: { options: readonly SpaceCho
   const x = useSharedValue(0);
   const w = useSharedValue(0);
   const slides = options.length > 1;
-  // Letra grande do aparelho: as opções dividem o trilho em partes iguais (como antes da revisão de 23/11/2026), com reticências.
-  const equal = !compact && PixelRatio.getFontScale() > 1.3;
+  // Letra grande do aparelho: as opções dividem o trilho em partes iguais (como antes da revisão de 23/11/2026), com reticências. Só com o
+  // Pessoal, o trilho tem a largura da opção e do "+": nada a dividir.
+  const equal = !compact && !single && PixelRatio.getFontScale() > 1.3;
 
   useEffect(() => {
     if (spotW < 0) return;
@@ -425,9 +486,9 @@ function ContextSwitchTrack({ options, creatable }: { options: readonly SpaceCho
   const names = options.map((o) => (o.kind === 'negocio' ? 'Negócio' : o.label)).join(', ');
 
   return (
-    <View style={[styles.track, compact && styles.trackCompact]}>
+    <View style={[styles.track, (compact || single) && styles.trackCompact]}>
       <View
-        style={[styles.tabs, compact && styles.tabsCompact]}
+        style={[styles.tabs, (compact || single) && styles.tabsCompact]}
         accessibilityRole="tablist"
         // "Escolher o espaço: Pessoal ou Família": sem o "Espaço:" das pílulas, que diz o espaço de uma tela (só o Pessoal, o nome seria igual).
         accessibilityLabel={`${SPACE_TEXT.switchTitle}: ${names.replace(/, ([^,]+)$/, ' ou $1')}`}>
@@ -452,6 +513,7 @@ function ContextSwitchTrack({ options, creatable }: { options: readonly SpaceCho
                 // Só o nome do negócio (escrito pela pessoa, pode ser longo) encolhe e é cortado; "Pessoal" e "Família" ficam inteiros.
                 o.kind === 'negocio' && styles.optionShrinks,
                 equal && styles.optionEqual,
+                single && !compact && styles.optionSingle,
                 compact && styles.optionCompact,
                 compact && options.length > 2 && styles.optionCompactThree,
                 (!placed || !slides) && selected && styles.optionSelected,
@@ -605,6 +667,8 @@ const styles = StyleSheet.create({
   // A pílula que abre a folha de espaços (D-113b): o alvo tem 44 px de altura, com a pílula do mesmo desenho no meio.
   pillTarget: { minHeight: 44, justifyContent: 'center', flexShrink: 1, borderRadius: radius.pill },
   pillRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  // Enquanto o formulário salva ou confere uma tentativa incerta, a pílula fica mais clara e não abre a folha.
+  pillLocked: { opacity: 0.6 },
   pillChevron: { flexShrink: 0 },
   track: { flexDirection: 'row', backgroundColor: colors.brandDeep, borderRadius: radius.md, padding: 4, gap: 4 },
   tabs: { flex: 1, minWidth: 0, flexDirection: 'row' },
@@ -636,6 +700,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
   },
   optionShrinks: { flexShrink: 1 },
+  // Celular, só com o Pessoal (D-133, 30/11/2026): a pílula na largura do nome, com o respiro dos lados, sem esticar até o "+".
+  optionSingle: { flexGrow: 0, paddingHorizontal: space[4] },
   // Letra grande do aparelho (acima de 1,3): os nomes não cabem lado a lado; partes iguais, com reticências, para nenhum sair do trilho.
   optionEqual: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   optionSelected: { backgroundColor: colors.surfaceOnBrand },

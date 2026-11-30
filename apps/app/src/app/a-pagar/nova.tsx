@@ -2,10 +2,10 @@ import { isChoosableExpenseCategory, DESCRIPTION_MAX, MAX_RECORD_CENTS, charCoun
 import { useLocalSearchParams } from 'expo-router';
 
 import { CommitmentForm } from '@/components/commitment-form';
-import { LoadingState } from '@/components/states';
-import { useWork } from '@/state/data';
+import { FormSpaceWaiting } from '@/components/form-space-parts';
+import { useFormSpace } from '@/state/form-space';
 
-type Params = { descricao?: string; valor?: string; vencimento?: string; categoria?: string; origem?: string };
+type Params = { descricao?: string; valor?: string; vencimento?: string; categoria?: string; origem?: string; espaco?: string };
 
 /** Preenchimento opcional pela rota ("Adicionar a conta do próximo mês"): só entram valores válidos, campo a campo. */
 function prefillFrom(p: Params): Partial<CommitmentInput> | undefined {
@@ -23,8 +23,9 @@ function prefillFrom(p: Params): Partial<CommitmentInput> | undefined {
 
 export default function NovaContaAPagar() {
   const params = useLocalSearchParams<Params>();
-  const space = useWork().data;
-  if (!space) return <LoadingState />;
+  // O espaço das telas ou o do formulário de onde a pessoa veio (`?espaco=`); a pílula troca só este formulário (D-133, 30/11/2026).
+  const { space, control, loadFailed, retry } = useFormSpace(params.espaco);
+  if (!space) return <FormSpaceWaiting title="Anotar conta a pagar" failed={loadFailed} onRetry={retry} />;
   // origem=registro (D-107): veio de "Cadastrar conta a pagar" em Anotar gasto; depois de salvar, volta para lá.
-  return <CommitmentForm mode={{ type: 'nova', prefill: prefillFrom(params), backToRecord: params.origem === 'registro' }} space={space} />;
+  return <CommitmentForm mode={{ type: 'nova', prefill: prefillFrom(params), backToRecord: params.origem === 'registro' }} space={space} spaceControl={control} />;
 }

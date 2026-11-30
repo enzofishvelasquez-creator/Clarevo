@@ -200,6 +200,8 @@ export interface WorkResult {
   isPending: boolean;
   isError: boolean;
   isSuccess: boolean;
+  /** Uma leitura (o espaço ou as contas do contexto) está em andamento, inclusive a que repete uma que falhou. */
+  isFetching: boolean;
   error: Error | null;
   refetch: () => Promise<unknown>;
 }
@@ -271,6 +273,7 @@ export function useWorkOf(kind: SpaceKind): WorkResult {
     isPending: space.isPending || loadingOther,
     isError: failed,
     isSuccess: data !== undefined,
+    isFetching: space.isFetching || (other && accounts.isFetching),
     error: (space.error ?? accounts.error) as Error | null,
     refetch: () => (space.isError ? space.refetch() : other && accounts.isError ? accounts.refetch() : space.refetch()),
   };

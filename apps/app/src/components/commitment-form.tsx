@@ -30,9 +30,11 @@ import {
   newOperationKey,
   recordUncertain,
   refuseKey,
+  reconcileStep,
   relevantAttempts,
   repeatAfterSaved,
   settleSlot,
+  spaceSnapshot,
   parseBRL,
   parseDateBR,
   validateCommitmentDraft,
@@ -56,6 +58,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BoletoReader } from '@/components/boleto-scan';
 import { ConfirmDialog } from '@/components/dialog';
+import { FormSpaceBanners } from '@/components/form-space-parts';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
 import { useSavedBefore } from '@/components/saved-before';
@@ -68,6 +71,7 @@ import { flash } from '@/lib/flash';
 import { KEYBOARD_BEHAVIOR } from '@/lib/keyboard';
 import { explanationHref } from '@/lib/learn';
 import { useAttemptSlot, useCreateCommitment, useLimitWatch, useUpdateCommitment, withNotice, type WorkSpace } from '@/state/data';
+import type { FormSpaceControl } from '@/state/form-space';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
 
@@ -89,8 +93,10 @@ const monthWord = (dueOn: string, today: string) => `${formatMonthName(monthOf(d
  * Anotar e editar conta a pagar. Mesmos cuidados do RecordForm: rascunho preservado, chave por conteúdo e reconciliação.
  * Conta de gasto fixo ("Só esta conta"): o vencimento fica no mesmo mês (o banco recusa outro mês) e a conta passa a ser
  * alterada só neste mês. "Informar o valor da conta" tira a marca de estimado, mesmo com o valor igual à estimativa.
+ * `spaceControl` (D-133, 30/11/2026): numa conta nova, a pílula "Salvando em ..." troca o espaço do formulário; a categoria que não
+ * existe no espaço novo volta para "Sem categoria", e o resto do que foi digitado fica.
  */
-export function CommitmentForm({ mode, space: personal }: { mode: CommitmentFormMode; space: WorkSpace }) {
+export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: CommitmentFormMode; space: WorkSpace; spaceControl?: FormSpaceControl }) {
   const { today } = useSession();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -147,6 +153,21 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const editingId = mode.type === 'editar' ? mode.commitment.id : null;
+  // A pílula troca o espaço só numa conta nova (D-133, 30/11/2026). Enquanto salva e enquanto uma tentativa com resultado incerto não foi
+  // conferida, a pílula não troca: o que a falha de conexão pode ter gravado é do espaço de agora.
+  const pillControl = mode.type === 'nova' ? spaceControl : undefined;
+  const pillLocked = busy || relevantAttempts(attempts).length > 0;
+
+  // Outro espaço pela pílula: a categoria que não existe no espaço novo volta para "Sem categoria".
+  const shownContext = useRef(personal.contextId);
+  useEffect(() => {
+    if (mode.type !== 'nova' || shownContext.current === personal.contextId) return;
+    shownContext.current = personal.contextId;
+    const list = contextCategories(personal.contextKind, 'despesa');
+    setDraft((d) => (d.category !== null && !list.includes(d.category) ? { ...d, category: null } : d));
+    setErrors((e) => ({ ...e, category: undefined }));
+    setBanner(null);
+  }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
   usePreventRemove(dirty && !leaveTo, ({ data }) => {
@@ -236,10 +257,11 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
   };
 
   /**
-   * Resultado de rede incerto: antes de repetir, conferir se alguma tentativa anterior foi gravada.
+   * Resultado de rede incerto: antes de repetir, conferir se alguma tentativa anterior foi gravada (`reconcileStep`, no núcleo).
    * - Gravada e excluída depois: não conta como salva (a tentativa é esquecida e o envio segue com chave nova).
-   * - Gravada em uma visita anterior ao formulário: não conclui sozinha, porque pode ser outra conta igual de verdade. Devolve `asked`
-   *   e o formulário pergunta ("Esta conta a pagar já tinha sido salva. Anotar outra igual?").
+   * - Gravada em uma visita anterior ao formulário, ou em outro espaço que o do formulário agora (D-133: a pílula trocou o espaço depois
+   *   da falha): não conclui sozinha nem edita a do outro espaço. Devolve `asked` e o formulário pergunta ("Esta conta a pagar já tinha
+   *   sido salva. Anotar outra igual?").
    * - Gravada nesta visita: se o preenchimento mudou depois da falha, aplica o preenchimento atual como edição dessa mesma conta a
    *   pagar (nunca cria uma segunda).
    * Devolve o ID, ou null se nada foi gravado. As tentativas só são esquecidas depois que a leitura e a edição de acompanhamento dão
@@ -256,8 +278,9 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
         dropAttempts(attempts, (a) => a.key === attempt.key);
         continue;
       }
-      if (attempt.carried) return { id: op.commitmentId, asked: attempt };
-      if (attempt.snapshot === snapshot) {
+      const step = reconcileStep(attempt, snapshot, current.contextId, contextId);
+      if (step === 'ask') return { id: op.commitmentId, asked: attempt };
+      if (step === 'done') {
         settleSlot(attempts);
         return { id: op.commitmentId, asked: null };
       }
@@ -286,7 +309,8 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
   };
 
   const submit = async (override?: { version: number; dueOn: string }) => {
-    if (busy) return; // envio repetido bloqueado enquanto o anterior não termina
+    // Envio repetido bloqueado enquanto o anterior não termina; com a troca de espaço em andamento, "Salvar" espera o espaço abrir.
+    if (busy || pillControl?.pending) return;
     const current = override ?? base;
     const v = validateCommitmentDraft(draft, today, { originalDueOn: current?.dueOn });
     if (!v.ok) {
@@ -307,7 +331,8 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
     setPaidElsewhere(false);
     setBusy(true);
     const version = current?.version ?? 0;
-    const snapshot = JSON.stringify([input, version]);
+    // O espaço vai no conteúdo (D-133): o mesmo preenchimento em outro espaço é outra conta, nunca a de antes da troca.
+    const snapshot = spaceSnapshot(contextId, input, version);
     try {
       if (relevantAttempts(attempts, snapshot).length > 0) {
         const found = await reconcile(input, snapshot);
@@ -398,7 +423,8 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
 
   /** "Todo mês", "Todo ano" e "Parcelado": abrem o formulário de série com o que já foi digitado (valores válidos, campo a campo). */
   const toSeries = (tipo: 'mensal' | 'anual' | 'parcelada') => {
-    const params: Record<string, string> = { tipo };
+    // O cadastro abre no mesmo espaço deste formulário (D-133, 30/11/2026).
+    const params: Record<string, string> = { tipo, espaco: personal.contextKind };
     const description = draft.description.trim();
     if (description) params.descricao = description;
     const cents = parseBRL(draft.amountText);
@@ -439,9 +465,10 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
       <SubHeader
         title={mode.type === 'nova' ? 'Anotar conta a pagar' : informValue ? 'Informar o valor da conta' : 'Editar conta a pagar'}
         onBack={requestCancel}
-        right={<ContextPill label={`Salvando em ${contextName}`} fixed />}
+        right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} locked={pillLocked} />}
       />
       <Screen contentStyle={styles.body}>
+        <FormSpaceBanners control={pillControl} />
         {conflict ? (
           <Banner tone="erro" icon={AlertCircle}>
             <Txt variant="label" color={colors.error}>
@@ -651,6 +678,7 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
               label={retry ? 'Tentar de novo' : 'Salvar conta a pagar'}
               busy={busy}
               busyLabel="Salvando…"
+              disabled={Boolean(pillControl?.pending)}
               onPress={() => submit()}
               style={styles.save}
             />
@@ -669,7 +697,7 @@ export function CommitmentForm({ mode, space: personal }: { mode: CommitmentForm
           setConfirmDiscard(null);
           if (action) leave(action);
         }}>
-        <UnsavedChangesText />
+        <UnsavedChangesText kind={personal.contextKind} businessName={personal.businessName} />
       </ConfirmDialog>
     </KeyboardAvoidingView>
   );

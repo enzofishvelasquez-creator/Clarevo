@@ -80,7 +80,9 @@ export default function InvestimentosScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen wide>
-        {/* Investir é só do Pessoal: com mais de um espaço, a pílula diz isso; só com o Pessoal, nenhuma indicação de espaço (sinal 22). */}
+        {/* Investir é só do Pessoal e não tem o seletor (a D-133, 30/11/2026, que trouxe de volta o seletor das abas só com o Pessoal,
+            não muda esta aba): com mais de um espaço, a pílula diz isso; só com o Pessoal, nenhuma indicação de espaço (estudo de 25/11/2026,
+            sinal 22). */}
         <AppHeader title={T.tabTitle} context={multiSpace ? 'Pessoal' : undefined} contextFixed />
         <Body>
           <FlashBanner message={notice} />
