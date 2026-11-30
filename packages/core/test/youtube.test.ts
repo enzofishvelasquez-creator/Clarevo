@@ -16,11 +16,12 @@ const require = createRequire(import.meta.url);
 type Cena = { tipo: string; narracao: string; ini: number; dur: number; imagem?: string; nota?: string; rotulo?: string; rodape?: string; convite?: string };
 type Video = { id: string; slug: string; titulo: string; cenas: Cena[]; descricao: string[]; fontes: string[] };
 const { catalogo } = require(join(ROOT, 'scripts', 'site', 'catalogo.js')) as { catalogo: () => unknown };
-const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
+const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
   videos: (c: unknown) => Video[];
   lerExemploDoAno: (e: string) => { itens: { nome: string; valor: string }[]; ano: string; mes: string };
   lerExemploParcelado: (e: string) => Record<string, string | number>;
   lerExemploReserva: (e: string) => unknown;
+  lerExemploFixoVariavel: (e: string) => unknown;
   centavos: (r: string) => number;
 };
 const { tempos, legendas, conferir, capitulos, PROIBIDO } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
@@ -60,6 +61,17 @@ describe('vídeos do YouTube', () => {
     for (const c of y03.cenas.filter((x) => x.tipo === 'exemplo' || x.tipo === 'taxa')) expect(`${c.rotulo} ${c.rodape}`).toMatch(/fictíci/i);
     expect(narracao).not.toMatch(/cofrinho|caixinha|investir|aplica/i);
     expect(() => lerExemploReserva('Com gastos essenciais de R$ 3.750,00 por mês, guarde 6 meses.')).toThrow(/precisa ser revisto/);
+  });
+
+  it('o Y04 usa o exemplo de "gasto-fixo-variavel" e as somas fecham', () => {
+    const y04 = lista.find((v) => v.id === 'y04')!;
+    const comp = y04.cenas.find((c) => c.tipo === 'compara') as Cena & { esquerda: { valor: string }; direita: { valor: string }; diferenca: string };
+    expect(comp.esquerda.valor).toBe('R$ 2.620,00');
+    expect(comp.direita.valor).toBe('R$ 1.272,40');
+    expect(centavos(comp.esquerda.valor) + centavos(comp.direita.valor)).toBe(centavos('R$ 3.892,40'));
+    expect(comp.diferenca).toContain('R$ 3.892,40');
+    expect(`${comp.rotulo} ${comp.rodape}`).toMatch(/fictíci/i);
+    expect(() => lerExemploFixoVariavel('Aluguel de R$ 2.500,00 por mês.')).toThrow(/precisa ser revisto/);
   });
 
   it('recusa um exemplo que mudou de forma', () => {
