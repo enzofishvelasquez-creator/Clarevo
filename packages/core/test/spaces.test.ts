@@ -10,11 +10,16 @@ import {
   FIRST_STEPS_TEXT,
   GUIDE_ENTRIES,
   SPACE_TEXT,
+  BUDGET_CELEBRATION_TEXT,
   businessShortcutShown,
   formPillSwitches,
   formSpaceChoices,
+  formSpaceCreatedSwitches,
+  formSpaceFor,
   formSpaceParam,
+  reconcileStep,
   spaceChoices,
+  spaceSnapshot,
   tabsSelector,
 } from '../src';
 
@@ -75,7 +80,7 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
     expect(SPACE_TEXT.choiceA11y({ kind: 'pessoal', label: 'Pessoal' })).toBe('Pessoal');
   });
 
-  it('decisão de 27/11/2026: o seletor das abas aparece sempre; só com o Pessoal, compacto, com o "+"', () => {
+  it('D-133, 30/11/2026: o seletor das abas aparece sempre; só com o Pessoal, compacto, com o "+"', () => {
     expect(tabsSelector(spaceChoices(false, null))).toEqual({ shown: true, compact: true, plus: true });
     // Enquanto as leituras não chegaram: o "Pessoal", sem o "+" (não pisca).
     expect(tabsSelector(spaceChoices(undefined, undefined))).toEqual({ shown: true, compact: true, plus: false });
@@ -106,6 +111,58 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
     expect(formPillSwitches(formSpaceChoices(null, null), false)).toBe(false);
   });
 
+  it('D-133 (revisão): a pílula vale pelo acesso da conta, não pelo papel no espaço de agora (quem está numa Família só para ver ainda troca para o Pessoal ou o negócio)', () => {
+    // A folha só traz os espaços em que a pessoa anota; com o negócio dela, há para onde ir mesmo que as telas estejam numa Família só para ver.
+    expect(formPillSwitches(formSpaceChoices({ role: 'leitor' }, { name: 'Oficina', role: 'titular' }), true)).toBe(true);
+    // Leitora da Família, sem negócio: o Pessoal e "criar o espaço Negócio".
+    expect(formPillSwitches(formSpaceChoices({ role: 'leitor' }, null), true)).toBe(true);
+  });
+
+  it('D-133 (revisão): o formulário só fica num espaço em que a pessoa anota; um espaço que ela não tem ou em que só vê vira o Pessoal', () => {
+    expect(formSpaceFor('pessoal', undefined, undefined)).toBe('pessoal');
+    expect(formSpaceFor('negocio', null, { role: 'titular' })).toBe('negocio');
+    expect(formSpaceFor('negocio', null, { role: 'membro' })).toBe('negocio');
+    expect(formSpaceFor('familia', { role: 'membro' }, null)).toBe('familia');
+    // ?espaco=negocio sem negócio (encerrado, ou nunca criado): o Pessoal.
+    expect(formSpaceFor('negocio', null, null)).toBe('pessoal');
+    expect(formSpaceFor('familia', null, null)).toBe('pessoal');
+    // ?espaco=familia ou ?espaco=negocio de quem só vê (endereço mexido), e as telas numa Família só para ver com um atalho que abre o
+    // formulário: o Pessoal, nunca um formulário preso num espaço em que o banco recusaria a gravação.
+    expect(formSpaceFor('familia', { role: 'leitor' }, null)).toBe('pessoal');
+    expect(formSpaceFor('negocio', null, { role: 'leitor' })).toBe('pessoal');
+    // Enquanto a leitura não chegou: espera (null), sem cair no Pessoal antes da hora.
+    expect(formSpaceFor('negocio', null, undefined)).toBeNull();
+    expect(formSpaceFor('familia', undefined, { role: 'titular' })).toBeNull();
+  });
+
+  it('D-133 (revisão): o espaço criado pela folha "Onde salvar" só leva o formulário junto quando a pessoa anota nele', () => {
+    expect(formSpaceCreatedSwitches('negocio', null, { role: 'titular' })).toBe(true);
+    expect(formSpaceCreatedSwitches('familia', { role: 'titular' }, null)).toBe(true);
+    // Pela tela da Família, a pessoa aceitou um convite para só ver: o formulário fica onde estava.
+    expect(formSpaceCreatedSwitches('familia', { role: 'leitor' }, null)).toBe(false);
+    expect(formSpaceCreatedSwitches('negocio', null, undefined)).toBe(false);
+  });
+
+  it('D-133 (revisão): o espaço vai no conteúdo de uma tentativa; o mesmo preenchimento em outro espaço é outra anotação', () => {
+    const input = { description: 'Embalagens', amountCents: 3550, occurredOn: '2026-10-05', category: null };
+    expect(spaceSnapshot('ctx-pessoal', input, 0)).toBe(JSON.stringify(['ctx-pessoal', input, 0]));
+    expect(spaceSnapshot('ctx-pessoal', input, 0)).not.toBe(spaceSnapshot('ctx-negocio', input, 0));
+  });
+
+  it('D-133 (revisão): uma tentativa incerta achada gravada em outro espaço que o do formulário pergunta, e nunca vira edição nem "salvo"', () => {
+    const snap = spaceSnapshot('ctx-pessoal', { d: 'Luz' }, 0);
+    const now = spaceSnapshot('ctx-negocio', { d: 'Luz' }, 0);
+    // Mesma visita, mesmo espaço: o mesmo conteúdo está salvo; outro conteúdo vira edição do mesmo item (comportamento de sempre).
+    expect(reconcileStep({ snapshot: snap }, snap, 'ctx-pessoal', 'ctx-pessoal')).toBe('done');
+    expect(reconcileStep({ snapshot: snap }, spaceSnapshot('ctx-pessoal', { d: 'Água' }, 0), 'ctx-pessoal', 'ctx-pessoal')).toBe('update');
+    // Salvo no Pessoal (a conexão caiu), a pílula passou o formulário para o negócio e a pessoa salvou de novo: pergunta ("já tinha sido
+    // salvo"), sem editar a conta do Pessoal com a conta do negócio nem dar o do Pessoal como salvo no negócio.
+    expect(reconcileStep({ snapshot: snap }, now, 'ctx-pessoal', 'ctx-negocio')).toBe('ask');
+    expect(reconcileStep({ snapshot: snap }, snap, 'ctx-pessoal', 'ctx-negocio')).toBe('ask');
+    // Visita anterior: pergunta, como sempre.
+    expect(reconcileStep({ snapshot: snap, carried: true }, snap, 'ctx-pessoal', 'ctx-pessoal')).toBe('ask');
+  });
+
   it('o espaço pedido pelo endereço do formulário (?espaco=) só vale com um dos três', () => {
     expect(formSpaceParam('negocio')).toBe('negocio');
     expect(formSpaceParam('familia')).toBe('familia');
@@ -123,7 +180,7 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
     expect(businessShortcutShown(undefined, 'pessoal', true)).toBe(false);
   });
 
-  it('os textos da decisão de 27/11/2026', () => {
+  it('os textos da D-133, 30/11/2026', () => {
     expect(SPACE_TEXT.saveTitle).toBe('Onde salvar');
     expect(SPACE_TEXT.saveIntro).toBe('O que você já preencheu continua no formulário.');
     expect(SPACE_TEXT.saveGroup).toBe('Salvar em');
@@ -131,6 +188,15 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
     expect(SPACE_TEXT.businessShortcut).toBe('Anotar no negócio');
     expect(SPACE_TEXT.businessShortcutHint('Sacolé da Maria')).toBe('Abre Anotar saída em Sacolé da Maria');
     expect(SPACE_TEXT.businessShortcutHint('  ')).toBe('Abre Anotar saída em Negócio');
+    expect(SPACE_TEXT.opening('Sacolé da Maria')).toBe('Abrindo Sacolé da Maria…');
+    expect(SPACE_TEXT.opening('Família')).toBe('Abrindo Família…');
+    expect(SPACE_TEXT.formLoadFailed).toBe('Não foi possível abrir o formulário agora. Tente de novo.');
+    expect(SPACE_TEXT.createdHere('negocio', 'Pintura do Léo')).toBe('Espaço Negócio criado. Este formulário agora salva em Pintura do Léo.');
+    expect(SPACE_TEXT.createdHere('negocio', ' ')).toBe('Espaço Negócio criado. Este formulário agora salva em Negócio.');
+    expect(SPACE_TEXT.createdHere('familia', '')).toBe('Família criada. Este formulário agora salva na Família.');
+    // Dois cartões com o mesmo nome no Resumo dos primeiros dias do mês: o da comemoração fala do mês que fechou.
+    expect(BUDGET_CELEBRATION_TEXT.eyebrow).toBe('Orçamento do mês passado');
+    expect(BUDGET_CELEBRATION_TEXT.eyebrow).not.toBe(BUDGET_TEXT.summary.title);
     expect(BUSINESS_WORDS.switchToIn).toBe('É uma entrada? Anotar entrada');
     expect(BUSINESS_WORDS.switchToOut).toBe('É uma saída? Anotar saída');
     expect(BUDGET_TEXT.summary).toEqual({
@@ -148,6 +214,11 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
       SPACE_TEXT.saveFailed,
       SPACE_TEXT.businessShortcut,
       SPACE_TEXT.businessShortcutHint('Sacolé da Maria'),
+      SPACE_TEXT.opening('Sacolé da Maria'),
+      SPACE_TEXT.formLoadFailed,
+      SPACE_TEXT.createdHere('negocio', 'Sacolé da Maria'),
+      SPACE_TEXT.createdHere('familia', ''),
+      BUDGET_CELEBRATION_TEXT.eyebrow,
       BUSINESS_WORDS.switchToIn,
       BUSINESS_WORDS.switchToOut,
       ...Object.values(BUDGET_TEXT.summary),
@@ -215,7 +286,7 @@ describe('no app (lido como código-fonte)', () => {
   const header = app('components/header.tsx');
   const sheet = app('components/space-sheet.tsx');
 
-  it('o seletor das abas aparece sempre, também só com o Pessoal (decisão de 27/11/2026; de 25/11 a 27/11, D-125, sinal 22, só com mais de um), e o "+" fica fora da lista de abas', () => {
+  it('o seletor das abas aparece sempre, também só com o Pessoal (D-133, 30/11/2026; de 25/11 a 30/11, D-125, sinal 22, só com mais de um), e o "+" fica fora da lista de abas', () => {
     const fn = header.slice(header.indexOf('export function ContextSwitch()'), header.indexOf('function ContextSwitchTrack'));
     expect(fn).not.toContain('spaces.length < 2');
     expect(fn).toContain('const layout = tabsSelector(choices);');
@@ -241,7 +312,12 @@ describe('no app (lido como código-fonte)', () => {
     expect(pill).toContain('accessibilityLabel={`Espaço: ${text}`}');
     expect(pill).toContain('accessibilityHint={choose ? SPACE_TEXT.formPillHint : SPACE_TEXT.pillHint}');
     expect(pill).toContain('<SpaceSheet mode="trocar"');
-    expect(pill).toContain('<SpaceSheet mode="salvar" current={choose.current}');
+    // D-133 (revisão): com a troca em andamento, "Abrindo ..." e a folha marca o espaço pedido; salvando ou com tentativa incerta, travada.
+    expect(pill).toContain('<SpaceSheet mode="salvar" current={choose.pending?.kind ?? choose.current}');
+    expect(pill).toContain('const label = choose?.pending ? SPACE_TEXT.opening(choose.pending.name)');
+    expect(pill).toContain('disabled={locked}');
+    // O foco volta para a pílula também no celular (leitor de tela).
+    expect(pill).toContain("AccessibilityInfo.sendAccessibilityEvent(target.current, 'focus')");
     // O alvo de toque de 44 px e o foco de volta na pílula ao fechar a folha.
     expect(header).toContain("pillTarget: { minHeight: 44,");
     expect(pill).toContain('target.current');
@@ -268,7 +344,7 @@ describe('no app (lido como código-fonte)', () => {
     }
   });
 
-  it('decisão de 27/11/2026: os formulários de registro novo trocam o espaço pela pílula; editar um registro que já existe, não', () => {
+  it('D-133, 30/11/2026: os formulários de registro novo trocam o espaço pela pílula; editar um registro que já existe, não', () => {
     // Anotar gasto e Registrar recebimento, Anotar conta a pagar e os gastos fixos: o espaço do formulário vem de useFormSpace.
     for (const f of ['app/registro/novo.tsx', 'app/a-pagar/nova.tsx', 'app/gastos-fixos/novo.tsx']) {
       expect(app(f), f).toContain('useFormSpace(');
@@ -277,7 +353,7 @@ describe('no app (lido como código-fonte)', () => {
     const record = app('components/record-form.tsx');
     // Só num registro novo e fora do modo "Dia" (a revisão dos últimos meses é do Pessoal).
     expect(record).toContain("const pillControl = mode.type === 'novo' && dayMonth === null ? spaceControl : undefined;");
-    expect(record).toContain('<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} />');
+    expect(record).toContain('<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} locked={pillLocked} />');
     expect(app('components/commitment-form.tsx')).toContain("const pillControl = mode.type === 'nova' ? spaceControl : undefined;");
     expect(app('components/series-form.tsx')).toContain('fixed choose={spaceControl}');
     // As telas de editar passam o espaço do item, sem a troca.
@@ -288,16 +364,50 @@ describe('no app (lido como código-fonte)', () => {
     // Trocar mantém o que foi digitado: o formulário não desmonta (o espaço anterior fica até o novo carregar) e só ajusta o que é do espaço.
     const hook = app('state/form-space.ts');
     expect(hook).toContain('const space = ready ?? shown;');
+    // D-133 (revisão): só num espaço em que a pessoa anota; a pílula vale pelo acesso da conta; "Abrindo ..." enquanto carrega; erro com
+    // "Tentar de novo" no primeiro carregamento; o espaço criado só leva o formulário se a pessoa anota nele.
+    expect(hook).toContain('const resolved = formSpaceFor(wanted, famState, bizState);');
+    expect(hook).toContain('canWrite: accessCanWrite,');
+    expect(hook).toContain('const pending = space && kind !== space.contextKind ? { kind, name: nameOf(kind) } : null;');
+    expect(hook).toContain('if (!formSpaceCreatedSwitches(waiting, famState, bizState)) return;');
+    expect(hook).toContain('const loadFailed = !space && (otherFailed || (target.isError && !target.isFetching));');
+    for (const f of ['app/registro/novo.tsx', 'app/a-pagar/nova.tsx', 'app/gastos-fixos/novo.tsx']) {
+      expect(app(f), f).toContain('<FormSpaceWaiting');
+      expect(app(f), f).not.toContain('<LoadingState />');
+    }
+    // D-133 (revisão): o espaço vai no conteúdo das tentativas; salvando ou com tentativa incerta, a pílula não troca; "Salvar" espera a troca.
+    for (const f of ['components/record-form.tsx', 'components/commitment-form.tsx', 'components/series-form.tsx']) {
+      const src = app(f);
+      expect(src, f).toContain('spaceSnapshot(contextId, ');
+      expect(src, f).toContain('reconcileStep(');
+      expect(src, f).toMatch(/locked=\{(pillLocked|busy \|\| keys\.hasPending\(\))\}/);
+      expect(src, f).toMatch(/disabled=\{Boolean\((pillControl|spaceControl)\?\.pending\)\}/);
+      expect(src, f).toContain('<FormSpaceBanners control={');
+    }
+    expect(record).toContain('const pillLocked = busy || relevantAttempts(attempts).length > 0 || cardKeys.hasPending();');
+    // As leituras que terminam depois de uma troca usam as categorias e as contas do espaço de agora.
+    expect(record).toContain('spaceNow.current = { categories: categoryList, accounts: personal.accounts };');
+    expect(record).toContain('accountForPaymentForms(spaceNow.current.accounts, d.payments)');
+    expect(record.match(/spaceNow\.current\.categories\.includes\(sug\.category\)/g)?.length).toBe(2);
     expect(record).toContain("category: d.category !== null && categoryList.includes(d.category) ? d.category : null,");
     expect(record).toContain('const accountId = chooseAccountId(personal.accounts, lastAccount);');
     // Os outros formulários abertos daqui (troca de tipo, conta a pagar, parcelamento) seguem no mesmo espaço.
     expect(record).toContain('const spaceParam = { espaco: personal.contextKind };');
     // Criar o negócio pela folha volta ao formulário.
     expect(sheet).toContain("router.push(fromForm ? { pathname: '/negocio/novo', params: { origem: 'formulario' } } : '/negocio/novo')");
-    expect(app('app/negocio/novo.tsx')).toContain("guard.leave(() => (fromForm && router.canGoBack() ? router.back() : router.replace(BACK)));");
+    // Criado pelo formulário, volta para ele sem mudar o espaço das telas e sem o aviso em outra tela (o aviso fica no formulário).
+    const novo = app('app/negocio/novo.tsx');
+    const fromFormBranch = novo.slice(novo.indexOf('if (fromForm && router.canGoBack()) {'), novo.indexOf('flash.set(T.created);'));
+    expect(fromFormBranch).toContain('guard.leave(() => router.back());');
+    expect(fromFormBranch).not.toContain('setSpace(');
+    // Os passos seguintes de um item continuam no espaço dele.
+    expect(app('app/a-pagar/[id]/index.tsx')).toContain("router.replace({ pathname: '/a-pagar/nova', params: personal ? { espaco: personal.contextKind } : {} })");
+    expect(app('app/a-pagar/[id]/index.tsx').match(/\.\.\.inSpace,/g)?.length).toBe(3);
+    expect(app('app/registro/[id]/index.tsx')).toContain('openAsSeries(r, today, recordSpace)');
+    expect(app('components/series-end-form.tsx')).toContain('espaco: personal.contextKind,');
   });
 
-  it('decisão de 27/11/2026: "Anotar no negócio" logo depois de "Anotar gasto" no Resumo do celular e na barra lateral do computador', () => {
+  it('D-133, 30/11/2026: "Anotar no negócio" logo depois de "Anotar gasto" no Resumo do celular e na barra lateral do computador', () => {
     const resumo = app('app/(tabs)/index.tsx');
     const add = resumo.indexOf('<Button label={words.add} icon={Plus}');
     const shortcut = resumo.indexOf('label={SPACE_TEXT.businessShortcut}');
@@ -313,7 +423,8 @@ describe('no app (lido como código-fonte)', () => {
   it('a folha leva o Negócio a /negocio/novo e a Família à tela Família; trocar de espaço usa o mesmo estado das abas, e "Onde salvar" troca só o formulário', () => {
     expect(sheet).toContain("if (kind === 'negocio') router.push(");
     expect(sheet).toContain("else router.push('/familia');");
-    expect(sheet).toContain('else view.setSpace(kind);');
+    expect(sheet).toContain('else if (kind !== active) view.setSpace(kind);');
+    // "Onde salvar" sempre avisa o formulário (o espaço de agora cancela uma troca em andamento).
     expect(sheet).toContain('if (saving) onChoose?.(kind);');
     expect(sheet).toContain('accessibilityRole="radiogroup"');
     expect(sheet).toContain('accessibilityLabel={saving ? SPACE_TEXT.saveGroup : SPACE_TEXT.switchGroup}');

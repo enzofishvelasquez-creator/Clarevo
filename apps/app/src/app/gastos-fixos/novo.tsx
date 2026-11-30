@@ -10,8 +10,8 @@ import {
 } from '@clarevo/core';
 import { useLocalSearchParams } from 'expo-router';
 
+import { FormSpaceWaiting } from '@/components/form-space-parts';
 import { SeriesForm, type SeriesPrefill } from '@/components/series-form';
-import { LoadingState } from '@/components/states';
 import { useFormSpace } from '@/state/form-space';
 
 /**
@@ -20,7 +20,7 @@ import { useFormSpace } from '@/state/form-space';
  * gasto (AAAA-MM-DD, data do gasto anotado em "Tornar gasto fixo") e origem=digitado (o preenchimento veio do que a
  * pessoa digitou em "Anotar conta a pagar": sair sem salvar pede confirmação) ou origem=registro (veio de "Cadastrar parcelamento" em
  * Anotar gasto, D-107: depois de salvar, volta para lá). espaco=pessoal|familia|negocio: o espaço do formulário de onde a pessoa veio
- * (decisão de 27/11/2026; sem ele, o das telas).
+ * (D-133, 30/11/2026; sem ele, o das telas).
  * Conta do ano: parcelas (1 a 12; 1 = cota única), mes (1 a 12), ano (primeiro ano, AAAA), modo=fixo|variavel,
  * apos (rótulo do último ano da conta do ano encerrada em "Mudar a forma de pagamento") e inicio-minimo (AAAA-MM, o mês
  * seguinte ao último vencimento dela: a nova não começa antes).
@@ -91,9 +91,12 @@ function prefillFrom(p: Params): SeriesPrefill | undefined {
 
 export default function NovoGastoFixo() {
   const params = useLocalSearchParams<Params>();
-  // A pílula troca só este formulário (decisão de 27/11/2026).
-  const { space, control } = useFormSpace(params.espaco);
-  if (!space) return <LoadingState />;
+  // A pílula troca só este formulário (D-133, 30/11/2026).
+  const { space, control, loadFailed, retry } = useFormSpace(params.espaco);
+  if (!space) {
+    const title = params.tipo === 'parcelada' ? 'Novo parcelamento' : params.tipo === 'anual' ? 'Nova conta do ano' : 'Novo gasto fixo';
+    return <FormSpaceWaiting title={title} failed={loadFailed} onRetry={retry} />;
+  }
   const prefill = prefillFrom(params);
   return (
     <SeriesForm

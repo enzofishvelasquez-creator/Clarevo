@@ -867,7 +867,7 @@ export const BUSINESS_WORDS = {
   addOut: 'Anotar saída',
   addIn: 'Anotar entrada',
   /**
-   * A troca de tipo no fim do formulário, no negócio (decisão de 27/11/2026: o atalho "Anotar no negócio" abre Anotar saída, e a troca
+   * A troca de tipo no fim do formulário, no negócio (D-133, 30/11/2026: o atalho "Anotar no negócio" abre Anotar saída, e a troca
    * para a entrada fica à vista com as palavras do negócio, no lugar de "É um recebimento? Registrar recebimento").
    */
   switchToIn: 'É uma entrada? Anotar entrada',

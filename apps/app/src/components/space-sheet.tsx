@@ -21,7 +21,7 @@ export function useSpaceChoices(): { spaces: SpaceChoice[]; creatable: Creatable
 }
 
 /**
- * Os espaços em que a pessoa anota, para a folha "Onde salvar" dos formulários (decisão de 27/11/2026): os do seletor menos os que ela
+ * Os espaços em que a pessoa anota, para a folha "Onde salvar" dos formulários (D-133, 30/11/2026): os do seletor menos os que ela
  * só vê (leitor), e o que ela ainda pode criar. Enquanto uma leitura não chegou, aquele espaço não aparece nem é oferecido para criar.
  */
 export function useFormSpaceChoices(): { spaces: SpaceChoice[]; creatable: CreatableSpace[] } {
@@ -46,7 +46,7 @@ function openCreate(kind: CreatableSpace, fromForm = false) {
  * A folha de espaços (D-113b). `criar` (o "+" do seletor das abas): só o que dá para criar, o espaço Negócio primeiro e depois a Família,
  * cada um com uma frase de para quem é. `trocar` (a pílula das telas de consulta): com mais de um espaço, a escolha do espaço (tocar troca
  * o espaço de todas as telas, que leem de novo os dados dele) e, abaixo, o que ainda dá para criar. `salvar` (a pílula dos formulários de
- * registro novo, decisão de 27/11/2026): "Onde salvar", com os espaços em que a pessoa anota (tocar troca só o formulário, `onChoose`) e,
+ * registro novo, D-133, 30/11/2026): "Onde salvar", com os espaços em que a pessoa anota (tocar troca só o formulário, `onChoose`) e,
  * abaixo, o que ainda dá para criar. Mesmo desenho da folha "Como usar" (HelpSheet): caixa central, sem animação com "reduzir movimento",
  * Esc e o voltar do sistema fecham, foco preso na folha (RN Web Modal).
  */
@@ -59,7 +59,7 @@ export function SpaceSheet({
 }: {
   mode: 'criar' | 'trocar' | 'salvar';
   onClose: () => void;
-  /** `salvar`: o espaço do formulário agora. */
+  /** `salvar`: o espaço do formulário agora (com uma troca em andamento, o pedido). */
   current?: SpaceChoice['kind'];
   /** `salvar`: passa o formulário para o espaço escolhido. */
   onChoose?: (kind: SpaceChoice['kind']) => void;
@@ -78,10 +78,9 @@ export function SpaceSheet({
   const title = saving ? SPACE_TEXT.saveTitle : switching ? SPACE_TEXT.switchTitle : SPACE_TEXT.createTitle;
 
   const choose = (kind: SpaceChoice['kind']) => {
-    if (kind !== active) {
-      if (saving) onChoose?.(kind);
-      else view.setSpace(kind);
-    }
+    // "Onde salvar" sempre avisa o formulário: com uma troca em andamento ("Abrindo ..."), tocar no espaço que está na tela a cancela.
+    if (saving) onChoose?.(kind);
+    else if (kind !== active) view.setSpace(kind);
     onClose();
   };
   const create = (kind: CreatableSpace) => {

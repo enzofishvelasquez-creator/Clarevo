@@ -36,7 +36,7 @@ function navLink(href: string, go: () => void) {
 
 /**
  * A barra lateral da versão para computador (a partir de 1024 px; pedido do Enzo em 12/11/2026): o logotipo, "Anotar gasto" sempre à
- * vista (e, para quem tem o negócio, "Anotar no negócio" logo abaixo, decisão de 27/11/2026), as cinco áreas do app e, embaixo, ocultar
+ * vista (e, para quem tem o negócio, "Anotar no negócio" logo abaixo, D-133, 30/11/2026), as cinco áreas do app e, embaixo, ocultar
  * valores e a Conta. Aparece em todas as telas da conta pronta (abas, consultas e
  * formulários), no lugar das abas de baixo. A área marcada é a da tela de agora ou, numa tela aberta por cima, a de onde a pessoa veio.
  */
@@ -48,7 +48,7 @@ export function DesktopNav() {
   const hidden = useValuesHidden();
   const canInstall = useCanInstall();
   const canWrite = work?.canWrite ?? true;
-  // "Anotar no negócio" (decisão de 27/11/2026): logo abaixo de "Anotar gasto", para quem tem o negócio e anota nele, fora do negócio.
+  // "Anotar no negócio" (D-133, 30/11/2026): logo abaixo de "Anotar gasto", para quem tem o negócio e anota nele, fora do negócio.
   const business = useBusiness().data;
   const accessCanWrite = useAccessCanWrite();
   const businessShortcut = businessShortcutShown(business, work?.contextKind ?? 'pessoal', accessCanWrite) ? business : null;
@@ -95,7 +95,8 @@ export function DesktopNav() {
           icon={Store}
           tone="soft"
           accessibilityHint={SPACE_TEXT.businessShortcutHint(businessShortcut.name)}
-          // Com um formulário já aberto, não abre outro por cima: a pílula dele troca o espaço.
+          // Com um formulário aberto, a barra lateral fica atrás do véu do painel (tocar nela fecha o painel, com a confirmação de descartar):
+          // trocar o espaço de um formulário aberto é pela pílula dele. A conferência do endereço só evita um formulário igual por cima.
           onPress={() => (path === '/registro/novo' ? undefined : router.push({ pathname: '/registro/novo', params: { tipo: 'despesa', espaco: 'negocio' } }))}
         />
       ) : null}

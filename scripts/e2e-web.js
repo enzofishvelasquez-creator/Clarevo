@@ -510,7 +510,7 @@ setInterval(async () => {
   });
   ok('primeiros passos: título de nível 2, depois de "Anotar gasto" (D-039: o botão fica logo abaixo do cabeçalho), passos com 56 px', ppOrder.card !== null && ppOrder.anotar !== null && ppOrder.anotar < ppOrder.card && ppOrder.level === '2' && ppOrder.minStep >= 56, JSON.stringify(ppOrder));
   // Ciclo A4: conta nova (sem nenhuma anotação) nunca vê "Seus últimos meses"; os títulos do Resumo seguem na ordem.
-  // Desde 27/11/2026, o cartão "Orçamento do mês" fecha os cartões do Resumo no celular (depois dos atalhos, antes do cartão lima).
+  // Desde a D-133 (30/11/2026), o cartão "Orçamento do mês" fecha os cartões do Resumo no celular (depois dos atalhos, antes do cartão lima).
   ok('conta nova: sem a faixa "Seus últimos meses" e com os títulos do Resumo na ordem de sempre', !(await bandShown()) &&
     JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Primeiros passos', '2:Pagamentos do mês', '2:Orçamento do mês']), JSON.stringify(await headingList()));
   await layoutChecks('primeiros passos 390px');
@@ -525,10 +525,10 @@ setInterval(async () => {
   await p.getByRole('button', { name: /Mês anterior/ }).filter({ visible: true }).first().click(); await waitText('Setembro de 2026'); await p.waitForTimeout(600);
   ok('primeiros passos: fora do mês anterior', !(await headingShown('Primeiros passos')));
   await p.getByRole('button', { name: /Próximo mês/ }).filter({ visible: true }).first().click(); await waitText('Outubro de 2026'); await waitText('Primeiros passos');
-  // Seletor de espaço sempre à vista (decisão de 27/11/2026, retorno da Elis: "pra mim tá escondido"; de 25/11 a 27/11, D-125, sinal 22,
+  // Seletor de espaço sempre à vista (D-133, 30/11/2026, retorno da Elis: "pra mim tá escondido"; de 25/11 a 30/11, D-125, sinal 22,
   // ele só aparecia com mais de um espaço): só com o Pessoal, o Resumo mostra a pílula "Pessoal" e o "+"; o espaço Negócio se cria também
   // pelo atalho do card (abaixo) e em Conta. Com Família, o bloco "Família (D-055)" confere.
-  ok('primeiros passos (27/11/2026): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+", e o card fica no Pessoal',
+  ok('primeiros passos (D-133): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+", e o card fica no Pessoal',
     JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].filter((e) => e.getBoundingClientRect().width > 0 && /^Ver dados d/.test(e.getAttribute('aria-label') || '')).map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-selected')}`))) === JSON.stringify(['Ver dados de Pessoal:true']) &&
     (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 && (await headingShown('Primeiros passos')));
   // Os jeitos rápidos do card levam às telas que já existiam: a importação e a tela do Telegram, por cima do Resumo.
@@ -2610,9 +2610,9 @@ setInterval(async () => {
   ok('mover para outubro: setembro volta a 3.750 / 2.250', t.includes('R$ 3.750,00') && t.includes('R$ 2.250,00'));
   await p.getByRole('button', { name: /Próximo mês/ }).filter({ visible: true }).first().click(); await waitText('Outubro de 2026');
 
-  // Família na demonstração (D-055): sem Família de exemplo (o seletor mostra só o Pessoal e o "+", D-113b e a decisão de 27/11/2026), e a
+  // Família na demonstração (D-055): sem Família de exemplo (o seletor mostra só o Pessoal e o "+", D-113b e a D-133, 30/11/2026), e a
   // tela Família (por Conta) explica, sem membros simulados nem botão de anotar
-  ok('demonstração (27/11/2026): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+"', (await p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count()) === 1 &&
+  ok('demonstração (D-133): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+"', (await p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count()) === 1 &&
     (await visibleCount('tab', 'Ver dados de Pessoal')) === 1 && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
@@ -2621,7 +2621,7 @@ setInterval(async () => {
   await shot('15_familia');
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await waitText('Diferença do mês');
 
-  // Contexto visível durante o preenchimento (desde 27/11/2026, a pílula do registro novo abre "Onde salvar"); descartar não salva nada
+  // Contexto visível durante o preenchimento (desde a D-133, de 30/11/2026, a pílula do registro novo abre "Onde salvar"); descartar não salva nada
   await btn('Anotar gasto').click(); await waitText('Será salvo em');
   ok('contexto visível no formulário', (await body()).includes('Demonstração · Pessoal') && (await p.getByRole('tab', { name: 'Ver dados de Família' }).filter({ visible: true }).count()) === 0);
   await field('Descrição').fill('Rascunho');
@@ -3170,7 +3170,7 @@ setInterval(async () => {
   ok('B Resumo: a linha está dentro do card "Ainda a pagar" (sem card novo, sem título novo)', rcInCard !== null && rcInCard.heads.length === 0 && !rcInCard.anotarGasto && rcInCard.anotarConta, JSON.stringify(rcInCard));
   const rcOrder = ['Anotar gasto', 'Ainda a pagar neste mês', 'Renda comprometida em outubro', 'Anotar conta a pagar', 'Pagamentos do mês', 'Fatura sem contar duas vezes', 'Quem vê estes dados?'].map((x) => t.indexOf(x));
   ok('B Resumo: a ordem dos blocos não mudou (Anotar gasto, Ainda a pagar com a linha, Anotar conta a pagar, Pagamentos do mês, Fatura sem contar duas vezes, Quem vê estes dados?)', rcOrder.every((v, i) => v >= 0 && (i === 0 || v > rcOrder[i - 1])), JSON.stringify(rcOrder));
-  ok('B Resumo: títulos de sempre (Outubro de 2026, Pagamentos do mês e, desde 27/11/2026, Orçamento do mês)', JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']), JSON.stringify(await headingList()));
+  ok('B Resumo: títulos de sempre (Outubro de 2026, Pagamentos do mês e, desde a D-133, de 30/11/2026, Orçamento do mês)', JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']), JSON.stringify(await headingList()));
   await layoutChecks('Resumo com renda comprometida 390px');
   await shot('100_resumo_renda_comprometida');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -9104,7 +9104,7 @@ setInterval(async () => {
   await btn('Cancelar').click(); await waitText('Diferença do mês');
   await p.getByRole('tab', { name: 'Metas' }).filter({ visible: true }).first().click(); await waitText('Seu plano de guardar'); await p.waitForTimeout(400);
   // Nas abas, o selo "Demonstração" fica ao lado do logotipo. Uma só indicação do espaço por tela (D-125, sinal 22: "Pessoal" aparecia duas
-  // vezes em Metas, na pílula e no seletor): só o seletor, que desde a decisão de 27/11/2026 aparece também só com o Pessoal (a pílula
+  // vezes em Metas, na pílula e no seletor): só o seletor, que desde a D-133 (30/11/2026) aparece também só com o Pessoal (a pílula
   // "Pessoal" e o "+"), sem a pílula ao lado do título.
   const clMetasSpace = await p.evaluate(() => {
     const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -9116,7 +9116,7 @@ setInterval(async () => {
       demo: [...document.querySelectorAll('[aria-label^="Demonstração: acesso simulado"]')].filter(shown).length,
     };
   });
-  ok('CL-11, D-125 e 27/11/2026 Metas: o selo da demonstração no cabeçalho e o espaço dito uma vez só (só com o Pessoal: o seletor, sem a pílula)',
+  ok('CL-11, D-125 e D-133 Metas: o selo da demonstração no cabeçalho e o espaço dito uma vez só (só com o Pessoal: o seletor, sem a pílula)',
     clMetasSpace.pills === 0 && clMetasSpace.selector === 1 && clMetasSpace.pessoal === 1 && clMetasSpace.demo === 1, JSON.stringify(clMetasSpace));
   await atWidths(async (w) => { await layoutChecks(`CL-11 Metas ${w}px`); if (w === 320) await shot('CL11_metas_demonstracao_320px'); });
   await goResumo();
@@ -10647,7 +10647,7 @@ setInterval(async () => {
   const famTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const famGoFamilia = async () => { await famConta(); await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(500); };
   const famSelectorCount = () => p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count();
-  // Só com o Pessoal (decisão de 27/11/2026; de 25/11 a 27/11, D-125, sinal 22, o seletor sumia): o seletor com a pílula "Pessoal" (marcada).
+  // Só com o Pessoal (D-133, 30/11/2026; de 25/11 a 30/11, D-125, sinal 22, o seletor sumia): o seletor com a pílula "Pessoal" (marcada).
   const famOnlyPessoal = async () => (await famSelectorCount()) === 1 && (await famTab('Ver dados de Pessoal').getAttribute('aria-selected')) === 'true' && (await visibleCount('tab', 'Ver dados de Família')) === 0;
   const famH1 = async () => (await h1Name());
   const famLink = async () => {
@@ -10663,7 +10663,7 @@ setInterval(async () => {
 
   // ---- 1. Vera cria a conta: sem Família, o seletor só com "Pessoal" e o "+", e o Pessoal é o único contexto ----
   await famCreateAccount('Vera Lima', 'vera.familia@exemplo.com');
-  ok('Família (27/11/2026): sem Família nem negócio, o Resumo mostra o seletor só com "Pessoal" e o "+" (Negócio ou Família)', (await famOnlyPessoal()) &&
+  ok('Família (D-133): sem Família nem negócio, o Resumo mostra o seletor só com "Pessoal" e o "+" (Negócio ou Família)', (await famOnlyPessoal()) &&
     (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
   await famConta();
   t = await body();
@@ -10831,7 +10831,7 @@ setInterval(async () => {
   // ---- 5. Mauro recebe o link: cola em "Tenho um convite", vê a prévia e aceita ----
   await famSignOut();
   await famCreateAccount('Mauro Dias', 'mauro.familia@exemplo.com');
-  ok('Mauro (conta nova, sem Família, 27/11/2026): só com o Pessoal, o seletor mostra só "Pessoal"', await famOnlyPessoal());
+  ok('Mauro (conta nova, sem Família, D-133): só com o Pessoal, o seletor mostra só "Pessoal"', await famOnlyPessoal());
   await famGoFamilia();
   await field('Link do convite').fill('isto não é um convite');
   await btn('Ver convite').click(); await waitText('Não há um convite neste texto.');
@@ -10987,7 +10987,7 @@ setInterval(async () => {
   t = await body();
   ok('Saiu: aviso e a tela volta ao estado sem Família ("Anotar a casa em conjunto", "Criar Família")', t.includes('Você saiu da Família.') && t.includes('Anotar a casa em conjunto') && (await visibleCount('button', 'Criar Família')) === 1, t.slice(0, 300));
   await famGoResumo();
-  ok('Saiu (27/11/2026): a Família sai do seletor (só "Pessoal") e o Resumo volta a ser o Pessoal', (await famOnlyPessoal()) && !(await body()).includes('Mercado da casa'));
+  ok('Saiu (D-133): a Família sai do seletor (só "Pessoal") e o Resumo volta a ser o Pessoal', (await famOnlyPessoal()) && !(await body()).includes('Mercado da casa'));
   // Entrar em outra Família depois de sair é possível, e a pessoa não volta direto para o contexto Família.
 
   // ---- 8. O titular que ficou encerra a Família ----
@@ -11004,13 +11004,13 @@ setInterval(async () => {
   t = await body();
   ok('Encerrada: aviso e a tela volta ao estado sem Família, com "Criar Família"', t.includes('Família encerrada.') && t.includes('Anotar a casa em conjunto') && (await visibleCount('button', 'Criar Família')) === 1, t.slice(0, 300));
   await famGoResumo();
-  ok('Encerrada (27/11/2026): a Família sai e, só com o Pessoal, o seletor fica com "Pessoal" e o "+" (Negócio ou Família)', (await famOnlyPessoal()) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
+  ok('Encerrada (D-133): a Família sai e, só com o Pessoal, o seletor fica com "Pessoal" e o "+" (Negócio ou Família)', (await famOnlyPessoal()) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
 
   // ---- 9. A demonstração com dados fictícios: sem Família de exemplo (o seletor só com "Pessoal") e sem criar ----
   await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
   await btn('Ver a demonstração').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês', 12000).catch(() => {}); await p.waitForTimeout(500);
-  ok('Demonstração (27/11/2026): sem Família de exemplo, o seletor só com "Pessoal", e os totais seguem 6.000 / 3.900 / 2.100', (await famOnlyPessoal()) && (await body()).includes('R$ 6.000,00') && (await body()).includes('R$ 3.900,00') && (await body()).includes('R$ 2.100,00'));
+  ok('Demonstração (D-133): sem Família de exemplo, o seletor só com "Pessoal", e os totais seguem 6.000 / 3.900 / 2.100', (await famOnlyPessoal()) && (await body()).includes('R$ 6.000,00') && (await body()).includes('R$ 3.900,00') && (await body()).includes('R$ 2.100,00'));
   await famConta();
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto'); await p.waitForTimeout(400);
   t = await body();
@@ -16186,9 +16186,18 @@ setInterval(async () => {
     await btn('Fechar').click();
     await waitText('Setembro de 2026 fechou dentro do orçamento'); await p.waitForTimeout(500);
     t = await body(); screenTexts.push(t);
-    ok('Orçamento: fechada a comemoração do nível, o card do mês dentro do orçamento aparece, com as categorias e o atalho para setembro',
-      t.includes('Orçamento do mês') && t.includes('As 2 categorias com orçamento ficaram dentro do valor que você definiu.') &&
-      (await visibleCount('button', 'Ver o orçamento de setembro')) === 1 && (await visibleCount('button', 'Fechar')) === 1 && !t.includes('Sua conta chegou ao nível'));
+    // O próprio cartão da comemoração (achado pelo título), e não a tela toda: desde a D-133, o Resumo do celular também tem o cartão
+    // "Orçamento do mês", e a comemoração, do mês que fechou, diz "Orçamento do mês passado" (os dois juntos nos primeiros dias do mês).
+    const bcCard = await p.evaluate(() => {
+      const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.getBoundingClientRect().width > 0 && e.textContent === 'Setembro de 2026 fechou dentro do orçamento');
+      const card = h && h.closest('[data-card]');
+      const visibleHeadings = (text) => [...document.querySelectorAll('[role=heading]')].filter((e) => e.getBoundingClientRect().width > 0 && e.textContent === text).length;
+      return card ? { text: card.innerText.replace(/\u00a0/g, ' '), summaryHeadings: visibleHeadings('Orçamento do mês') } : null;
+    });
+    ok('Orçamento: fechada a comemoração do nível, o card do mês dentro do orçamento aparece ("Orçamento do mês passado", o título, as categorias e o atalho para setembro), separado do cartão "Orçamento do mês"',
+      bcCard !== null && bcCard.text.trim().startsWith('Orçamento do mês passado') && bcCard.text.includes('Setembro de 2026 fechou dentro do orçamento') &&
+      bcCard.text.includes('As 2 categorias com orçamento ficaram dentro do valor que você definiu.') && bcCard.text.includes('Ver o orçamento de setembro') && bcCard.summaryHeadings === 1 &&
+      (await visibleCount('button', 'Ver o orçamento de setembro')) === 1 && (await visibleCount('button', 'Fechar')) === 1 && !t.includes('Sua conta chegou ao nível'), JSON.stringify(bcCard));
     await atWidths(async (w) => { await layoutChecks(`Orçamento, mês dentro ${w}px`); if (w === 390) await shot('622_orcamento_mes_dentro'); });
     await btn('Ver o orçamento de setembro').click(); await waitText('Pessoal · Setembro de 2026'); await p.waitForTimeout(400);
     ok('Orçamento: o atalho abre o orçamento de setembro', new URL(p.url()).pathname === '/orcamento');
@@ -16341,7 +16350,7 @@ setInterval(async () => {
     ok('Computador: a área de agora vem marcada (aria-current)', (await navLink('Resumo').getAttribute('aria-current')) === 'page');
     const cols = await p.evaluate(() => {
       const h = (txt) => [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === txt && e.getBoundingClientRect().width > 0);
-      // O cartão do orçamento chama-se "Orçamento do mês" desde 27/11/2026 (o mesmo do celular).
+      // O cartão do orçamento chama-se "Orçamento do mês" desde a D-133, de 30/11/2026 (o mesmo do celular).
       const a = h('Pagamentos do mês'), b = h('Metas'), c = h('Orçamento do mês');
       const lime = [...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width > 0 && /^Fatura sem contar duas vezes|^Diferença do mês e saldo/.test(e.getAttribute('aria-label') || e.textContent || ''));
       const box = (e) => e.getBoundingClientRect();
@@ -17394,7 +17403,7 @@ setInterval(async () => {
     const d5Inv = 'Investir, R$ 15.955,00, valores de 06/10/2026';
     await waitText('valores de 06/10/2026', 12000).catch(() => {});
     t = await body(); screenTexts.push(t);
-    // Desde 27/11/2026, o cartão "Orçamento do mês" entra depois dos atalhos e antes do cartão lima.
+    // Desde a D-133 (30/11/2026), o cartão "Orçamento do mês" entra depois dos atalhos e antes do cartão lima.
     const d5Order = ['Pagamentos do mês', 'Análises do mês', 'Calendário do mês', 'valores de 06/10/2026', 'Orçamento do mês', 'Fatura sem contar duas vezes', 'Quem vê estes dados?'].map((x) => t.indexOf(x));
     ok('D-105 Resumo: o cartão de atalhos com "Análises do mês", "Calendário do mês" e "Investir" (R$ 15.955,00, valores de 06/10/2026), sem título novo e sem mudar a ordem dos blocos',
       (await visibleCount('button', d5An)) === 1 && (await visibleCount('button', d5Cal)) === 1 && (await visibleCount('button', d5Inv)) === 1 && JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']) &&
@@ -17635,14 +17644,14 @@ setInterval(async () => {
     // As telas empilhadas escondem a barra de abas: goResumo volta até ela aparecer e abre o Resumo.
     const ngToResumo = async () => { await goResumo(); await p.waitForTimeout(500); };
 
-    // 1. Demonstração padrão: só com o Pessoal, o seletor compacto com a pílula "Pessoal" e o "+" (decisão de 27/11/2026, retorno da Elis:
-    // "pra mim tá escondido"; de 25/11 a 27/11, D-125, sinal 22, o seletor sumia só com o Pessoal) e os totais de sempre; sem "Anotar no
+    // 1. Demonstração padrão: só com o Pessoal, o seletor compacto com a pílula "Pessoal" e o "+" (D-133, 30/11/2026, retorno da Elis:
+    // "pra mim tá escondido"; de 25/11 a 30/11, D-125, sinal 22, o seletor sumia só com o Pessoal) e os totais de sempre; sem "Anotar no
     // negócio"; o card em Conta; criar um negócio na memória (depois dele, o seletor mostra os dois espaços).
     let t = '';
     await demoHome();
-    ok('Negócio (27/11/2026), demonstração padrão: sem negócio de exemplo, o Resumo mostra o seletor só com "Pessoal" (marcado) e o "+" (Negócio ou Família)',
+    ok('Negócio (D-133), demonstração padrão: sem negócio de exemplo, o Resumo mostra o seletor só com "Pessoal" (marcado) e o "+" (Negócio ou Família)',
       JSON.stringify(await ngSpaceTabs()) === JSON.stringify(['Ver dados de Pessoal:true']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1, JSON.stringify(await ngSpaceTabs()));
-    ok('Negócio (27/11/2026), demonstração padrão: sem negócio, nada de "Anotar no negócio" (criar fica no "+" e na pílula do formulário)', (await visibleCount('button', 'Anotar no negócio')) === 0);
+    ok('Negócio (D-133), demonstração padrão: sem negócio, nada de "Anotar no negócio" (criar fica no "+" e na pílula do formulário)', (await visibleCount('button', 'Anotar no negócio')) === 0);
     await atWidths(async (w) => {
       // Compacto: a pílula na largura do nome e o "+" logo ao lado, encostados à esquerda (não uma barra branca de ponta a ponta).
       const one = await p.evaluate(() => {
@@ -17652,15 +17661,15 @@ setInterval(async () => {
         const a = tab.getBoundingClientRect(), b = plus.getBoundingClientRect();
         return { tabW: Math.round(a.width), tabH: Math.round(a.height), plusW: Math.round(b.width), plusH: Math.round(b.height), gap: Math.round(b.left - a.right), right: Math.round(b.right), w: window.innerWidth, sameRow: Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) < 2 };
       });
-      ok(`Negócio (27/11/2026): só com o Pessoal, o seletor compacto, a pílula "Pessoal" e o "+" lado a lado, com alvos de 44 px (${w}px)`,
+      ok(`Negócio (D-133): só com o Pessoal, o seletor compacto, a pílula "Pessoal" e o "+" lado a lado, com alvos de 44 px (${w}px)`,
         one !== null && one.sameRow && one.tabW < 150 && one.tabH >= 44 && one.plusW >= 44 && one.plusH >= 44 && one.gap <= 8 && one.right < one.w / 2 + 60, JSON.stringify(one));
-      await layoutChecks(`Negócio (27/11/2026), Resumo só com o Pessoal ${w}px`);
+      await layoutChecks(`Negócio (D-133), Resumo só com o Pessoal ${w}px`);
       await shot(w === 390 ? '740_resumo_so_pessoal' : '740_resumo_so_pessoal_320px');
     });
     // O "+" abre a folha "Criar um espaço": o Espaço Negócio primeiro, depois a Família.
     await btn('Criar um espaço: Negócio ou Família').click(); await p.waitForTimeout(500);
     const ngPlusButtons = await p.getByRole('dialog').filter({ visible: true }).last().getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.textContent));
-    ok('Negócio (27/11/2026): só com o Pessoal, o "+" abre "Criar um espaço" com o Espaço Negócio, a Família e "Fechar"',
+    ok('Negócio (D-133): só com o Pessoal, o "+" abre "Criar um espaço" com o Espaço Negócio, a Família e "Fechar"',
       JSON.stringify(ngPlusButtons) === JSON.stringify(['Espaço Negócio. Para quem tem CNPJ ou trabalha por conta.', 'Família. Para ver e anotar as contas da casa em conjunto, com até 6 pessoas.', 'Fechar']), JSON.stringify(ngPlusButtons));
     await shot('740b_folha_criar_so_pessoal');
     await btn('Fechar').click(); await p.waitForTimeout(400);
@@ -17717,27 +17726,39 @@ setInterval(async () => {
     await ngTab('Ver dados de Pessoal').click(); await p.waitForTimeout(600);
     await expectTotals('Negócio criado: no Pessoal, outubro segue 6.000 / 3.900 / 2.100 e 650', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
 
-    // 1b. Decisão de 27/11/2026: só com o Pessoal, a pílula do Anotar gasto já é um botão, e "Onde salvar" oferece criar o espaço Negócio;
+    // 1b. D-133 (30/11/2026): só com o Pessoal, a pílula do Anotar gasto já é um botão, e "Onde salvar" oferece criar o espaço Negócio;
     // criar por ali volta ao formulário (que continua na pilha), já no negócio novo, com o que foi digitado.
     await demoHome();
     await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
     await field('Descrição').fill('Tinta da fachada'); await field('Valor em reais').fill('120');
     await btn('Espaço: Demonstração · Pessoal').click(); await p.waitForTimeout(500);
     const ngOnlyRadios = await p.getByRole('dialog').filter({ visible: true }).last().getByRole('radio').evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-checked')}`));
-    ok('Negócio (27/11/2026): só com o Pessoal, "Onde salvar" tem o Pessoal (marcado) e oferece criar o Espaço Negócio e a Família',
+    ok('Negócio (D-133): só com o Pessoal, "Onde salvar" tem o Pessoal (marcado) e oferece criar o Espaço Negócio e a Família',
       JSON.stringify(ngOnlyRadios) === JSON.stringify(['Pessoal:true']) && (await visibleCount('button', 'Espaço Negócio. Para quem tem CNPJ ou trabalha por conta.')) === 1 && (await visibleCount('button', /^Família\. /)) === 1, JSON.stringify(ngOnlyRadios));
     await shot('747b_folha_onde_salvar_so_pessoal');
     await btn('Espaço Negócio. Para quem tem CNPJ ou trabalha por conta.').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
-    ok('Negócio (27/11/2026): "Espaço Negócio" na folha do formulário abre "Criar o espaço Negócio" (/negocio/novo?origem=formulario)',
+    ok('Negócio (D-133): "Espaço Negócio" na folha do formulário abre "Criar o espaço Negócio" (/negocio/novo?origem=formulario)',
       new URL(p.url()).pathname === '/negocio/novo' && new URL(p.url()).searchParams.get('origem') === 'formulario' && (await h1Name()) === 'Espaço Negócio', p.url());
     await field('Nome do negócio').fill('Pintura do Léo');
     await btn('Criar o espaço Negócio').click(); await waitText('Será salvo em', 8000); await p.waitForTimeout(800);
-    ok('Negócio (27/11/2026): depois de criar, volta ao formulário, já em "Pintura do Léo", com as categorias do negócio e o que foi digitado',
+    ok('Negócio (D-133): depois de criar, volta ao formulário, já em "Pintura do Léo", com as categorias do negócio e o que foi digitado',
       new URL(p.url()).pathname === '/registro/novo' && (await h1Name()) === 'Anotar saída' && (await visibleCount('button', 'Espaço: Demonstração · Pintura do Léo')) === 1 &&
         JSON.stringify(await ngChips('Categoria')) === JSON.stringify(NG_OUT) && (await field('Descrição').inputValue()) === 'Tinta da fachada' && /^120(,00)?$/.test(await field('Valor em reais').inputValue()),
       `${p.url()} ${(await body()).slice(0, 300)}`);
+    // Revisão da D-133: o aviso de criado fica no próprio formulário (e não aparece depois em outra tela), e as telas de trás continuam no
+    // Pessoal (a pílula muda só o formulário).
+    t = await body();
+    ok('Negócio (D-133, revisão): criado pela folha, o aviso fica no formulário ("Espaço Negócio criado. Este formulário agora salva em Pintura do Léo.")',
+      t.includes('Espaço Negócio criado. Este formulário agora salva em Pintura do Léo.') && !t.includes('Toque no nome dele, no alto da tela'), t.slice(0, 400));
     await btn('Cancelar').click(); await waitText('Descartar o preenchimento?');
-    await btn('Descartar alterações').click(); await p.waitForTimeout(500);
+    await btn('Descartar alterações').click(); await waitText('Diferença do mês'); await p.waitForTimeout(500);
+    {
+      const tabsNow = await p.getByRole('tab', { name: /^Ver dados d/ }).filter({ visible: true }).evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-selected')}`));
+      t = await body();
+      ok('Negócio (D-133, revisão): de volta ao Resumo, ele continua no Pessoal (com o negócio novo ao lado no seletor) e sem o aviso de criado em outra tela',
+        JSON.stringify(tabsNow) === JSON.stringify(['Ver dados de Pessoal:true', 'Ver dados do negócio Pintura do Léo:false']) && !t.includes('Espaço Negócio criado') && t.includes('Diferença do mês'),
+        `${JSON.stringify(tabsNow)} ${t.slice(0, 300)}`);
+    }
 
     // 2. Cenário "negocio": o seletor, o Pessoal de sempre e o Resumo do negócio.
     await ngEnter();
@@ -17818,7 +17839,7 @@ setInterval(async () => {
     await btn('Voltar').click(); await p.waitForTimeout(400);
     await ngToResumo();
     ok('Negócio (D-113b): a troca pela pílula vale para o app todo (o seletor do Resumo está no Pessoal)', JSON.stringify(await ngSpaceTabs()) === JSON.stringify(['Ver dados de Pessoal:true', `${NG_TAB}:false`]), JSON.stringify(await ngSpaceTabs()));
-    // Decisão de 27/11/2026 (retorno da Elis: "achei que anotando o gasto e clicando ali em cima em Salvando em Pessoal fosse mudar para o
+    // D-133 (30/11/2026; retorno da Elis: "achei que anotando o gasto e clicando ali em cima em Salvando em Pessoal fosse mudar para o
     // negócio"; "Precisa ter uma área mais visível na página principal"; "Tá muito difícil achar os orçamentos também"):
     // (a) "Anotar no negócio" logo abaixo de "Anotar gasto", que abre Anotar saída já no negócio, sem mudar o espaço do Resumo;
     // (b) a pílula "Salvando em ..." dos formulários de registro novo abre "Onde salvar" e troca o espaço só do formulário (as categorias
@@ -17833,18 +17854,18 @@ setInterval(async () => {
       const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
       return { gap: Math.round(rb.top - ra.bottom), h: Math.round(rb.height), bottom: Math.round(rb.bottom), bar: Math.round(bar.getBoundingClientRect().top) };
     });
-    ok('Negócio (27/11/2026): no Resumo do Pessoal, "Anotar no negócio" logo abaixo de "Anotar gasto", com alvo de 44 px ou mais, à vista sem rolar',
+    ok('Negócio (D-133): no Resumo do Pessoal, "Anotar no negócio" logo abaixo de "Anotar gasto", com alvo de 44 px ou mais, à vista sem rolar',
       ngShortcut !== null && ngShortcut.gap >= 0 && ngShortcut.gap <= 24 && ngShortcut.h >= 44 && ngShortcut.bottom <= ngShortcut.bar, JSON.stringify(ngShortcut));
-    await atWidths(async (w) => { await layoutChecks(`Negócio (27/11/2026), Resumo com "Anotar no negócio" ${w}px`); await shot(w === 390 ? '745_resumo_anotar_no_negocio' : '745_resumo_anotar_no_negocio_320px'); });
+    await atWidths(async (w) => { await layoutChecks(`Negócio (D-133), Resumo com "Anotar no negócio" ${w}px`); await shot(w === 390 ? '745_resumo_anotar_no_negocio' : '745_resumo_anotar_no_negocio_320px'); });
     await btn('Anotar no negócio').click(); await waitText('Valor em reais'); await p.waitForTimeout(500);
     t = await body();
-    ok('Negócio (27/11/2026): "Anotar no negócio" abre "Anotar saída" já em Sacolé da Maria (?espaco=negocio), com as categorias do negócio e a troca para a entrada',
+    ok('Negócio (D-133): "Anotar no negócio" abre "Anotar saída" já em Sacolé da Maria (?espaco=negocio), com as categorias do negócio e a troca para a entrada',
       new URL(p.url()).pathname === '/registro/novo' && new URL(p.url()).searchParams.get('espaco') === 'negocio' && (await h1Name()) === 'Anotar saída' &&
         (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1 && JSON.stringify(await ngChips('Categoria')) === JSON.stringify(NG_OUT) &&
         t.includes(`Será salvo em ${NG}, Conta do negócio.`) && (await visibleCount('button', 'É uma entrada? Anotar entrada')) === 1, `${p.url()} ${t.slice(0, 400)}`);
     await shot('746_atalho_abre_anotar_saida');
     await btn('Cancelar').click(); await p.waitForTimeout(500);
-    ok('Negócio (27/11/2026): cancelar volta ao Resumo, que continua no Pessoal', await ngIsPessoal(), JSON.stringify(await ngSpaceTabs()));
+    ok('Negócio (D-133): cancelar volta ao Resumo, que continua no Pessoal', await ngIsPessoal(), JSON.stringify(await ngSpaceTabs()));
     // (b) A pílula do Anotar gasto troca o espaço do formulário.
     await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
     await field('Descrição').fill('Embalagens'); await field('Valor em reais').fill('35,50'); await field('Data do pagamento').fill('05/10/2026');
@@ -17855,41 +17876,41 @@ setInterval(async () => {
       const r = e.getBoundingClientRect();
       return { h: Math.round(r.height), right: Math.round(r.right), w: window.innerWidth, chevron: Boolean(e.querySelector('svg')) };
     });
-    ok('Negócio (27/11/2026): no Anotar gasto, a pílula é um botão com a seta ("Espaço: Demonstração · Pessoal"), alvo de 44 px, inteira na tela',
+    ok('Negócio (D-133): no Anotar gasto, a pílula é um botão com a seta ("Espaço: Demonstração · Pessoal"), alvo de 44 px, inteira na tela',
       ngPill !== null && ngPill.h >= 44 && ngPill.right <= ngPill.w && ngPill.chevron, JSON.stringify(ngPill));
     await btn('Espaço: Demonstração · Pessoal').click(); await p.waitForTimeout(500);
     t = await dialogText().catch(() => '');
     const ngSaveRadios = await p.getByRole('dialog').filter({ visible: true }).last().getByRole('radio').evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-checked')}`));
-    ok('Negócio (27/11/2026): a pílula abre "Onde salvar", com a frase, Pessoal (marcado) e o negócio, e "Criar um espaço" só com a Família',
+    ok('Negócio (D-133): a pílula abre "Onde salvar", com a frase, Pessoal (marcado) e o negócio, e "Criar um espaço" só com a Família',
       t.includes('Onde salvar') && t.includes('O que você já preencheu continua no formulário.') && (await p.getByRole('radiogroup', { name: 'Salvar em' }).filter({ visible: true }).count()) === 1 &&
         JSON.stringify(ngSaveRadios) === JSON.stringify(['Pessoal:true', `Negócio ${NG}:false`]) && (await visibleCount('button', /^Família\. /)) === 1 && (await visibleCount('button', /^Espaço Negócio\./)) === 0,
       `${JSON.stringify(ngSaveRadios)} ${t.slice(0, 300)}`);
     await atWidths(async (w) => {
       const fits = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getBoundingClientRect().width > 0); const r = d && d.getBoundingClientRect(); return Boolean(r) && r.left >= 0 && r.right <= window.innerWidth && document.documentElement.scrollWidth <= window.innerWidth; });
-      ok(`Negócio (27/11/2026): a folha "Onde salvar" cabe na tela (${w}px)`, fits);
+      ok(`Negócio (D-133): a folha "Onde salvar" cabe na tela (${w}px)`, fits);
       await shot(w === 390 ? '747_folha_onde_salvar' : '747_folha_onde_salvar_320px');
     });
     await radio(`Negócio ${NG}`).click(); await p.waitForTimeout(700);
     t = await body();
-    ok('Negócio (27/11/2026): escolher o negócio troca o formulário: as categorias do negócio ("Mercado" sai e fica "Sem categoria"), "Anotar saída", a pílula e a conta do negócio',
+    ok('Negócio (D-133): escolher o negócio troca o formulário: as categorias do negócio ("Mercado" sai e fica "Sem categoria"), "Anotar saída", a pílula e a conta do negócio',
       (await p.getByRole('dialog').filter({ visible: true }).count()) === 0 && JSON.stringify(await ngChips('Categoria')) === JSON.stringify(NG_OUT) && (await radio('Sem categoria').getAttribute('aria-checked')) === 'true' &&
         (await h1Name()) === 'Anotar saída' && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1 && t.includes(`Será salvo em ${NG}, Conta do negócio.`), `${JSON.stringify(await ngChips('Categoria'))} ${t.slice(0, 300)}`);
-    ok('Negócio (27/11/2026): o que foi digitado fica (descrição, valor e data) e o foco volta para a pílula',
+    ok('Negócio (D-133): o que foi digitado fica (descrição, valor e data) e o foco volta para a pílula',
       (await field('Descrição').inputValue()) === 'Embalagens' && (await field('Valor em reais').inputValue()) === '35,50' && (await field('Data da saída').inputValue()) === '05/10/2026' &&
         (await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-label'))) === `Espaço: Demonstração · ${NG}`);
-    await atWidths(async (w) => { await headerChecks(`Negócio (27/11/2026), formulário trocado para o negócio ${w}px`); await shot(w === 390 ? '748_formulario_no_negocio' : '748_formulario_no_negocio_320px'); });
+    await atWidths(async (w) => { await headerChecks(`Negócio (D-133), formulário trocado para o negócio ${w}px`); await shot(w === 390 ? '748_formulario_no_negocio' : '748_formulario_no_negocio_320px'); });
     await btn(`Espaço: Demonstração · ${NG}`).click(); await p.waitForTimeout(400);
     await radio('Pessoal').click(); await p.waitForTimeout(600);
-    ok('Negócio (27/11/2026): de volta ao Pessoal, as categorias do Pessoal (com "Sem categoria") e o que foi digitado continua',
+    ok('Negócio (D-133): de volta ao Pessoal, as categorias do Pessoal (com "Sem categoria") e o que foi digitado continua',
       (await ngChips('Categoria')).includes('Mercado') && !(await ngChips('Categoria')).includes('Material e mercadoria') && (await radio('Sem categoria').getAttribute('aria-checked')) === 'true' &&
         (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Embalagens' && (await field('Data do pagamento').inputValue()) === '05/10/2026');
     await btn('Cancelar').click(); await waitText('Descartar o preenchimento?');
     await btn('Descartar alterações').click(); await p.waitForTimeout(500);
-    ok('Negócio (27/11/2026): descartar não grava nada e o Resumo continua no Pessoal', (await ngIsPessoal()) && !(await body()).includes('Embalagens'));
+    ok('Negócio (D-133): descartar não grava nada e o Resumo continua no Pessoal', (await ngIsPessoal()) && !(await body()).includes('Embalagens'));
     // Editar um registro que já existe: a pílula continua fixa (mudar de espaço é "Mover para o espaço Negócio").
     await p.getByRole('button', { name: /^Mercado, Pago · 06\/10\/2026/ }).filter({ visible: true }).first().click(); await waitText('Editar gasto'); await p.waitForTimeout(300);
     await btn('Editar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(300);
-    ok('Negócio (27/11/2026): em Editar gasto, a pílula continua fixa (não é botão)', (await visibleCount('button', /^Espaço: /)) === 0 && (await p.locator('[aria-label="Espaço: Demonstração · Pessoal"]').filter({ visible: true }).count()) === 1);
+    ok('Negócio (D-133): em Editar gasto, a pílula continua fixa (não é botão)', (await visibleCount('button', /^Espaço: /)) === 0 && (await p.locator('[aria-label="Espaço: Demonstração · Pessoal"]').filter({ visible: true }).count()) === 1);
     await btn('Cancelar').click(); await p.waitForTimeout(400);
     await ngToResumo();
     // (c) O cartão "Orçamento do mês" no Resumo do celular: no Pessoal, com os números da tela do orçamento; no negócio (sem orçamento), a
@@ -17897,19 +17918,19 @@ setInterval(async () => {
     const ngBudgetCard = async () => cardButtons('Orçamento do mês');
     await p.getByText('Orçamento do mês', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     t = await body();
-    ok('Negócio (27/11/2026): no Pessoal, o cartão "Orçamento do mês" com o total e a categoria mais perto do limite (a frase do núcleo, sem cor de alerta) e "Ver o orçamento"',
+    ok('Negócio (D-133): no Pessoal, o cartão "Orçamento do mês" com o total e a categoria mais perto do limite (a frase do núcleo, sem cor de alerta) e "Ver o orçamento"',
       t.includes('Orçamento do mês') && t.includes('Orçado R$ 4.600,00 · Usado R$ 4.300,00') && t.includes('R$ 100,00 acima do orçamento') && JSON.stringify(await ngBudgetCard()) === JSON.stringify(['Ver o orçamento']),
       `${JSON.stringify(await ngBudgetCard())} ${t.slice(t.indexOf('Orçamento do mês'), t.indexOf('Orçamento do mês') + 200)}`);
     await shot('749_resumo_cartao_orcamento');
     await ngTab(NG_TAB).click(); await p.waitForTimeout(700);
     await p.getByText('Orçamento do mês', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     t = await body();
-    ok('Negócio (27/11/2026): no Resumo do negócio, sem orçamento, "Nenhum orçamento definido neste mês." e "Criar orçamento"',
+    ok('Negócio (D-133): no Resumo do negócio, sem orçamento, "Nenhum orçamento definido neste mês." e "Criar orçamento"',
       t.includes('Nenhum orçamento definido neste mês.') && t.includes('Com um orçamento por categoria, este cartão mostra quanto já foi usado.') && JSON.stringify(await ngBudgetCard()) === JSON.stringify(['Criar orçamento']),
       `${JSON.stringify(await ngBudgetCard())}`);
-    await atWidths(async (w) => { await p.getByText('Orçamento do mês', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await layoutChecks(`Negócio (27/11/2026), cartão do orçamento ${w}px`); await shot(w === 390 ? '749b_resumo_negocio_criar_orcamento' : '749b_resumo_negocio_criar_orcamento_320px'); });
+    await atWidths(async (w) => { await p.getByText('Orçamento do mês', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await layoutChecks(`Negócio (D-133), cartão do orçamento ${w}px`); await shot(w === 390 ? '749b_resumo_negocio_criar_orcamento' : '749b_resumo_negocio_criar_orcamento_320px'); });
     await btn('Criar orçamento').click(); await waitText('Definir orçamento'); await p.waitForTimeout(400);
-    ok('Negócio (27/11/2026): "Criar orçamento" abre a tela do orçamento do negócio, em "Definir orçamento"', new URL(p.url()).pathname === '/orcamento' && (await h1Name()) === 'Orçamento por categoria' &&
+    ok('Negócio (D-133): "Criar orçamento" abre a tela do orçamento do negócio, em "Definir orçamento"', new URL(p.url()).pathname === '/orcamento' && (await h1Name()) === 'Orçamento por categoria' &&
       (await body()).includes('Definir orçamento') && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1, (await body()).slice(0, 300));
     await btn('Voltar').click(); await p.waitForTimeout(500);
 
@@ -18052,7 +18073,7 @@ setInterval(async () => {
     ok('Negócio encerrado: Conta volta a oferecer "Criar o espaço Negócio"', (await visibleCount('button', 'Criar o espaço Negócio')) === 1);
     await btn('Voltar').click().catch(() => {}); await p.waitForTimeout(400);
     await ngToResumo().catch(() => {});
-    ok('Negócio encerrado (27/11/2026): o negócio sai do seletor; só com o Pessoal, ficam a pílula "Pessoal" e o "+" (Negócio ou Família), e "Anotar no negócio" some',
+    ok('Negócio encerrado (D-133): o negócio sai do seletor; só com o Pessoal, ficam a pílula "Pessoal" e o "+" (Negócio ou Família), e "Anotar no negócio" some',
       JSON.stringify(await ngSpaceTabs()) === JSON.stringify(['Ver dados de Pessoal:true']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 &&
         (await visibleCount('button', 'Anotar no negócio')) === 0, JSON.stringify(await ngSpaceTabs()));
     await expectTotals('Negócio encerrado: o Pessoal segue 6.000 / 3.900 / 2.100 e 650', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
@@ -18090,6 +18111,343 @@ setInterval(async () => {
     const ngBad = ngTexts.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(preju[ií]zo|lucro|cuidado|aten[cç][aã]o|ruim|parab[eé]ns|deveria)\b/i)?.[0]).filter(Boolean);
     ok('Negócio: nas telas do espaço Negócio, nenhum termo proibido, travessão longo nem palavra de julgamento', ngTexts.length >= 12 && ngBad.length === 0, `${ngTexts.length} telas ${ngBad.join(' | ')}`);
     ok('Negócio: nada vai à rede (a demonstração grava só na memória)', writes.length === ngWrites0, writes.slice(ngWrites0).join(' | '));
+  }
+
+  // ==================================================================================================================
+  // Revisão independente da D-133 (30/11/2026): salvar depois de trocar o espaço pela pílula "Salvando em ...". No cenário "negocio" (o
+  // negócio de exemplo "Sacolé da Maria", fictício): (1) um gasto anotado no Pessoal e passado para o negócio é salvo no negócio (aparece em
+  // Movimentos do negócio, o Resumo do negócio muda e os totais do Pessoal, não); (2) a compra no cartão, (3) a conta a pagar (e "Anotar
+  // outra conta a pagar" continua no negócio) e (4) o gasto fixo, também; (5) a página da Sefaz que chega depois da troca não traz a carteira
+  // do Pessoal para o negócio; (6) enquanto o negócio abre, a pílula diz "Abrindo Sacolé da Maria…", "Salvar" espera e tocar no Pessoal
+  // cancela; uma troca que falha volta ao Pessoal com o aviso e a pílula tenta de novo; no primeiro carregamento, o erro com "Tentar de
+  // novo"; (7) com uma tentativa incerta, a pílula não troca, e a tentativa incerta do Pessoal nunca vira a conta do negócio; (8)
+  // `?espaco=negocio` sem negócio, de quem só vê o negócio e com as telas no negócio só para ver abrem no Pessoal; (9) os números do cartão
+  // "Orçamento do mês" do negócio são os da tela do orçamento do negócio. Nada vai à rede (tudo na memória da demonstração).
+  // ==================================================================================================================
+  {
+    const rvWrites0 = writes.length;
+    const NG = 'Sacolé da Maria';
+    const NG_TAB = `Ver dados do negócio ${NG}`;
+    let t = '';
+    const rvTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
+    const rvTabs = () => p.getByRole('tab', { name: /^Ver dados d/ }).filter({ visible: true }).evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-selected')}`));
+    const rvEnter = async (cenario = 'negocio') => {
+      await p.goto(`http://localhost:${PORT}/?cenario=${cenario}`); await waitText('Cuidar da vida financeira');
+      await btn('Ver a demonstração').click(); await waitText('Diferença do mês');
+      await waitText('Ainda a pagar neste mês', 12000).catch(() => {}); await p.waitForTimeout(600);
+    };
+    // Uma tela aberta por cima, dentro do app, sem recarregar a página (recarregar zera a demonstração): como um atalho, um lembrete, o guia
+    // ou um endereço mexido. Pela navegação do app (a mesma ação do "router.push"), achada na árvore do React.
+    const rvOpen = async (name, params = {}) => {
+      await p.evaluate(([name, params]) => {
+        const root = document.getElementById('root');
+        const key = Object.keys(root).find((k) => k.startsWith('__reactContainer$'));
+        const stack = [root[key].stateNode.current];
+        let nav = null;
+        while (stack.length > 0 && !nav) {
+          const f = stack.pop();
+          const v = f.memoizedProps && f.memoizedProps.value;
+          if (v && typeof v === 'object' && typeof v.getRootState === 'function' && typeof v.dispatch === 'function') nav = v;
+          if (f.sibling) stack.push(f.sibling);
+          if (f.child) stack.push(f.child);
+        }
+        nav.dispatch({ type: 'PUSH', payload: { name, params } });
+      }, [name, params]);
+      await p.waitForTimeout(900);
+    };
+    const rvPill = (name) => btn(`Espaço: Demonstração · ${name}`);
+    const rvChoose = async (from, choice) => { await rvPill(from).click(); await p.waitForTimeout(400); await radio(choice).click(); await p.waitForTimeout(700); };
+    const rvSheetRadios = () => p.getByRole('dialog').filter({ visible: true }).last().getByRole('radio').evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}:${e.getAttribute('aria-checked')}`));
+    const rvLeave = async () => {
+      await btn('Cancelar').click(); await p.waitForTimeout(300);
+      if (await visibleCount('button', 'Descartar alterações')) await btn('Descartar alterações').click();
+      await p.waitForTimeout(400); await goResumo();
+    };
+    // O que está gravado em cada espaço, lido no repositório da demonstração (como outro aparelho veria).
+    const rvData = () => p.evaluate(async () => {
+      const repo = await window.__e2e.repo();
+      const space = await repo.getSpace();
+      const biz = await repo.getBusiness();
+      const pick = async (ctx) => {
+        const cards = await repo.listCards(ctx);
+        const entries = [];
+        for (const c of cards) for (const e of await repo.listCardEntries(c.id)) entries.push(`${e.description}|${e.amountCents}`);
+        return {
+          records: (await repo.listRecords(ctx, '2026-10')).map((r) => `${r.description}|${r.amountCents}|${r.accountId}`),
+          commitments: (await repo.listCommitments(ctx, '2026-10')).map((c) => `${c.description}|${c.amountCents}`),
+          series: (await repo.listSeries(ctx)).map((s) => s.terms.map((x) => x.description).join('/')),
+          // A leitura de verdade das contas (a da etapa 6 pode estar segurando as do negócio).
+          accounts: (await (repo.__rvListAccounts ?? repo.listAccounts.bind(repo))(ctx)).map((a) => a.id),
+          entries,
+        };
+      };
+      return { bizId: biz.id, pessoal: await pick(space.personalContextId), negocio: await pick(biz.id) };
+    });
+    const has = (list, prefix) => list.some((x) => x.startsWith(prefix));
+
+    // 1. Um gasto: Pessoal → negócio, salvo no negócio.
+    await rvEnter();
+    await expectTotals('D-133 revisão: no cenário "negocio", o Pessoal começa com 6.000 / 3.900 / 2.100 e 650', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
+    await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
+    await field('Descrição').fill('Embalagens da revisão'); await field('Valor em reais').fill('35,50'); await field('Data do pagamento').fill('05/10/2026');
+    await radio('Mercado').click(); await p.waitForTimeout(200);
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    t = await body();
+    ok('D-133 revisão, gasto: trocado para o negócio, o formulário vira "Anotar saída" em Sacolé da Maria, com a Conta do negócio',
+      (await h1Name()) === 'Anotar saída' && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1 && t.includes(`Será salvo em ${NG}, Conta do negócio.`), t.slice(0, 400));
+    await btn('Salvar saída').click(); await waitText('Gasto salvo', 8000); await p.waitForTimeout(600);
+    let rv = await rvData();
+    ok('D-133 revisão, gasto: salvo no negócio, com a conta do negócio, e nada no Pessoal',
+      rv.negocio.records.some((x) => x.startsWith('Embalagens da revisão|3550|') && rv.negocio.accounts.includes(x.split('|')[2])) && !has(rv.pessoal.records, 'Embalagens da revisão'), JSON.stringify(rv.negocio.records));
+    t = await body();
+    ok('D-133 revisão, gasto: o detalhe abre o lançamento do negócio (o espaço Sacolé da Maria)', t.includes(NG) && t.includes('Embalagens da revisão'), t.slice(0, 400));
+    await btn('Ver resumo do mês').click(); await waitText(/^(Sobrou|Ficou no negócio)$/); await p.waitForTimeout(700);
+    await expectTotals('D-133 revisão, gasto: "Ver resumo do mês" abre o Resumo do negócio, que mudou (Entrou R$ 760,00, Saiu R$ 453,50, Sobrou R$ 306,50)', 'R$ 760,00', 'R$ 453,50', 'R$ 306,50', 'R$ 0,00');
+    ok('D-133 revisão, gasto: o seletor do Resumo está no negócio (o espaço do lançamento)', JSON.stringify(await rvTabs()) === JSON.stringify(['Ver dados de Pessoal:false', `${NG_TAB}:true`]), JSON.stringify(await rvTabs()));
+    await tabByName('Movimentos').click(); await waitText(/^(Registrar recebimento|Anotar entrada)$/); await p.waitForTimeout(600);
+    ok('D-133 revisão, gasto: aparece em Movimentos do negócio', (await body()).includes('Embalagens da revisão'));
+    await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(700);
+    ok('D-133 revisão, gasto: não aparece em Movimentos do Pessoal', !(await body()).includes('Embalagens da revisão'));
+    await tabByName('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(500);
+    await expectTotals('D-133 revisão, gasto: os totais do Pessoal não mudam (6.000 / 3.900 / 2.100 e 650)', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
+
+    // 2. Compra no cartão depois de trocar para o negócio (o negócio ganha um cartão, só na memória).
+    await p.evaluate(async () => {
+      const repo = await window.__e2e.repo();
+      const biz = await repo.getBusiness();
+      await repo.createCard(crypto.randomUUID(), biz.id, { name: 'Cartão da loja', lastDigits: '4321', closingDay: 25, dueDay: 5, limitCents: null });
+      await window.__e2e.refresh();
+    });
+    await p.waitForTimeout(500);
+    const rvEntriesBefore = (await rvData()).pessoal.entries.length;
+    await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
+    await field('Descrição').fill('Caixa de isopor'); await field('Valor em reais').fill('60'); await field('Data do pagamento').fill('06/10/2026');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    await radio('Cartão de crédito').click(); await p.waitForTimeout(500);
+    t = await body();
+    ok('D-133 revisão, cartão: no negócio, "Cartão de crédito" usa o cartão do negócio', t.includes('Cartão da loja') && (await h1Name()) === 'Anotar saída', t.slice(0, 500));
+    await btn('Anotar compra no cartão').click(); await waitText('Compra anotada na fatura', 8000); await p.waitForTimeout(600);
+    rv = await rvData();
+    ok('D-133 revisão, cartão: a compra entra na fatura do cartão do negócio, e nenhuma compra nova nos cartões do Pessoal',
+      rv.negocio.entries.includes('Caixa de isopor|6000') && rv.pessoal.entries.length === rvEntriesBefore && !has(rv.pessoal.entries, 'Caixa de isopor'), JSON.stringify(rv.negocio.entries));
+    await goResumo(); await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(600);
+
+    // 3. Conta a pagar depois de trocar, e "Anotar outra conta a pagar" continua no negócio.
+    await p.getByRole('button', { name: 'Anotar conta a pagar', exact: true }).filter({ visible: true }).first().click(); await waitText('Data de vencimento'); await p.waitForTimeout(300);
+    await field('Descrição').fill('Fornecedor de frutas'); await field('Valor em reais').fill('120'); await field('Data de vencimento').fill('20/10/2026');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    ok('D-133 revisão, conta a pagar: a pílula diz Sacolé da Maria', (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1);
+    await btn('Salvar conta a pagar').click(); await waitText('Conta a pagar salva', 8000); await p.waitForTimeout(600);
+    rv = await rvData();
+    ok('D-133 revisão, conta a pagar: salva no negócio, e nada no Pessoal', rv.negocio.commitments.includes('Fornecedor de frutas|12000') && !has(rv.pessoal.commitments, 'Fornecedor de frutas'), JSON.stringify(rv.negocio.commitments));
+    await btn('Anotar outra conta a pagar').click(); await waitText('Data de vencimento'); await p.waitForTimeout(600);
+    ok('D-133 revisão, conta a pagar: "Anotar outra conta a pagar" abre no espaço da conta (?espaco=negocio, a pílula em Sacolé da Maria)',
+      new URL(p.url()).searchParams.get('espaco') === 'negocio' && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1, p.url());
+    await rvLeave();
+
+    // 4. Gasto fixo depois de trocar.
+    await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(400);
+    await rvOpen('gastos-fixos/novo'); await waitText('Valor por mês'); await p.waitForTimeout(400);
+    await field('Descrição').fill('Aluguel do ponto da revisão'); await field('Valor por mês').fill('800'); await field('Dia do vencimento').fill('10');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    ok('D-133 revisão, gasto fixo: a pílula diz Sacolé da Maria e o que foi digitado fica',
+      (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1 && (await field('Descrição').inputValue()) === 'Aluguel do ponto da revisão');
+    await btn('Salvar gasto fixo').click(); await waitText('Gasto fixo salvo', 8000); await p.waitForTimeout(600);
+    rv = await rvData();
+    ok('D-133 revisão, gasto fixo: salvo no negócio, e nada no Pessoal', rv.negocio.series.includes('Aluguel do ponto da revisão') && !rv.pessoal.series.includes('Aluguel do ponto da revisão'), JSON.stringify(rv.negocio.series));
+    await goResumo(); await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(600);
+    await expectTotals('D-133 revisão: depois do cartão, da conta a pagar e do gasto fixo no negócio, os totais do Pessoal continuam 6.000 / 3.900 / 2.100 e 650', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
+
+    // 5. A página da Sefaz que chega depois da troca: o que é do espaço vem do espaço de agora (a nota paga em dinheiro não escolhe a
+    // Carteira do Pessoal no negócio), e o gasto é salvo no negócio.
+    const rvKey = (() => {
+      const body43 = `332610${'12345678000195'}65001${String(7101).padStart(9, '0')}187654321`;
+      let sum = 0; for (let i = 0; i < 43; i++) sum += (body43.charCodeAt(42 - i) - 48) * (2 + (i % 8));
+      const r = sum % 11;
+      return body43 + String(r < 2 ? 0 : 11 - r);
+    })();
+    const rvQr = `https://consultadfe.fazenda.rj.gov.br/consultaNFCe/QRCode?p=${rvKey}|2|1|1|ABCDEF0123456789ABCDEF0123456789ABCDEF01`;
+    const rvHtml = `<html><body><div id="u20" class="txtTopo">MERCADO EXEMPLO LTDA</div><div class="text">CNPJ: 12.345.678/0001-95</div><table id="tabResult"><tr id="Item + 1"><td>PRODUTO EXEMPLO</td></tr></table><div id="totalNota"><div id="linhaTotal"><label>Qtd. total de itens:</label><span class="totalNumb">1</span></div><div id="linhaTotal"><label>Valor a pagar R$:</label><span class="totalNumb txtMax">87,40</span></div><div id="linhaTotal"><label>Forma de pagamento:</label><span class="totalNumb">Valor pago R$</span></div><div id="linhaTotal"><label>Dinheiro</label><span class="totalNumb">87,40</span></div></div><div id="infos"><h4>Informações gerais da Nota</h4><ul><li><strong>Emissão: </strong>06/10/2026 10:15:00 - Via Consumidor</li></ul><h4>Chave de acesso</h4><span>${rvKey.replace(/(.{4})/g, '$1 ').trim()}</span></div></body></html>`;
+    await p.evaluate((html) => {
+      window.__rvSefaz = [];
+      window.__clarevoSefazFetch = async (url) => { await new Promise((r) => window.__rvSefaz.push(r)); return { ok: true, status: 200, url, text: async () => html }; };
+    }, rvHtml);
+    await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
+    await p.getByRole('button', { name: /^Escanear nota fiscal\./ }).filter({ visible: true }).first().click(); await waitText('Como você quer ler a nota?');
+    await btn('Colar o link ou a chave').click(); await waitText('Colar o link ou a chave da nota'); await p.waitForTimeout(300);
+    await field('Colar o link ou a chave da nota').fill(rvQr); await btn('Ler a nota').click(); await waitText('Nota lida:'); await p.waitForTimeout(500);
+    await waitUntil(() => p.evaluate(() => window.__rvSefaz.length > 0), 5000);
+    // A página da Sefaz ainda está chegando quando a pessoa troca o espaço.
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    await p.evaluate(() => { for (const r of window.__rvSefaz) r(); });
+    await waitText('Loja, valor e data lidos da página da Sefaz.', 8000); await p.waitForTimeout(700);
+    t = await body();
+    ok('D-133 revisão, nota: a página da Sefaz que chegou depois da troca preenche valor, data e loja, no negócio ("Sem categoria", a Conta do negócio)',
+      (await h1Name()) === 'Anotar saída' && (await field('Valor em reais').inputValue()) === '87,40' && (await field('Data da saída').inputValue()) === '06/10/2026' &&
+        (await radio('Sem categoria').getAttribute('aria-checked')) === 'true' && t.includes(`Será salvo em ${NG}, Conta do negócio.`), t.slice(0, 500));
+    await btn('Salvar saída').click(); await waitText('Gasto salvo', 8000); await p.waitForTimeout(600);
+    rv = await rvData();
+    ok('D-133 revisão, nota: salvo no negócio, com a conta do negócio (a Carteira do Pessoal não veio junto)',
+      rv.negocio.records.some((x) => x.startsWith('Mercado Exemplo Ltda|8740|') && rv.negocio.accounts.includes(x.split('|')[2])) && !has(rv.pessoal.records, 'Mercado Exemplo Ltda'), JSON.stringify(rv.negocio.records));
+    await p.evaluate(() => { delete window.__clarevoSefazFetch; });
+    await goResumo(); await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(500);
+
+    // 6. Enquanto o negócio abre: "Abrindo Sacolé da Maria…", "Salvar" espera e o Pessoal cancela; falha volta com o aviso e tenta de novo.
+    const rvGate = (mode) => p.evaluate(async (mode) => {
+      const repo = await window.__e2e.repo();
+      const biz = await repo.getBusiness();
+      if (!repo.__rvListAccounts) repo.__rvListAccounts = repo.listAccounts.bind(repo);
+      window.__rvGate = { mode, waiting: window.__rvGate?.waiting ?? [] };
+      repo.listAccounts = async (ctx) => {
+        if (ctx !== biz.id || window.__rvGate.mode === 'pass') return repo.__rvListAccounts(ctx);
+        if (window.__rvGate.mode === 'fail') throw new Error('rede');
+        await new Promise((r) => window.__rvGate.waiting.push(r));
+        return repo.__rvListAccounts(ctx);
+      };
+      // Sem a leitura guardada, a troca lê as contas do negócio de novo; "pass" mantém a leitura que falhou (escolher de novo lê de novo).
+      if (mode !== 'pass') window.__e2e.forget(['accounts', biz.id]);
+    }, mode);
+    const rvRelease = () => p.evaluate(() => { const w = window.__rvGate.waiting; window.__rvGate.waiting = []; for (const r of w) r(); });
+    const rvPersonalCount = async (description) => (await rvData()).pessoal.records.filter((x) => x.startsWith(`${description}|`)).length;
+    await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
+    await field('Descrição').fill('Feira da revisão'); await field('Valor em reais').fill('50');
+    await rvGate('hold');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    const rvSave = btn('Salvar gasto');
+    ok('D-133 revisão, abrindo: enquanto o negócio carrega, a pílula diz "Abrindo Sacolé da Maria…", o formulário continua no Pessoal e "Salvar gasto" espera',
+      (await visibleCount('button', `Espaço: Demonstração · Abrindo ${NG}…`)) === 1 && (await h1Name()) === 'Anotar gasto' && (await rvSave.getAttribute('aria-disabled')) === 'true',
+      `${await h1Name()} ${await rvSave.getAttribute('aria-disabled')} ${(await body()).slice(0, 200)}`);
+    await atWidths(async (w) => { await headerChecks(`D-133 revisão, "Abrindo ..." na pílula ${w}px`); if (w === 390) await shot('750_formulario_abrindo_negocio'); });
+    await rvSave.click({ force: true }); await p.waitForTimeout(500);
+    ok('D-133 revisão, abrindo: tocar em "Salvar gasto" enquanto o negócio abre não grava nada', (await rvPersonalCount('Feira da revisão')) === 0 && new URL(p.url()).pathname === '/registro/novo');
+    await btn(`Espaço: Demonstração · Abrindo ${NG}…`).click(); await p.waitForTimeout(400);
+    ok('D-133 revisão, abrindo: a folha marca o espaço pedido (o negócio)', JSON.stringify(await rvSheetRadios()) === JSON.stringify(['Pessoal:false', `Negócio ${NG}:true`]), JSON.stringify(await rvSheetRadios()));
+    await radio('Pessoal').click(); await p.waitForTimeout(500);
+    ok('D-133 revisão, abrindo: tocar no Pessoal cancela a troca (a pílula volta a "Pessoal" e "Salvar gasto" volta a valer)',
+      (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1 && (await btn('Salvar gasto').getAttribute('aria-disabled')) !== 'true');
+    await rvRelease(); await p.waitForTimeout(700);
+    ok('D-133 revisão, abrindo: o negócio que chega depois do cancelamento não muda o formulário', (await h1Name()) === 'Anotar gasto' && (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1 &&
+      (await field('Descrição').inputValue()) === 'Feira da revisão');
+    await rvGate('fail');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    await waitText('Não foi possível abrir esse espaço agora.', 10000); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-133 revisão, falha: a troca que não abriu volta ao Pessoal com o aviso, e o que foi digitado fica',
+      t.includes('Não foi possível abrir esse espaço agora. O formulário continua onde estava, com o que você preencheu.') && (await h1Name()) === 'Anotar gasto' &&
+        (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1 && (await field('Descrição').inputValue()) === 'Feira da revisão', t.slice(0, 400));
+    await rvGate('pass');
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    await waitText('Anotar saída', 8000).catch(() => {}); await p.waitForTimeout(500);
+    t = await body();
+    ok('D-133 revisão, falha: escolher o negócio de novo lê de novo e troca (sem o aviso)', (await h1Name()) === 'Anotar saída' && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1 &&
+      !t.includes('Não foi possível abrir esse espaço agora.') && (await field('Descrição').inputValue()) === 'Feira da revisão', t.slice(0, 300));
+    await rvLeave();
+    // No primeiro carregamento, sem espaço anterior: o erro com "Tentar de novo" (não o carregando sem fim).
+    await rvGate('fail');
+    await btn('Anotar no negócio').click();
+    await waitText('Não foi possível abrir o formulário agora. Tente de novo.', 10000); await p.waitForTimeout(300);
+    ok('D-133 revisão, primeiro carregamento: "Anotar no negócio" com as contas do negócio sem chegar mostra o erro com "Tentar de novo" e o título',
+      (await visibleCount('button', 'Tentar de novo')) === 1 && (await h1Name()) === 'Anotar saída' && (await visibleCount('button', 'Voltar')) === 1);
+    await rvGate('pass');
+    await btn('Tentar de novo').click(); await waitText('Valor em reais', 8000); await p.waitForTimeout(500);
+    ok('D-133 revisão, primeiro carregamento: "Tentar de novo" abre o formulário no negócio', (await h1Name()) === 'Anotar saída' && (await visibleCount('button', `Espaço: Demonstração · ${NG}`)) === 1);
+    await rvLeave();
+    await p.evaluate(async () => { const repo = await window.__e2e.repo(); repo.listAccounts = repo.__rvListAccounts; });
+
+    // 7. Tentativa incerta: a pílula não troca até conferir; a tentativa incerta do Pessoal nunca é a conta a pagar do negócio.
+    await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(400);
+    await btn('Anotar gasto').click(); await waitText('Valor em reais'); await p.waitForTimeout(300);
+    await field('Descrição').fill('Café da revisão'); await field('Valor em reais').fill('8');
+    await p.evaluate(async () => { (await window.__e2e.repo()).failNextWrite = 'depois'; });
+    await btn('Salvar gasto').click(); await waitText('Não foi possível confirmar se salvou', 8000); await p.waitForTimeout(400);
+    const rvLockedPill = rvPill('Pessoal');
+    ok('D-133 revisão, incerto: com a tentativa incerta por conferir, a pílula continua à vista, mas não troca (desativada)', (await rvLockedPill.getAttribute('aria-disabled')) === 'true');
+    await rvLockedPill.click({ force: true }); await p.waitForTimeout(400);
+    ok('D-133 revisão, incerto: tocar na pílula não abre "Onde salvar"', (await p.getByRole('dialog').filter({ visible: true }).count()) === 0 && !(await body()).includes('Onde salvar'));
+    await btn('Tentar de novo').click(); await waitText('Gasto salvo', 8000); await p.waitForTimeout(500);
+    ok('D-133 revisão, incerto: "Tentar de novo" confere a tentativa e conclui no Pessoal, com um gasto só', (await rvPersonalCount('Café da revisão')) === 1);
+    await goResumo(); await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(400);
+    // A conta a pagar não leva a conta de origem: o mesmo preenchimento no Pessoal e no negócio tem o mesmo conteúdo, e só o espaço os separa.
+    const rvCommitment = async () => {
+      await p.getByRole('button', { name: 'Anotar conta a pagar', exact: true }).filter({ visible: true }).first().click(); await waitText('Data de vencimento'); await p.waitForTimeout(300);
+      await field('Descrição').fill('Gás da revisão'); await field('Valor em reais').fill('95'); await field('Data de vencimento').fill('25/10/2026');
+    };
+    await rvCommitment();
+    await p.evaluate(async () => { (await window.__e2e.repo()).failNextWrite = 'depois'; });
+    await btn('Salvar conta a pagar').click(); await waitText('Não foi possível confirmar se salvou', 8000); await p.waitForTimeout(300);
+    ok('D-133 revisão, incerto: na conta a pagar, a pílula também fica desativada', (await rvPill('Pessoal').getAttribute('aria-disabled')) === 'true');
+    await rvLeave();
+    await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(400);
+    await rvCommitment();
+    await rvChoose('Pessoal', `Negócio ${NG}`);
+    await btn('Salvar conta a pagar').click(); await waitText('Conta a pagar salva', 8000).catch(() => {}); await p.waitForTimeout(500);
+    rv = await rvData();
+    t = await body();
+    ok('D-133 revisão, incerto: a mesma conta a pagar, agora no negócio, é salva no negócio (sem "já tinha sido salva" e sem reusar a do Pessoal)',
+      t.includes('Conta a pagar salva') && !t.includes('já tinha sido salva') && rv.negocio.commitments.includes('Gás da revisão|9500') && rv.pessoal.commitments.filter((x) => x === 'Gás da revisão|9500').length === 1,
+      `${JSON.stringify(rv.negocio.commitments)} ${JSON.stringify(rv.pessoal.commitments)} ${t.slice(0, 200)}`);
+    await goResumo();
+
+    // 8. `?espaco=negocio` de quem só vê o negócio, com as telas no negócio só para ver, e sem negócio: o formulário abre no Pessoal.
+    await p.evaluate(async () => {
+      const repo = await window.__e2e.repo();
+      if (!repo.__rvGetBusiness) repo.__rvGetBusiness = repo.getBusiness.bind(repo);
+      repo.getBusiness = async () => { const b = await repo.__rvGetBusiness(); return b ? { ...b, role: 'leitor' } : b; };
+      await window.__e2e.refresh();
+    });
+    await rvTab('Ver dados de Pessoal').click(); await p.waitForTimeout(800);
+    ok('D-133 revisão, quem só vê o negócio: o Resumo do Pessoal não tem "Anotar no negócio"', (await visibleCount('button', 'Anotar no negócio')) === 0 && (await visibleCount('button', 'Anotar gasto')) === 1);
+    await rvOpen('registro/novo', { tipo: 'despesa', espaco: 'negocio' }); await waitText('Valor em reais', 8000); await p.waitForTimeout(400);
+    ok('D-133 revisão, quem só vê o negócio: o endereço com ?espaco=negocio abre "Anotar gasto" no Pessoal',
+      (await h1Name()) === 'Anotar gasto' && (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1, `${p.url()} ${await h1Name()}`);
+    await rvPill('Pessoal').click(); await p.waitForTimeout(400);
+    ok('D-133 revisão, quem só vê o negócio: "Onde salvar" não oferece o negócio (só o Pessoal, e criar a Família)',
+      JSON.stringify(await rvSheetRadios()) === JSON.stringify(['Pessoal:true']) && (await visibleCount('button', /^Família\. /)) === 1, JSON.stringify(await rvSheetRadios()));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    await rvLeave();
+    await rvTab(NG_TAB).click(); await p.waitForTimeout(800);
+    await rvOpen('registro/novo', { tipo: 'despesa' }); await waitText('Valor em reais', 8000); await p.waitForTimeout(400);
+    ok('D-133 revisão, quem só vê o negócio: com as telas no negócio, um atalho para "Anotar gasto" abre no Pessoal, e a pílula continua um botão (o acesso da conta, não o papel no negócio)',
+      (await h1Name()) === 'Anotar gasto' && (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1, `${await h1Name()} ${(await body()).slice(0, 200)}`);
+    await rvLeave();
+    await p.evaluate(async () => { const repo = await window.__e2e.repo(); repo.getBusiness = repo.__rvGetBusiness; await window.__e2e.refresh(); });
+
+    // 9. O cartão "Orçamento do mês" do negócio com os números da tela do orçamento do negócio.
+    await p.evaluate(async () => {
+      const repo = await window.__e2e.repo();
+      const biz = await repo.getBusiness();
+      await repo.setCategoryBudget(crypto.randomUUID(), biz.id, 'Material e mercadoria', '2026-10', 0, 30000);
+      await repo.setCategoryBudget(crypto.randomUUID(), biz.id, 'Taxas e maquininha', '2026-10', 0, 5000);
+      await window.__e2e.refresh();
+    });
+    await goResumo(); await rvTab(NG_TAB).click(); await p.waitForTimeout(800);
+    await p.getByText('Orçamento do mês', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+    const rvCard = await p.evaluate(() => {
+      const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.getBoundingClientRect().width > 0 && e.textContent === 'Orçamento do mês');
+      const card = h && h.closest('[data-card]');
+      return card ? card.innerText.replace(/ /g, ' ').split('\n').map((x) => x.trim()).filter(Boolean) : null;
+    });
+    const rvTotal = rvCard ? rvCard.find((x) => x.startsWith('Orçado R$')) : null;
+    const rvNearest = rvCard ? rvCard.find((x) => x === 'Material e mercadoria' || x === 'Taxas e maquininha') ?? null : null;
+    const rvPercent = rvCard ? rvCard.find((x) => /^\d+(,\d+)?%$/.test(x)) ?? null : null;
+    await btn('Ver o orçamento').click(); await waitBudget(); await p.waitForTimeout(500);
+    t = await body();
+    const rvRow = rvNearest ? await p.evaluate((cat) => {
+      const b = [...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width > 0 && (e.getAttribute('aria-label') || '').startsWith(`${cat}`));
+      return b ? b.innerText.replace(/ /g, ' ') : null;
+    }, rvNearest) : null;
+    ok('D-133 revisão, orçamento: no negócio, o cartão do Resumo e a tela do orçamento do negócio dizem o mesmo total ("Orçado R$ 350,00 · Usado ...") e a mesma categoria mais perto do limite, com o mesmo percentual',
+      rvTotal !== null && rvTotal.startsWith('Orçado R$ 350,00 · Usado R$ ') && t.includes(rvTotal) && t.includes(`${NG} · Outubro de 2026`) && rvRow !== null && rvPercent !== null && rvRow.includes(rvPercent) &&
+        !t.includes('Orçado R$ 4.600,00'), `${JSON.stringify(rvCard)} | ${rvRow} | ${t.slice(0, 300)}`);
+    await btn('Voltar').click(); await p.waitForTimeout(400);
+
+    // `?espaco=negocio` sem negócio (a demonstração padrão): o formulário abre no Pessoal.
+    await demoHome();
+    await rvOpen('registro/novo', { tipo: 'despesa', espaco: 'negocio' }); await waitText('Valor em reais', 8000); await p.waitForTimeout(400);
+    ok('D-133 revisão, sem negócio: o endereço com ?espaco=negocio abre "Anotar gasto" no Pessoal (o negócio não existe)',
+      (await h1Name()) === 'Anotar gasto' && (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1, `${p.url()} ${await h1Name()}`);
+    await rvLeave();
+    ok('D-133 revisão: nada vai à rede (a demonstração grava só na memória)', writes.length === rvWrites0, writes.slice(rvWrites0).join(' | '));
   }
 
   // ==================================================================================================================
@@ -19326,7 +19684,7 @@ setInterval(async () => {
     // Na demonstração, cada conta guarda os próprios dados: a conta nova não vê os lançamentos de Maria (no banco, vê).
     ok('Aceitar como Contabilidade (demonstração): cada conta guarda os próprios dados, então o ano aparece sem lançamentos', t.includes('Nada anotado no negócio em 2026.'), t.slice(0, 900));
     await eqBack();
-    ok('Aceitar como Contabilidade (27/11/2026): o negócio acompanhado não entra no seletor de espaço (só a pílula "Pessoal" e o "+"), nem em "Anotar no negócio"',
+    ok('Aceitar como Contabilidade (D-133): o negócio acompanhado não entra no seletor de espaço (só a pílula "Pessoal" e o "+"), nem em "Anotar no negócio"',
       JSON.stringify(await eqSpaces()) === JSON.stringify(['Ver dados de Pessoal']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 &&
         (await visibleCount('button', 'Anotar no negócio')) === 0, JSON.stringify(await eqSpaces()));
     await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);

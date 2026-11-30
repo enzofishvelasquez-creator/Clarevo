@@ -59,7 +59,7 @@ export default function ResumoScreen() {
   const contextId = work?.contextId;
   const canWrite = work?.canWrite ?? true;
   const wide = useWideLayout();
-  // "Anotar no negócio" (decisão de 27/11/2026): para quem tem o negócio e anota nele, fora do negócio, logo abaixo de "Anotar gasto".
+  // "Anotar no negócio" (D-133, 30/11/2026): para quem tem o negócio e anota nele, fora do negócio, logo abaixo de "Anotar gasto".
   const business = useBusiness().data;
   const accessCanWrite = useAccessCanWrite();
   const businessShortcut = !wide && businessShortcutShown(business, kind, accessCanWrite) ? business : null;
@@ -86,7 +86,7 @@ export default function ResumoScreen() {
   const [change, setChange] = useState<(TotalChange & { kind: SpaceKind }) | null>(null);
   useFocusEffect(
     useCallback(() => {
-      // Só o efeito de um registro deste espaço (decisão de 27/11/2026: o formulário pode salvar em outro espaço que o das telas).
+      // Só o efeito de um registro deste espaço (D-133, 30/11/2026: o formulário pode salvar em outro espaço que o das telas).
       const c = totalChange.take(month, kind);
       if (c) setChange({ ...c, kind });
     }, [month, kind]),
@@ -234,7 +234,7 @@ export default function ResumoScreen() {
           {canWrite && !wide ? (
             <Button label={words.add} icon={Plus} onPress={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa' } })} />
           ) : null}
-          {/* "Anotar no negócio" (decisão de 27/11/2026, retorno da Elis: "Eu não tô entendendo como chegar ou anotar coisas na área de
+          {/* "Anotar no negócio" (D-133, 30/11/2026, retorno da Elis: "Eu não tô entendendo como chegar ou anotar coisas na área de
               negócios"): logo depois de "Anotar gasto", só para quem tem o negócio e anota nele; abre Anotar saída já no negócio, sem mudar
               o espaço do Resumo. Sem o negócio, nada aparece aqui: criar fica no "+" do seletor e na pílula do formulário. */}
           {businessShortcut ? (
@@ -305,7 +305,7 @@ export default function ResumoScreen() {
               {/* Atalhos (D-105): as Análises e o calendário do mês e, no Pessoal, Investir em um toque. Sem título: os blocos aprovados seguem
                   na ordem. No computador, o cartão abre a coluna da direita, à vista sem rolar. */}
               {wide ? null : <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} personal={kind === 'pessoal'} />}
-              {/* O orçamento do mês, em todo espaço (decisão de 27/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos"). No
+              {/* O orçamento do mês, em todo espaço (D-133, 30/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos"). No
                   celular, depois dos cartões de sempre e dos atalhos, antes do cartão lima. No computador, na coluna principal, abaixo de
                   "Pagamentos do mês" (auditoria de 18/11/2026: a coluna da esquerda acabava em Pagamentos e deixava um bloco vazio grande). */}
               <BudgetPanel contextId={contextId} month={month} currentMonth={currentMonth} canWrite={canWrite} compact={!wide} />

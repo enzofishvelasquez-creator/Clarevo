@@ -9,7 +9,7 @@ export interface TotalChange {
   deltaCents: number;
   month: IsoMonth;
   /**
-   * O espaço do registro (decisão de 27/11/2026: a pílula do formulário pode salvar em outro espaço que o das telas). Sem ele, vale o
+   * O espaço do registro (D-133, 30/11/2026: a pílula do formulário pode salvar em outro espaço que o das telas). Sem ele, vale o
    * espaço que o Resumo mostra.
    */
   space?: ContextKind;

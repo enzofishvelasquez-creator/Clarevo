@@ -53,7 +53,7 @@ export default function MetasScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen wide>
         {/* Uma só indicação do espaço (estudo de 25/11/2026, sinal 22: "Pessoal" aparecia duas vezes): o seletor, sem a pílula ao lado do
-            título, no celular e no computador. Desde a decisão de 27/11/2026, o seletor aparece sempre, também só com o Pessoal (compacto,
+            título, no celular e no computador. Desde a D-133 (30/11/2026), o seletor aparece sempre, também só com o Pessoal (compacto,
             com o "+"). */}
         <AppHeader title={GOALS_TEXT.tabTitle}>
           <ContextSwitch />

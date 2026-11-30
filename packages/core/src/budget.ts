@@ -835,7 +835,7 @@ export const BUDGET_TEXT = {
   /** Categoria com estorno informado numa fatura do mês (D-054, E1): "Inclui estorno de R$ 150,00. O estorno conta no mês da fatura..." */
   refundNote: (cents: Cents) => `Inclui estorno de ${formatBRL(cents)}. ${CARDS_TEXT.refundBudget.rule}`,
   /**
-   * O cartão do orçamento no Resumo (decisão de 27/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos também"): no celular,
+   * O cartão do orçamento no Resumo (D-133, retorno da Elis: "Tá muito difícil achar os orçamentos também"): no celular,
    * depois dos atalhos, e no computador, abaixo de "Pagamentos do mês", em todo espaço. Os números são os da tela do orçamento.
    */
   summary: {
@@ -982,7 +982,11 @@ export function budgetClosedWithin(s: BudgetSummary): { month: IsoMonth; categor
 export const BUDGET_CELEBRATION_LAST_DAY = 15;
 
 export const BUDGET_CELEBRATION_TEXT = {
-  eyebrow: 'Orçamento do mês',
+  /**
+   * "Orçamento do mês passado" (D-133): o cartão fala do mês que fechou, e o Resumo do celular já tem o cartão "Orçamento do mês", do mês
+   * de agora (`BUDGET_TEXT.summary.title`); com o mesmo nome, os dois apareciam juntos nos primeiros dias do mês.
+   */
+  eyebrow: 'Orçamento do mês passado',
   title: (month: IsoMonth) => `${formatMonthBR(month)} fechou dentro do orçamento`,
   body: (categories: number) =>
     categories === 1

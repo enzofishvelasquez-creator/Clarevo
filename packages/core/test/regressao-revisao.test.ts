@@ -342,7 +342,7 @@ describe('CL-11: demonstração visível nos formulários e em Metas', () => {
       expect(source, file).toContain("auth.mode === 'demo'");
     }
     // Estudo de 25/11/2026 (sinal 22): "Pessoal" aparecia duas vezes em Metas (a pílula e o seletor). Agora a única indicação é o seletor,
-    // que desde a decisão de 27/11/2026 aparece sempre (só com o Pessoal, compacto, com o "+"); o selo "Demonstração" continua no
+    // que desde a D-133 (30/11/2026) aparece sempre (só com o Pessoal, compacto, com o "+"); o selo "Demonstração" continua no
     // cabeçalho das abas.
     const metas = read('apps/app/src/app/(tabs)/metas.tsx');
     expect(metas).toContain('<AppHeader title={GOALS_TEXT.tabTitle}>');
@@ -846,7 +846,9 @@ describe('CL-03 e CL-19, segunda rodada: outro conteúdo, entrada idêntica leg�
       expect(src, file).toContain('recordUncertain(attempts, key, snapshot)');
       expect(src, file).toContain('refuseKey(attempts)');
       expect(src, file).toContain('dropAttempts(attempts');
-      expect(src, file).toContain('if (attempt.carried) return');
+      // A tentativa de visita anterior pergunta; no gasto e na conta a pagar, também a gravada em outro espaço (D-133, `reconcileStep`).
+      if (file === 'payment-form') expect(src, file).toContain('if (attempt.carried) return');
+      else expect(src, file).toMatch(/const step = reconcileStep\(attempt, snapshot, current\.contextId, contextId\);\s+if \(step === 'ask'\) return/);
       // A rotação da chave não fica mais presa ao "tem tentativa relevante" (o defeito do achado 1).
       expect(src, file).not.toMatch(/last\.snapshot !== snapshot\) attempts\.current/);
       expect(src, file).not.toContain('attempts.pending = [...attempts.pending');

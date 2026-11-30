@@ -67,7 +67,9 @@ import {
   dropAttempts,
   recordUncertain,
   refuseKey,
+  reconcileStep,
   relevantAttempts,
+  spaceSnapshot,
   repeatAfterSaved,
   settleSlot,
   paidInvoiceMonths,
@@ -122,7 +124,6 @@ import {
   type PaymentLinkOption,
   RECEIVABLE_TEXT,
   RECORD_MARKS_TEXT,
-  SPACE_TEXT,
   receivableErrorText,
   recordMarksOf,
   recordMarksAllowed,
@@ -192,6 +193,7 @@ import {
   type WorkSpace,
 } from '@/state/data';
 import type { FormSpaceControl } from '@/state/form-space';
+import { FormSpaceBanners } from '@/components/form-space-parts';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space, tabular } from '@/theme/tokens';
 
@@ -293,7 +295,7 @@ const BUSINESS_COPY = {
  * Modo "Dia" (D-030, revisão dos últimos meses): /registro/novo?tipo=…&mes=AAAA-MM&origem=retomar abre com um mês
  * fechado já escolhido; o campo de data vira "Dia" ("/06/2026"), com "Usar outra data", e o rodapé ganha "Salvar e
  * anotar outro" (limpa descrição, valor e categoria; mantém tipo, conta e mês) e "Salvar" (volta à revisão).
- * `spaceControl` (decisão de 27/11/2026): num registro novo, fora do modo "Dia", a pílula "Salvando em ..." troca o espaço do formulário.
+ * `spaceControl` (D-133, 30/11/2026): num registro novo, fora do modo "Dia", a pílula "Salvando em ..." troca o espaço do formulário.
  */
 export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode; space: WorkSpace; spaceControl?: FormSpaceControl }) {
   const { today, user, auth } = useSession();
@@ -539,12 +541,17 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     business && recordMarksAllowed({ kind, category: draft.category, pairedRecordId: mode.type === 'editar' ? (mode.record.pairedRecordId ?? null) : null });
   // Na compra no cartão (D-121), sem "Parcela de empréstimo" e "Equipamento": a fatura paga entra em Saiu, na operação.
   const categoryList = cardPurchase ? cardCategories(contextCategories(personal.contextKind, kind)) : contextCategories(personal.contextKind, kind);
+  // As leituras que terminam depois (PDF, print, a página da Sefaz, a memória da loja) usam as categorias e as contas do espaço de agora, e
+  // não as do desenho em que começaram (D-133): trocar o espaço pela pílula no meio de uma leitura não traz "Mercado" nem a Carteira do
+  // Pessoal para o negócio. Valor, data e descrição, que não são de espaço nenhum, entram como sempre.
+  const spaceNow = useRef({ categories: categoryList, accounts: personal.accounts });
+  spaceNow.current = { categories: categoryList, accounts: personal.accounts };
   // Ao passar para o cartão, uma dessas duas já escolhida volta para "Sem categoria".
   useEffect(() => {
     if (cardPurchase && draftRef.current.category !== null && !categoryList.includes(draftRef.current.category)) setDraft((d) => ({ ...d, category: null }));
   }, [cardPurchase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Outro espaço pela pílula (decisão de 27/11/2026): o que foi digitado fica (descrição, valor, data, o tipo e a nota ou o comprovante lido);
+  // Outro espaço pela pílula (D-133, 30/11/2026): o que foi digitado fica (descrição, valor, data, o tipo e a nota ou o comprovante lido);
   // o que é do espaço muda. A conta volta à principal do espaço novo (ou à última usada nele), a categoria que não existe ali volta para
   // "Sem categoria" (e a subcategoria sai junto), o cartão é escolhido de novo entre os do espaço, e saem o rendimento de investimento (só
   // do Pessoal), a conta a pagar ligada (as do outro espaço) e as marcas da entrada (só do negócio) quando não valem no espaço novo.
@@ -580,8 +587,11 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     setIncomeError(undefined);
     setBanner(null);
   }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A pílula troca o espaço só num registro novo e fora do modo "Dia" (a revisão dos últimos meses é do Pessoal).
+  // A pílula troca o espaço só num registro novo e fora do modo "Dia" (a revisão dos últimos meses é do Pessoal). Enquanto salva e enquanto
+  // uma tentativa com resultado incerto (do registro ou da compra no cartão) não foi conferida, a pílula não troca: o que a falha de
+  // conexão pode ter gravado é do espaço de agora.
   const pillControl = mode.type === 'novo' && dayMonth === null ? spaceControl : undefined;
+  const pillLocked = busy || relevantAttempts(attempts).length > 0 || cardKeys.hasPending();
   /** O espaço do formulário nos endereços dos outros formulários abertos daqui (o que foi digitado vai junto para o mesmo espaço). */
   const spaceParam = { espaco: personal.contextKind };
 
@@ -826,8 +836,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       if (sug.description !== '' && (cur.description.trim() === '' || cur.description === prevFilled?.description)) next.description = sug.description;
       else if (sug.description === '' && prevFilled && cur.description === prevFilled.description) next.description = '';
     }
-    // A categoria sugerida pela nota só entra se for do espaço (D-113: no negócio, "Mercado" não existe).
-    if (sug.category && categoryList.includes(sug.category) && (cur.category === null || cur.category === prevFilled?.category)) next.category = sug.category;
+    // A categoria sugerida pela nota só entra se for do espaço de agora (D-113: no negócio, "Mercado" não existe).
+    if (sug.category && spaceNow.current.categories.includes(sug.category) && (cur.category === null || cur.category === prevFilled?.category)) next.category = sug.category;
     const filled: NoteFields = { description: next.description, amountText: next.amountText, dateText: next.dateText, category: next.category };
     draftRef.current = next;
     setDraft(next);
@@ -862,7 +872,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     // Conta (D-043): dinheiro escolhe a conta do tipo dinheiro, se houver uma só; Pix e débito, a principal se for banco. Uma leitura
     // nova substitui a escolha da nota anterior; a página da Sefaz só escolhe se a nota ainda não escolheu; nada vale depois de a
     // pessoa escolher a conta à mão.
-    const noteAccount = scanMode && choice === 'dinheiro' ? accountForPaymentForms(personal.accounts, d.payments) : null;
+    const noteAccount = scanMode && choice === 'dinheiro' ? accountForPaymentForms(spaceNow.current.accounts, d.payments) : null;
     const accountBefore = prev?.accountBefore ?? draftRef.current.accountId;
     let accountSet: string | null = refine ? (prev?.accountSet ?? null) : null;
     if (noteAccount && !accountPickedRef.current && (!refine || accountSet === null)) {
@@ -1004,8 +1014,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       // Descrição e categoria: só onde a pessoa não digitou.
       if (sug.description !== '' && (cur.description.trim() === '' || cur.description === prevFilled?.description)) next.description = sug.description;
       else if (sug.description === '' && prevFilled && cur.description === prevFilled.description) next.description = '';
-      // A categoria sugerida pelo comprovante, holerite ou nota de serviço só entra se for do espaço (D-113: no negócio, "Salário" não existe).
-      if (sug.category && categoryList.includes(sug.category) && (cur.category === null || cur.category === prevFilled?.category)) next.category = sug.category;
+      // A categoria sugerida pelo comprovante, holerite ou nota de serviço só entra se for do espaço de agora (D-113: no negócio, "Salário"
+      // não existe).
+      if (sug.category && spaceNow.current.categories.includes(sug.category) && (cur.category === null || cur.category === prevFilled?.category)) next.category = sug.category;
     }
     // Uma nota lida antes sai de cena: a conta que ela escolheu volta, se a pessoa não escolheu outra.
     if (prevNote?.accountSet && !accountPickedRef.current && next.accountId === prevNote.accountSet) next = { ...next, accountId: prevNote.accountBefore };
@@ -1240,7 +1251,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       const total = kind === 'despesa' ? 'pago' : 'recebido';
       // O mês em que conta (D-089 A): o da data ou, no recebimento marcado, o seguinte.
       const month = recordMonth(saved);
-      // O espaço do registro: o "+ R$" só aparece no Resumo desse espaço (decisão de 27/11/2026, a pílula pode trocar o espaço do formulário).
+      // O espaço do registro: o "+ R$" só aparece no Resumo desse espaço (D-133, 30/11/2026, a pílula pode trocar o espaço do formulário).
       const where = personal.contextKind;
       if (mode.type === 'novo') totalChange.set({ total, month, deltaCents: saved.amountCents, space: where });
       else if (recordMonth(mode.record) === month) totalChange.set({ total, month, deltaCents: saved.amountCents - mode.record.amountCents, space: where });
@@ -1274,7 +1285,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
    * Resultado de rede incerto: antes de repetir, conferir se alguma tentativa anterior foi gravada.
    * - Gravada e excluída depois: não conta como salva. A tentativa é esquecida e o envio segue com chave nova.
    * - Gravada em uma visita anterior ao formulário (`carried`): não conclui sozinha, porque pode ser outro gasto igual de verdade.
-   *   Devolve `asked`, e o formulário pergunta ("Este gasto já tinha sido salvo. Anotar outro igual?").
+   *   Devolve `asked`, e o formulário pergunta ("Este gasto já tinha sido salvo. Anotar outro igual?"). O mesmo vale para o que foi
+   *   gravado em outro espaço que o do formulário agora (D-133, `reconcileStep` no núcleo).
    * - Gravada nesta visita: se o preenchimento mudou depois da falha, aplica o preenchimento atual como edição desse mesmo registro
    *   (nunca cria um segundo).
    * Devolve null se nada foi gravado. As tentativas só são esquecidas depois que a leitura e a edição de acompanhamento dão certo: se
@@ -1298,8 +1310,11 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
         dropAttempts(attempts, (a) => a.key === attempt.key);
         continue;
       }
-      if (attempt.carried) return { record: current, asked: attempt };
-      if (attempt.snapshot === snapshot) {
+      // Gravado numa visita anterior ou em outro espaço que o do formulário agora (D-133: a pílula trocou o espaço depois da falha):
+      // pergunta, sem editar o do outro espaço (lá, a conta escolhida aqui nem existe).
+      const step = reconcileStep(attempt, snapshot, current.contextId, contextId);
+      if (step === 'ask') return { record: current, asked: attempt };
+      if (step === 'done') {
         settleSlot(attempts);
         return { record: current, asked: null };
       }
@@ -1315,7 +1330,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
    * uma falha de rede, e o banco reconhece a repetição); nada é anunciado antes de o servidor confirmar.
    */
   const submitCard = async () => {
-    if (busy) return;
+    if (busy || pillControl?.pending) return;
     const card = selectedCard;
     if (!card) {
       if (cards.isSuccess && activeCards.length === 0) {
@@ -1490,7 +1505,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const unlinkedEarlier = useRef<string | null>(null);
 
   const submit = async (versionOverride?: number, another = false) => {
-    if (busy) return; // envio repetido bloqueado enquanto o anterior não termina
+    // Envio repetido bloqueado enquanto o anterior não termina; com a troca de espaço em andamento, "Salvar" espera o espaço abrir.
+    if (busy || pillControl?.pending) return;
     if (cardPurchase) {
       await submitCard();
       return;
@@ -1573,7 +1589,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
           })();
     const withExtras: RecordInput = { ...base, ...extras };
     const input: RecordInput = note && mode.type === 'novo' ? { ...withExtras, receiptKey: note.reading.draft.receiptKey } : withExtras;
-    const snapshot = JSON.stringify([input, version]);
+    // O espaço vai no conteúdo (D-133): o mesmo preenchimento em outro espaço é outro registro, nunca o de antes da troca.
+    const snapshot = spaceSnapshot(contextId, input, version);
     /**
      * A faixa de erro depois de uma falha: com a conta de antes já desligada (acima), diz também que ela voltou para Ainda a pagar. Sem
      * motivo (o erro ficou junto do campo), só esse aviso, quando houve o desligar. `uncertain`: falha de rede, sem saber se gravou.
@@ -1949,14 +1966,10 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       <SubHeader
         title={mode.type === 'novo' ? copy.newTitle : copy.editTitle}
         onBack={requestCancel}
-        right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} />}
+        right={<ContextPill label={`Salvando em ${contextName}`} fixed choose={pillControl} locked={pillLocked} />}
       />
       <Screen contentStyle={styles.body}>
-        {pillControl?.failed ? (
-          <Banner tone="info" icon={Info}>
-            <Txt variant="label">{SPACE_TEXT.saveFailed}</Txt>
-          </Banner>
-        ) : null}
+        <FormSpaceBanners control={pillControl} />
         {noted ? (
           <Banner tone="sucesso" icon={Check}>
             <MoneyTxt variant="label" color={colors.successText} style={{ fontFamily: fonts.bold }}>
@@ -2519,6 +2532,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                 accessibilityLabel={cardPurchase && !busy && !(banner && !conflict) ? CARDS_TEXT.expense.save : undefined}
                 busy={busy}
                 busyLabel="Salvando…"
+                disabled={Boolean(pillControl?.pending)}
                 onPress={() => submit()}
                 style={styles.save}
               />

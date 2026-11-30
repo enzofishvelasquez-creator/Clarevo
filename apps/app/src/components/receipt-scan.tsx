@@ -279,7 +279,7 @@ export function CameraModal({
   /** "Ler comprovante de Pix ou pagamento (PDF)" (D-051): quem já usou a câmera abre direto nela, então a opção também mora aqui. */
   onProof: () => void;
   onClose: () => void;
-  /** O espaço do formulário ("Pessoal", "Família" ou o nome do negócio), que a pílula pode ter trocado (decisão de 27/11/2026). */
+  /** O espaço do formulário ("Pessoal", "Família" ou o nome do negócio), que a pílula pode ter trocado (D-133, 30/11/2026). */
   contextName?: string;
 }) {
   const [permission, requestPermission] = useCameraPermissions();

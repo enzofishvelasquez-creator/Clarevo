@@ -7,7 +7,7 @@ import { colors } from '@/theme/tokens';
 
 /**
  * "Você tem alterações que ainda não foram salvas em Pessoal." (ou "em Família", ou, no espaço Negócio, com o nome do negócio, D-113a):
- * o contexto escolhido no seletor (D-055) ou, num formulário que tem o próprio espaço (`kind`; decisão de 27/11/2026, a pílula troca o
+ * o contexto escolhido no seletor (D-055) ou, num formulário que tem o próprio espaço (`kind`; D-133, 30/11/2026, a pílula troca o
  * espaço do formulário), o dele.
  */
 export function UnsavedChangesText({ kind, businessName }: { kind?: ContextKind; businessName?: string | null } = {}) {

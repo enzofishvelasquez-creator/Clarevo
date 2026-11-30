@@ -55,7 +55,7 @@ import { totalChange } from '@/lib/highlight';
 import { invoiceHref } from '@/lib/cards';
 import { openOfficialUrl, receiptLinks } from '@/lib/receipt-link';
 import { openSummary } from '@/lib/nav';
-import { useAccounts, useCards, useCommitment, useDeleteRecord, useInvestment, useRecord, useRecordLinks, useWork, useWorkFor, useView } from '@/state/data';
+import { useAccounts, useCards, useCommitment, useDeleteRecord, useInvestment, useRecord, useRecordLinks, useWork, useWorkFor, useView, type SpaceKind } from '@/state/data';
 import { useAuthorship } from '@/components/family-parts';
 import { kindLabel } from '@/components/record-row';
 import { useBusiness, useBusinessItemAccess, useDeleteWithdrawal } from '@/state/business';
@@ -64,9 +64,10 @@ import { colors, fonts, radius, space } from '@/theme/tokens';
 
 /**
  * "Tornar gasto fixo": abre o cadastro de gasto fixo com descrição, valor, categoria, o dia do gasto e o início no mês
- * seguinte (dentro do intervalo aceito; o mês atual, se o seguinte já ficou para trás). O gasto anotado não muda.
+ * seguinte (dentro do intervalo aceito; o mês atual, se o seguinte já ficou para trás). O gasto anotado não muda. O cadastro abre no
+ * espaço do gasto (D-133: `espaco`, que pode ser outro que o das telas).
  */
-function openAsSeries(r: FinancialRecord, today: IsoDate) {
+function openAsSeries(r: FinancialRecord, today: IsoDate, espaco: SpaceKind | undefined) {
   const { min, max } = firstMonthBounds(today);
   const next = addMonths(monthOf(r.occurredOn), 1);
   const inicio = next < min ? monthOf(today) : next > max ? max : next;
@@ -80,6 +81,7 @@ function openAsSeries(r: FinancialRecord, today: IsoDate) {
       inicio,
       gasto: r.occurredOn,
       ...(isChoosableExpenseCategory(r.category) ? { categoria: r.category } : {}),
+      ...(espaco ? { espaco } : {}),
     },
   });
 }
@@ -114,7 +116,7 @@ export default function DetalheRegistro() {
 
   const r = record.data;
   const by = useAuthorship(r?.contextId ?? '', r?.createdBy ?? '');
-  // O espaço do registro (decisão de 27/11/2026: a pílula do formulário pode salvar em outro espaço que o das telas). "Ver resumo do mês"
+  // O espaço do registro (D-133, 30/11/2026: a pílula do formulário pode salvar em outro espaço que o das telas). "Ver resumo do mês"
   // abre o Resumo no mês e no espaço do registro, e "Anotar outro" continua no mesmo espaço.
   const recordSpace = useWorkFor(r?.contextId).data?.contextKind;
   const openRecordSummary = (rec: FinancialRecord) => {
@@ -399,7 +401,7 @@ export default function DetalheRegistro() {
               ) : null}
               {/* Gasto anotado sem conta a pagar: pode virar um gasto fixo, que começa no próximo vencimento. */}
               {r.kind === 'despesa' && !r.commitmentId && !r.invoice && !withdrawal && access.canWrite ? (
-                <Button label="Tornar gasto fixo" icon={Repeat} tone="soft" onPress={() => openAsSeries(r, today)} />
+                <Button label="Tornar gasto fixo" icon={Repeat} tone="soft" onPress={() => openAsSeries(r, today, recordSpace)} />
               ) : null}
               {r.commitmentId && !r.invoice ? (
                 <Button label="Ver conta a pagar" tone="soft" onPress={() => router.push(`/a-pagar/${r.commitmentId}`)} />

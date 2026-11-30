@@ -12,7 +12,7 @@ import { colors, space } from '@/theme/tokens';
 
 /**
  * Os cartões do painel do Resumo na versão para computador (pedido do Enzo em 12/11/2026): as metas, com o caminho de cada uma, e o
- * orçamento do mês, com a categoria mais perto do limite (este também no celular, desde 27/11/2026). Só leem o que o app já guarda; os
+ * orçamento do mês, com a categoria mais perto do limite (este também no celular, desde a D-133, de 30/11/2026). Só leem o que o app já guarda; os
  * valores seguem "ocultar valores".
  */
 
@@ -62,7 +62,7 @@ export function GoalsPanel({ contextId }: { contextId: string | undefined }) {
 
 /**
  * O orçamento do mês no Resumo: o total e a categoria mais perto do limite, com o atalho para a tela do orçamento no mesmo mês. No
- * computador, na coluna principal, abaixo de "Pagamentos do mês" (auditoria de 18/11/2026); no celular (`compact`, decisão de 27/11/2026,
+ * computador, na coluna principal, abaixo de "Pagamentos do mês" (auditoria de 18/11/2026); no celular (`compact`, D-133, 30/11/2026,
  * retorno da Elis: "Tá muito difícil achar os orçamentos também. Tem que ter uma opção mais na cara"), depois dos atalhos. Em todo espaço:
  * o Pessoal, a Família e o negócio têm orçamento por categoria. Os números são os da tela do orçamento; a barra é a da marca, sem cor de
  * alerta, e a frase de quem passou do orçamento é a do núcleo ("R$ 12,30 acima do orçamento"). Sem orçamento no mês, a frase calma e, para
