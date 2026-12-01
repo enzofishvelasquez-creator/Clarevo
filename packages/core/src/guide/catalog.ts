@@ -23,6 +23,7 @@ import { COMPROVANTE_TEXT } from '../comprovante/fluxo';
 import { DELETE_CONFIRMATION_WORD, DELETE_TEXT } from '../deletion';
 import { EVOLUTION_CASH_WINDOWS, EVOLUTION_TEXT } from '../evolucao-tela';
 import { EXPORT_TEXT } from '../export';
+import { WRITTEN_NOTE_TEXT } from '../escrever';
 import { FAMILY_DEPARTED_NAME, FAMILY_TEXT, INVITE_TEXT } from '../family';
 import { GOAL_IMAGE_TEXT } from '../goal-images';
 import { GOALS_TEXT } from '../goals';
@@ -45,6 +46,7 @@ import { NOTA_TEXT } from '../nota';
 import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, planPeriodPrice, planPrice } from '../plano';
 import { INCOME_AVERAGE_TEXT } from '../renda-media';
 import { REMINDER_OFFSETS, REMINDER_TEXT, reminderOffsetLabel } from '../reminders';
+import { RECURRING_ASK_TEXT } from '../recurring';
 import { ROUTINE_REMINDER_TEXT } from '../routine-reminders';
 import { RETURN_TEXT } from '../retorno';
 import { ANALYSES_ENTRY_TEXT, ORGANIZE_SHORTCUTS_TEXT, SUMMARY_SHORTCUTS_MAX, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
@@ -182,14 +184,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     ],
     steps: [
       `Toque em ${q('Anotar gasto')}, logo abaixo do cabeçalho do Resumo (no computador, no topo da barra lateral), ou em ${q('Registrar recebimento')}, em Movimentos.`,
-      `Digite a descrição e o ${q('Valor em reais')}.`,
-      `Escolha a data (${q('Hoje')}, ${q('Ontem')} ou outra) e a categoria.`,
+      `Para ir mais rápido, escreva em ${q(WRITTEN_NOTE_TEXT.label)} como numa mensagem, por exemplo mercado 52,30, farmácia 38 ontem ou recebi 1500 salário, e toque em ${q(WRITTEN_NOTE_TEXT.fill)}. É a mesma regra do Telegram, sem inteligência artificial: ela só preenche os campos.`,
+      `Ou digite a descrição e o ${q('Valor em reais')}, e escolha a data (${q('Hoje')}, ${q('Ontem')} ou outra) e a categoria.`,
       `Se pagou no cartão de crédito, escolha o cartão em ${q(CARDS_TEXT.screens.payHow)}. Com mais de um banco ou carteira cadastrado, escolha de onde o dinheiro saiu em ${q(ACCOUNTS_TEXT.out)}.`,
-      `Toque em ${q('Salvar gasto')} (ou ${q('Salvar recebimento')}). O valor entra no total do mês na hora.`,
+      `Confira e toque em ${q('Salvar gasto')} (ou ${q('Salvar recebimento')}). O valor entra no total do mês na hora.`,
+      `Se o gasto aparece uma vez por mês, com valores parecidos, como uma mensalidade, o detalhe dele pergunta se você quer anotar como gasto fixo, com ${q(RECURRING_ASK_TEXT.accept)} e ${q(RECURRING_ASK_TEXT.dismiss)}.`,
     ],
     screenName: 'Anotar gasto',
     href: '/registro/novo?tipo=despesa',
-    keywords: ['gasto', 'despesa', 'compra', 'anotar', 'lançar', 'registrar', 'recebimento', 'receber', 'salário', 'receita', 'paguei', 'mercado'],
+    keywords: ['gasto', 'despesa', 'compra', 'anotar', 'lançar', 'registrar', 'recebimento', 'receber', 'salário', 'receita', 'paguei', 'mercado', 'escrever', 'escreva como no telegram', 'preencher'],
     routes: ['/registro/novo', '/registro/[id]', '/registro/[id]/editar'],
     screenshot: '150_anotar_gasto_escanear.png',
   },
@@ -387,7 +390,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Cadastra uma vez o que se repete todo mês, como aluguel e escola, ou o que você paga em parcelas. Cada mês vira uma conta a pagar.',
     where: organizar(ORGANIZE_TEXT.series.title),
     steps: [
-      `Toque em ${q('Novo gasto fixo ou parcelamento')}.`,
+      `Toque em ${q('Novo gasto fixo ou parcelamento')}. Depois de anotar um gasto que aparece uma vez por mês, com valores parecidos, o detalhe dele também oferece ${q(RECURRING_ASK_TEXT.accept)}, já preenchido; ${q(RECURRING_ASK_TEXT.dismiss)} esconde a sugestão neste aparelho.`,
       `Em ${q('Com que frequência?')}, escolha ${q('Todo mês')} para um gasto fixo ou ${q('Parcelado')} para parcelas.`,
       'Informe a descrição, o valor e o dia do vencimento. Se o valor muda de um mês para outro, como luz e água, marque que ele muda: o valor do cadastro vira estimativa.',
       `Toque em ${q('Salvar gasto fixo')} ou ${q('Salvar parcelamento')}.`,
@@ -396,7 +399,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     ],
     screenName: ORGANIZE_TEXT.series.title,
     href: '/gastos-fixos',
-    keywords: ['gasto fixo', 'fixo', 'parcelamento', 'parcela', 'aluguel', 'escola', 'financiamento', 'mensalidade', 'carnê', 'crediário'],
+    keywords: ['gasto fixo', 'fixo', 'parcelamento', 'parcela', 'aluguel', 'escola', 'financiamento', 'mensalidade', 'carnê', 'crediário', 'se repete', 'todo mês'],
     routes: ['/gastos-fixos', '/gastos-fixos/novo', '/gastos-fixos/[id]', '/gastos-fixos/[id]/editar', '/gastos-fixos/[id]/encerrar'],
     screenshot: '270_gastos_fixos_assinaturas.png',
   },

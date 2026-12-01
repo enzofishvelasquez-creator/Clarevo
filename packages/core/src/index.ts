@@ -75,6 +75,8 @@ export * from './accounts';
 export * from './search';
 export * from './export';
 export * from './importar';
+export * from './recurring';
+export * from './escrever';
 export * from './guide';
 export * from './comprovante';
 export * from './crash-report';

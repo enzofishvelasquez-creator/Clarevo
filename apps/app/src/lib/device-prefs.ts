@@ -15,6 +15,8 @@ import {
   type MeiReminderChoices,
   isBudgetNoticeKey,
   isDepositReminderDay,
+  isRecurringDismissKey,
+  RECURRING_DISMISS_KEEP,
   isCategoryView,
   isReminderHour,
   isRoutineReminderHour,
@@ -160,11 +162,18 @@ export interface DevicePrefs {
    * estimado, se resgatar hoje". Só neste aparelho; não é dado financeiro e nada vai para o servidor. Valor desconhecido volta ao padrão.
    */
   investmentMainValue: InvestmentMainValue;
+  /**
    * "Organizar atalhos" do Resumo (D-135): os atalhos do cartão e a ordem deles, um por espaço (Pessoal, Família e Negócio). Sem a
    * chave do espaço, vale o cartão de sempre (Análises do mês, Calendário do mês e, no Pessoal, Investir). Só neste aparelho; não é dado
    * financeiro e nada vai para o servidor.
    */
   summaryShortcuts: SummaryShortcutChoices;
+  /**
+   * "Não sugerir de novo" na sugestão de gasto fixo depois de anotar um gasto (D-135, item 9): uma chave "<espaço>|<chave da descrição>"
+   * por sugestão dispensada (`recurringDismissKey`). Só neste aparelho, como a memória das categorias; nada vai para o servidor. No
+   * máximo 200, as mais novas.
+   */
+  recurringDismissed: string[];
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -198,6 +207,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   subcategories: {},
   investmentMainValue: DEFAULT_INVESTMENT_MAIN_VALUE,
   summaryShortcuts: {},
+  recurringDismissed: [],
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -247,6 +257,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       subcategories: parseSubcategoryMemory(v.subcategories),
       investmentMainValue: isInvestmentMainValue(v.investmentMainValue) ? v.investmentMainValue : DEFAULT_INVESTMENT_MAIN_VALUE,
       summaryShortcuts: parseSummaryShortcutChoices(v.summaryShortcuts),
+      recurringDismissed: Array.isArray(v.recurringDismissed) ? v.recurringDismissed.filter(isRecurringDismissKey).slice(-RECURRING_DISMISS_KEEP) : [],
     };
   } catch {
     return DEFAULT_PREFS;
