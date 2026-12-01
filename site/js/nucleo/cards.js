@@ -297,7 +297,7 @@ function compareMix(a, b) {
         return rank(a) - rank(b);
     return b.cents - a.cents || mixLabel(a).localeCompare(mixLabel(b), 'pt-BR');
 }
-const mixLabel = (m) => (m.charges ? CARD_CHARGES_CATEGORY : (m.category ?? NO_CATEGORY_LABEL));
+export const mixLabel = (m) => (m.charges ? CARD_CHARGES_CATEGORY : (m.category ?? NO_CATEGORY_LABEL));
 export function distributeInvoicePayment(paymentCents, mix) {
     if (!isInt(paymentCents) || paymentCents < 0)
         throw new RangeError(`pagamento inválido: ${paymentCents}`);

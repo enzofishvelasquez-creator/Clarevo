@@ -16,9 +16,9 @@ Fica de fora, de propósito:
   recomendação de investimento, e o que rendeu no passado não garante o futuro" e "A Clarevo não guarda, não movimenta nem indica
   investimentos".
 - **Cotação automática** de ações, fundos ou títulos e **conexão com corretora** (exigiria fonte paga ou Open Finance, `docs/11`).
-- **Cálculo de imposto** (come-cotas, IR na fonte, isenções). O valor é o do extrato, já com o que o banco descontou.
+- **Cálculo de imposto** (come-cotas, IR na fonte, isenções). O valor é o do extrato, já com o que o banco descontou. *(Atualização: desde a D-099, o app mostra o IR e o IOF estimados, sempre como estimativa, e desde a D-135 pode mostrar o total pelo líquido estimado; seções 7 e 13.)*
 - **Família**: investimentos não vão para a Família (escolha do Enzo). Mesmo com a Família escolhida no seletor, a aba mostra o Pessoal.
-- **Exportar meus dados**: hoje a exportação leva lançamentos e compras no cartão, sem metas nem investimentos. Se entrar, entra junto
+- **Exportar meus dados**: hoje a exportação leva lançamentos e compras no cartão, sem metas nem investimentos. Se entrar, entra junto *(Atualização: a exportação de investimentos em CSV e PDF entrou na D-099.)*
   com as metas, depois do lançamento.
 
 ## 2. As telas
@@ -323,3 +323,34 @@ Regras em `packages/core/src/investment-detail.ts`, `investment-estimate.ts`, `i
 - **"Outro investimento" e previdência:** dica própria no formulário (o nome, a descrição em "Mais detalhes" e o valor pelo extrato).
 - **Demonstração:** a aplicação rende 105% do CDI até 31/03/2027 e 100% depois, e a previdência tem uma descrição (fictícias).
 - Sem nota, ranking, recomendação nem cor de alerta.
+
+## 13. Rendeu no mês, ganho por grupo, preço abaixo do aplicado, temas da ficha e líquido estimado (D-135, 01/12/2026)
+
+Itens 2, 3, 4, 6 e 12 do estudo "O que o Clarevo pode aprender com o Nubank" (01/12/2026). Tudo no Pessoal, sem mudança no banco e sem
+mexer em `investments.ts` nem em `investment-prices.ts`, que vão para as funções do servidor "indices" e "precos".
+
+- **Rendeu no mês (tela Desempenho, "Evolução da carteira"):** em cada mês, "Você aportou R$ 500,00. Rendeu: R$ 15,00." (com resgate,
+  "Você aportou R$ X e resgatou R$ Y."; sem movimento, "Sem aportes nem resgates."; perda, "Perda: R$ 10,00."). A conta é o valor no fim
+  do mês menos o valor no fim do mês anterior, menos os aportes, mais os resgates e os rendimentos recebidos no mês (`portfolioEvolution`,
+  `earnedCents`), coerente com `investmentGain`. O mês sem o valor conhecido nas duas pontas diz "Rendeu: sem atualização.", pela mesma
+  regra de `monthlyReturns` (seção 3.2), reescrita em reais em `investment-insights.ts` com um teste que confere que as duas dão "sem
+  número" nos mesmos meses. Uma cor só, com a nota "pelos valores que você anotou".
+- **Ganho de cada grupo (Como está dividido):** "Ganho: R$ ..." ou "Perda: R$ ..." em cada fatia, nas seis divisões, pela soma de
+  `investmentGain` dos investimentos da fatia, na cor do texto. A ordem continua pelo valor, nunca pelo ganho.
+- **Preço publicado abaixo do aplicado (seção 9):** no Tesouro Selic, Prefixado e IPCA+ (`PRICE_BELOW_APPLIED_SUBKINDS`), antes do
+  vencimento e com o valor pelo preço abaixo de aportes menos resgates: "Antes do vencimento, o título vale o preço do dia, que sobe e
+  desce. Por isso o valor pode ficar abaixo do que você aplicou. No vencimento, vale a taxa contratada." e "Saber mais sobre marcação a
+  mercado". Ficam de fora os títulos com juros semestrais, o RendA+ e o Educa+ (o valor também cai pelos pagamentos feitos no caminho) e
+  o Reserva (sem preço publicado). A frase mora em `investment-detail.ts`.
+- **Os cinco temas curtos na ficha (seção 12):** IPCA+ em "Como rende"; a tabela regressiva na linha das alíquotas; o IOF no resgate
+  logo depois das três linhas do imposto, só quando a estimativa tem IOF; o come-cotas nos fundos que têm come-cotas; a marcação a
+  mercado embaixo do vencimento, nos títulos públicos (menos o Reserva) e na renda fixa prefixada ou IPCA+ (`FICHA_TOPIC_LINKS`,
+  `marksToMarket`).
+- **"Mostrar o total" (seção 11):** logo abaixo do card azul, "Como no extrato" (padrão) ou "Líquido estimado", guardado no aparelho
+  (`investmentMainValue`). Com "Líquido estimado": o selo "Estimado"; o número principal soma o líquido estimado da tabela regressiva e
+  dos isentos (`estimateNetIncome`) e o valor do extrato dos outros (fundos com come-cotas, ações, FII, previdência, criptoativos,
+  "Outro"); embaixo, "No extrato: R$ ..." e quantos entram pelo valor do extrato; o ganho e a porcentagem passam a ser os do líquido, com
+  esse rótulo; cada linha da lista diz se é o líquido estimado ou o valor do extrato. "Como a conta é feita" explica a escolha. Quem só
+  pode ser resgatado no vencimento entra pela estimativa do detalhe, na data do vencimento ("Líquido estimado no vencimento"), para o
+  número da lista ser igual ao do detalhe; sem a data, entra pelo extrato. Nunca "imposto devido".
+- **Testes:** `packages/core/test/investment-d135.test.ts` e o bloco "D-135 A" do roteiro de telas.
