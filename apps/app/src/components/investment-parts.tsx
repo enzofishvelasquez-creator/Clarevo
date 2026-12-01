@@ -104,18 +104,23 @@ export function InvestmentReturns({ groups, hasValue, onBrand = false }: { group
   );
 }
 
-/** As linhas de totais: aportado, resgatado (se houver), rendimentos (se houver) e ganho ou perda. */
+/**
+ * As linhas de totais: aportado, resgatado (se houver), rendimentos (se houver) e ganho ou perda. `gainText`: a linha do ganho com outro
+ * texto (D-135, item 12: "Ganho líquido estimado: R$ 389,08" com o número principal pelo líquido).
+ */
 export function InvestmentTotalsLines({
   depositsCents,
   withdrawalsCents,
   incomeCents,
   gainCents,
+  gainText,
   onBrand = false,
 }: {
   depositsCents: number;
   withdrawalsCents: number;
   incomeCents: number;
   gainCents: number;
+  gainText?: string;
   onBrand?: boolean;
 }) {
   const color = onBrand ? colors.textOnBrand : colors.text;
@@ -136,7 +141,7 @@ export function InvestmentTotalsLines({
         </MoneyTxt>
       ) : null}
       <MoneyTxt variant="label" color={color} style={{ fontFamily: fonts.bold }}>
-        {T.gain(gainCents)}
+        {gainText ?? T.gain(gainCents)}
       </MoneyTxt>
     </View>
   );

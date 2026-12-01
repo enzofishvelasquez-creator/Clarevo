@@ -2,6 +2,7 @@ import {
   DETAILS_TEXT,
   ESTIMATE_PREMISE_TEXT,
   ESTIMATE_TEXT,
+  FICHA_TOPIC_LINKS,
   INVESTMENT_GOAL_TEXT,
   INVESTMENT_KIND_LABEL,
   INVESTMENT_TAX_RULES,
@@ -25,6 +26,7 @@ import {
   isRepoError,
   isStackedLayout,
   liquiditySummary,
+  marksToMarket,
   monthOf,
   netIncomeLines,
   newOperationKey,
@@ -38,6 +40,7 @@ import {
   unusualRate,
   valueDateCaption,
   type DetailExplanation,
+  type DetailLink,
   type Investment,
   type InvestmentMovement,
 } from '@clarevo/core';
@@ -70,13 +73,19 @@ function Line({ label, value, money = false }: { label: string; value: string; m
   );
 }
 
-/** A frase curta de explicação e o caminho para o tema de Aprender (D-104, item 3). */
-function Explain({ e }: { e: DetailExplanation }) {
+/**
+ * A frase curta de explicação e o caminho para o tema de Aprender (D-104, item 3). D-135 (item 6): sem a frase (`DetailLink`), só o caminho,
+ * logo abaixo da linha que já explica o assunto; `text` troca a frase (a linha das alíquotas). Usada também no preço publicado.
+ */
+export function Explain({ e, text }: { e: DetailExplanation | DetailLink; text?: string }) {
+  const shown = text ?? ('text' in e ? e.text : null);
   return (
     <View style={{ gap: space[1], alignItems: 'flex-start' }}>
-      <Txt variant="caption" color={colors.textSecondary}>
-        {e.text}
-      </Txt>
+      {shown ? (
+        <Txt variant="caption" color={colors.textSecondary}>
+          {shown}
+        </Txt>
+      ) : null}
       <Button label={e.link} tone="ghost" compact onPress={() => router.push(explanationHref(e.slug))} />
     </View>
   );
@@ -85,7 +94,8 @@ function Explain({ e }: { e: DetailExplanation }) {
 /**
  * "Sobre este investimento" (D-099): o que a ficha diz (tipo exato, descrição, onde está, como rende, a condição da taxa, vencimento,
  * resgate) e o que ela deduz (garantia e regra de imposto). D-104: a taxa com a data de fim (item 13), a descrição (item 12) e as frases
- * curtas de liquidez e garantia com o tema de Aprender (item 3). Sem ficha, o convite para completar em Editar.
+ * curtas de liquidez e garantia com o tema de Aprender (item 3). Sem ficha, o convite para completar em Editar. D-135 (item 6): IPCA+ em
+ * "Como rende" e a marcação a mercado embaixo do vencimento, nos títulos em que o preço muda antes dele (`marksToMarket`).
  */
 export function InvestmentFichaCard({ investment: i }: { investment: Investment }) {
   const { today } = useSession();
@@ -109,6 +119,7 @@ export function InvestmentFichaCard({ investment: i }: { investment: Investment 
       })()
     : null;
   const guaranteeWhy = guaranteeExplanation(guarantee);
+  const marketPrice = marksToMarket(i);
   return (
     <Card style={{ gap: space[3] }}>
       <Txt variant="title" accessibilityRole="header" aria-level={2}>
@@ -126,9 +137,19 @@ export function InvestmentFichaCard({ investment: i }: { investment: Investment 
           <Line label="Investimento" value={i.subkind ? SUBKIND_LABEL[i.subkind] : INVESTMENT_KIND_LABEL[i.kind]} />
           {i.description ? <Line label="Descrição" value={i.description} money /> : null}
           {i.institution ? <Line label="Onde está" value={i.institution} /> : null}
-          {rate ? <Line label="Como rende" value={rate} /> : null}
+          {rate ? (
+            i.indexKind === 'ipca' ? (
+              <View style={{ gap: space[1] }}>
+                <Line label="Como rende" value={rate} />
+                <Explain e={FICHA_TOPIC_LINKS.ipca} />
+              </View>
+            ) : (
+              <Line label="Como rende" value={rate} />
+            )
+          ) : null}
           {i.rateCondition ? <Line label="Condição da taxa" value={i.rateCondition} money /> : null}
           {maturity ? <Line label="Vencimento" value={maturity} /> : null}
+          {marketPrice ? <Explain e={FICHA_TOPIC_LINKS.marketPrice} /> : null}
           {liquidity ? (
             <View style={{ gap: space[1] }}>
               <Line label="Resgate" value={liquidity} />
@@ -184,7 +205,8 @@ export function InvestmentFichaCard({ investment: i }: { investment: Investment 
  * "Se resgatasse hoje" (D-099, item 7; "No vencimento, em 10/01/2027 (estimativa)" quando o resgate só vale no vencimento). D-104, item 3: três
  * linhas alinhadas (rendimento bruto, IR e IOF estimados, rendimento líquido estimado) na tabela regressiva e nos isentos de IR; nas outras
  * regras, o rendimento bruto e a explicação, sem cálculo. A data e a premissa da estimativa ficam junto dos números (item 4), e a frase do
- * imposto leva ao tema de Aprender. Sempre "estimativa pela regra em vigor".
+ * imposto leva ao tema de Aprender. Sempre "estimativa pela regra em vigor". D-135 (item 6): a linha das alíquotas leva à tabela regressiva,
+ * a estimativa com IOF leva ao IOF no resgate e, nos fundos com come-cotas, a explicação leva ao come-cotas.
  */
 export function InvestmentNetCard({ investment: i, movements }: { investment: Investment; movements: readonly InvestmentMovement[] }) {
   const { today } = useSession();
@@ -220,6 +242,7 @@ export function InvestmentNetCard({ investment: i, movements }: { investment: In
         <>
           {gross > 0 && when.on !== null ? <MoneyTxt variant="label">{NET_INCOME_TEXT.grossOnly(gross)}</MoneyTxt> : null}
           <Txt>{taxExplanation(regime, i.kind, i.subkind)}</Txt>
+          {regime === 'come_cotas' ? <Explain e={FICHA_TOPIC_LINKS.comeCotas} /> : null}
         </>
       ) : estimate.gainCents <= 0 ? (
         <Txt color={colors.textSecondary}>{TAX_TEXT.noGain}</Txt>
@@ -242,15 +265,12 @@ export function InvestmentNetCard({ investment: i, movements }: { investment: In
               </View>
             ))}
           </View>
+          {estimate.iofCents > 0 ? <Explain e={FICHA_TOPIC_LINKS.iof} /> : null}
           <MoneyTxt variant="label">{TAX_TEXT.net(estimate.netCents)}</MoneyTxt>
           <Txt variant="caption" color={colors.textSecondary}>
             {NET_INCOME_TEXT.grossNote}
           </Txt>
-          {estimate.rates && regime === 'regressiva' ? (
-            <Txt variant="caption" color={colors.textSecondary}>
-              {TAX_TEXT.rates(estimate.rates)}
-            </Txt>
-          ) : null}
+          {estimate.rates && regime === 'regressiva' ? <Explain e={FICHA_TOPIC_LINKS.regressive} text={TAX_TEXT.rates(estimate.rates)} /> : null}
         </>
       )}
       {computed && when.on !== null ? (

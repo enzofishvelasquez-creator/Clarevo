@@ -16,6 +16,7 @@ import {
   type IsoDate,
   type RecordsRepository,
   type ReminderHour,
+  type ReminderOffset,
   type RoutineReminderChoices,
   type RecordSearchFilter,
   type RoutineReminderHour,
@@ -23,8 +24,10 @@ import {
   type DepositReminderDay,
   type InvestmentReminderFacts,
   type InvestmentReminderHolds,
+  type GoalReminderHolds,
   NO_ROUTINE_REMINDERS,
   applyInvestmentReminderHolds,
+  applyGoalReminderHolds,
   NO_MEI_REMINDERS,
   anyMeiReminder,
   meiReminderPlan,
@@ -67,8 +70,17 @@ export type ReminderJob =
       contextId: string;
       /** Horário dos lembretes de vencimento; nulo com "Lembretes de contas a pagar" desligado. */
       due: ReminderHour | null;
+      /** Quando avisar das contas ("No dia", "1 dia antes", "3 dias antes", D-135 item 7); ausente: "1 dia antes", o de antes. */
+      dueOffsets?: readonly ReminderOffset[];
       /** Os lembretes do dia a dia ligados e o horário deles; nulo com todos desligados. */
-      routine: { hour: RoutineReminderHour; choices: RoutineReminderChoices; depositDay: DepositReminderDay; holds?: InvestmentReminderHolds } | null;
+      routine: {
+        hour: RoutineReminderHour;
+        choices: RoutineReminderChoices;
+        depositDay: DepositReminderDay;
+        holds?: InvestmentReminderHolds;
+        /** Adiar e pausar o lembrete de guardar para as metas (D-135, item 5). */
+        goalHolds?: GoalReminderHolds;
+      } | null;
       /**
        * Os lembretes do MEI (D-122) ligados, no horário dos lembretes do dia a dia; ausente ou nulo com os dois desligados. Só saem com o tipo do
        * negócio "MEI" (lido do repositório na hora de agendar).
@@ -100,7 +112,8 @@ async function apply(job: ReminderJob): Promise<ReminderOutcome> {
   if (job.due !== null) {
     // Mês de hoje: todas as contas com vencimento no mês e todas as abertas de outros meses (listCommitments).
     const list = await job.repo.listCommitments(job.contextId, monthOf(today));
-    const plan = reminderPlan(list, today, job.due, REMINDER_LIMIT, { nowMinutes, contextId: job.contextId });
+    // Os 30 avisos das contas, na ordem em que saem: com mais opções de quando avisar, cobrem menos dias à frente (o app repõe a cada abertura).
+    const plan = reminderPlan(list, today, job.due, REMINDER_LIMIT, { nowMinutes, contextId: job.contextId, offsets: job.dueOffsets });
     for (const i of plan) {
       items.push({ id: i.id, date: fireDate(i), title: i.title, body: i.body, signature: reminderSignature(i), route: REMINDER_ROUTE, channel: 'contas' });
     }
@@ -157,8 +170,8 @@ async function apply(job: ReminderJob): Promise<ReminderOutcome> {
     const base = routineReminderPlan(job.routine.choices, records, activity, today, job.routine.hour, {
       nowMinutes,
       contextId: job.contextId,
-      // Folga para os avisos adiados dos investimentos; o corte final vem depois de aplicar adiar e pausar.
-      limit: ROUTINE_REMINDER_LIMIT + 3,
+      // Folga para os avisos adiados dos investimentos e das metas; o corte final vem depois de aplicar adiar e pausar.
+      limit: ROUTINE_REMINDER_LIMIT + 4,
       cardPurchaseToday,
       deposit,
       investments,
@@ -175,7 +188,11 @@ async function apply(job: ReminderJob): Promise<ReminderOutcome> {
         dueDates,
       };
     }
-    const plan = applyInvestmentReminderHolds(base, holds, today, facts, job.routine.choices, job.routine.hour, nowMinutes).slice(0, ROUTINE_REMINDER_LIMIT);
+    const withInvestments = applyInvestmentReminderHolds(base, holds, today, facts, job.routine.choices, job.routine.hour, nowMinutes);
+    // Adiar e pausar das metas (D-135, item 5): o aviso adiado só sai se ainda há meta com plano e o mês continua sem aporte.
+    const goalFacts = { depositDue: deposit !== undefined && deposit.hasPlannedGoal && !deposit.depositThisMonth };
+    const withGoals = applyGoalReminderHolds(withInvestments, job.routine.goalHolds ?? {}, today, goalFacts, job.routine.choices.aporte, job.routine.hour, nowMinutes);
+    const plan = withGoals.slice(0, ROUTINE_REMINDER_LIMIT);
     for (const i of plan) {
       items.push({ id: i.id, date: fireDate(i), title: i.title, body: i.body, signature: routineReminderSignature(i), route: i.route, channel: 'rotina' });
     }

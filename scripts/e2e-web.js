@@ -901,6 +901,134 @@ setInterval(async () => {
   await goResumo();
   await expectTotals('excluir gasto → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
 
+  // D-135 D: "Escreva como no Telegram" em Anotar gasto e Registrar recebimento novos (item 8: o leitor das mensagens do Telegram preenche
+  // o formulário, sem salvar) e "Parece que se repete" depois de salvar um gasto anotado (item 9: a regra da importação, com "Anotar como
+  // gasto fixo" e "Não sugerir de novo", guardado só no aparelho). Os dois gastos salvos aqui são excluídos: os totais voltam a 3.900 / 2.100.
+  {
+    const W = 'Escreva como no Telegram';
+    const fillW = async (text) => { await field(W).fill(text); await btn('Preencher o formulário com o texto escrito').click(); await p.waitForTimeout(500); };
+    const checked = async (name) => (await radio(name).getAttribute('aria-checked')) === 'true';
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(400);
+    const wTops = await p.evaluate(() => {
+      const top = (sel, f) => [...document.querySelectorAll(sel)].find((e) => f(e) && e.getBoundingClientRect().width > 0)?.getBoundingClientRect() ?? null;
+      const scan = top('[role=button]', (e) => (e.getAttribute('aria-label') || '').startsWith('Escanear nota fiscal'));
+      const label = top('div[dir="auto"]', (e) => e.textContent === 'Escreva como no Telegram');
+      const situation = top('div[dir="auto"]', (e) => e.textContent === 'Gasto já pago');
+      const fill = top('[role=button]', (e) => e.getAttribute('aria-label') === 'Preencher o formulário com o texto escrito');
+      const input = document.querySelector('input[aria-label="Escreva como no Telegram"]');
+      return { scan: scan?.top ?? null, label: label?.top ?? null, situation: situation?.top ?? null, fillH: fill ? Math.round(fill.height) : null, placeholder: input?.getAttribute('placeholder') ?? null };
+    });
+    ok('D-135 D: Anotar gasto novo tem "Escreva como no Telegram" logo depois de "Escanear nota fiscal" e antes de "Gasto já pago", com o exemplo "Ex.: mercado 52,30" e "Preencher" (44 px ou mais)',
+      wTops.scan !== null && wTops.label > wTops.scan && wTops.situation > wTops.label && wTops.fillH >= 44 && wTops.placeholder === 'Ex.: mercado 52,30' &&
+        (await body()).includes('O Clarevo preenche o formulário com o que você escrever. Nada é salvo antes de você conferir.'), JSON.stringify(wTops));
+    await fillW('');
+    ok('D-135 D: "Preencher" com o campo vazio mostra os exemplos, sem mudar nada', (await body()).includes('Escreva o que foi e o valor, como mercado 52,30, farmácia 38 ontem ou recebi 1500 salário.') && (await field('Descrição').inputValue()) === '');
+    await fillW('mercado 52,30');
+    t = await body();
+    ok('D-135 D: "mercado 52,30" preenche descrição, valor, a data de hoje e a categoria Mercado, e só avisa (nada é salvo)',
+      (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' && (await field('Data do pagamento').inputValue()) === '07/10/2026' &&
+        (await checked('Mercado')) && t.includes('Preenchido. Confira os campos e toque em Salvar gasto.') && (await visibleCount('button', 'Salvar gasto')) === 1 && !t.includes('Gasto salvo'));
+    await shot('984_escreva_como_no_telegram');
+    await fillW('farmácia 41 cartão');
+    t = await body();
+    ok('D-135 D: "farmácia 41 cartão" vira compra no cartão (D-089 C), com o único cartão escolhido',
+      (await checked('Cartão de crédito')) && t.includes('Compra no cartão · Cartão Exemplo') && (await field('Descrição').inputValue()) === 'Farmácia' && (await field('Valor em reais').inputValue()) === '41,00' &&
+        t.includes('Preenchido. Confira os campos e toque em Anotar compra.'));
+    await fillW('padaria 12 ontem');
+    ok('D-135 D: "padaria 12 ontem" volta para "Dinheiro, débito ou Pix" (sem a palavra cartão, gasto já pago), com a data de ontem e a categoria Mercado (a regra das palavras)',
+      (await checked('Dinheiro, débito ou Pix')) && (await field('Data do pagamento').inputValue()) === '06/10/2026' && (await field('Descrição').inputValue()) === 'Padaria' && (await checked('Mercado')));
+    await fillW('DESFAZER');
+    t = await body();
+    ok('D-135 D: DESFAZER recebe uma dica neutra, sem ação: o que já estava preenchido fica',
+      t.includes('DESFAZER vale na conversa do Telegram.') && (await field('Descrição').inputValue()) === 'Padaria' && (await field('Valor em reais').inputValue()) === '12,00');
+    await fillW('Ativar ABCD-EFGH');
+    ok('D-135 D: o código de ligar recebe a dica do Telegram', (await body()).includes('Esse é o código de ligar o Telegram.'));
+    await fillW('desligar');
+    ok('D-135 D: DESLIGAR recebe a dica, sem desligar nada', (await body()).includes('DESLIGAR vale na conversa do Telegram. Aqui, nada muda: para desligar o Telegram, abra Conta e toque em Telegram.'));
+    await fillW('mercado');
+    ok('D-135 D: texto sem valor recebe a dica com exemplos, sem culpa', (await body()).includes('Não deu para achar o valor. Escreva o que foi e o valor, como mercado 52,30'));
+    await fillW('negócio material 120');
+    ok('D-135 D: sem o espaço Negócio, a palavra "negócio" é ignorada e a pílula fica em Pessoal', (await field('Descrição').inputValue()) === 'Material' && (await field('Valor em reais').inputValue()) === '120,00' && (await body()).includes('Será salvo em Pessoal'));
+    // O outro tipo: o mesmo caminho de "É um recebimento?", com o que o texto preencheu.
+    await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
+    t = await body();
+    ok('D-135 D: "recebi 1500 salário" em Anotar gasto abre Registrar recebimento com Salário, R$ 1.500,00 e a categoria Salário, sem salvar',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Salário' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await checked('Salário')) &&
+        (await field(W).inputValue()) === 'recebi 1500 salário' && t.includes('Preenchido. Confira os campos e toque em Salvar recebimento.'));
+    await shot('985_escreva_recebimento');
+    await fillW('livro 80 cartão'); await waitText('Será salvo em'); await p.waitForTimeout(700);
+    ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão', (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo'));
+    // Revisão independente da D-135: com o cartão escolhido pela pessoa, um texto sem a palavra cartão não troca a forma de pagamento.
+    await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
+    await fillW('pão 9');
+    ok('D-135 D: com o cartão escolhido pela pessoa, "pão 9" (sem a palavra cartão) preenche e a compra continua no cartão',
+      (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Pão' && (await field('Valor em reais').inputValue()) === '9,00');
+    await btn('Cancelar').click(); await p.waitForTimeout(300);
+    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
+    await goResumo();
+    // Item 9: só a conta de uma vez por mês. O Mercado da demonstração já tem 12/09 e 06/10: um segundo Mercado em outubro aparece mais de
+    // uma vez no mês e não é conta do mês. O Plano de saúde (fora dos gastos fixos da demonstração), uma vez em setembro e uma em outubro, é.
+    const ASK = 'Parece que se repete todo mês. Quer anotar como gasto fixo?';
+    const deleteExpense = async () => {
+      await btn('Excluir gasto').click(); await waitText('Excluir gasto?');
+      await p.getByRole('dialog').or(p.getByRole('alert')).getByRole('button', { name: 'Excluir gasto' }).last().click(); await waitText('Gasto excluído');
+      await goResumo();
+    };
+    const saveWritten = async (text) => {
+      await btn('Anotar gasto').click(); await waitText('Será salvo em');
+      await fillW(text);
+      await btn('Salvar gasto').click(); await waitText('Gasto salvo'); await p.waitForTimeout(1200);
+    };
+    await saveWritten('mercado 1.300,00');
+    t = await body();
+    ok('D-135 D: um segundo Mercado em outubro (o gasto do dia a dia, mais de uma vez no mês) não pergunta "Parece que se repete", e a linha do orçamento continua no aviso',
+      !t.includes(ASK) && t.includes('Mercado passou do orçamento de outubro') && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    await deleteExpense();
+    await saveWritten('plano de saúde 450 10/09');
+    ok('D-135 D: Plano de saúde num mês só (setembro): sem a sugestão', !(await body()).includes(ASK) && (await body()).includes('10/09/2026'));
+    await goResumo();
+    await saveWritten('plano de saúde 450');
+    await waitText(ASK).catch(() => {});
+    t = await body();
+    const rTops = await p.evaluate((ask) => {
+      const top = (sel, text) => [...document.querySelectorAll(sel)].find((e) => (e.getAttribute('aria-label') || e.textContent) === text && e.getBoundingClientRect().width > 0)?.getBoundingClientRect().top ?? null;
+      return { outro: top('[role=button]', 'Anotar outro gasto'), sugestao: top('[role=heading]', ask), card: top('[role=heading]', 'Plano de saúde') };
+    }, ASK);
+    ok('D-135 D: Plano de saúde de novo em outubro (uma vez por mês, em 2 meses, mesmo valor): "Parece que se repete todo mês. Quer anotar como gasto fixo?" logo depois de "Anotar outro gasto" e antes do card do gasto',
+      t.includes('Plano de saúde aparece uma vez por mês, em 2 meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.') && rTops.outro !== null && rTops.sugestao > rTops.outro &&
+        rTops.card !== null && rTops.card > rTops.sugestao && (await visibleCount('button', 'Anotar Plano de saúde como gasto fixo')) === 1 && (await visibleCount('button', 'Não sugerir de novo Plano de saúde como gasto fixo')) === 1, JSON.stringify(rTops));
+    await shot('986_parece_que_se_repete');
+    await btn('Anotar Plano de saúde como gasto fixo').click(); await waitText('Baseado no gasto de 07/10/2026'); await p.waitForTimeout(400);
+    ok('D-135 D: "Anotar como gasto fixo" abre o cadastro com Plano de saúde, R$ 450,00, dia 7, a categoria Saúde e o espaço Pessoal, sem salvar',
+      (await h1Name()) === 'Novo gasto fixo' && (await field('Descrição').inputValue()) === 'Plano de saúde' && (await field('Valor por mês').inputValue()) === '450,00' &&
+        (await field('Dia do vencimento').inputValue()) === '7' && (await checked('Saúde')) && (await body()).includes('Pessoal'), await h1Name());
+    // Voltar do cadastro sem salvar: o detalhe fica sem o aviso de salvo, e a sugestão sai junto com ele (como "Anotar outro gasto").
+    await btn('Cancelar').click(); await p.waitForTimeout(300);
+    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
+    await waitText('Tornar gasto fixo');
+    ok('D-135 D: voltando do cadastro sem salvar, o gasto continua e nenhum gasto fixo foi criado', (await h1Name()) === 'Gasto' && !(await body()).includes(ASK) && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    await deleteExpense();
+    await saveWritten('plano de saúde 450');
+    ok('D-135 D: sem dispensar, o próximo Plano de saúde de outubro pergunta de novo', (await body()).includes(ASK));
+    await btn('Não sugerir de novo Plano de saúde como gasto fixo').click(); await p.waitForTimeout(400);
+    ok('D-135 D: "Não sugerir de novo" tira a sugestão, e "Tornar gasto fixo" continua', !(await body()).includes(ASK) && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    await btn('Editar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(300);
+    ok('D-135 D: Editar gasto não tem "Escreva como no Telegram" (só num registro novo)', (await visibleCount('textbox', W)) === 0);
+    await btn('Voltar').click(); await waitText('Tornar gasto fixo');
+    await deleteExpense();
+    // A dispensa vale para o mesmo espaço e a mesma descrição, só neste aparelho: o próximo Plano de saúde não pergunta de novo.
+    await saveWritten('plano de saúde 450');
+    ok('D-135 D: depois de "Não sugerir de novo", o mesmo gasto não volta a perguntar', !(await body()).includes(ASK));
+    await deleteExpense();
+    // O Plano de saúde de setembro sai também (como outro aparelho faria), e os totais de outubro voltam aos de antes.
+    await otherDevice(async (repo, ctx) => {
+      for (const r of (await repo.listRecords(ctx, '2026-09')).filter((x) => x.description === 'Plano de saúde')) await repo.deleteRecord(`e2e-d135-${r.id}`, r.id, r.version);
+    });
+    const leftover = await otherDevice(async (repo, ctx) => (await repo.listRecords(ctx, '2026-09')).filter((x) => x.description === 'Plano de saúde').length);
+    ok('D-135 D: o Plano de saúde de setembro saiu', leftover === 0, String(leftover));
+    await expectTotals('D-135 D: os gastos salvos no bloco saíram → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
+  }
+
   // Recebimento 200 → 250 → excluir
   await p.getByRole('tab', { name: 'Movimentos' }).filter({ visible: true }).first().click(); await waitText('Registrar recebimento');
   await shot('13_movimentacoes');
@@ -3372,8 +3500,9 @@ setInterval(async () => {
       const texts = [...li.querySelectorAll('div,span')].filter((e) => e.children.length === 0 && shown(e) && (e.textContent || '').trim() && !e.closest('[aria-hidden="true"]'));
       const boxes = texts.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
       const crossed = boxes.some((a, i) => boxes.some((c, j) => j > i && Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1));
+      // D-135 B: com os cartões, cada linha é um botão dentro do item da lista, e o nome fica no botão.
       return {
-        label: li.getAttribute('aria-label'),
+        label: li.getAttribute('aria-label') ?? li.querySelector('[role=button]')?.getAttribute('aria-label') ?? null,
         texts: texts.map((e) => e.textContent.replace(/\u00a0/g, ' ')),
         hidden: track ? track.getAttribute('aria-hidden') : null,
         ratio: tb && fb && tb.width > 0 ? Math.round((fb.width / tb.width) * 1000) / 1000 : null,
@@ -3955,9 +4084,10 @@ setInterval(async () => {
     const bars390 = await cardBars();
     ok('E Cartões, próximas faturas em barras (390 px): o título "Próximas faturas (previsto)" e uma linha por mês (novembro, dezembro e janeiro de 2027), cada uma com o mês, o valor e o nome acessível "Novembro: R$ 550,00, previsto"',
       cardBarsOk(bars390, DEMO_CARD_BARS) && !t.includes('Próximas faturas (previsto):'), JSON.stringify(bars390));
-    ok('E Cartões, barras: a lista e as linhas chegam ao leitor de tela com nome (lista e itens), e o desenho fica oculto',
+    // D-135 B: cada linha é um botão (abre a fatura do mês), com o nome "Dezembro: R$ 350,00, previsto", dentro do item da lista.
+    ok('E Cartões, barras: a lista e as linhas chegam ao leitor de tela com nome (lista e o botão de cada item), e o desenho fica oculto',
       (await p.getByRole('list', { name: CARD_BARS_LIST }).filter({ visible: true }).count()) === 1 &&
-        (await p.getByRole('listitem', { name: 'Dezembro: R$ 350,00, previsto', exact: true }).filter({ visible: true }).count()) === 1 &&
+        (await p.getByRole('list', { name: CARD_BARS_LIST }).filter({ visible: true }).getByRole('listitem').getByRole('button', { name: 'Dezembro: R$ 350,00, previsto', exact: true }).count()) === 1 &&
         (await p.locator('[data-testid="barra-fatura-prevista"]:not([aria-hidden="true"])').filter({ visible: true }).count()) === 0);
     ok('E Cartões, barras: numa cor só, a azul de gráfico sobre o trilho azul-claro, sem vermelho nem laranja', Boolean(bars390) && bars390.items.every((it) => it.fill === 'rgb(36, 87, 245)' && it.track === 'rgb(234, 240, 255)'), JSON.stringify(bars390?.items.map((it) => [it.fill, it.track])));
   }
@@ -17353,6 +17483,192 @@ setInterval(async () => {
     await leaveForm();
   }
 
+  // D-135 A: estudo do Nubank (01/12/2026), itens 2, 3, 4, 6 e 12, todos na aba Investir. (12) "Mostrar o total", logo abaixo do card:
+  // "Como no extrato" de início (nada muda) ou "Líquido estimado", com o selo "Estimado", o líquido dos investimentos da tabela regressiva
+  // e dos isentos (o CDB da demonstração, no vencimento, como no detalhe), o extrato em segundo plano, quantos entram por ele, o ganho pelo
+  // líquido, a lista com o rótulo de cada linha, "Como a conta é feita" e "Ocultar valores". (3) O ganho de cada grupo na divisão, na ordem
+  // do valor e numa cor só. (2) Na evolução da carteira, "Você aportou" e "Rendeu" em cada mês, e "sem atualização" quando falta o valor
+  // nas duas pontas. (4) A frase do preço do título abaixo do aplicado (só sem pagamento no caminho). (6) A ficha leva aos cinco temas
+  // curtos (tabela regressiva, IOF no resgate, come-cotas, IPCA+ e marcação a mercado). Os títulos, a letra e o fundo são de exemplo,
+  // criados na memória da demonstração. Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const naWrites0 = writes.length;
+    const naInto = async (text) => { await p.getByText(text, { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200); };
+    const naToInvest = async () => { await tabByName('Investir').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(400); };
+    const naOpen = async (re) => { await p.getByRole('button', { name: re }).filter({ visible: true }).first().click(); await waitText('Sobre este investimento'); await p.waitForTimeout(600); };
+    const naBadge = () => p.getByLabel('Estimado: o imposto é uma estimativa pela regra em vigor, não o valor do resgate', { exact: true }).filter({ visible: true }).count();
+    const naLearn = () => p.getByRole('button').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.textContent).filter((n) => /^Saber mais sobre/.test(n)));
+    await demoHome();
+    await naToInvest();
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Mostrar o total: "Como no extrato" marcado de início, e o card e a lista como sempre, sem o selo "Estimado"',
+      (await radio('Como no extrato').getAttribute('aria-checked')) === 'true' && (await radio('Líquido estimado').getAttribute('aria-checked')) === 'false' &&
+        t.includes('Mostrar o total') && t.includes('Líquido estimado: o valor menos o IR e o IOF estimados, se resgatasse hoje. A escolha fica só neste aparelho.') &&
+        t.includes('R$ 15.955,00') && t.includes('Ganho: R$ 455,00') && t.includes('+2,94% sobre o investido') && !t.includes('No extrato:') && (await naBadge()) === 0 &&
+        (await visibleCount('button', 'Aplicação do banco, CDB ou RDB · Banco Exemplo: R$ 10.875,00. Ganho: R$ 375,00.')) === 1, t.slice(0, 1500));
+    const naOrder = await p.evaluate(() => {
+      const top = (sel, re) => { const e = [...document.querySelectorAll(sel)].find((x) => re.test(x.getAttribute('aria-label') || x.textContent || '') && x.getBoundingClientRect().width > 0); return e ? Math.round(e.getBoundingClientRect().top) : null; };
+      return { total: top('[role=button]', /Ver desempenho$/), choice: top('[role=radiogroup]', /^Mostrar o total$/), card: top('[role=link]', /^Desempenho: comparar com CDI/) };
+    });
+    ok('D-135 A Mostrar o total: logo abaixo do card azul, antes do card "Desempenho"', naOrder.total !== null && naOrder.choice !== null && naOrder.card !== null && naOrder.total < naOrder.choice && naOrder.choice < naOrder.card, JSON.stringify(naOrder));
+    await radio('Líquido estimado').click(); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado: o selo "Estimado", R$ 15.889,08 como número principal, o extrato em segundo plano, quantos entram por ele e o ganho e a porcentagem pelo líquido',
+      (await radio('Líquido estimado').getAttribute('aria-checked')) === 'true' && (await naBadge()) === 1 && t.includes('R$ 15.889,08') &&
+        t.includes('Líquido estimado, se resgatasse hoje. Nos que só podem ser resgatados no vencimento, a estimativa é para o vencimento.') && t.includes('No extrato: R$ 15.955,00') &&
+        t.includes('1 investimento entra pelo valor do extrato.') && t.includes('Ganho líquido estimado: R$ 389,08') && t.includes('+2,51% sobre o investido, líquido estimado') &&
+        !t.includes('Ganho: R$ 455,00') && !/imposto devido/i.test(t), t.slice(0, 1500));
+    ok('D-135 A Líquido estimado: o nome acessível do card diz o selo, o líquido, o extrato, quantos entram por ele e o ganho estimado',
+      (await visibleCount('button', /^Estimado\. Líquido estimado: R\$ 15\.889,08\. Líquido estimado, se resgatasse hoje\..*No extrato: R\$ 15\.955,00\. 1 investimento entra pelo valor do extrato\. Ganho líquido estimado: R\$ 389,08, \+2,51% sobre o investido, líquido estimado\. Ver desempenho$/)) === 1);
+    ok('D-135 A Líquido estimado: a lista segue a escolha, cada linha com o rótulo (o CDB pelo líquido no vencimento, com o extrato; a previdência pelo extrato)',
+      (await visibleCount('button', 'Aplicação do banco, CDB ou RDB · Banco Exemplo: R$ 10.809,08. Líquido estimado no vencimento. No extrato: R$ 10.875,00. Ganho líquido estimado: R$ 309,08.')) === 1 &&
+        (await visibleCount('button', 'Previdência, VGBL: R$ 5.080,00. Pelo valor do extrato, sem estimativa de imposto. Ganho: R$ 80,00.')) === 1 &&
+        t.includes('Líquido estimado no vencimento. No extrato: R$ 10.875,00.') && t.includes('Pelo valor do extrato, sem estimativa de imposto.'));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Investir líquido estimado ${w}px`); if (w === 390) await shot('900a_investir_liquido_estimado'); });
+    await btn('Como a conta é feita').click(); await waitText('Como no extrato ou líquido estimado'); await p.waitForTimeout(300);
+    const naHow = await dialogText(); investTexts.push(naHow);
+    ok('D-135 A Como a conta é feita: o líquido estimado com o imposto estimado somado, quem entra pelo extrato, o ganho pelo líquido e a explicação da escolha',
+      naHow.includes('Líquido estimado: R$ 15.889,08') && naHow.includes('menos o IR e o IOF estimados, se resgatasse hoje: R$ 65,92 no total.') &&
+        naHow.includes('1 investimento entra pelo valor do extrato: o Clarevo só estima o imposto da tabela regressiva e dos isentos') && naHow.includes('No extrato: R$ 15.955,00') &&
+        naHow.includes('R$ 15.889,08 + R$ 0,00 + R$ 0,00 − R$ 15.500,00. Resultado: ganho de R$ 389,08, estimado.') && naHow.includes('Em "Mostrar o total", você escolhe o número principal do card e da lista.') &&
+        !/\bnós\b|calculamos|imposto devido/i.test(naHow), naHow.slice(0, 1500));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    // O mesmo número do detalhe: o CDB só resgata no vencimento, e o card "No vencimento" diz o mesmo líquido.
+    await naOpen(/^Aplicação do banco, CDB ou RDB · Banco Exemplo:/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado: o número da linha é o do detalhe ("Cerca de R$ 10.809,08 líquidos.", no vencimento)', t.includes('No vencimento, em 01/06/2027 (estimativa)') && t.includes('Cerca de R$ 10.809,08 líquidos.'));
+    // (6) A linha das alíquotas leva à tabela regressiva; os temas de antes continuam.
+    ok('D-135 A Ficha: a linha das alíquotas leva à tabela regressiva, e os temas de antes continuam um de cada',
+      t.includes('Alíquotas de 17,5% a 20%, pelo tempo de cada aporte.') && (await visibleCount('button', 'Saber mais sobre a tabela regressiva')) === 1 &&
+        (await visibleCount('button', 'Saber mais sobre o imposto nos investimentos')) === 1 && (await visibleCount('button', 'Saber mais sobre liquidez')) === 1 && (await visibleCount('button', 'Saber mais sobre o FGC')) === 1 &&
+        (await visibleCount('button', 'Saber mais sobre o IOF no resgate')) === 0 && (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 0, JSON.stringify(await naLearn()));
+    await btn('Saber mais sobre a tabela regressiva').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre a tabela regressiva" abre o tema de Aprender', urlPath() === '/explicacao/ir-regressivo', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(400);
+    ok('D-135 A Líquido estimado: a escolha continua ao voltar para a aba (fica no aparelho)', (await radio('Líquido estimado').getAttribute('aria-checked')) === 'true' && (await body()).includes('R$ 15.889,08'));
+    // "Ocultar valores": nenhum valor em reais à vista com o líquido estimado, no card, na lista e na folha.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await hiddenShows('Investir com o líquido estimado (D-135 A)');
+    await btn('Como a conta é feita').click(); await waitText('Como no extrato ou líquido estimado'); await p.waitForTimeout(300);
+    ok('D-135 A valores ocultos: "Como a conta é feita" com o líquido estimado, sem nenhum valor em reais', (await moneyLeaks()).length === 0 && (await dialogText()).includes('R$ ••••'), (await moneyLeaks()).slice(0, 3).join(' | '));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    await radio('Como no extrato').click(); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-135 A Como no extrato: de volta, o total, o ganho e a lista do extrato, sem o selo', t.includes('R$ 15.955,00') && t.includes('Ganho: R$ 455,00') && !t.includes('No extrato:') && !t.includes('R$ 15.889,08') && (await naBadge()) === 0);
+    // (3) O ganho de cada grupo na divisão, na ordem do valor, na cor do texto.
+    const naDiv = t.slice(t.indexOf('Como está dividido'));
+    ok('D-135 A Como está dividido: o ganho de cada grupo desde o início, na ordem do valor, com o nome acessível',
+      /Renda fixa\s+R\$ 10\.875,00\s+68%\s+Ganho: R\$ 375,00/.test(naDiv) && /Previdência\s+R\$ 5\.080,00\s+32%\s+Ganho: R\$ 80,00/.test(naDiv) && naDiv.indexOf('Renda fixa') < naDiv.indexOf('Previdência') &&
+        naDiv.includes('O ganho de cada grupo é desde o primeiro aporte, e a ordem é sempre pelo valor. O Clarevo não indica como dividir.') &&
+        (await p.getByLabel('Renda fixa: R$ 10.875,00, 68% do total. Ganho: R$ 375,00', { exact: true }).filter({ visible: true }).count()) === 1, naDiv.slice(0, 600));
+    const naDivColors = await p.evaluate(() => [...new Set([...document.querySelectorAll('div[dir="auto"], span')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().width > 0 && /^(Ganho|Perda): R\$/.test((e.textContent || '').replace(/ /g, ' ')) && e.closest('[aria-label*="do total"]')).map((e) => getComputedStyle(e).color))]);
+    ok('D-135 A Como está dividido: o ganho e a perda dos grupos numa cor só, sem verde nem vermelho', naDivColors.length === 1, JSON.stringify(naDivColors));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Divisão com o ganho ${w}px`); if (w === 390) { await naInto('Como está dividido'); await shot('901a_investir_divisao_ganho'); } });
+    // (2) Na evolução da carteira, "Você aportou" e "Rendeu" em cada mês (a soma do que rendeu é o ganho de R$ 455,00).
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    const naEv = t.slice(t.indexOf('Evolução da carteira'));
+    ok('D-135 A Evolução da carteira: em cada mês, "Você aportou" e "Rendeu", pelos valores que você anotou',
+      /Junho de 2026: R\$ 10\.085,00\s+Você aportou R\$ 10\.000,00\. Rendeu: R\$ 85,00\./.test(naEv) && /Julho de 2026: R\$ 10\.180,00\s+Sem aportes nem resgates\. Rendeu: R\$ 95,00\./.test(naEv) &&
+        /Agosto de 2026: R\$ 15\.310,00\s+Você aportou R\$ 5\.000,00\. Rendeu: R\$ 130,00\./.test(naEv) && /Setembro de 2026: R\$ 15\.440,00\s+Sem aportes nem resgates\. Rendeu: R\$ 130,00\./.test(naEv) &&
+        /Outubro de 2026 \(até hoje\): R\$ 15\.955,00\s+Você aportou R\$ 500,00\. Rendeu: R\$ 15,00\./.test(naEv) && naEv.includes('Aportes menos resgates até aqui: R$ 15.500,00') &&
+        naEv.includes('O que rendeu em cada mês é calculado pelos valores que você anotou') && naEv.includes('"sem atualização"'), naEv.slice(0, 1500));
+    ok('D-135 A Evolução da carteira: o nome acessível de cada mês diz o valor, o que você aportou e quanto rendeu',
+      (await p.getByLabel('Outubro de 2026 (até hoje): R$ 15.955,00. Você aportou R$ 500,00. Rendeu: R$ 15,00. Aportes menos resgates até aqui: R$ 15.500,00', { exact: true }).filter({ visible: true }).count()) === 1);
+    const naEvColors = await p.evaluate(() => [...new Set([...document.querySelectorAll('div[dir="auto"], span')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().width > 0 && /^(Você aportou|Você resgatou|Sem aportes)/.test(e.textContent || '')).map((e) => getComputedStyle(e).color))]);
+    ok('D-135 A Evolução da carteira: o que rendeu em cada mês numa cor só', naEvColors.length === 1, JSON.stringify(naEvColors));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Evolução com o rendeu ${w}px`); if (w === 390) { await naInto('Evolução da carteira'); await shot('902a_evolucao_rendeu_no_mes'); } });
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // "Ocultar valores" (o olho do cabeçalho da aba) vale também no desempenho, com o que rendeu em cada mês.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    await naInto('Evolução da carteira');
+    await hiddenShows('Desempenho com o rendeu de cada mês (D-135 A)');
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    // Exemplos na memória da demonstração: um título IPCA+ (sem pagamento no caminho) e um com juros semestrais, os dois abaixo do aplicado
+    // pelo preço de exemplo; uma letra isenta com aporte de 9 dias (IOF) e um fundo de renda fixa (come-cotas).
+    await otherDevice(async (repo, ctx) => {
+      const k = () => `e2e-d135a-${Math.random()}`;
+      const base = { institution: null, rateBp: null, liquidity: null, liquidityOn: null, liquidityDays: null, quantityMicro: null, fundCnpj: null, rateUntil: null, rateAfterBp: null, rateCondition: null, description: null };
+      await repo.createInvestment(k(), ctx, { name: 'Título de inflação', kind: 'titulos_publicos', investedCents: 400_000, startOn: '2026-03-02', currentCents: null, details: { ...base, subkind: 'tesouro_ipca', indexKind: 'ipca', rateBp: 750, maturityOn: '2029-05-15', quantityMicro: 1_000_000 } });
+      await repo.createInvestment(k(), ctx, { name: 'Título com cupom', kind: 'titulos_publicos', investedCents: 500_000, startOn: '2026-03-02', currentCents: null, details: { ...base, subkind: 'tesouro_ipca_juros', indexKind: 'ipca', rateBp: 750, maturityOn: '2035-05-15', quantityMicro: 1_000_000 } });
+      const lci = await repo.createInvestment(k(), ctx, { name: 'Letra recente', kind: 'renda_fixa', investedCents: 200_000, startOn: '2026-09-28', currentCents: null, details: { ...base, subkind: 'lci', indexKind: 'cdi', rateBp: 9000, liquidity: 'diaria', maturityOn: '2028-09-28' } });
+      await repo.addInvestmentMovement(k(), lci.investment.id, 'valor', { amountCents: 201_000, occurredOn: '2026-10-06', note: null });
+      await repo.createInvestment(k(), ctx, { name: 'Fundo do banco', kind: 'fundos', investedCents: 300_000, startOn: '2026-01-05', currentCents: 312_000, details: { ...base, subkind: 'fundo_renda_fixa' } });
+    });
+    await naToInvest();
+    await radio('Líquido estimado').click(); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado com seis investimentos: a previdência e o fundo de renda fixa (come-cotas) entram pelo extrato, os títulos e a letra pelo líquido',
+      t.includes('2 investimentos entram pelo valor do extrato.') && t.includes('No extrato: R$ 30.085,00') &&
+        (await visibleCount('button', /^Fundo do banco, Fundo de renda fixa: R\$ 3\.120,00\. Pelo valor do extrato, sem estimativa de imposto\./)) === 1 &&
+        (await visibleCount('button', /^Letra recente, LCI: R\$ 2\.003,00\. Líquido estimado\. No extrato: R\$ 2\.010,00\./)) === 1, t.slice(0, 1200));
+    await radio('Como no extrato').click(); await p.waitForTimeout(300);
+    // (2) Os títulos novos não têm atualização de valor: a carteira fica "sem atualização" nos meses da evolução (nunca tudo num mês só).
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    const naEv2 = (await body()).slice((await body()).indexOf('Evolução da carteira'));
+    ok('D-135 A Evolução da carteira: com investimentos sem atualização, os meses ficam "sem atualização", sem número no lugar',
+      naEv2.split('Rendeu: sem atualização.').length - 1 === 6 && !/Rendeu: R\$/.test(naEv2) && naEv2.includes('Você aportou R$ 10.000,00. Rendeu: sem atualização.'), naEv2.slice(0, 1500));
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // (4) O título IPCA+ abaixo do aplicado: a frase neutra e o tema de marcação a mercado. (6) A ficha: IPCA+ em "Como rende" e marcação a mercado no vencimento.
+    await naOpen(/^Título de inflação,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    t = await body(); investTexts.push(t);
+    const naPrice = t.slice(t.indexOf('Valor pelo preço publicado'));
+    ok('D-135 A Preço publicado abaixo do aplicado (IPCA+, sem pagamento no caminho): a frase neutra logo depois da conta, com o tema de marcação a mercado',
+      naPrice.includes('Valor estimado: R$ 3.982,95') &&
+        /1 título × R\$ 3\.982,95 \(preço de resgate de 06\/10\/2026\)\.\s+Antes do vencimento, o título vale o preço do dia, que sobe e desce\. Por isso o valor pode ficar abaixo do que você aplicou\. No vencimento, vale a taxa contratada\.\s+Saber mais sobre marcação a mercado/.test(naPrice),
+      naPrice.slice(0, 700));
+    ok('D-135 A Ficha do título: IPCA+ em "Como rende" e a marcação a mercado no vencimento',
+      t.includes('IPCA mais uma taxa: rende a inflação medida pelo IPCA, que muda todo mês, mais a taxa fixada na contratação.') && (await visibleCount('button', 'Saber mais sobre IPCA+')) === 1 &&
+        t.includes('Antes do vencimento, o preço do título muda com os juros do mercado: quem vende antes recebe o preço do dia. No vencimento, vale a taxa contratada.') &&
+        (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 2, JSON.stringify(await naLearn()));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Título abaixo do aplicado ${w}px`); if (w === 390) { await naInto('Valor pelo preço publicado'); await shot('903a_titulo_abaixo_do_aplicado'); } });
+    await btn('Saber mais sobre IPCA+').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre IPCA+" abre o tema de Aprender', urlPath() === '/explicacao/ipca-mais', urlPath());
+    await p.goBack(); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(500);
+    await p.getByRole('button', { name: 'Saber mais sobre marcação a mercado', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre marcação a mercado" abre o tema de Aprender', urlPath() === '/explicacao/marcacao-a-mercado', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // "Ocultar valores" no título com a frase: nenhum valor em reais à vista.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await naOpen(/^Título de inflação,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    await naInto('Valor pelo preço publicado');
+    await hiddenShows('Título abaixo do aplicado (D-135 A)');
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    // Com juros semestrais, a frase não aparece (o valor também cai pelos pagamentos já feitos); a marcação a mercado da ficha continua.
+    await naOpen(/^Título com cupom,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Preço publicado com juros semestrais: abaixo do aplicado, mas sem a frase; a ficha continua com a marcação a mercado',
+      t.includes('Valor estimado: R$ 4.403,10') && !t.includes('Antes do vencimento, o título vale o preço do dia') && (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 1, t.slice(0, 900));
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // A letra com aporte de 9 dias: a estimativa tem IOF, e o IOF leva ao tema dele.
+    await naOpen(/^Letra recente,/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Ficha da letra: com IOF na estimativa, a frase do IOF no resgate logo depois das três linhas, com o tema',
+      /IOF estimado \(isento de IR\)\s+−R\$ 7,00\s+Rendimento líquido estimado\s+R\$ 3,00\s+Num resgate nos primeiros 30 dias de cada aporte, o IOF fica com uma parte do rendimento, e essa parte diminui a cada dia\.\s+Saber mais sobre o IOF no resgate/.test(t) &&
+        (await visibleCount('button', 'Saber mais sobre a tabela regressiva')) === 0, t.slice(t.indexOf('Se resgatasse hoje'), t.indexOf('Se resgatasse hoje') + 700));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Letra com IOF ${w}px`); if (w === 390) { await naInto('Rendimento bruto'); await shot('904a_ficha_iof_no_resgate'); } });
+    await btn('Saber mais sobre o IOF no resgate').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre o IOF no resgate" abre o tema de Aprender', urlPath() === '/explicacao/iof-resgate', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // O fundo de renda fixa: a explicação do come-cotas leva ao tema dele.
+    await naOpen(/^Fundo do banco,/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Ficha do fundo: a explicação do come-cotas leva ao tema', t.includes('O valor do extrato já desconta o come-cotas de maio e novembro.') && (await visibleCount('button', 'Saber mais sobre o come-cotas')) === 1);
+    await btn('Saber mais sobre o come-cotas').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre o come-cotas" abre o tema de Aprender', urlPath() === '/explicacao/come-cotas', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    ok('D-135 A: nada vai à rede na demonstração', writes.length === naWrites0, writes.slice(naWrites0).join(' | '));
+  }
+
   // ==================================================================================================================
   // D-078 F: "Guardar quando entrar um valor extra" se salva sozinho (sem valor de reserva) e liga o lembrete no Resumo, que aparece
   // quando o mês tem dinheiro a mais (aqui, R$ 800,00 em Renda extra numa conta nova). "Agora não" esconde até o mês seguinte.
@@ -17613,6 +17929,541 @@ setInterval(async () => {
     await layoutChecks('D-105 Computador, Movimentos com a pílula Análises 1280px'); await shot('810_d105_computador_movimentos');
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);
     ok('D-105: nada vai à rede na demonstração', writes.length === d5Writes0, writes.slice(d5Writes0).join(' | '));
+  }
+
+  // D-135 C: o que aprender com o Nubank, itens 5, 7 e 11. (1) "Adicionar ao calendário" em Contas a pagar e no Calendário do mês: o arquivo
+  // .ics baixado na web com as contas em aberto e as faturas de 07/10/2026 a 31/01/2027 (16 eventos na demonstração: as contas avulsas, a
+  // previsão dos gastos fixos e das parcelas, a conta do ano e as faturas), cada evento de dia inteiro só com o título "Conta a pagar", sem
+  // valor nem descrição, com UID estável, CRLF e linhas de até 75 bytes. (2) Na web, os lembretes continuam só com o texto de que são do app
+  // para celular (sem "Quando avisar"). (3) A tela do lembrete das metas (/meta/lembrete, aberta pelo aviso do celular): o fato, os atalhos
+  // do aporte, adiar, pausar e retomar, com "Ocultar valores". (4) O guia com os passos novos. Letra grande, modo escuro e computador.
+  // Capturas 840 a 846. Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const c5Writes0 = writes.length;
+    const c5Texts = [];
+    const c5Keep = async () => { const x = await body(); c5Texts.push(x); screenTexts.push(x); return x; };
+    const c5Ics = async () => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), btn('Adicionar ao calendário').click()]);
+      const text = fs.readFileSync(await dl.path(), 'utf8');
+      return { name: dl.suggestedFilename(), text, lines: text.split('\r\n').slice(0, -1) };
+    };
+    const c5Unfold = (text) => text.replace(/\r\n /g, '').split('\r\n');
+    const c5Intro = 'Contas em aberto e faturas até 31/01/2027, cada uma em um evento de dia inteiro só com o título "Conta a pagar", sem valor e sem descrição, com um aviso às 9h do dia anterior.';
+    const c5NotUpdated = 'O arquivo não se atualiza: se uma conta mudar, adicione de novo. Conta paga ou excluída continua no calendário até você apagar o evento.';
+    const c5Days = ['20261015', '20261020', '20261105', '20261110', '20261110', '20261110', '20261112', '20261205', '20261210', '20261210', '20261212', '20270105', '20270110', '20270110', '20270112', '20270120'];
+    // Nada da conta no arquivo: nem descrição (nem a do cartão), nem valor, nem categoria, nem o final do cartão.
+    const c5Secret = /Internet|Condom[ií]nio|Aluguel|Luz|Financiamento|Seguro|IPVA|IPTU|Cart[aã]o Exemplo|Fatura|Moradia|Transporte|1234|R\$|\d,\d{2}/;
+    const c5Check = (f, where) => {
+      const lines = c5Unfold(f.text);
+      const starts = lines.filter((l) => l.startsWith('DTSTART')).map((l) => l.slice(-8));
+      const uids = lines.filter((l) => l.startsWith('UID:'));
+      ok(`D-135 C ${where}: o arquivo "clarevo-contas-a-pagar-2026-10-07.ics", em CRLF, linhas de até 75 bytes, com os 16 vencimentos de 07/10/2026 a 31/01/2027`,
+        f.name === 'clarevo-contas-a-pagar-2026-10-07.ics' && f.text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && f.text.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(f.text) &&
+          f.lines.every((l) => Buffer.byteLength(l, 'utf8') <= 75) && JSON.stringify(starts) === JSON.stringify(c5Days), `${f.name} ${JSON.stringify(starts)}`);
+      ok(`D-135 C ${where}: cada evento de dia inteiro (fim no dia seguinte), só com o título "Conta a pagar", sem valor, descrição, cartão ou categoria, e um aviso às 9h do dia anterior`,
+        lines.filter((l) => l === 'SUMMARY:Conta a pagar').length === 16 && lines.filter((l) => l.startsWith('SUMMARY:')).length === 16 && lines.filter((l) => /^DTEND;VALUE=DATE:\d{8}$/.test(l)).length === 16 &&
+          lines.filter((l) => l === 'TRIGGER:-PT15H').length === 16 && lines.filter((l) => l.startsWith('DESCRIPTION:') && l !== 'DESCRIPTION:Conta a pagar').length === 0 && !c5Secret.test(f.text) && !/LOCATION|URL:/.test(f.text),
+        f.text.slice(0, 600));
+      ok(`D-135 C ${where}: um UID por conta, sem código interno à vista`, uids.length === 16 && new Set(uids).size === 16 && uids.every((u) => /^UID:[0-9a-f]{32}@clarevo\.app\.br$/.test(u)), uids.slice(0, 3).join(' | '));
+      return uids;
+    };
+    // ---- 1. Contas a pagar: o botão, o que vai no arquivo e o download ----
+    await demoHome();
+    await p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click(); await waitText('Contas em aberto com vencimento até o fim do mês');
+    await waitText('Adicionar ao calendário'); await p.waitForTimeout(400);
+    t = await c5Keep();
+    ok('D-135 C Contas a pagar: "Adicionar ao calendário" depois das listas, com o horizonte, o que vai em cada evento e o aviso de que o arquivo não se atualiza',
+      (await visibleCount('button', 'Adicionar ao calendário')) === 1 && t.includes(c5Intro) && t.includes(c5NotUpdated) && t.includes('O arquivo baixa no navegador. Abra-o, ou importe-o no seu app de calendário.') &&
+        t.indexOf('Próximos meses') < t.indexOf('Adicionar ao calendário') && t.indexOf('Adicionar ao calendário') < t.indexOf('Contas em aberto com vencimento até o fim do mês'), t.slice(-1600));
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    await atWidths(async (w) => { await innerChecks(`D-135 C Contas a pagar com "Adicionar ao calendário" ${w}px`); await shot(w === 390 ? '840_d135_contas_a_pagar_calendario' : '840_d135_contas_a_pagar_calendario_320px'); });
+    const c5First = await c5Ics();
+    await waitText('Arquivo pronto, com 16 contas até 31/01/2027.'); await p.waitForTimeout(300);
+    const c5Uids = c5Check(c5First, 'Contas a pagar');
+    ok('D-135 C Contas a pagar: depois do download, "Arquivo pronto, com 16 contas até 31/01/2027."', (await body()).includes('Arquivo pronto, com 16 contas até 31/01/2027.'));
+    await shot('841_d135_arquivo_pronto');
+    // Adicionar de novo: os mesmos UIDs (o calendário que segue o UID atualiza em vez de duplicar).
+    const c5Again = await c5Ics();
+    ok('D-135 C Contas a pagar: adicionar de novo gera os mesmos UIDs', JSON.stringify(c5Unfold(c5Again.text).filter((l) => l.startsWith('UID:'))) === JSON.stringify(c5Uids));
+    // ---- 2. Calendário do mês: o mesmo botão e o mesmo arquivo (o horizonte começa hoje, qualquer que seja o mês à vista) ----
+    await goResumo();
+    await btn('Calendário do mês, Contas, faturas e datas de outubro de 2026').click(); await waitText('Previsto em contas e faturas'); await waitText('Adicionar ao calendário'); await p.waitForTimeout(400);
+    t = await c5Keep();
+    ok('D-135 C Calendário do mês: "Adicionar ao calendário" no fim, depois de "O calendário só mostra", com as mesmas frases',
+      (await visibleCount('button', 'Adicionar ao calendário')) === 1 && t.indexOf('O calendário só mostra: para pagar, editar ou registrar, abra o item.') < t.indexOf('Adicionar ao calendário') && t.includes(c5Intro) && t.includes(c5NotUpdated));
+    await btn('Próximo mês: novembro de 2026').click(); await waitText('Pessoal · Novembro de 2026'); await p.waitForTimeout(500);
+    const c5Cal = await c5Ics();
+    c5Check(c5Cal, 'Calendário do mês');
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    await atWidths(async (w) => { await layoutChecks(`D-135 C Calendário do mês com "Adicionar ao calendário" ${w}px`); if (w === 390) await shot('842_d135_calendario_do_mes_arquivo'); });
+    // ---- 3. Na web, os lembretes continuam como antes: só o texto, sem "Quando avisar" ----
+    await goResumo(); await openConta(); await p.waitForTimeout(300);
+    t = await c5Keep();
+    ok('D-135 C Conta na web: "Lembretes estão disponíveis no app para celular.", sem "Quando avisar" nem as opções de quando avisar',
+      t.includes('Lembretes estão disponíveis no app para celular.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
+    await btn('Voltar').click(); await waitText('Diferença do mês');
+    // ---- 4. A tela do lembrete das metas, como o toque no aviso do celular a abre (na web, pelo endereço) ----
+    await p.goto(`http://localhost:${PORT}/meta/lembrete`); await waitText('Cuidar da vida financeira');
+    await btn('Ver a demonstração').click(); await waitText('Lembrete das metas', 12000); await waitText('Em qual meta?'); await p.waitForTimeout(600);
+    t = await c5Keep();
+    ok('D-135 C Lembrete das metas: o fato com os planos e o que já foi aportado, um atalho por meta ativa, adiar e pausar, sem cobrança',
+      (await h1Name()) === 'Lembrete das metas' && t.includes('Os planos por mês das suas metas somam R$ 980,00, com o lembrete no dia 5. Quer registrar um aporte?') &&
+        t.includes('Em outubro, os aportes registrados nas metas somam R$ 500,00.') && (await visibleCount('button', 'Registrar aporte em Reserva para imprevistos')) === 1 &&
+        (await visibleCount('button', 'Registrar aporte em Viagem de férias')) === 1 && t.includes('Plano de R$ 500,00 por mês.') && t.includes('Plano de R$ 480,00 por mês.') &&
+        (await visibleCount('button', 'Lembrar de novo em 3 dias')) === 1 && (await visibleCount('button', 'Pausar este lembrete por 30 dias')) === 1 &&
+        t.includes('É só um lembrete: você decide se e quando registrar.') && t.includes('Os avisos no celular ligam e desligam em Conta, Lembretes.') && !/atrasad|deveria|esqueceu/i.test(t), t.slice(0, 1400));
+    ok('D-135 C Lembrete das metas: a ordem da aba Metas (a reserva, depois as metas)', t.indexOf('Registrar aporte em Reserva para imprevistos') < t.indexOf('Registrar aporte em Viagem de férias'));
+    // Aberta pelo endereço (ou pelo aviso), a barra marca a aba de onde se veio, como no lembrete dos investimentos.
+    await checkBar('D-135 C Lembrete das metas');
+    await atWidths(async (w) => { await innerChecks(`D-135 C Lembrete das metas ${w}px`); await shot(w === 390 ? '843_d135_lembrete_metas' : '843_d135_lembrete_metas_320px'); });
+    await btn('Pausar este lembrete por 30 dias').click(); await waitText('Lembrete pausado até 06/11/2026. Dá para retomar quando quiser.'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas pausado: diz até quando e oferece retomar', (await body()).includes('Este lembrete está pausado até 06/11/2026.') && (await visibleCount('button', 'Retomar este lembrete')) === 1 &&
+      (await visibleCount('button', 'Lembrar de novo em 3 dias')) === 0);
+    await btn('Retomar este lembrete').click(); await waitText('Lembrete retomado.'); await p.waitForTimeout(300);
+    await btn('Lembrar de novo em 3 dias').click(); await waitText('Combinado: este lembrete volta em 10/10/2026.'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas adiado: "Este lembrete volta em 10/10/2026." e retomar', (await body()).includes('Este lembrete volta em 10/10/2026.') && (await visibleCount('button', 'Retomar este lembrete')) === 1);
+    await btn('Retomar este lembrete').click(); await waitText('Lembrete retomado.'); await p.waitForTimeout(300);
+    await btn('Registrar aporte em Viagem de férias').click(); await waitText('Registre o dinheiro que você já separou'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas: o atalho abre o aporte da meta', /^\/meta\/[^/]+\/movimento$/.test(new URL(p.url()).pathname) && (await h1Name()) === 'Registrar aporte' && (await body()).includes('Viagem de férias'), p.url());
+    await btn('Cancelar').click(); await p.waitForTimeout(300);
+    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
+    // Ocultar valores: o botão da barra lateral do computador esconde todo valor em reais da tela do lembrete (também no celular, depois).
+    await waitText('Em qual meta?'); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500); await btn('Ocultar valores').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    const c5Leaks = await moneyLeaks();
+    ok('D-135 C Lembrete das metas com valores ocultos: nenhum valor em reais à vista (texto e nomes acessíveis)', new URL(p.url()).pathname === '/meta/lembrete' && c5Leaks.length === 0 && (await body()).includes('R$ ••••'), `${p.url()} ${c5Leaks.slice(0, 4).join(' | ')}`);
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500); await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    // ---- 5. Letra grande (1,3 e 2,0 vezes) em Contas a pagar, no botão do calendário (cada escala numa página nova) ----
+    for (const [k, w] of [[1.3, 360], [2, 359]]) {
+      await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(300);
+      await p.goto(`http://localhost:${PORT}/a-pagar`); await waitText('Cuidar da vida financeira');
+      await btn('Ver a demonstração').click(); await waitText('Adicionar ao calendário', 12000); await p.waitForTimeout(600);
+      await p.evaluate(AC_SRC); await p.evaluate((x) => window.__acc.scale(x), k); await p.waitForTimeout(600);
+      await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+      const big = await p.evaluate(() => ({ o: window.__acc.overflow(), cut: window.__acc.cut(), ov: window.__acc.overlap(), t: window.__acc.targets().small }));
+      ok(`D-135 C Contas a pagar, letra grande (${String(k).replace('.', ',')} vez, ${w} px): o botão e as frases do calendário sem nada fora da tela, cortado ou por cima de outro texto, e alvos de 44 px`,
+        big.o.length === 0 && big.cut.length === 0 && big.ov.length === 0 && big.t.length === 0, [...big.o, ...big.cut, ...big.ov, ...big.t].slice(0, 4).join(' | '));
+      if (k === 2) await shot('844_d135_calendario_letra_grande');
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+    await p.goto(`http://localhost:${PORT}/a-pagar`); await waitText('Cuidar da vida financeira');
+    await btn('Ver a demonstração').click(); await waitText('Adicionar ao calendário', 12000); await p.waitForTimeout(500);
+    // ---- 6. Computador (1280 px): o botão à esquerda, na largura do texto, e as notas em até 560 px ----
+    await p.setViewportSize({ width: 1280, height: 860 }); await p.waitForTimeout(600);
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    const c5Desk = await p.evaluate(() => {
+      const b = [...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width > 0 && (e.getAttribute('aria-label') || e.textContent || '').trim() === 'Adicionar ao calendário');
+      const note = [...document.querySelectorAll('div[dir="auto"], span')].find((e) => e.getBoundingClientRect().width > 0 && (e.textContent || '').startsWith('O arquivo não se atualiza'));
+      return b && note ? { bw: Math.round(b.getBoundingClientRect().width), nw: Math.round(note.getBoundingClientRect().width) } : null;
+    });
+    ok('D-135 C Computador: "Adicionar ao calendário" na largura do texto (não na linha toda) e as notas em até 560 px', c5Desk !== null && c5Desk.bw < 500 && c5Desk.nw <= 561, JSON.stringify(c5Desk));
+    await layoutChecks('D-135 C Contas a pagar no computador 1280px'); await shot('845_d135_computador_contas_a_pagar');
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    // ---- 7. Modo escuro: Contas a pagar com o botão e a tela do lembrete das metas ----
+    {
+      const c5Dark = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+      const dp = await c5Dark.newPage();
+      const dpErrors = []; dp.on('pageerror', (e) => dpErrors.push(e.message));
+      const dpWrites = []; dp.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && dpWrites.push(r.url()));
+      const dark = [];
+      for (const [path, ready] of [['/a-pagar', 'Adicionar ao calendário'], ['/meta/lembrete', 'Em qual meta?']]) {
+        await dp.goto(`http://localhost:${PORT}${path}`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
+        await dp.getByRole('button', { name: 'Ver a demonstração', exact: true }).first().click(); await dp.getByText(ready, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
+        await dp.waitForTimeout(700);
+        await dp.getByText(ready, { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+        await dp.evaluate(AC_SRC);
+        const dc = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow(), bg: getComputedStyle(document.body).backgroundColor }));
+        dark.push({ path, ...dc });
+        if (path === '/a-pagar') await dp.screenshot({ path: `${OUT}/846_escuro_d135_contas_a_pagar.png` });
+      }
+      ok(`D-135 C modo escuro: Contas a pagar e o lembrete das metas no fundo azul-marinho, com contraste de 4,5:1 em cada texto e nada fora da tela`,
+        dark.every((d) => d.bg === 'rgb(19, 30, 62)' && d.c.n > 10 && d.c.bad.length === 0 && d.o.length === 0) && dpErrors.length === 0 && dpWrites.length === 0,
+        dark.map((d) => `${d.path} ${d.bg} ${[...d.c.bad, ...d.o].slice(0, 3).join(' | ')}`).join(' ; ') + dpErrors.join(' | '));
+      await c5Dark.close();
+    }
+    // ---- 8. O guia: Contas a pagar, Lembretes e Metas com os passos novos ----
+    for (const [id, needles] of [
+      ['contas-a-pagar', ['"Adicionar ao calendário"', '"Conta a pagar", sem valor e sem descrição', 'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo.']],
+      ['lembretes', ['"Quando avisar"', '"No dia", "1 dia antes" e "3 dias antes"', 'Sem mudar nada, o aviso chega 1 dia antes.', '"Lembrar de novo em 3 dias"']],
+      ['metas', ['"Guardar para as metas" abre "Lembrete das metas"', '"Pausar este lembrete por 30 dias"']],
+    ]) {
+      await p.goto(`http://localhost:${PORT}/aprender/guia/${id}`); await waitText('Cuidar da vida financeira');
+      await btn('Ver a demonstração').click(); await waitText('Para que serve', 12000).catch(() => {}); await p.waitForTimeout(500);
+      t = await c5Keep();
+      const missing = needles.filter((n) => !t.includes(n));
+      ok(`D-135 C guia "${id}": os passos novos`, missing.length === 0, missing.join(' | '));
+    }
+    // ---- Textos e escritas ----
+    const c5Bad = c5Texts.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(cuidado|aten[cç][aã]o|deveria|atrasad[oa]|esqueceu|nubank|google|icloud)\b/i)?.[0]).filter(Boolean);
+    ok('D-135 C: nas telas novas, nenhum termo proibido, travessão longo, palavra de cobrança nem nome de outra marca', c5Texts.length >= 7 && c5Bad.length === 0, `${c5Texts.length} telas ${c5Bad.join(' | ')}`);
+    ok('D-135 C: nada vai à rede na demonstração (o arquivo é montado no aparelho)', writes.length === c5Writes0, writes.slice(c5Writes0).join(' | '));
+  }
+
+  // D-135 B: a fatura por categoria e as barras de "Próximas faturas" que abrem as faturas (item 1 do estudo de 01/12/2026) e "Organizar
+  // atalhos" no cartão de atalhos do Resumo (item 10). (1) A fatura de novembro da demonstração: "Por categoria" com Lazer (R$ 400,00 ·
+  // 72,7%) e Educação (R$ 150,00 · 27,3%), entre os lançamentos e "Como o total é formado", barras numa cor só, o nome acessível de cada
+  // linha e os valores ocultos. (2) Cartões: a barra de dezembro abre a fatura (um cartão só); com um segundo cartão (só na memória), a de
+  // novembro abre a folha "Faturas de novembro", uma fatura por cartão, e cada uma abre a sua. (3) Resumo: o cartão de sempre, com
+  // "Organizar atalhos" no fim; a folha com subir, descer, tirar e pôr (até 4), que muda o cartão na hora, e "Voltar ao padrão"; os atalhos
+  // novos abrem as telas deles; computador e letra grande. (4) No negócio, sem Investir nem Atualizar investimentos, e a escolha é do espaço.
+  // (5) Modo escuro. Capturas 940 a 951. Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const nbWrites0 = writes.length;
+    // Os ajudantes de Cartões ficam dentro do bloco do Ciclo E; o bloco da D-135 B, mais abaixo, tem os seus (a mesma definição).
+    const goTab = async (name) => {
+      const tab = () => p.getByRole('tab', { name }).filter({ visible: true });
+      // A barra de abas pode demorar um instante (depois de criar a conta, por exemplo): espera antes de voltar telas.
+      for (let i = 0; i < 8; i++) { await tab().first().waitFor({ timeout: 1500 }).catch(() => {}); if ((await tab().count()) > 0) break; await btn('Voltar').click(); await p.waitForTimeout(400); }
+      await tab().first().click(); await p.waitForTimeout(500);
+    };
+    const cardTile = () => p.getByRole('button', { name: /^Cartão Exemplo · final 1234\./ }).filter({ visible: true }).first();
+    const openCardsList = async () => {
+      await goTab('Movimentos'); await waitText('Registrar recebimento');
+      await p.getByRole('button', { name: /^Cartões, / }).filter({ visible: true }).first().click(); await waitCardsList(); await p.waitForTimeout(500);
+    };
+    const openCardPage = async () => { await openCardsList(); await cardTile().click(); await waitText('Fatura atual'); await p.waitForTimeout(400); };
+    const openInvoice = async (month = 'novembro') => {
+      await p.getByRole('button', { name: new RegExp(`^Fatura de ${month}, `) }).filter({ visible: true }).first().click(); await waitText('Lançamentos'); await p.waitForTimeout(500);
+    };
+    const waitInvoice = async (hero) => { await waitText('Lançamentos'); await waitText(hero); await p.waitForTimeout(500); };
+    const cardIdOf = (name) => otherDevice(async (repo, ctx, n) => (await repo.listCards(ctx)).find((c) => c.name === n)?.id ?? null, name);
+    const nbKeep = async () => { const x = await body(); screenTexts.push(x); return x; };
+    const NB_AN = 'Análises do mês, Categorias, evolução, orçamento e o mês em 30 segundos';
+    const NB_CAL = 'Calendário do mês, Contas, faturas e datas de outubro de 2026';
+    const NB_INV = 'Investir, R$ 15.955,00, valores de 06/10/2026';
+    const NB_ORG = 'Organizar atalhos';
+    const NB_PAY = 'Contas a pagar, Vencidas, a vencer e próximos meses';
+    const NB_UPD = 'Atualizar investimentos, O valor de hoje, como aparece no extrato';
+    // "Por categoria" da fatura: o nome acessível, os textos, a cor e a largura da barra de cada linha.
+    const nbCategories = (page = p) => page.evaluate(() => {
+      const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const list = [...document.querySelectorAll('[role=list]')].find((e) => shown(e) && e.getAttribute('aria-label') === 'Fatura por categoria');
+      if (!list) return null;
+      const cb = list.closest('[data-card]').getBoundingClientRect();
+      return [...list.querySelectorAll('[role=listitem]')].filter(shown).map((li) => {
+        const track = li.querySelector('[data-testid="barra-fatura-categoria"]');
+        const fill = track ? track.firstElementChild : null;
+        const tb = track ? track.getBoundingClientRect() : null;
+        const fb = fill ? fill.getBoundingClientRect() : null;
+        const texts = [...li.querySelectorAll('div,span')].filter((e) => e.children.length === 0 && shown(e) && (e.textContent || '').trim() && !e.closest('[aria-hidden="true"]')).map((e) => e.textContent.replace(/ /g, ' '));
+        return {
+          label: li.getAttribute('aria-label'), texts, hidden: track ? track.getAttribute('aria-hidden') : null,
+          ratio: tb && fb && tb.width > 0 ? Math.round((fb.width / tb.width) * 1000) / 1000 : null,
+          fill: fill ? getComputedStyle(fill).backgroundColor : null, track: track ? getComputedStyle(track).backgroundColor : null,
+          inside: Boolean(tb && tb.left >= cb.left - 0.5 && tb.right <= cb.right + 0.5 && tb.right <= innerWidth + 0.5),
+        };
+      });
+    });
+    // O cartão de atalhos do Resumo: os nomes dos botões, na ordem (o último é "Organizar atalhos").
+    const nbCard = (page = p) => page.evaluate((org) => {
+      const vis = (e) => e.getBoundingClientRect().width > 0;
+      const entry = [...document.querySelectorAll('[role=button]')].find((e) => vis(e) && (e.textContent || '').trim() === org && !e.closest('[aria-modal="true"]'));
+      const card = entry ? entry.closest('[data-card]') : null;
+      return card ? [...card.querySelectorAll('[role=button]')].filter(vis).map((b) => b.getAttribute('aria-label') || b.textContent.trim()) : null;
+    }, NB_ORG);
+    // A folha aberta: o título, os títulos, o texto, os botões (desligados marcados) e, em cada lista, o nome de cada linha.
+    const nbSheet = (page = p) => page.evaluate(() => {
+      const vis = (e) => e.getBoundingClientRect().width > 0;
+      const dlg = [...document.querySelectorAll('[aria-modal="true"]')].find(vis);
+      if (!dlg) return null;
+      const rows = (name) => {
+        const l = [...dlg.querySelectorAll('[role=list]')].find((x) => x.getAttribute('aria-label') === name);
+        return l ? [...l.querySelectorAll('[role=listitem]')].map((li) => ({
+          name: li.querySelector('[aria-label]:not([role=button])')?.getAttribute('aria-label') ?? li.innerText.split('\n')[0],
+          buttons: [...li.querySelectorAll('[role=button]')].map((b) => `${b.getAttribute('aria-label')}${b.getAttribute('aria-disabled') === 'true' ? ' (desligado)' : ''}`),
+        })) : null;
+      };
+      return {
+        label: dlg.getAttribute('aria-label'),
+        headings: [...dlg.querySelectorAll('[role=heading]')].filter(vis).map((h) => `${h.getAttribute('aria-level')}:${h.textContent}`),
+        text: dlg.innerText.replace(/ /g, ' '),
+        buttons: [...dlg.querySelectorAll('[role=button]')].filter(vis).map((b) => `${b.getAttribute('aria-label') || b.textContent.trim()}${b.getAttribute('aria-disabled') === 'true' ? ' (desligado)' : ''}`),
+        chosen: rows('No Resumo'), others: rows('Outros atalhos'),
+        live: [...dlg.querySelectorAll('[aria-live]')].map((e) => e.textContent).join(' | '),
+      };
+    });
+    const nbChosen = async () => ((await nbSheet())?.chosen ?? []).map((r) => r.name);
+    // Letra grande numa folha aberta: o texto por cima de texto só conta dentro da folha (a tela de trás fica sob o fundo escurecido).
+    const nbBig = (page = p) => page.evaluate(() => {
+      const acc = window.__acc;
+      const dlg = [...document.querySelectorAll('[aria-modal="true"]')].find((e) => e.getBoundingClientRect().width > 0) || document.body;
+      const boxes = [];
+      for (const e of dlg.querySelectorAll('*')) {
+        if (e.closest('svg') || e.children.length > 0 || !acc.shown(e) || ![...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())) continue;
+        const r = document.createRange(); r.selectNodeContents(e); const raw = r.getBoundingClientRect();
+        const box = raw.width > 0 && raw.height > 0 ? acc.visibleBox(e, raw) : null;
+        if (box) boxes.push({ e, b: box });
+      }
+      const ov = [];
+      for (let i = 0; i < boxes.length && ov.length < 4; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].b, c = boxes[j].b;
+        if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 3 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0.35 * Math.min(a.height, c.height)) { ov.push(`${boxes[i].e.textContent.slice(0, 24)} / ${boxes[j].e.textContent.slice(0, 24)}`); break; }
+      }
+      return { o: acc.overflow(), cut: acc.cut(), ov, t: acc.targets().small };
+    });
+
+    // ---- 1. A fatura de novembro: "Por categoria" ----
+    await freshDemo();
+    await openCardPage(); await openInvoice('novembro');
+    const nbCats = await nbCategories();
+    ok('D-135 B fatura de novembro: "Por categoria" com Lazer (R$ 400,00 · 72,7%) e Educação (R$ 150,00 · 27,3%), cada linha com o nome acessível e a barra na largura do percentual',
+      nbCats?.length === 2 && nbCats[0].label === 'Lazer, R$ 400,00, 72,7% da fatura' && JSON.stringify(nbCats[0].texts) === JSON.stringify(['Lazer', 'R$ 400,00 · 72,7%']) && Math.abs(nbCats[0].ratio - 0.727) < 0.01 &&
+        nbCats[1].label === 'Educação, R$ 150,00, 27,3% da fatura' && JSON.stringify(nbCats[1].texts) === JSON.stringify(['Educação', 'R$ 150,00 · 27,3%']) && Math.abs(nbCats[1].ratio - 0.273) < 0.01, JSON.stringify(nbCats));
+    ok('D-135 B fatura: as barras de "Por categoria" numa cor só (o azul de gráfico sobre o azul-claro, como nas Análises), ocultas do leitor de tela e dentro do card',
+      Boolean(nbCats) && nbCats.every((c) => c.fill === 'rgb(36, 87, 245)' && c.track === 'rgb(234, 240, 255)' && c.hidden === 'true' && c.inside), JSON.stringify(nbCats));
+    t = await nbKeep();
+    const nbOrder = ['Lançamentos', 'Por categoria', 'A soma é o total da fatura. Cada estorno abate a categoria dele, e os encargos ficam numa linha própria.', 'Como o total é formado'].map((x) => t.indexOf(x));
+    ok('D-135 B fatura: "Por categoria" (título de nível 2, com a regra) vem depois dos lançamentos e antes de "Como o total é formado"; o resto da fatura fica igual',
+      nbOrder.every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])) && (await headingList()).includes('2:Por categoria') && /Total da fatura\s+R\$ 550,00/.test(t) && t.includes('parcela 1 de 3 · compra em 05/10 · Lazer'), JSON.stringify(nbOrder));
+    await atWidths(async (w) => { await innerChecks(`D-135 B fatura por categoria ${w}px`); await scrollTo('Por categoria'); await shot(w === 390 ? '940_d135_fatura_por_categoria' : '940_d135_fatura_por_categoria_320px'); });
+    // Uma fatura sem compra (só a anuidade, de outro aparelho) não mostra o bloco: a barra única repetiria "Como o total é formado".
+    const nbExemploId = await cardIdOf('Cartão Exemplo');
+    await otherDevice(async (repo, ctx, id) => { await repo.addCardCharge(`e2e-d135-${Math.random()}`, id, { chargeType: 'anuidade', amountCents: 2000, invoiceMonth: '2027-09' }); }, nbExemploId);
+    await p.waitForTimeout(400);
+    for (let i = 0; i < 10; i++) { await p.getByRole('button', { name: /^Próxima fatura: / }).filter({ visible: true }).first().click(); await p.waitForTimeout(250); }
+    await waitText('Fatura de setembro de 2027'); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-135 B fatura sem compra (só a anuidade, setembro de 2027): sem "Por categoria", com "Como o total é formado" de sempre', !t.includes('Por categoria') && (await nbCategories()) === null && t.includes('Como o total é formado') && /Encargos\s+R\$ 20,00/.test(t), t.slice(0, 300));
+    // Valores ocultos: "R$ ••••" na linha e "valor oculto" no nome acessível; o percentual continua à vista.
+    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await openCardPage(); await openInvoice('novembro');
+    const nbCatsHidden = await nbCategories();
+    ok('D-135 B fatura com valores ocultos: "Por categoria" diz "R$ •••• · 72,7%" e "Lazer, valor oculto, 72,7% da fatura", e nenhum valor em reais fica legível',
+      nbCatsHidden?.[0]?.label === 'Lazer, valor oculto, 72,7% da fatura' && nbCatsHidden?.[0]?.texts[1] === 'R$ •••• · 72,7%' && (await moneyLeaks()).length === 0, JSON.stringify([nbCatsHidden, (await moneyLeaks()).slice(0, 3)]));
+    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+
+    // ---- 2. Cartões: as barras abrem a fatura do mês ou a lista das faturas ----
+    await freshDemo();
+    await openCardsList();
+    ok('D-135 B Cartões: as barras de sempre (novembro, dezembro e janeiro de 2027), cada uma um botão com o nome "Novembro: R$ 550,00, previsto"',
+      cardBarsOk(await cardBars(), DEMO_CARD_BARS) && (await visibleCount('button', 'Novembro: R$ 550,00, previsto')) === 1 && (await visibleCount('button', 'Janeiro de 2027: R$ 350,00, previsto')) === 1, JSON.stringify(await cardBars()));
+    await layoutChecks('D-135 B Cartões com as barras que abrem 390px'); await shot('941_d135_cartoes_barras');
+    await btn('Dezembro: R$ 350,00, previsto').click(); await waitText('Lançamentos'); await p.waitForTimeout(500);
+    ok('D-135 B Cartões: com um cartão só, a barra de dezembro abre a fatura de dezembro dele', /^\/cartoes\/[^/]+\/fatura\/2026-12$/.test(new URL(p.url()).pathname) && (await h1Name()) === 'Fatura' && (await body()).includes('Fatura de dezembro'), p.url());
+    await btn('Voltar').click(); await waitCardsList(); await p.waitForTimeout(400);
+    // Um segundo cartão (fictício, só na memória): fecha no dia 1 e vence no 9; Livros (R$ 120,00, Educação) de 05/10 entra na fatura de novembro.
+    const nbReservaId = await otherDevice(async (repo, ctx) => {
+      const k = () => `e2e-d135-${Math.random()}`;
+      const card = (await repo.createCard(k(), ctx, { name: 'Cartão Reserva', lastDigits: null, closingDay: 1, dueDay: 9, limitCents: null })).card;
+      await repo.addCardPurchase(k(), card.id, { description: 'Livros', category: 'Educação', purchasedOn: '2026-10-05', totalCents: 12000, installments: 1 });
+      return card.id;
+    });
+    await p.getByRole('button', { name: 'Novembro: R$ 670,00, previsto' }).filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {});
+    ok('D-135 B Cartões com dois cartões: novembro soma os dois (R$ 670,00, a maior barra), dezembro e janeiro de 2027 só o Cartão Exemplo (R$ 350,00)',
+      cardBarsOk(await cardBars(), [['Novembro', 'R$ 670,00', 1], ['Dezembro', 'R$ 350,00', 0.522], ['Janeiro de 2027', 'R$ 350,00', 0.522]]), JSON.stringify(await cardBars()));
+    await btn('Novembro: R$ 670,00, previsto').click(); await p.waitForTimeout(600);
+    const NB_ROW_EX = 'Cartão Exemplo: R$ 550,00. Fatura de novembro, aberta, valor estimado. Vence em 10/11.';
+    const NB_ROW_RES = 'Cartão Reserva: R$ 120,00. Fatura de novembro, aberta, valor estimado. Vence em 09/11.';
+    let nbS = await nbSheet();
+    ok('D-135 B Cartões: com dois cartões, a barra de novembro abre a folha "Faturas de novembro", com o total previsto e uma fatura por cartão, na ordem da lista',
+      nbS !== null && nbS.label === 'Faturas de novembro' && JSON.stringify(nbS.headings) === JSON.stringify(['2:Faturas de novembro']) && nbS.text.includes('A barra soma as faturas destes cartões. Toque em uma para abrir.') &&
+        nbS.text.includes('Total previsto: R$ 670,00') && JSON.stringify(nbS.buttons) === JSON.stringify([NB_ROW_EX, NB_ROW_RES, 'Fechar']) && nbS.text.includes('Aberta · valor estimado · Vence em 10/11'), JSON.stringify(nbS));
+    await atWidths(async (w) => { await layoutChecks(`D-135 B folha Faturas de novembro ${w}px`); await shot(w === 390 ? '942_d135_faturas_de_novembro' : '942_d135_faturas_de_novembro_320px'); });
+    await btn(NB_ROW_RES).click(); await waitText('Lançamentos'); await p.waitForTimeout(500);
+    t = await nbKeep();
+    ok('D-135 B Cartões: na folha, o Cartão Reserva abre a fatura de novembro dele (Livros, R$ 120,00, e "Por categoria" com Educação a 100%)',
+      new URL(p.url()).pathname === `/cartoes/${nbReservaId}/fatura/2026-11` && t.includes('Cartão Reserva') && t.includes('Livros') && (await nbCategories())?.[0]?.label === 'Educação, R$ 120,00, 100% da fatura' && (await nbSheet()) === null, p.url());
+    await btn('Voltar').click(); await waitCardsList(); await p.waitForTimeout(400);
+    await btn('Novembro: R$ 670,00, previsto').click(); await p.waitForTimeout(500);
+    await btn(NB_ROW_EX).click(); await waitText('Lançamentos'); await p.waitForTimeout(500);
+    ok('D-135 B Cartões: na folha, o Cartão Exemplo abre a fatura de novembro dele', new URL(p.url()).pathname === `/cartoes/${nbExemploId}/fatura/2026-11` && (await body()).includes('Tênis de corrida'), p.url());
+    await btn('Voltar').click(); await waitCardsList(); await p.waitForTimeout(400);
+    await btn('Novembro: R$ 670,00, previsto').click(); await p.waitForTimeout(500);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    const nbEsc = (await nbSheet()) === null;
+    await btn('Novembro: R$ 670,00, previsto').click(); await p.waitForTimeout(500);
+    await btn('Fechar').click(); await p.waitForTimeout(400);
+    ok('D-135 B Cartões: a folha fecha com Esc e com "Fechar", sem sair de Cartões', nbEsc && (await nbSheet()) === null && (await h1Name()) === 'Cartões');
+    // Com valores ocultos, a folha diz "R$ ••••" e "valor oculto".
+    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await openCardsList();
+    await btn('Novembro: valor oculto, previsto').click(); await p.waitForTimeout(500);
+    nbS = await nbSheet();
+    ok('D-135 B Cartões com valores ocultos: a barra se chama "Novembro: valor oculto, previsto" e a folha mostra "Total previsto: R$ ••••", com "valor oculto" no nome de cada fatura',
+      nbS !== null && nbS.text.includes('Total previsto: R$ ••••') && nbS.buttons[0] === 'Cartão Exemplo: valor oculto. Fatura de novembro, aberta, valor estimado. Vence em 10/11.' && (await moneyLeaks()).length === 0, JSON.stringify([nbS, (await moneyLeaks()).slice(0, 3)]));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    // Letra grande (2,0 vezes, 359 px): a folha e as barras inteiras, sem nada cortado nem por cima de outro texto.
+    await openCardsList();
+    await p.setViewportSize({ width: 359, height: 800 }); await p.waitForTimeout(400);
+    await p.evaluate(AC_SRC); await p.evaluate(() => window.__acc.scale(2)); await p.waitForTimeout(500);
+    const nbBarsBig = await cardBars();
+    await btn('Novembro: R$ 670,00, previsto').click(); await p.waitForTimeout(600);
+    await p.evaluate(() => window.__acc.scale(2)); await p.waitForTimeout(500);
+    const nbSheetBig = await nbBig();
+    ok('D-135 B Cartões, letra grande (2,0 vezes, 359 px): as barras que abrem e a folha das faturas do mês sem nada fora da tela, cortado ou por cima de outro texto, e alvos de 44 px',
+      cardBarsOk(nbBarsBig, [['Novembro', 'R$ 670,00', 1], ['Dezembro', 'R$ 350,00', 0.522], ['Janeiro de 2027', 'R$ 350,00', 0.522]]) && nbSheetBig.o.length === 0 && nbSheetBig.cut.length === 0 && nbSheetBig.ov.length === 0 && nbSheetBig.t.length === 0,
+      JSON.stringify([nbBarsBig?.items.map((x) => [x.cut, x.crossed, x.inside]), nbSheetBig]));
+    await shot('943_d135_faturas_de_novembro_letra_grande');
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+
+    // ---- 3. Resumo: "Organizar atalhos" ----
+    await demoHome();
+    await waitText('valores de 06/10/2026', 12000).catch(() => {});
+    ok('D-135 B Resumo: quem não mexe vê o cartão de sempre (Análises do mês, Calendário do mês e Investir) e, no fim dele, "Organizar atalhos"; os títulos do Resumo não mudam',
+      JSON.stringify(await nbCard()) === JSON.stringify([NB_AN, NB_CAL, NB_INV, NB_ORG]) && JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']), JSON.stringify(await nbCard()));
+    await atWidths(async (w) => { await layoutChecks(`D-135 B Resumo com "Organizar atalhos" ${w}px`); await btn(NB_ORG).scrollIntoViewIfNeeded(); await shot(w === 390 ? '944_d135_resumo_organizar_atalhos' : '944_d135_resumo_organizar_atalhos_320px'); });
+    await btn(NB_ORG).click(); await p.waitForTimeout(600);
+    nbS = await nbSheet();
+    ok('D-135 B Organizar atalhos: a folha com o título, a frase "Escolha até 4 atalhos e a ordem deles no Resumo. A escolha fica só neste aparelho." e as seções "No Resumo" e "Outros atalhos"',
+      nbS !== null && nbS.label === 'Organizar atalhos' && JSON.stringify(nbS.headings) === JSON.stringify(['2:Organizar atalhos', '3:No Resumo', '3:Outros atalhos']) &&
+        nbS.text.includes('Escolha até 4 atalhos e a ordem deles no Resumo. A escolha fica só neste aparelho.') && !nbS.text.includes('Vale para o espaço'), JSON.stringify(nbS));
+    ok('D-135 B Organizar atalhos: "No Resumo" na ordem do cartão, cada linha com "Subir", "Descer" e "Tirar" (sem subir o primeiro nem descer o último)',
+      JSON.stringify(nbS?.chosen) === JSON.stringify([
+        { name: 'Análises do mês, 1 de 3', buttons: ['Subir Análises do mês (desligado)', 'Descer Análises do mês', 'Tirar Análises do mês do Resumo'] },
+        { name: 'Calendário do mês, 2 de 3', buttons: ['Subir Calendário do mês', 'Descer Calendário do mês', 'Tirar Calendário do mês do Resumo'] },
+        { name: 'Investir, 3 de 3', buttons: ['Subir Investir', 'Descer Investir (desligado)', 'Tirar Investir do Resumo'] },
+      ]) && !nbS.text.includes('Aparece no Resumo'), JSON.stringify(nbS?.chosen));
+    ok('D-135 B Organizar atalhos: "Outros atalhos" com Registrar recebimento, Contas a pagar, Orçamento por categoria, Calculadoras, Gastos fixos e parcelamentos e Atualizar investimentos, cada um com "Pôr no Resumo"; "Voltar ao padrão" desligado',
+      JSON.stringify(nbS?.others?.map((r) => r.buttons[0])) === JSON.stringify(['Pôr Registrar recebimento no Resumo', 'Pôr Contas a pagar no Resumo', 'Pôr Orçamento por categoria no Resumo', 'Pôr Calculadoras no Resumo', 'Pôr Gastos fixos e parcelamentos no Resumo', 'Pôr Atualizar investimentos no Resumo']) &&
+        nbS.buttons.includes('Voltar ao padrão (desligado)') && nbS.buttons.includes('Pronto'), JSON.stringify(nbS?.others));
+    await atWidths(async (w) => { await layoutChecks(`D-135 B folha Organizar atalhos ${w}px`); await shot(w === 390 ? '945_d135_organizar_atalhos' : '945_d135_organizar_atalhos_320px'); });
+    await btn('Subir Calendário do mês').click(); await p.waitForTimeout(300);
+    nbS = await nbSheet();
+    ok('D-135 B Organizar atalhos: "Subir Calendário do mês" põe o calendário em primeiro e diz isso ao leitor de tela', JSON.stringify(await nbChosen()) === JSON.stringify(['Calendário do mês, 1 de 3', 'Análises do mês, 2 de 3', 'Investir, 3 de 3']) &&
+      nbS.live.includes('Calendário do mês agora é o 1 de 3.'), JSON.stringify(nbS?.live));
+    await btn('Pôr Contas a pagar no Resumo').click(); await p.waitForTimeout(300);
+    nbS = await nbSheet();
+    ok('D-135 B Organizar atalhos: com 4 atalhos, o limite: os outros ficam sem "Pôr" e a frase explica', nbS.chosen.length === 4 && nbS.chosen[3].name === 'Contas a pagar, 4 de 4' && nbS.text.includes('Já são 4 atalhos. Para pôr outro, tire um deles.') &&
+      nbS.others.every((r) => r.buttons[0].endsWith('(desligado)')) && nbS.live.includes('Contas a pagar entrou no Resumo, 4 de 4.') && nbS.buttons.includes('Voltar ao padrão'), JSON.stringify(nbS));
+    await btn('Tirar Investir do Resumo').click(); await p.waitForTimeout(300);
+    await btn('Pôr Atualizar investimentos no Resumo').click(); await p.waitForTimeout(300);
+    ok('D-135 B Organizar atalhos: tirar Investir e pôr Atualizar investimentos', JSON.stringify(await nbChosen()) === JSON.stringify(['Calendário do mês, 1 de 4', 'Análises do mês, 2 de 4', 'Contas a pagar, 3 de 4', 'Atualizar investimentos, 4 de 4']), JSON.stringify(await nbChosen()));
+    // O cartão de trás já mudou; "Pronto" fecha.
+    await btn('Pronto').click(); await p.waitForTimeout(500);
+    t = await nbKeep();
+    const nbOrder2 = ['Pagamentos do mês', 'Calendário do mês', 'Análises do mês', 'Contas a pagar', 'Atualizar investimentos', 'Organizar atalhos', 'Orçamento do mês', 'Quem vê estes dados?'].map((x) => t.lastIndexOf(x));
+    ok('D-135 B Resumo: o cartão segue a escolha (Calendário, Análises, Contas a pagar e Atualizar investimentos), no mesmo lugar, e o resto do Resumo fica igual',
+      JSON.stringify(await nbCard()) === JSON.stringify([NB_CAL, NB_AN, NB_PAY, NB_UPD, NB_ORG]) && JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']) &&
+        nbOrder2.every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])), `${JSON.stringify(await nbCard())} ${JSON.stringify(nbOrder2)}`);
+    await shot('946_d135_resumo_atalhos_escolhidos');
+    await btn(NB_PAY).click(); await waitText('Contas a pagar'); await p.waitForTimeout(500);
+    ok('D-135 B Resumo: o atalho "Contas a pagar" abre Contas a pagar de outubro', new URL(p.url()).pathname === '/a-pagar' && (await h1Name()) === 'Contas a pagar', `${p.url()} ${await h1Name()}`);
+    await goResumo();
+    await btn(NB_UPD).click();
+    await p.getByRole('tab', { name: 'Investir', selected: true }).filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {});
+    ok('D-135 B Resumo: com mais de um investimento ativo, "Atualizar investimentos" abre a aba Investir (cada um tem "Atualizar valor")', (await p.getByRole('tab', { name: 'Investir', selected: true }).filter({ visible: true }).count()) === 1);
+    await goResumo();
+    ok('D-135 B Resumo: a escolha continua depois de ir e voltar', JSON.stringify(await nbCard()) === JSON.stringify([NB_CAL, NB_AN, NB_PAY, NB_UPD, NB_ORG]), JSON.stringify(await nbCard()));
+    // Os outros atalhos abrem as telas deles (o primeiro do cartão vira cada um, um por vez).
+    const nbTargets = [
+      ['Registrar recebimento', 'Registrar recebimento, Salário, renda extra ou outro dinheiro que entrou', '/registro/novo'],
+      ['Orçamento por categoria', 'Orçamento por categoria, Quanto usar por mês em cada categoria', '/orcamento'],
+      ['Calculadoras', 'Calculadoras, Parcelado ou à vista, dívidas, reserva e outras contas', '/calcular'],
+      ['Gastos fixos e parcelamentos', 'Gastos fixos e parcelamentos, Aluguel, escola, financiamentos e contas do ano', '/gastos-fixos'],
+    ];
+    const nbOpened = [];
+    for (const [name, row, path] of nbTargets) {
+      await btn(NB_ORG).click(); await p.waitForTimeout(400);
+      await btn('Tirar Atualizar investimentos do Resumo').click({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(150);
+      for (const [other] of nbTargets) if (other !== name) await btn(`Tirar ${other} do Resumo`).click({ timeout: 500 }).catch(() => {});
+      await btn(`Pôr ${name} no Resumo`).click(); await p.waitForTimeout(200);
+      await btn('Pronto').click(); await p.waitForTimeout(400);
+      await btn(row).click(); await p.waitForTimeout(900);
+      nbOpened.push([name, new URL(p.url()).pathname === path, new URL(p.url()).pathname]);
+      await goResumo();
+    }
+    ok('D-135 B Resumo: Registrar recebimento, Orçamento por categoria, Calculadoras e Gastos fixos e parcelamentos abrem as telas deles', nbOpened.every((x) => x[1]), JSON.stringify(nbOpened));
+    // Nenhum atalho: o cartão fica só com "Organizar atalhos".
+    await btn(NB_ORG).click(); await p.waitForTimeout(400);
+    for (let i = 0; i < 4; i++) { const first = (await nbSheet())?.chosen?.[0]; if (!first) break; await btn(first.buttons[2]).click(); await p.waitForTimeout(200); }
+    nbS = await nbSheet();
+    ok('D-135 B Organizar atalhos: sem nenhum atalho, a frase "Nenhum atalho escolhido..." e, no Resumo, o cartão só com "Organizar atalhos"',
+      nbS.chosen === null && nbS.text.includes('Nenhum atalho escolhido. O cartão do Resumo fica só com "Organizar atalhos".') && (await (async () => { await btn('Pronto').click(); await p.waitForTimeout(400); return JSON.stringify(await nbCard()) === JSON.stringify([NB_ORG]); })()), JSON.stringify(nbS));
+    await layoutChecks('D-135 B Resumo sem atalhos 390px');
+    // "Voltar ao padrão": o cartão de sempre.
+    await btn(NB_ORG).click(); await p.waitForTimeout(400);
+    await btn('Voltar ao padrão').click(); await p.waitForTimeout(300);
+    nbS = await nbSheet();
+    ok('D-135 B Organizar atalhos: "Voltar ao padrão" volta ao cartão de sempre, diz isso e fica desligado', JSON.stringify(nbS.chosen.map((r) => r.name)) === JSON.stringify(['Análises do mês, 1 de 3', 'Calendário do mês, 2 de 3', 'Investir, 3 de 3']) &&
+      nbS.live.includes('Os atalhos voltaram ao padrão.') && nbS.buttons.includes('Voltar ao padrão (desligado)'), JSON.stringify(nbS));
+    // Letra grande (2,0 vezes, 359 px): os botões descem para baixo do nome, sem nada cortado.
+    await p.setViewportSize({ width: 359, height: 800 }); await p.waitForTimeout(500);
+    await p.evaluate(AC_SRC); await p.evaluate(() => window.__acc.scale(2)); await p.waitForTimeout(500);
+    const nbOrgBig = await nbBig();
+    ok('D-135 B Organizar atalhos, letra grande (2,0 vezes, 359 px): nada fora da tela, cortado ou por cima de outro texto, e alvos de 44 px', nbOrgBig.o.length === 0 && nbOrgBig.cut.length === 0 && nbOrgBig.ov.length === 0 && nbOrgBig.t.length === 0, JSON.stringify(nbOrgBig));
+    await shot('947_d135_organizar_atalhos_letra_grande');
+    await btn('Pronto').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+    ok('D-135 B Resumo: depois de "Voltar ao padrão", o cartão de sempre', JSON.stringify(await nbCard()) === JSON.stringify([NB_AN, NB_CAL, NB_INV, NB_ORG]), JSON.stringify(await nbCard()));
+    // Computador: o cartão no alto da coluna da direita, com "Organizar atalhos"; a folha no meio da janela.
+    await p.setViewportSize({ width: 1280, height: 860 }); await p.waitForTimeout(600);
+    await demoHome(); await waitText('valores de 06/10/2026', 12000).catch(() => {}); await p.waitForTimeout(400);
+    const nbDesk = await p.evaluate(() => {
+      const b = [...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width > 0 && (e.textContent || '').trim() === 'Organizar atalhos');
+      return b ? { left: Math.round(b.getBoundingClientRect().left), bottom: Math.round(b.getBoundingClientRect().bottom), h: innerHeight, w: innerWidth } : null;
+    });
+    ok('D-135 B Computador, Resumo: "Organizar atalhos" no fim do cartão de atalhos, na coluna da direita, à vista sem rolar', nbDesk !== null && nbDesk.left > nbDesk.w / 2 && nbDesk.bottom <= nbDesk.h &&
+      JSON.stringify(await nbCard()) === JSON.stringify([NB_AN, NB_CAL, NB_INV, NB_ORG]), JSON.stringify(nbDesk));
+    await btn(NB_ORG).click(); await p.waitForTimeout(600);
+    const nbDeskSheet = await p.evaluate(() => {
+      const dlg = [...document.querySelectorAll('[aria-modal="true"]')].find((e) => e.getBoundingClientRect().width > 0);
+      const head = dlg && [...dlg.querySelectorAll('[role=heading]')].find((h) => h.textContent === 'Organizar atalhos');
+      let box = head && head.parentElement; while (box && box.getBoundingClientRect().width < 300) box = box.parentElement;
+      const r = box ? box.getBoundingClientRect() : null;
+      return r ? { center: Math.round(r.left + r.width / 2), w: Math.round(r.width), mid: Math.round(innerWidth / 2) } : null;
+    });
+    ok('D-135 B Computador: a folha "Organizar atalhos" no meio da janela, com até 480 px', nbDeskSheet !== null && Math.abs(nbDeskSheet.center - nbDeskSheet.mid) < 40 && nbDeskSheet.w <= 480, JSON.stringify(nbDeskSheet));
+    await layoutChecks('D-135 B Computador, folha Organizar atalhos 1280px'); await shot('948_d135_computador_organizar_atalhos');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    ok('D-135 B Computador: Esc fecha a folha', (await nbSheet()) === null);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);
+
+    // ---- 4. No negócio: sem as opções do Pessoal, e uma escolha por espaço ----
+    await p.goto(`http://localhost:${PORT}/?cenario=negocio`); await waitText('Cuidar da vida financeira');
+    await btn('Ver a demonstração').click(); await waitText('Diferença do mês'); await p.waitForTimeout(800);
+    await p.getByRole('tab', { name: 'Ver dados do negócio Sacolé da Maria', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(900);
+    const nbBizCard = await nbCard();
+    await btn(NB_ORG).click(); await p.waitForTimeout(500);
+    nbS = await nbSheet();
+    ok('D-135 B Negócio: o cartão com Análises do mês e Calendário do mês, e a folha sem Investir nem Atualizar investimentos, com "Anotar entrada" e "Vale para o espaço Negócio"',
+      JSON.stringify(nbBizCard?.slice(0, 1)) === JSON.stringify([NB_AN]) && nbBizCard?.length === 3 && nbBizCard[2] === NB_ORG && nbS !== null && !/Investir|investimento/.test(nbS.text) &&
+        JSON.stringify(nbS.others.map((r) => r.buttons[0])) === JSON.stringify(['Pôr Anotar entrada no Resumo', 'Pôr Contas a pagar no Resumo', 'Pôr Orçamento por categoria no Resumo', 'Pôr Calculadoras no Resumo', 'Pôr Gastos fixos e parcelamentos no Resumo']) &&
+        nbS.text.includes('Vale para o espaço Negócio. Cada espaço tem a sua escolha.'), JSON.stringify([nbBizCard, nbS]));
+    await btn('Pôr Anotar entrada no Resumo').click(); await p.waitForTimeout(300);
+    await btn('Pronto').click(); await p.waitForTimeout(400);
+    ok('D-135 B Negócio: "Anotar entrada" entra no cartão do negócio, com a legenda do negócio', (await nbCard())?.includes('Anotar entrada, Venda, serviço ou outro dinheiro que entrou no negócio'), JSON.stringify(await nbCard()));
+    await shot('949_d135_negocio_atalhos');
+    await p.getByRole('tab', { name: 'Ver dados de Pessoal', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(900);
+    await waitText('valores de 06/10/2026', 8000).catch(() => {});
+    ok('D-135 B Pessoal: a escolha do negócio não muda o cartão do Pessoal (cada espaço tem a sua)', JSON.stringify(await nbCard()) === JSON.stringify([NB_AN, NB_CAL, NB_INV, NB_ORG]), JSON.stringify(await nbCard()));
+
+    // ---- 5. Modo escuro: "Por categoria" e a folha "Organizar atalhos" com contraste de 4,5:1 ----
+    {
+      const nbDark = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+      const dp = await nbDark.newPage();
+      const dpErrors = []; dp.on('pageerror', (e) => dpErrors.push(e.message));
+      const dpWrites = []; dp.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && dpWrites.push(r.url()));
+      const dpBtn = (name) => dp.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first();
+      await dp.goto(`http://localhost:${PORT}/`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
+      await dpBtn('Ver a demonstração').click(); await dp.getByText('Diferença do mês', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
+      await dp.getByText('valores de 06/10/2026').filter({ visible: true }).first().waitFor({ timeout: 12000 }).catch(() => {});
+      await dpBtn(NB_ORG).click(); await dp.waitForTimeout(600);
+      await dp.evaluate(AC_SRC);
+      const dOrg = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow() }));
+      await dp.screenshot({ path: `${OUT}/950_d135_escuro_organizar_atalhos.png` });
+      await dpBtn('Pronto').click(); await dp.waitForTimeout(300);
+      await dp.getByRole('tab', { name: 'Movimentos do mês', exact: true }).filter({ visible: true }).first().click(); await dp.waitForTimeout(600);
+      await dpBtn(/^Cartões, /).click(); await dpBtn('Adicionar outro cartão').waitFor({ timeout: 8000 }).catch(() => {});
+      await dpBtn(/^Cartão Exemplo · final 1234\./).click(); await dp.getByText('Fatura atual').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {});
+      await dpBtn(/^Fatura de novembro, /).click(); await dp.getByText('Lançamentos').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {});
+      await dp.waitForTimeout(600);
+      await dp.evaluate(AC_SRC);
+      const dInv = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow() }));
+      const dCats = await nbCategories(dp);
+      await dp.getByText('Por categoria', { exact: true }).filter({ visible: true }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
+      await dp.waitForTimeout(300); await dp.screenshot({ path: `${OUT}/951_d135_escuro_fatura_por_categoria.png` });
+      ok(`D-135 B modo escuro: a folha "Organizar atalhos" (${dOrg.c.n} textos) e a fatura com "Por categoria" (${dInv.c.n} textos) com contraste de 4,5:1 em cada texto, nada fora da tela e as barras numa cor só`,
+        dOrg.c.n > 15 && dOrg.c.bad.length === 0 && dOrg.o.length === 0 && dInv.c.bad.length === 0 && dInv.o.length === 0 && dCats?.length === 2 && new Set(dCats.map((c) => c.fill)).size === 1 && dCats[0].fill !== 'rgb(36, 87, 245)' &&
+          dpErrors.length === 0 && dpWrites.length === 0, JSON.stringify([dOrg.c.bad.slice(0, 3), dInv.c.bad.slice(0, 3), dOrg.o, dInv.o, dCats?.map((c) => c.fill), dpErrors.slice(0, 2)]));
+      await nbDark.close();
+    }
+    ok('D-135 B: nada vai à rede na demonstração', writes.length === nbWrites0, writes.slice(nbWrites0).join(' | '));
   }
 
   // ==================================================================================================================

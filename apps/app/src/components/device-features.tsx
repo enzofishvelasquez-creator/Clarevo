@@ -1,4 +1,4 @@
-import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, legalAcceptanceNeeded, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
+import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, legalAcceptanceNeeded, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, reminderOfferTitle, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, usePathname, type Href } from 'expo-router';
 import { LockKeyhole } from 'lucide-react-native';
@@ -108,8 +108,15 @@ function NativeFeatures() {
         repo,
         contextId,
         due: prefs.reminders ? prefs.reminderHour : null,
+        dueOffsets: prefs.reminderOffsets,
         routine: routine
-          ? { hour: prefs.routineReminderHour, choices: prefs.routineReminders, depositDay: prefs.depositReminderDay, holds: prefs.investmentReminderHolds }
+          ? {
+              hour: prefs.routineReminderHour,
+              choices: prefs.routineReminders,
+              depositDay: prefs.depositReminderDay,
+              holds: prefs.investmentReminderHolds,
+              goalHolds: prefs.goalReminderHolds,
+            }
           : null,
         mei: mei ? { hour: prefs.routineReminderHour, choices: prefs.meiReminders } : null,
       });
@@ -125,7 +132,7 @@ function NativeFeatures() {
   // Ao abrir, ao entrar e ao mudar uma preferência de lembrete ou um horário (e "Mostrar valores no widget").
   useEffect(() => {
     runRef.current();
-  }, [ready, userId, offline, contextId, status, prefs?.reminders, prefs?.reminderHour, prefs?.routineReminders, prefs?.meiReminders, prefs?.routineReminderHour, prefs?.depositReminderDay, prefs?.investmentReminderHolds, prefs?.widgetShowValues, demo]);
+  }, [ready, userId, offline, contextId, status, prefs?.reminders, prefs?.reminderHour, prefs?.reminderOffsets, prefs?.routineReminders, prefs?.meiReminders, prefs?.routineReminderHour, prefs?.depositReminderDay, prefs?.investmentReminderHolds, prefs?.goalReminderHolds, prefs?.widgetShowValues, demo]);
 
   // Ao voltar para o app, depois de qualquer escrita concluída e da geração do dia dos gastos fixos.
   useEffect(() => {
@@ -369,7 +376,7 @@ function NativeFeatures() {
     <>
       <ConfirmDialog
         visible={offer !== null && !locked}
-        title={REMINDER_TEXT.offerTitle}
+        title={reminderOfferTitle(prefs?.reminderOffsets)}
         cancelLabel={REMINDER_TEXT.offerDecline}
         confirmLabel={offer === 'negada' ? REMINDER_TEXT.openSettings : REMINDER_TEXT.offerAccept}
         confirmTone="brand"
@@ -381,7 +388,7 @@ function NativeFeatures() {
             openDeviceSettings();
           } else acceptOffer();
         }}>
-        <Txt color={colors.textSecondary}>{offer === 'negada' ? REMINDER_TEXT.denied : offerCaption(prefs?.reminderHour)}</Txt>
+        <Txt color={colors.textSecondary}>{offer === 'negada' ? REMINDER_TEXT.denied : offerCaption(prefs?.reminderHour, prefs?.reminderOffsets)}</Txt>
       </ConfirmDialog>
       <ConfirmDialog
         visible={bioOffer && Boolean(userId) && !locked && offer === null}

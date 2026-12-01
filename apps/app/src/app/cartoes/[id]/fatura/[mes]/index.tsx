@@ -2,12 +2,14 @@ import {
   CARDS_TEXT,
   CARD_ERROR_TEXT,
   ERROR_TEXT,
+  INVOICE_CATEGORY_TEXT,
   UNCERTAIN_TEXT,
   addMonths,
   cardErrorText,
   formatBRL,
   formatDayMonth,
   invoiceCanBePaid,
+  invoiceCategoryBlock,
   invoiceDueNotice,
   invoiceFor,
   invoiceLineText,
@@ -18,6 +20,7 @@ import {
   partialPaymentCalcLink,
   titledRows,
   type Invoice,
+  type InvoiceCategoryShare,
   type InvoiceLine,
   type TitledRow,
 } from '@clarevo/core';
@@ -530,12 +533,17 @@ function InvoiceLinesCard({
   );
 }
 
-/** O que vem depois dos lançamentos: a composição do total e a ida às faturas vizinhas. */
+/**
+ * O que vem depois dos lançamentos: "Por categoria" (D-135), a composição do total e a ida às faturas vizinhas. "Por categoria" fica junto
+ * de "Como o total é formado", as duas maneiras de ler o mesmo total, e só aparece com alguma compra e total a pagar (`invoiceCategoryBlock`).
+ */
 function InvoiceBottom({ cardId, invoice, today, hasPrev, hasNext }: { cardId: string; invoice: Invoice; today: string; hasPrev: boolean; hasNext: boolean }) {
   const prev = addMonths(invoice.month, -1);
   const next = addMonths(invoice.month, 1);
+  const byCategory = invoiceCategoryBlock(invoice);
   return (
     <Body style={styles.bodyBottom}>
+      {byCategory ? <InvoiceCategories shares={byCategory} /> : null}
       <Card style={{ gap: space[1] }}>
         <Txt variant="title" accessibilityRole="header" aria-level={2}>
           {S.compositionTitle}
@@ -574,6 +582,49 @@ function InvoiceBottom({ cardId, invoice, today, hasPrev, hasNext }: { cardId: s
     </Body>
   );
 }
+
+/**
+ * "Por categoria" na fatura (D-135, item 1 do estudo de 01/12/2026): as partes de `Invoice.mix`, com o nome, o valor e o percentual do
+ * total e uma barra na largura do percentual, as mesmas barras de "Por categoria" das Análises e da composição de Pago (`brandMark` sobre
+ * `brandTint`, D-089 D: as barras seguem só no azul da marca), numa cor só. "Encargos do cartão" e "Sem categoria" são linhas próprias. Só
+ * leitura. Leitor de tela: uma lista (na web) e cada linha com o nome "Lazer, R$ 400,00, 72,7% da fatura", que segue "Ocultar valores";
+ * a barra fica oculta. Com a letra grande, o valor desce para baixo do nome.
+ */
+function InvoiceCategories({ shares }: { shares: readonly InvoiceCategoryShare[] }) {
+  const maskLabel = useMoneyLabelMask();
+  const listRole = Platform.OS === 'web' ? ({ role: 'list', 'aria-label': INVOICE_CATEGORY_TEXT.listA11y } as object) : {};
+  const itemRole = Platform.OS === 'web' ? ({ role: 'listitem' } as object) : {};
+  return (
+    <Card style={{ gap: space[3] }}>
+      <Txt variant="title" accessibilityRole="header" aria-level={2}>
+        {INVOICE_CATEGORY_TEXT.title}
+      </Txt>
+      <View style={{ gap: space[4] }} {...listRole}>
+        {shares.map((sh) => (
+          <View key={sh.key} accessible accessibilityLabel={maskLabel(sh.a11yLabel)} style={{ gap: space[2] }} {...itemRole}>
+            <View style={styles.barHead}>
+              <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 15, flexShrink: 1 }}>
+                {sh.label}
+              </Txt>
+              <MoneyTxt variant="label" style={[{ fontFamily: fonts.bold, fontSize: 15, flexShrink: 0 }, tabular]}>
+                {sh.valueText}
+              </MoneyTxt>
+            </View>
+            <View style={styles.barTrack} testID="barra-fatura-categoria" {...decorative}>
+              <View style={[styles.barFill, { width: `${sh.tenths / 10}%` }, sh.tenths === 0 && styles.barMin]} />
+            </View>
+          </View>
+        ))}
+      </View>
+      <Txt variant="caption" color={colors.textSecondary}>
+        {INVOICE_CATEGORY_TEXT.note}
+      </Txt>
+    </Card>
+  );
+}
+
+/** Esconde de leitores de tela o que só desenha (o nome da linha já diz tudo). */
+const decorative = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const;
 
 /** Lançamento da fatura: nome, "parcela 3 de 10" e a data da compra à esquerda; o valor à direita (estorno com "−"). */
 function LineRow({ line: l, last, locked, editable, onPress }: { line: InvoiceLine; last: boolean; locked: boolean; editable: boolean; onPress: () => void }) {
@@ -665,4 +716,10 @@ const styles = StyleSheet.create({
   amount: { fontFamily: fonts.bold, fontSize: 15 },
   sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3], minHeight: 40, paddingVertical: space[1] },
   nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // "Por categoria" (D-135): o mesmo desenho das barras de Análises e da composição de Pago.
+  barHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space[3], flexWrap: 'wrap' },
+  barTrack: { height: 12, borderRadius: radius.pill, backgroundColor: colors.brandTint, overflow: 'hidden' },
+  barFill: { height: 12, borderRadius: radius.pill, backgroundColor: colors.brandMark },
+  // Categoria com valor, mas abaixo de 0,1%: um traço visível.
+  barMin: { width: 4 },
 });

@@ -1060,7 +1060,7 @@ export function useRecordsNear(contextId: string | undefined, date: IsoDate | nu
 }
 
 /** Registros de vários meses do contexto, com as mesmas chaves de useMonthRecords (invalidadas junto com ['records']). */
-function useRecordsOfMonths(contextId: string | undefined, months: readonly IsoMonth[]) {
+export function useRecordsOfMonths(contextId: string | undefined, months: readonly IsoMonth[]) {
   const repo = useRepo();
   return useQueries({
     queries: months.map((m) => ({ queryKey: ['records', contextId, m], queryFn: () => repo.listRecords(contextId!, m), enabled: Boolean(contextId) })),

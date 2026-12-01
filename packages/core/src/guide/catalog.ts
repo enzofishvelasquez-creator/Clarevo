@@ -10,24 +10,31 @@ import { ANTES_FIELDS, ANTES_TEXT } from '../calculators/antes-de-financiar';
 import { CALCULATORS, CALC_GROUPS, CALC_UI_TEXT } from '../calculators/catalog';
 import { PLANO_FIELDS, PLANO_TEXT } from '../calculators/plano-dividas';
 import { CARDS_TEXT } from '../cards';
+import { CARD_MONTH_TEXT } from '../cards-month';
+import { INVOICE_CATEGORY_TEXT } from '../invoice-categories';
 import { QUICK_PAY_TEXT } from '../commitments';
 import { COMMITTED_TEXT } from '../committed';
 import { BOLETO_TEXT } from '../boleto';
 import { CALENDAR_TEXT } from '../calendar';
+import { CALENDAR_FILE_EVENT_TITLE, CALENDAR_FILE_TEXT } from '../calendar-file';
 import { BENEFIT_TEXT, COMPANY_TEXT, ENTRY_INVITE_TEXT } from '../company';
 import { COMPANY_REPORT_TEXT } from '../company-report';
 import { COMPROVANTE_TEXT } from '../comprovante/fluxo';
 import { DELETE_CONFIRMATION_WORD, DELETE_TEXT } from '../deletion';
 import { EVOLUTION_CASH_WINDOWS, EVOLUTION_TEXT } from '../evolucao-tela';
 import { EXPORT_TEXT } from '../export';
+import { WRITTEN_NOTE_TEXT } from '../escrever';
 import { FAMILY_DEPARTED_NAME, FAMILY_TEXT, INVITE_TEXT } from '../family';
 import { GOAL_IMAGE_TEXT } from '../goal-images';
 import { GOALS_TEXT } from '../goals';
 import { GOALS_REVIEW_TEXT } from '../goals-review';
 import { INVESTMENT_TEXT } from '../investments';
+import { INVESTMENT_REMINDER_TEXT } from '../investment-reminders';
+import { GOAL_REMINDER_TEXT } from '../goal-reminders';
 import { INVESTMENT_PLAN_TEXT } from '../investment-plan';
 import { DETAILS_TEXT } from '../investment-details';
-import { ESTIMATE_TEXT } from '../investment-insights';
+import { ESTIMATE_TEXT, PORTFOLIO_EVOLUTION_TEXT } from '../investment-insights';
+import { MAIN_VALUE_TEXT } from '../investment-tab';
 import { INVESTING_MARK_KEYS, LEVEL_IDLE_STEP_DAYS, LEVEL_INVESTING_THRESHOLD, LEVEL_NAME, LEVEL_TEXT, LEVEL_THRESHOLD, LEVEL_WARNING_DAYS } from '../levels';
 import { MONTH_CHECK_TEXT } from '../month-check';
 import { IMPORT_SUGGESTION_TEXT } from '../importar/sugestoes';
@@ -38,10 +45,11 @@ import { GOALS_NAV_TEXT, REMINDERS_SETTINGS_HREF, SUMMARY_NAV_TEXT } from '../na
 import { NOTA_TEXT } from '../nota';
 import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, planPeriodPrice, planPrice } from '../plano';
 import { INCOME_AVERAGE_TEXT } from '../renda-media';
-import { REMINDER_TEXT } from '../reminders';
+import { REMINDER_OFFSETS, REMINDER_TEXT, reminderOffsetLabel } from '../reminders';
+import { RECURRING_ASK_TEXT } from '../recurring';
 import { ROUTINE_REMINDER_TEXT } from '../routine-reminders';
 import { RETURN_TEXT } from '../retorno';
-import { ANALYSES_ENTRY_TEXT, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
+import { ANALYSES_ENTRY_TEXT, ORGANIZE_SHORTCUTS_TEXT, SUMMARY_SHORTCUTS_MAX, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
 import { EXTRA_SAVINGS_TEXT, SAVINGS_TEXT } from '../savings';
 import { SEARCH_TEXT } from '../search';
 import { SEU_MES_TEXT } from '../seu-mes';
@@ -93,13 +101,14 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `No topo, ${q('Diferença do mês')} é o que você recebeu menos o que já pagou até hoje, e a legenda lembra que não é saldo. Toque em ${q('Recebido')} ou ${q('Pago')} para ver os registros de cada total.`,
       'Use as setas ao lado do nome do mês para ver outros meses.',
       `Em ${q('Ainda a pagar neste mês')} fica o que ainda vai vencer. Toque em ${q(SUMMARY_NAV_TEXT.viewPayables)} para abrir Contas a pagar.`,
-      `${q('Pagamentos do mês')} lista os últimos gastos, e ${q('Ver todos')} abre a lista completa, com a divisão por categoria.`,
+      // D-135: o cartão de atalhos e "Organizar atalhos".
+      `${q('Pagamentos do mês')} lista os últimos gastos, e ${q('Ver todos')} abre a lista completa, com a divisão por categoria. Logo abaixo, o cartão de atalhos leva a ${q(SUMMARY_SHORTCUTS_TEXT.analysesTitle)}, ${q(SUMMARY_SHORTCUTS_TEXT.calendarTitle)} e, no Pessoal, ${q(SUMMARY_SHORTCUTS_TEXT.investTitle)}. Em ${q(ORGANIZE_SHORTCUTS_TEXT.entry)}, escolha até ${SUMMARY_SHORTCUTS_MAX} atalhos e a ordem deles, só neste aparelho.`,
       `Logo abaixo do cabeçalho fica o botão ${q('Anotar gasto')}. No computador, ele fica no topo da barra lateral, à vista em todas as telas.`,
       `Em conta nova, o card ${q('Primeiros passos')} leva aos primeiros cadastros.`,
     ],
     screenName: TAB.resumo,
     href: '/',
-    keywords: ['resumo', 'mês', 'diferença', 'recebido', 'pago', 'ainda a pagar', 'início', 'tela inicial', 'totais', 'primeiros passos'],
+    keywords: ['resumo', 'mês', 'diferença', 'recebido', 'pago', 'ainda a pagar', 'início', 'tela inicial', 'totais', 'primeiros passos', 'atalhos', 'organizar atalhos'],
     routes: ['/', '/composicao'],
     screenshot: '06_resumo_demo.png',
   },
@@ -175,14 +184,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     ],
     steps: [
       `Toque em ${q('Anotar gasto')}, logo abaixo do cabeçalho do Resumo (no computador, no topo da barra lateral), ou em ${q('Registrar recebimento')}, em Movimentos.`,
-      `Digite a descrição e o ${q('Valor em reais')}.`,
-      `Escolha a data (${q('Hoje')}, ${q('Ontem')} ou outra) e a categoria.`,
+      `Para ir mais rápido, escreva em ${q(WRITTEN_NOTE_TEXT.label)} como numa mensagem, por exemplo mercado 52,30, farmácia 38 ontem ou recebi 1500 salário, e toque em ${q(WRITTEN_NOTE_TEXT.fill)}. É a mesma regra do Telegram, sem inteligência artificial: ela só preenche os campos.`,
+      `Ou digite a descrição e o ${q('Valor em reais')}, e escolha a data (${q('Hoje')}, ${q('Ontem')} ou outra) e a categoria.`,
       `Se pagou no cartão de crédito, escolha o cartão em ${q(CARDS_TEXT.screens.payHow)}. Com mais de um banco ou carteira cadastrado, escolha de onde o dinheiro saiu em ${q(ACCOUNTS_TEXT.out)}.`,
-      `Toque em ${q('Salvar gasto')} (ou ${q('Salvar recebimento')}). O valor entra no total do mês na hora.`,
+      `Confira e toque em ${q('Salvar gasto')} (ou ${q('Salvar recebimento')}). O valor entra no total do mês na hora.`,
+      `Se o gasto aparece uma vez por mês, com valores parecidos, como uma mensalidade, o detalhe dele pergunta se você quer anotar como gasto fixo, com ${q(RECURRING_ASK_TEXT.accept)} e ${q(RECURRING_ASK_TEXT.dismiss)}.`,
     ],
     screenName: 'Anotar gasto',
     href: '/registro/novo?tipo=despesa',
-    keywords: ['gasto', 'despesa', 'compra', 'anotar', 'lançar', 'registrar', 'recebimento', 'receber', 'salário', 'receita', 'paguei', 'mercado'],
+    keywords: ['gasto', 'despesa', 'compra', 'anotar', 'lançar', 'registrar', 'recebimento', 'receber', 'salário', 'receita', 'paguei', 'mercado', 'escrever', 'escreva como no telegram', 'preencher'],
     routes: ['/registro/novo', '/registro/[id]', '/registro/[id]/editar'],
     screenshot: '150_anotar_gasto_escanear.png',
   },
@@ -324,14 +334,14 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q('Anotar conta a pagar')} e preencha a descrição, o valor e o vencimento.`,
       `A lista separa ${list(['Vencidas', 'A vencer', 'Próximos meses'], 'e')}, com o total em ${q('Ainda a pagar neste mês')}.`,
-      `Quando pagar, toque em ${q(QUICK_PAY_TEXT.button)} na linha da conta e confirme com ${q(QUICK_PAY_TEXT.confirm)}.`,
-      `Para mudar o valor ou a data do pagamento, escolha ${q(QUICK_PAY_TEXT.change)}.`,
-      `A conta paga passa a contar em ${q('Pago')}, no mês da data do pagamento.`,
+      `Quando pagar, toque em ${q(QUICK_PAY_TEXT.button)} na linha da conta e confirme com ${q(QUICK_PAY_TEXT.confirm)}. Para mudar o valor ou a data do pagamento, escolha ${q(QUICK_PAY_TEXT.change)}. A conta paga passa a contar em ${q('Pago')}, no mês da data do pagamento.`,
       `Use as setas ao lado do nome do mês para ver as contas de outros meses. Para ver as datas do mês num lugar só (contas, faturas, aportes planejados e o Imposto de Renda), abra ${q(CALENDAR_TEXT.rowTitle)}, em ${q(ORGANIZE_TEXT.title)} ou no Resumo.`,
+      `Para ver os vencimentos no calendário do celular ou do computador, toque em ${q(CALENDAR_FILE_TEXT.button)}, no fim da lista ou no ${q(CALENDAR_TEXT.rowTitle)}. Cada conta em aberto dos próximos meses vira um evento só com o título ${q(CALENDAR_FILE_EVENT_TITLE)}, sem valor e sem descrição.`,
+      'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo. Também funciona na versão para navegador.',
     ],
     screenName: ORGANIZE_TEXT.payables.title,
     href: '/a-pagar',
-    keywords: ['conta', 'pagar', 'boleto', 'vencimento', 'vencer', 'vencida', 'já paguei', 'marcar como paga', 'ainda a pagar', 'internet', 'condomínio', 'calendário'],
+    keywords: ['conta', 'pagar', 'boleto', 'vencimento', 'vencer', 'vencida', 'já paguei', 'marcar como paga', 'ainda a pagar', 'internet', 'condomínio', 'calendário', 'adicionar ao calendário', 'agenda', 'ics'],
     routes: ['/a-pagar', '/a-pagar/nova', '/a-pagar/[id]', '/a-pagar/[id]/editar', '/a-pagar/[id]/pagar', '/calendario'],
     screenshot: '175_contas_a_pagar_outubro.png',
   },
@@ -380,7 +390,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Cadastra uma vez o que se repete todo mês, como aluguel e escola, ou o que você paga em parcelas. Cada mês vira uma conta a pagar.',
     where: organizar(ORGANIZE_TEXT.series.title),
     steps: [
-      `Toque em ${q('Novo gasto fixo ou parcelamento')}.`,
+      `Toque em ${q('Novo gasto fixo ou parcelamento')}. Depois de anotar um gasto que aparece uma vez por mês, com valores parecidos, o detalhe dele também oferece ${q(RECURRING_ASK_TEXT.accept)}, já preenchido; ${q(RECURRING_ASK_TEXT.dismiss)} esconde a sugestão neste aparelho.`,
       `Em ${q('Com que frequência?')}, escolha ${q('Todo mês')} para um gasto fixo ou ${q('Parcelado')} para parcelas.`,
       'Informe a descrição, o valor e o dia do vencimento. Se o valor muda de um mês para outro, como luz e água, marque que ele muda: o valor do cadastro vira estimativa.',
       `Toque em ${q('Salvar gasto fixo')} ou ${q('Salvar parcelamento')}.`,
@@ -389,7 +399,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     ],
     screenName: ORGANIZE_TEXT.series.title,
     href: '/gastos-fixos',
-    keywords: ['gasto fixo', 'fixo', 'parcelamento', 'parcela', 'aluguel', 'escola', 'financiamento', 'mensalidade', 'carnê', 'crediário'],
+    keywords: ['gasto fixo', 'fixo', 'parcelamento', 'parcela', 'aluguel', 'escola', 'financiamento', 'mensalidade', 'carnê', 'crediário', 'se repete', 'todo mês'],
     routes: ['/gastos-fixos', '/gastos-fixos/novo', '/gastos-fixos/[id]', '/gastos-fixos/[id]/editar', '/gastos-fixos/[id]/encerrar'],
     screenshot: '270_gastos_fixos_assinaturas.png',
   },
@@ -442,14 +452,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q(CARDS_TEXT.newCard)} (com algum cartão, ${q(CARDS_TEXT.addAnotherCard)}, depois da lista). Informe o apelido, os 4 últimos dígitos (opcional) e os dias de fechamento e de vencimento. Nunca digite o número completo, o código de segurança nem a validade.`,
       `Para anotar uma compra, abra ${q('Anotar gasto')}, escolha ${q(CARDS_TEXT.expense.credit)} em ${q(CARDS_TEXT.screens.payHow)} e depois o cartão.`,
-      `Toque no cartão para ver a ${q(CARDS_TEXT.currentInvoice)}, as anteriores e as próximas.`,
-      `Na fatura, use ${q(CARDS_TEXT.invoice.addCharges)} para juros, multa ou tarifa que o banco cobrou, e ${q(CARDS_TEXT.invoice.addRefund)} para uma devolução. ${CARDS_TEXT.refundBudget.editInstead}`,
+      // D-135: as barras de "Próximas faturas" abrem as faturas, e a fatura com compras mostra "Por categoria".
+      `Toque no cartão para ver a ${q(CARDS_TEXT.currentInvoice)}, as anteriores e as próximas. No topo, cada barra de ${q(CARD_MONTH_TEXT.upcomingTitle)} abre a fatura do mês ou, com mais de um cartão, a lista das faturas do mês.`,
+      `Na fatura, ${q(INVOICE_CATEGORY_TEXT.title)} soma as compras de cada categoria. Use ${q(CARDS_TEXT.invoice.addCharges)} para juros, multa ou tarifa que o banco cobrou, e ${q(CARDS_TEXT.invoice.addRefund)} para uma devolução. ${CARDS_TEXT.refundBudget.editInstead}`,
       `Depois do fechamento, toque em ${q(CARDS_TEXT.invoice.payInvoice)} e informe o valor e a data. O pagamento vira um gasto só, na data em que você pagou.`,
       `Para desfazer um pagamento, use ${q(CARDS_TEXT.invoice.undoPayment)}.`,
     ],
     screenName: CARDS_TEXT.title,
     href: '/cartoes',
-    keywords: ['cartão', 'cartões', 'cartao', 'fatura', 'crédito', 'limite', 'compra no cartão', 'pagar fatura', 'estorno', 'encargos'],
+    keywords: ['cartão', 'cartões', 'cartao', 'fatura', 'crédito', 'limite', 'compra no cartão', 'pagar fatura', 'estorno', 'encargos', 'fatura por categoria', 'próximas faturas'],
     routes: [
       '/cartoes',
       '/cartoes/novo',
@@ -538,15 +549,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Em ${q(GOALS_TEXT.reserveTitle)}, toque em ${q(GOALS_TEXT.reserveCalculate)} para ver quantos meses de gastos essenciais você quer cobrir.`,
       `Toque em ${q(GOALS_TEXT.newGoal)}, dê um nome e informe o valor e, se quiser, o prazo. A cada três meses, se quiser, ${q(GOALS_REVIEW_TEXT.cardTitle)} leva a ${q(GOALS_REVIEW_TEXT.screenTitle)}, com o guardado, o prazo e o plano de cada meta; ${q(GOALS_REVIEW_TEXT.later)} esconde o convite.`,
-      `Quando guardar dinheiro, abra a meta e use ${q(GOALS_TEXT.detail.addDeposit)}. O valor guardado só anda com o que você registrar.`,
+      `Quando guardar dinheiro, abra a meta e use ${q(GOALS_TEXT.detail.addDeposit)}. O valor guardado só anda com o que você registrar. No celular, o lembrete ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)} abre ${q(GOAL_REMINDER_TEXT.screenTitle)}, com o atalho do aporte, ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
       `Para usar o dinheiro, use ${q(GOALS_TEXT.detail.addWithdrawal)}. Aportes e resgates não entram em Pago nem em Recebido: o dinheiro continua seu, só mudou de lugar.`,
       `Cada meta mostra uma imagem sugerida pelo nome. Para trocar, abra a meta, toque em "Mais ações" e em ${q(GOAL_IMAGE_TEXT.change)}: escolha outra sugestão ou uma foto sua.`,
       `Quando a meta chegar ao valor, use ${q(GOALS_TEXT.detail.conclude)}. No fim da tela, ${q(SEASONAL_TEXT.title)} traz os temas de Aprender do mês.`,
     ],
     screenName: TAB.metas,
     href: '/metas',
-    keywords: ['meta', 'metas', 'guardar', 'poupar', 'economizar', 'reserva', 'imprevistos', 'emergência', 'objetivo', 'aporte', 'resgate', 'imagem', 'foto', 'investimentos ligados'],
-    routes: ['/metas', '/meta/nova', '/meta/ordenar', '/meta/rever', '/meta/[id]', '/meta/[id]/editar', '/meta/[id]/movimento', '/meta/[id]/imagem', '/reserva'],
+    keywords: ['meta', 'metas', 'guardar', 'poupar', 'economizar', 'reserva', 'imprevistos', 'emergência', 'objetivo', 'aporte', 'resgate', 'imagem', 'foto', 'investimentos ligados', 'lembrete das metas', 'adiar', 'pausar'],
+    routes: ['/metas', '/meta/nova', '/meta/ordenar', '/meta/rever', '/meta/lembrete', '/meta/[id]', '/meta/[id]/editar', '/meta/[id]/movimento', '/meta/[id]/imagem', '/reserva'],
     screenshot: '16_metas.png',
   },
   {
@@ -558,8 +569,8 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q(INVESTMENT_TEXT.newInvestment)}, dê um nome, escolha o tipo e informe quanto você aplicou até hoje e, se souber, quanto vale hoje. Se quiser, diga para que é o dinheiro: uma meta ou a reserva, só como informação.`,
       `Quando colocar ou tirar dinheiro, abra o investimento e use ${q(INVESTMENT_TEXT.detail.addDeposit)} ou ${q(INVESTMENT_TEXT.detail.addWithdrawal)}. O que caiu na sua conta, como dividendos, entra em ${q(INVESTMENT_TEXT.detail.addIncome)}.`,
-      `De tempos em tempos, use ${q(INVESTMENT_TEXT.detail.updateValue)} com o valor do extrato. É com ele que o Clarevo calcula quanto rendeu.`,
-      `Em ${q(DETAILS_TEXT.sectionTitle)}, conte qual é o investimento, onde está, como rende, a taxa, o vencimento e quando pode resgatar. Aparecem os próximos vencimentos, a divisão da carteira, a garantia do FGC e o imposto estimado.`,
+      `De tempos em tempos, use ${q(INVESTMENT_TEXT.detail.updateValue)} com o valor do extrato: é com ele que o Clarevo calcula quanto rendeu, também mês a mês, em ${q(PORTFOLIO_EVOLUTION_TEXT.title)}. Em ${q(MAIN_VALUE_TEXT.label)}, escolha ${q(MAIN_VALUE_TEXT.option.extrato)} ou ${q(MAIN_VALUE_TEXT.option.liquido)}, o valor menos o IR e o IOF estimados. A escolha fica neste aparelho.`,
+      `Em ${q(DETAILS_TEXT.sectionTitle)}, conte qual é o investimento, onde está, como rende, a taxa, o vencimento e quando pode resgatar. Aparecem os próximos vencimentos, a divisão da carteira com o ganho de cada grupo, a garantia do FGC e o imposto estimado. Cada termo leva ao tema de Aprender que o explica.`,
       `Com a taxa preenchida, o investimento mostra o valor pela taxa contratada, e ${q(ESTIMATE_TEXT.use)} registra esse valor só quando você toca. ${q(INVESTMENT_PLAN_TEXT.cardTitle)} mostra o aportado do mês ao lado do que você planejou, e ${q('Resumo para a declaração')} junta os valores em 31/12 e os rendimentos do ano.`,
       `No card ${q(PERFORMANCE_TEXT.title)}, logo abaixo do total, a rentabilidade compara os meses fechados com o CDI e o IPCA do mesmo período, com os dados públicos do Banco Central. Não é recomendação de investimento. Aportes e resgates não entram em Pago nem em Recebido, e os investimentos ficam só no seu Pessoal.`,
     ],
@@ -590,6 +601,8 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       'cota do fundo',
       'quantidade de títulos',
       'cnpj do fundo',
+      'líquido estimado',
+      'rendeu no mês',
     ],
     routes: [
       '/investimentos',
@@ -766,19 +779,19 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     id: 'lembretes',
     group: 'conta-e-privacidade',
     title: 'Lembretes de vencimento',
-    purpose: 'Um aviso no dia anterior ao vencimento de cada conta a pagar e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
+    purpose: 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
     where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
     steps: [
       `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
-      `Escolha o ${q(REMINDER_TEXT.hourLabel)}.`,
-      `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)}, com o horário deles.`,
-      'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura, para as próximas duas semanas; o que você anota pelo Telegram só conta na próxima abertura.',
+      `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
+      `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
+      'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
       `Se o aparelho bloquear os avisos, use ${q(REMINDER_TEXT.openSettings)}.`,
-      'Na versão para navegador, os lembretes não existem.',
+      `Na versão para navegador, os lembretes não existem. Para ter os vencimentos no calendário, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
     ],
     screenName: ACCOUNT_SCREEN,
     href: REMINDERS_SETTINGS_HREF,
-    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar'],
+    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'no dia', 'três dias antes', '3 dias antes', 'quando avisar', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar', 'adiar', 'pausar'],
     routes: ['/conta'],
     screenshot: '329_conta_privacidade.png',
   },

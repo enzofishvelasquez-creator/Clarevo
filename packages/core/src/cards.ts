@@ -608,7 +608,8 @@ function compareMix(a: InvoiceMix, b: InvoiceMix): number {
   return b.cents - a.cents || mixLabel(a).localeCompare(mixLabel(b), 'pt-BR');
 }
 
-const mixLabel = (m: Pick<InvoiceMix, 'category' | 'charges'>) => (m.charges ? CARD_CHARGES_CATEGORY : (m.category ?? NO_CATEGORY_LABEL));
+/** O nome de uma parte da composição: a categoria, "Encargos do cartão" ou "Sem categoria" (D-135: também as linhas de "Por categoria" na fatura). */
+export const mixLabel = (m: Pick<InvoiceMix, 'category' | 'charges'>) => (m.charges ? CARD_CHARGES_CATEGORY : (m.category ?? NO_CATEGORY_LABEL));
 
 /** Parte do pagamento de uma fatura em cada categoria (ou nos encargos). */
 export interface PaymentShare {

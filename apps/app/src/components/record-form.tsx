@@ -128,6 +128,13 @@ import {
   recordMarksOf,
   recordMarksAllowed,
   type PayerKind,
+  WRITTEN_NOTE_TEXT,
+  cardForHint,
+  contextName as spaceName,
+  formSpaceFor,
+  readWrittenNote,
+  writtenAsksBusiness,
+  type ContextKind,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -192,12 +199,16 @@ import {
   withNotice,
   type WorkSpace,
 } from '@/state/data';
+import { useBusiness } from '@/state/business';
 import type { FormSpaceControl } from '@/state/form-space';
 import { FormSpaceBanners } from '@/components/form-space-parts';
 import { useRepo, useSession } from '@/state/session';
 import { colors, fonts, space, tabular } from '@/theme/tokens';
 
 type Mode = { type: 'novo'; kind: RecordKind } | { type: 'editar'; record: FinancialRecord };
+
+/** "Escreva como no Telegram" (D-135): o texto é curto, uma anotação por vez. */
+const WRITTEN_NOTE_MAX = 200;
 
 /**
  * O preenchimento do formulário (D-107): o rascunho de sempre, o tipo (que muda só ao editar), a subcategoria (uma da lista ou "Outra",
@@ -529,8 +540,29 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     }
   }, [activeIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Escreva como no Telegram" (D-135, item 8): o texto escrito, só num registro novo e fora do modo "Dia" (a revisão dos últimos meses tem
+  // o campo "Dia" do mês fechado). Fica só na tela; nunca é guardado.
+  const writtenMode = mode.type === 'novo' && dayMonth === null;
+  const [written, setWritten] = useState('');
+  /** O que aconteceu no último "Preencher": preenchido (o aviso usa o nome do botão de agora) ou a dica para o texto que não preencheu. */
+  const [writtenResult, setWrittenResult] = useState<{ type: 'preenchido'; space: string | null } | { type: 'dica'; text: string } | null>(null);
+  /**
+   * O que o texto preencheu e ainda espera: a categoria e o cartão são do espaço (a pílula pode estar passando o formulário para o negócio)
+   * e o cartão escolhido pelo nome espera os cartões chegarem.
+   */
+  const writtenPending = useRef<{ space: ContextKind; category: string | null; setCategory: boolean; cardHint: string | null | undefined } | null>(null);
+  /** A categoria que o último "Preencher" deixou (undefined: nenhum ainda), para o texto seguinte sem categoria não apagar a da pessoa. */
+  const writtenCategory = useRef<string | null | undefined>(undefined);
+  /** A forma de pagamento veio de um "Preencher" (D-135): só essa um texto sem "cartão" volta para dinheiro. A do cartão de onde a
+   * pessoa veio (`?cartao=`) e a que ela escolheu ficam (revisão independente da D-135). */
+  const writtenPay = useRef(false);
   const dirty =
-    JSON.stringify(draft) !== JSON.stringify(initial) || (dayMode && dayText !== initialDay) || installmentsText !== '1' || note !== null || proof !== null;
+    JSON.stringify(draft) !== JSON.stringify(initial) ||
+    (dayMode && dayText !== initialDay) ||
+    installmentsText !== '1' ||
+    note !== null ||
+    proof !== null ||
+    (writtenMode && written.trim() !== '');
   const day = dayMode && dayMonth ? dayInMonthDate(dayMonth, dayText) : null;
   const account = (allAccounts.data ?? personal.accounts).find((a) => a.id === draft.accountId) ?? personal.accounts[0];
   const contextName = personal.contextName;
@@ -1131,12 +1163,23 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     // A conta escolhida no outro formulário vale como escolha da pessoa: a última usada não a troca depois.
     if (keepAccount) accountPickedRef.current = true;
     const accountId = keepAccount ? handedAccount : draftRef.current.accountId;
-    setDraft((d) => ({ ...d, description: handed.description, amountText: handed.amountText, dateText: handed.dateText, accountId }));
+    // O texto escrito do outro tipo (D-135): a categoria que ele deu, se for deste tipo e deste espaço (a do cartão é conferida ao passar
+    // para o cartão).
+    const w = handed.written;
+    const category = w && w.category !== null && contextCategories(personal.contextKind, baseKind).includes(w.category) ? w.category : null;
+    setDraft((d) => ({ ...d, description: handed.description, amountText: handed.amountText, dateText: handed.dateText, accountId, ...(w ? { category } : {}) }));
     // Do parcelamento que fala em cartão (docs/10 A15): já em "Cartão de crédito", com as parcelas.
     if (handed.card && cardMode) {
       paymentTouched.current = true;
       setPayWith('cartao');
       setInstallmentsText(handed.card.installmentsText);
+    }
+    if (w) {
+      // Sem a palavra "cartão", o texto é de gasto já pago: a última forma lembrada no aparelho não troca para o cartão.
+      paymentTouched.current = true;
+      if (handed.card && cardMode) writtenPending.current = { space: personal.contextKind, category: null, setCategory: false, cardHint: w.cardHint };
+      setWritten(w.text);
+      setWrittenResult({ type: 'preenchido', space: null });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1149,6 +1192,129 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       router.replace({ pathname: '/registro/novo', params: { tipo: kind === 'despesa' ? 'receita' : 'despesa', ...spaceParam } });
     });
   };
+
+  // ---------------------------------------------------------------------------------------------------------------------------
+  // "Escreva como no Telegram" (D-135, item 8): o texto preenche o formulário pelo leitor do Telegram (`readWrittenNote`); nada é gravado
+  // sem "Salvar". O campo sai depois da leitura de uma nota ou de um comprovante (que têm o próprio "Desfazer leitura") e fica parado
+  // enquanto salva ou lê.
+  // ---------------------------------------------------------------------------------------------------------------------------
+  const businessQuery = useBusiness();
+  const ownBusiness = businessQuery.data;
+  const businessLoading = businessQuery.isLoading;
+  /** A pessoa tem o negócio e anota nele, e a pílula troca o espaço (D-133): só então a palavra "negócio" passa o formulário para ele. */
+  const businessAllowed = Boolean(pillControl?.canWrite) && formSpaceFor('negocio', null, ownBusiness ?? null) === 'negocio';
+  const writtenShown = writtenMode && note === null && proof === null;
+
+  const fillWritten = () => {
+    if (busy || readingRef.current) return;
+    // O texto pede o negócio, mas o negócio da pessoa ainda está carregando: espera, em vez de anotar no espaço de agora (revisão da D-135).
+    if (businessLoading && personal.contextKind !== 'negocio' && writtenAsksBusiness(written)) {
+      setWrittenResult({ type: 'dica', text: WRITTEN_NOTE_TEXT.businessLoading });
+      announceOnIOS(WRITTEN_NOTE_TEXT.businessLoading, { delay: 250 });
+      return;
+    }
+    const where = { space: personal.contextKind, businessAllowed };
+    const r = readWrittenNote(written, today, where);
+    if (r.type === 'dica') {
+      const text = WRITTEN_NOTE_TEXT.hintFor(r.hint, where);
+      setWrittenResult({ type: 'dica', text });
+      announceOnIOS(text, { delay: 250 });
+      return;
+    }
+    const switching = r.space !== personal.contextKind;
+    // Enquanto salva ou uma tentativa incerta não foi conferida, a pílula não troca (D-133): o texto do negócio espera.
+    if (switching && (pillLocked || !pillControl)) {
+      setWrittenResult({ type: 'dica', text: WRITTEN_NOTE_TEXT.spaceLocked });
+      announceOnIOS(WRITTEN_NOTE_TEXT.spaceLocked, { delay: 250 });
+      return;
+    }
+    const amountText = centsToInput(r.amountCents);
+    const dateText = formatDateBR(r.occurredOn);
+    Keyboard.dismiss();
+    if (r.kind !== kind) {
+      // O outro tipo ("recebi 1500 salário" em Anotar gasto): o mesmo caminho de "É um recebimento?", com o que o texto preencheu, no
+      // espaço do texto. O formulário do outro tipo confere a categoria e escolhe o cartão pelo nome.
+      const accountId = switching ? null : draftRef.current.accountId;
+      const text = written.trim();
+      leave(() => {
+        draftHandoff.set({
+          description: r.description,
+          amountText,
+          dateText,
+          accountId,
+          ...(r.card ? { card: { installmentsText: '1' } } : {}),
+          written: { text, category: r.category, cardHint: r.card?.hint ?? null },
+        });
+        router.replace({ pathname: '/registro/novo', params: { tipo: r.kind, espaco: r.space } });
+      });
+      return;
+    }
+    // Valor, data e descrição não são de espaço nenhum: entram já. A categoria é do espaço do texto (a do cartão sai ao passar para ele).
+    // Sem categoria no texto, a que a pessoa escolheu fica; só a que um texto anterior preencheu sai.
+    const categories = contextCategories(r.space, kind);
+    const current = draftRef.current;
+    const category =
+      r.category !== null && categories.includes(r.category)
+        ? r.category
+        : writtenCategory.current !== undefined && current.category === writtenCategory.current
+          ? null
+          : current.category;
+    writtenCategory.current = category;
+    const next: FormDraft = { ...current, description: r.description, amountText, dateText, ...(switching ? {} : { category }) };
+    draftRef.current = next;
+    setDraft(next);
+    setErrors((e) => ({ ...e, description: undefined, amountText: undefined, dateText: undefined }));
+    // Como você pagou? (D-089 C): "cartão" no texto é compra no cartão; sem a palavra, gasto já pago, como no Telegram.
+    // A compra aberta de um cartão (`?cartao=`) ou com o cartão escolhido pela pessoa continua no cartão: só o que um "Preencher"
+    // anterior pôs volta para dinheiro (revisão independente da D-135).
+    const keepCard =
+      !r.card && payRef.current.payWith === 'cartao' && (typeof params.cartao === 'string' || (payPickedRef.current && !writtenPay.current));
+    if (cardMode && !keepCard) {
+      const payNext = r.card ? 'cartao' : 'dinheiro';
+      writtenPay.current = true;
+      paymentTouched.current = true;
+      payPickedRef.current = true;
+      setPayPicked(true);
+      payRef.current = { ...payRef.current, payWith: payNext };
+      setPayWith(payNext);
+      setCardError(undefined);
+    }
+    writtenPending.current = switching || (cardMode && r.card) ? { space: r.space, category, setCategory: switching, cardHint: cardMode && r.card ? r.card.hint : undefined } : null;
+    if (switching) pillControl!.choose(r.space);
+    else applyWrittenPending();
+    const name = switching ? spaceName(r.space, ownBusiness?.name) : null;
+    setWrittenResult({ type: 'preenchido', space: name });
+    announceOnIOS(WRITTEN_NOTE_TEXT.filledAnnounce, { delay: 250 });
+  };
+
+  /** Aplica o que o texto deixou esperando, quando o formulário já está no espaço dele (e, para o cartão, os cartões chegaram). */
+  const applyWrittenPending = () => {
+    const p = writtenPending.current;
+    if (!p || personal.contextKind !== p.space) return;
+    if (p.setCategory) {
+      p.setCategory = false;
+      const category = p.category !== null && categoryList.includes(p.category) ? p.category : null;
+      setDraft((d) => ({ ...d, category }));
+    }
+    if (p.cardHint !== undefined) {
+      if (!cards.isSuccess) return;
+      const id = cardForHint(activeCards, p.cardHint);
+      if (id) setChosenCardId(id);
+    }
+    writtenPending.current = null;
+  };
+  // A troca de espaço terminou (ou os cartões chegaram): o que esperava entra. A troca que falhou esquece o que esperava.
+  useEffect(() => {
+    if (pillControl?.failed) {
+      // A troca pedida pelo texto falhou: o aviso "agora salva em ..." sai, e a dica diz onde o formulário ficou (revisão da D-135).
+      if (writtenPending.current && writtenPending.current.space !== personal.contextKind) {
+        const text = WRITTEN_NOTE_TEXT.spaceFailed(spaceName(personal.contextKind, ownBusiness?.name));
+        setWrittenResult({ type: 'dica', text });
+        announceOnIOS(text, { delay: 250 });
+      }
+      writtenPending.current = null;
+    } else applyWrittenPending();
+  }, [personal.contextId, activeIds, cards.isSuccess, pillControl?.failed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const installmentsFromNote = () => {
     const name = draft.description.trim() || note?.reading.draft.issuerName || '';
@@ -1918,6 +2084,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const noteSaysCredit = note !== null && paymentChoiceFor(note.reading.draft.payments) === 'cartao';
 
   const choosePayment = (next: 'dinheiro' | 'cartao') => {
+    writtenPay.current = false;
     paymentTouched.current = true;
     payPickedRef.current = true;
     setPayPicked(true);
@@ -2040,6 +2207,45 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
             )
           ) : proofMode ? (
             <ScanLine variant="comprovante" onPress={chooseProof} disabled={reading} />
+          ) : null}
+          {/* "Escreva como no Telegram" (D-135, item 8): logo depois da linha de ler, só num registro novo; o texto preenche, e a pessoa salva. */}
+          {writtenShown ? (
+            <View style={{ gap: space[2] }}>
+              <TextField
+                label={WRITTEN_NOTE_TEXT.label}
+                value={written}
+                onChangeText={(t) => {
+                  setWritten(t);
+                  if (writtenResult) setWrittenResult(null);
+                }}
+                placeholder={business ? WRITTEN_NOTE_TEXT.businessPlaceholder : WRITTEN_NOTE_TEXT.placeholder}
+                hint={WRITTEN_NOTE_TEXT.hint}
+                maxLength={WRITTEN_NOTE_MAX}
+                autoCorrect={false}
+                editable={!busy && !reading}
+                returnKeyType="done"
+                onSubmitEditing={fillWritten}
+              />
+              <Button
+                label={WRITTEN_NOTE_TEXT.fill}
+                accessibilityLabel={WRITTEN_NOTE_TEXT.fillA11y}
+                tone="soft"
+                disabled={busy || reading}
+                onPress={fillWritten}
+                style={styles.fillButton}
+              />
+              {writtenResult ? (
+                <Banner tone="info" icon={Info}>
+                  <Txt variant="label">
+                    {writtenResult.type === 'dica'
+                      ? writtenResult.text
+                      : writtenResult.space
+                        ? WRITTEN_NOTE_TEXT.filledIn(writtenResult.space, cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)
+                        : WRITTEN_NOTE_TEXT.filled(cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)}
+                  </Txt>
+                </Banner>
+              ) : null}
+            </View>
           ) : null}
           {reading ? (
             <Banner tone="info" icon={Info}>
@@ -2707,6 +2913,7 @@ const styles = StyleSheet.create({
   } as object,
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   inlineLink: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  fillButton: { alignSelf: 'flex-start' },
   footer: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space[3], paddingHorizontal: space[5] },
   footerInner: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: space[3] },
   footerRow: { flexDirection: 'row', gap: space[3], alignItems: 'center' },

@@ -62,6 +62,7 @@ describe('Lembretes (D-025): plano de avisos', () => {
         hour: 9,
         dueOn: '2026-10-15',
         count: 3,
+        offset: 1,
         title: 'Contas a pagar',
         body: 'Você tem 3 contas com vencimento amanhã.',
       },
@@ -72,6 +73,7 @@ describe('Lembretes (D-025): plano de avisos', () => {
         hour: 9,
         dueOn: '2026-10-20',
         count: 1,
+        offset: 1,
         title: 'Contas a pagar',
         body: 'Você tem 1 conta com vencimento amanhã.',
       },
@@ -154,7 +156,7 @@ describe('Lembretes (D-025): plano de avisos', () => {
     expect(out).not.toContain('R$');
     expect(out).not.toContain('Moradia');
     expect(out).not.toContain('Saúde');
-    for (const item of plan) expect(Object.keys(item).sort()).toEqual(['body', 'count', 'date', 'dueOn', 'fireAt', 'hour', 'id', 'title']);
+    for (const item of plan) expect(Object.keys(item).sort()).toEqual(['body', 'count', 'date', 'dueOn', 'fireAt', 'hour', 'id', 'offset', 'title']);
   });
 
   it('textos do aviso e identificadores', () => {

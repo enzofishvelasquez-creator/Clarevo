@@ -2,11 +2,12 @@ import type { IsoDate } from './dates';
 import { addMonthsToDate, formatDateBR, formatDayMonth, isValidIsoDate, monthOf } from './dates';
 import { VALUE_SOURCE_NOTE } from './investment-detail';
 import type { InvestmentDetailsDraft } from './investment-details';
-import { guaranteeOf, institutionKey } from './investment-details';
+import { guaranteeOf, institutionKey, taxRegimeOf } from './investment-details';
 import type { AllocationDimension } from './investment-insights';
 import { FGC_LIMIT_CENTS, allocationUseful, investmentAllocation } from './investment-insights';
 import type { Investment, InvestmentKind, InvestmentMovement, InvestmentPlan } from './investments';
 import { INVESTMENT_TEXT, joinNamesBR } from './investments';
+import { estimateNetIncome, netEstimateWhen } from './investment-tax';
 import type { Cents } from './money';
 import { formatBRL } from './money';
 
@@ -187,27 +188,42 @@ export interface HowLine {
   text: string;
 }
 
-/** As linhas de "Como a conta é feita", com os números do card. Resgatado e rendimentos só aparecem quando existem. */
-export function howCalculatedLines(t: PortfolioTotals): HowLine[] {
-  const out: HowLine[] = [
+/**
+ * As linhas de "Como a conta é feita", com os números do card. Resgatado e rendimentos só aparecem quando existem. D-135 (item 12): com
+ * `view`, a linha da escolha do número principal no fim; com "Líquido estimado" (e o líquido calculado), o líquido estimado primeiro e o
+ * ganho e a porcentagem pelo líquido, como no card.
+ */
+export function howCalculatedLines(t: PortfolioTotals, view?: { mode: InvestmentMainValue; net: PortfolioNetTotals | null }): HowLine[] {
+  const net = view?.mode === 'liquido' ? view.net : null;
+  const out: HowLine[] = [];
+  if (net) out.push({ title: MAIN_VALUE_TEXT.netTotal(net.netCents), text: MAIN_VALUE_TEXT.howNet(net) });
+  out.push(
     {
-      title: `Valor de hoje: ${formatBRL(t.valueCents)}`,
+      title: net ? MAIN_VALUE_TEXT.statement(t.valueCents) : `Valor de hoje: ${formatBRL(t.valueCents)}`,
       text: 'A soma do último valor que você registrou em cada investimento ativo, mais os aportes e menos os resgates feitos depois dele. Investimento sem atualização entra pelo que foi aplicado.',
     },
     { title: INVESTMENT_TEXT.invested(t.depositsCents), text: 'A soma do que você colocou nos investimentos ativos, sem os rendimentos.' },
-  ];
+  );
   if (t.withdrawalsCents > 0) out.push({ title: INVESTMENT_TEXT.withdrawn(t.withdrawalsCents), text: 'O que você já tirou deles. Entra no ganho, porque saiu com o rendimento junto.' });
   if (t.incomeCents > 0) out.push({ title: INVESTMENT_TEXT.income(t.incomeCents), text: 'O que caiu na sua conta, como dividendos e juros pagos.' });
-  const result = t.gainCents < 0 ? `perda de ${formatBRL(-t.gainCents)}` : `ganho de ${formatBRL(t.gainCents)}`;
-  out.push({
-    title: INVESTMENT_TEXT.gain(t.gainCents),
-    text: `Valor de hoje, mais o resgatado e os rendimentos recebidos, menos o aportado: ${formatBRL(t.valueCents)} + ${formatBRL(t.withdrawalsCents)} + ${formatBRL(t.incomeCents)} − ${formatBRL(t.depositsCents)}. Resultado: ${result}.`,
-  });
-  const share = gainOverInvested(t.gainCents, t.depositsCents);
+  const gain = net ? net.gainCents : t.gainCents;
+  const result = gain < 0 ? `perda de ${formatBRL(-gain)}` : `ganho de ${formatBRL(gain)}`;
+  out.push(
+    net
+      ? {
+          title: MAIN_VALUE_TEXT.gain(gain),
+          text: `O líquido estimado, mais o resgatado e os rendimentos recebidos, menos o aportado: ${formatBRL(net.netCents)} + ${formatBRL(t.withdrawalsCents)} + ${formatBRL(t.incomeCents)} − ${formatBRL(t.depositsCents)}. Resultado: ${result}, estimado.`,
+        }
+      : {
+          title: INVESTMENT_TEXT.gain(t.gainCents),
+          text: `Valor de hoje, mais o resgatado e os rendimentos recebidos, menos o aportado: ${formatBRL(t.valueCents)} + ${formatBRL(t.withdrawalsCents)} + ${formatBRL(t.incomeCents)} − ${formatBRL(t.depositsCents)}. Resultado: ${result}.`,
+        },
+  );
+  const share = gainOverInvested(gain, t.depositsCents);
   if (share !== null) {
     out.push({
-      title: HOW_CALC_TEXT.onInvested(share),
-      text: `O ganho dividido pelo aportado: ${formatBRL(t.gainCents)} ÷ ${formatBRL(t.depositsCents)}. É o total desde o primeiro aporte, não uma taxa ao ano nem a do mês.`,
+      title: net ? MAIN_VALUE_TEXT.onInvested(share) : HOW_CALC_TEXT.onInvested(share),
+      text: `${net ? 'O ganho líquido estimado' : 'O ganho'} dividido pelo aportado: ${formatBRL(gain)} ÷ ${formatBRL(t.depositsCents)}. É o total desde o primeiro aporte, não uma taxa ao ano nem a do mês.`,
     });
   }
   out.push({
@@ -218,8 +234,157 @@ export function howCalculatedLines(t: PortfolioTotals): HowLine[] {
     title: 'Desempenho',
     text: 'Em "Ver desempenho", cada investimento é comparado com o CDI, o IPCA e a poupança no próprio período. Acima da inflação: (1 + rendimento) ÷ (1 + IPCA) − 1, no mesmo período.',
   });
+  if (view) out.push({ title: MAIN_VALUE_TEXT.howTitle, text: MAIN_VALUE_TEXT.howChoice });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// D-135 (item 12): o número principal "como no extrato" ou "líquido estimado"
+// ---------------------------------------------------------------------------
+
+/**
+ * A escolha do número principal da aba Investir, guardada só no aparelho (lib/device-prefs.ts). "Como no extrato" é o padrão: para quem não
+ * escolhe, nada muda.
+ */
+export type InvestmentMainValue = 'extrato' | 'liquido';
+export const INVESTMENT_MAIN_VALUES: readonly InvestmentMainValue[] = ['extrato', 'liquido'];
+export const DEFAULT_INVESTMENT_MAIN_VALUE: InvestmentMainValue = 'extrato';
+
+export function isInvestmentMainValue(v: unknown): v is InvestmentMainValue {
+  return typeof v === 'string' && (INVESTMENT_MAIN_VALUES as readonly string[]).includes(v);
+}
+
+type NetItem = Pick<Investment, 'id' | 'kind' | 'subkind' | 'status' | 'valueCents' | 'liquidity' | 'maturityOn'>;
+
+export interface InvestmentNetValue {
+  /** O valor menos o IR e o IOF estimados. */
+  netCents: Cents;
+  /** IR e IOF estimados juntos. */
+  taxCents: Cents;
+  /** Resgate só no vencimento: a estimativa é na data do vencimento, como no detalhe (`netEstimateWhen`). */
+  atMaturity: boolean;
+}
+
+/**
+ * O líquido estimado de um investimento ativo, a mesma conta do card "Se resgatasse hoje" do detalhe (`estimateNetIncome` na data de
+ * `netEstimateWhen`): só na tabela regressiva e nos isentos de IR. Nas outras regras (fundos com come-cotas, ações, FII, previdência,
+ * criptoativos, o tipo Outro), no resgate só no vencimento sem a data, e nos encerrados, null: entra pelo valor do extrato. O valor de
+ * partida é o da lista (o mesmo do card azul).
+ */
+export function investmentNetValue(i: NetItem, movements: readonly MovementLike[], today: IsoDate): InvestmentNetValue | null {
+  if (i.status !== 'ativo') return null;
+  const regime = taxRegimeOf(i.kind, i.subkind);
+  if (regime !== 'regressiva' && regime !== 'isento') return null;
+  const when = netEstimateWhen(i, today);
+  if (when.on === null) return null;
+  const e = estimateNetIncome(
+    regime,
+    i.subkind,
+    movements.filter((m) => m.occurredOn <= today),
+    when.on,
+  );
+  if (!e) return null;
+  const taxCents = Math.min(Math.max(0, e.irCents + e.iofCents), Math.max(0, i.valueCents));
+  return { netCents: i.valueCents - taxCents, taxCents, atMaturity: when.on !== today };
+}
+
+export interface PortfolioNetTotals {
+  /** O número principal: o líquido estimado dos que têm, mais o valor do extrato dos outros. */
+  netCents: Cents;
+  /** IR e IOF estimados somados. */
+  taxCents: Cents;
+  /** Ganho líquido estimado: líquido + resgatado + rendimentos recebidos − aportado. */
+  gainCents: Cents;
+  /** Quantos ativos têm o líquido estimado, e quantos entram pelo valor do extrato. */
+  estimatedCount: number;
+  statementCount: number;
+  /** Algum dos estimados só pode ser resgatado no vencimento (a estimativa dele é no vencimento). */
+  anyAtMaturity: boolean;
+  /** O líquido de cada ativo que tem a estimativa, pelo id. */
+  byId: ReadonlyMap<string, InvestmentNetValue>;
+}
+
+/** Os totais com "Líquido estimado" (D-135, item 12), só dos ativos, como o card azul. */
+export function portfolioNetTotals(
+  items: readonly (NetItem & Pick<Investment, 'depositsCents' | 'withdrawalsCents' | 'incomeCents'>)[],
+  movements: readonly (MovementLike & { investmentId: string })[],
+  today: IsoDate,
+): PortfolioNetTotals {
+  const active = items.filter((i) => i.status === 'ativo');
+  const byId = new Map<string, InvestmentNetValue>();
+  let netCents = 0;
+  let taxCents = 0;
+  let statementCount = 0;
+  for (const i of active) {
+    const n = investmentNetValue(
+      i,
+      movements.filter((m) => m.investmentId === i.id),
+      today,
+    );
+    if (n) {
+      byId.set(i.id, n);
+      netCents += n.netCents;
+      taxCents += n.taxCents;
+    } else {
+      statementCount += 1;
+      netCents += i.valueCents;
+    }
+  }
+  const t = portfolioTotals(active);
+  return {
+    netCents,
+    taxCents,
+    gainCents: netCents + t.withdrawalsCents + t.incomeCents - t.depositsCents,
+    estimatedCount: byId.size,
+    statementCount,
+    anyAtMaturity: [...byId.values()].some((n) => n.atMaturity),
+    byId,
+  };
+}
+
+const people = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+export const MAIN_VALUE_TEXT = {
+  /** A escolha, logo abaixo do card azul. */
+  label: 'Mostrar o total',
+  option: { extrato: 'Como no extrato', liquido: 'Líquido estimado' } as Readonly<Record<InvestmentMainValue, string>>,
+  hint: 'Líquido estimado: o valor menos o IR e o IOF estimados, se resgatasse hoje. A escolha fica só neste aparelho.',
+  /** O selo do card, sempre à vista com "Líquido estimado". */
+  badge: 'Estimado',
+  badgeA11y: 'Estimado: o imposto é uma estimativa pela regra em vigor, não o valor do resgate',
+  /** "Líquido estimado: R$ 15.889,08" (nome acessível e "Como a conta é feita"). */
+  netTotal: (c: Cents) => `Líquido estimado: ${formatBRL(c)}`,
+  /** Embaixo do número principal. */
+  basis: (n: Pick<PortfolioNetTotals, 'anyAtMaturity'>) =>
+    `Líquido estimado, se resgatasse hoje.${n.anyAtMaturity ? ' Nos que só podem ser resgatados no vencimento, a estimativa é para o vencimento.' : ''}`,
+  /** O total do extrato, em segundo plano. */
+  statement: (c: Cents) => `No extrato: ${formatBRL(c)}`,
+  /** "1 investimento entra pelo valor do extrato." */
+  statementCount: (n: number) => (n === 1 ? '1 investimento entra pelo valor do extrato.' : `${n} investimentos entram pelo valor do extrato.`),
+  /** "Ganho líquido estimado: R$ 389,08" ou "Perda líquida estimada: R$ 12,00" (sem cor). */
+  gain: (c: Cents) => (c < 0 ? `Perda líquida estimada: ${formatBRL(-c)}` : `Ganho líquido estimado: ${formatBRL(c)}`),
+  onInvested: (fraction: number) => `${signedPct(fraction)} sobre o investido, líquido estimado`,
+  /** Os movimentos não vieram: sem eles não há estimativa, e o card mostra o extrato. */
+  unavailable: 'Sem os movimentos agora, o líquido estimado não aparece. O total é o do extrato.',
+  /** As linhas da lista com "Líquido estimado". */
+  rowNet: (n: Pick<InvestmentNetValue, 'atMaturity'>, statementCents: Cents) => `${n.atMaturity ? 'Líquido estimado no vencimento' : 'Líquido estimado'}. No extrato: ${formatBRL(statementCents)}.`,
+  rowStatement: 'Pelo valor do extrato, sem estimativa de imposto.',
+  /** "Como a conta é feita". */
+  howNet: (n: PortfolioNetTotals) =>
+    [
+      `O valor de hoje de cada investimento, menos o IR e o IOF estimados, se resgatasse hoje: ${formatBRL(n.taxCents)} no total.`,
+      n.anyAtMaturity ? 'Nos que só podem ser resgatados no vencimento, a estimativa é para o vencimento, como no detalhe de cada um.' : null,
+      n.statementCount > 0
+        ? `${people(n.statementCount, 'investimento entra', 'investimentos entram')} pelo valor do extrato: o Clarevo só estima o imposto da tabela regressiva e dos isentos, não o de fundos com come-cotas, ações, FII, previdência e outros.`
+        : null,
+      'É uma estimativa pela regra em vigor, não o valor do resgate.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  howTitle: 'Como no extrato ou líquido estimado',
+  howChoice:
+    'Em "Mostrar o total", você escolhe o número principal do card e da lista. "Como no extrato" é o valor que você registra. "Líquido estimado" tira o IR e o IOF estimados dos investimentos da tabela regressiva e dos isentos; os outros entram pelo valor do extrato. A escolha fica só neste aparelho.',
+} as const;
 
 // ---------------------------------------------------------------------------
 // 5. Modelos de registro na tela vazia

@@ -1,6 +1,9 @@
 import {
   BUDGET_NOTICE_KEEP,
   DEFAULT_CATEGORY_VIEW,
+  DEFAULT_INVESTMENT_MAIN_VALUE,
+  isInvestmentMainValue,
+  type InvestmentMainValue,
   DEFAULT_REMINDER_HOUR,
   DEFAULT_DEPOSIT_REMINDER_DAY,
   DEFAULT_ROUTINE_REMINDER_HOUR,
@@ -12,20 +15,29 @@ import {
   type MeiReminderChoices,
   isBudgetNoticeKey,
   isDepositReminderDay,
+  isRecurringDismissKey,
+  RECURRING_DISMISS_KEEP,
   isCategoryView,
   isReminderHour,
   isRoutineReminderHour,
   parseRoutineReminderChoices,
   parseInvestmentReminderHolds,
+  parseGoalReminderHolds,
+  parseReminderOffsets,
   parseSubcategoryMemory,
+  DEFAULT_REMINDER_OFFSETS,
+  type ReminderOffset,
+  parseSummaryShortcutChoices,
   type CategoryView,
   type InvestmentReminderHolds,
+  type GoalReminderHolds,
   type ImportMemory,
   type ReminderHour,
   type RoutineReminderChoices,
   type RoutineReminderHour,
   type DepositReminderDay,
   type SubcategoryMemory,
+  type SummaryShortcutChoices,
 } from '@clarevo/core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
@@ -42,6 +54,11 @@ import { Platform } from 'react-native';
 export interface DevicePrefs {
   reminders: boolean;
   reminderHour: ReminderHour;
+  /**
+   * Quando o aviso das contas chega (D-135, item 7): "No dia" (0), "1 dia antes" (1) e "3 dias antes" (3), uma ou mais, pelo menos uma.
+   * Padrão "1 dia antes", o de antes. Só neste aparelho, como o horário; nada vai para o servidor.
+   */
+  reminderOffsets: ReminderOffset[];
   /** A oferta "Quer receber um aviso no dia anterior ao vencimento?" já apareceu (uma vez por pessoa e aparelho). */
   reminderOffered: boolean;
   hideOnOpen: boolean;
@@ -131,15 +148,38 @@ export interface DevicePrefs {
    */
   investmentReminderHolds: InvestmentReminderHolds;
   /**
+   * Adiar e pausar o lembrete de guardar para as metas (D-135, item 5), como os dos investimentos: a data até quando ele está adiado ou
+   * pausado. Só neste aparelho; nada vai para o servidor. Passa sozinho na data.
+   */
+  goalReminderHolds: GoalReminderHolds;
+  /**
    * Subcategorias próprias (D-107), as escritas em "Outra" em Anotar gasto, por categoria (até 8 cada): voltam como opção nas próximas
    * vezes. Só neste aparelho, como a memória das categorias; não é dado financeiro e nada vai para o servidor.
    */
   subcategories: SubcategoryMemory;
+  /**
+   * O número principal da aba Investir (D-135, item 12): "Como no extrato" (o padrão: para quem não escolhe, nada muda) ou "Líquido
+   * estimado, se resgatar hoje". Só neste aparelho; não é dado financeiro e nada vai para o servidor. Valor desconhecido volta ao padrão.
+   */
+  investmentMainValue: InvestmentMainValue;
+  /**
+   * "Organizar atalhos" do Resumo (D-135): os atalhos do cartão e a ordem deles, um por espaço (Pessoal, Família e Negócio). Sem a
+   * chave do espaço, vale o cartão de sempre (Análises do mês, Calendário do mês e, no Pessoal, Investir). Só neste aparelho; não é dado
+   * financeiro e nada vai para o servidor.
+   */
+  summaryShortcuts: SummaryShortcutChoices;
+  /**
+   * "Não sugerir de novo" na sugestão de gasto fixo depois de anotar um gasto (D-135, item 9): uma chave "<espaço>|<chave da descrição>"
+   * por sugestão dispensada (`recurringDismissKey`). Só neste aparelho, como a memória das categorias; nada vai para o servidor. No
+   * máximo 200, as mais novas.
+   */
+  recurringDismissed: string[];
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
   reminders: false,
   reminderHour: DEFAULT_REMINDER_HOUR,
+  reminderOffsets: [...DEFAULT_REMINDER_OFFSETS],
   reminderOffered: false,
   hideOnOpen: false,
   biometricLock: false,
@@ -163,7 +203,11 @@ export const DEFAULT_PREFS: DevicePrefs = {
   investmentPlanReviewDismissedOn: null,
   goalsReviewNextOn: null,
   investmentReminderHolds: {},
+  goalReminderHolds: {},
   subcategories: {},
+  investmentMainValue: DEFAULT_INVESTMENT_MAIN_VALUE,
+  summaryShortcuts: {},
+  recurringDismissed: [],
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -181,6 +225,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
     return {
       reminders: v.reminders === true,
       reminderHour: isReminderHour(v.reminderHour) ? v.reminderHour : DEFAULT_REMINDER_HOUR,
+      reminderOffsets: parseReminderOffsets(v.reminderOffsets),
       reminderOffered: v.reminderOffered === true,
       hideOnOpen: v.hideOnOpen === true,
       biometricLock: v.biometricLock === true,
@@ -208,7 +253,11 @@ function parse(raw: string | null | undefined): DevicePrefs {
       investmentPlanReviewDismissedOn: isDay(v.investmentPlanReviewDismissedOn) ? v.investmentPlanReviewDismissedOn : null,
       goalsReviewNextOn: typeof v.goalsReviewNextOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.goalsReviewNextOn) ? v.goalsReviewNextOn : null,
       investmentReminderHolds: parseInvestmentReminderHolds(v.investmentReminderHolds),
+      goalReminderHolds: parseGoalReminderHolds(v.goalReminderHolds),
       subcategories: parseSubcategoryMemory(v.subcategories),
+      investmentMainValue: isInvestmentMainValue(v.investmentMainValue) ? v.investmentMainValue : DEFAULT_INVESTMENT_MAIN_VALUE,
+      summaryShortcuts: parseSummaryShortcutChoices(v.summaryShortcuts),
+      recurringDismissed: Array.isArray(v.recurringDismissed) ? v.recurringDismissed.filter(isRecurringDismissKey).slice(-RECURRING_DISMISS_KEEP) : [],
     };
   } catch {
     return DEFAULT_PREFS;

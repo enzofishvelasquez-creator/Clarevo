@@ -63,15 +63,16 @@ O token do bot e os segredos nunca vão para o chat, para o repositório nem par
 2. **Criar o bot** (Enzo, no celular, no Telegram): procurar **@BotFather** (a conta oficial, com o selo azul de verificado), tocar em Iniciar e mandar:
    - `/newbot`; nome: `Clarevo`; usuário: um que termine em `bot` e esteja livre (por exemplo `ClarevoBot`, `ClarevoAppBot` ou `clarevo_app_bot`). O BotFather responde com um **token** (uma sequência como `123456789:AA...`): copie para o gerenciador de senhas e não mande para ninguém.
    - `/setjoingroups`, escolha o bot e **Disable** (o bot não entra em grupos).
-   - `/setdescription`, escolha o bot e mande: `Anote gastos e recebimentos na Clarevo mandando uma mensagem como "mercado 52,30". Para ligar, abra o app da Clarevo, toque em Conta e em Telegram.`
-   - `/setabouttext`, escolha o bot e mande: `Anote gastos e recebimentos na Clarevo por mensagem.`
+   - `/setdescription`, escolha o bot e mande: `Anote gastos e recebimentos no Clarevo mandando uma mensagem como "mercado 52,30". Para ligar, abra o app do Clarevo, toque em Conta e em Telegram.`
+   - `/setabouttext`, escolha o bot e mande: `Anote gastos e recebimentos no Clarevo por mensagem.`
    - `/setcommands`, escolha o bot e mande as três linhas:
      ```
      ajuda - Mostra os exemplos
      desfazer - Apaga a última anotação feita por aqui
-     desligar - Desliga este Telegram da Clarevo
+     desligar - Desliga este Telegram do Clarevo
      ```
-   - `/setuserpic`, escolha o bot e mande a imagem do símbolo da Clarevo (`docs/marca`).
+   - `/setuserpic`, escolha o bot e mande a imagem do símbolo do Clarevo (`docs/marca`).
+   - **Marca no masculino (D-134, 01/12/2026):** a descrição, o "sobre" e a lista de comandos acima foram cadastrados no BotFather com "a Clarevo". Os textos acima já estão no masculino; o Enzo manda de novo `/setdescription`, `/setabouttext` e `/setcommands` com eles (sem segredo nenhum: o token não entra nesses passos).
 3. **Inventar dois segredos** (Enzo, no gerenciador de senhas): dois textos aleatórios, diferentes, com **40 caracteres ou mais, só letras e algarismos** (sem símbolos). Um é o "segredo do endereço" (`TELEGRAM_WEBHOOK_SECRET`) e o outro, a "chave dos resumos" (`TELEGRAM_ID_KEY`; trocar essa chave depois desliga todas as contas ligadas pelo Telegram).
 4. **Supabase, função** (Claude Chrome pode fazer): em Edge Functions, criar a função `telegram` pelo editor, colar todo o conteúdo de `supabase/functions/telegram/index.ts`, **desligar a verificação de JWT** (o Telegram não manda login; manda o segredo no cabeçalho) e publicar. O endereço fica `https://gywufwrdegucnoonoenr.supabase.co/functions/v1/telegram`.
 5. **Supabase, segredos** (Enzo, em Edge Functions > Secrets): `TELEGRAM_WEBHOOK_SECRET` e `TELEGRAM_ID_KEY`, os do passo 3. `SUPABASE_URL` e a chave de serviço o Supabase já fornece. O token do bot **não** vai para o Supabase.
@@ -83,6 +84,7 @@ O token do bot e os segredos nunca vão para o chat, para o repositório nem par
 7. **App** (equipe): o Enzo manda o usuário do bot (o @, que não é segredo); a equipe põe em `TELEGRAM_BOT`, faz o PR e, depois do merge, a tela `/conta/telegram` passa a gerar código.
 8. **Teste** (Enzo): em https://app.clarevo.app.br/conta/telegram, gerar o código, tocar em Abrir o Telegram e em Iniciar; mandar `mercado 52,30`, conferir o gasto no app e mandar `DESFAZER`.
 9. **Abrir a todos**: feito em 03/11/2026 (D-081), com `TELEGRAM_IN_ACCOUNT = true` (o card aparece em Conta e no guia) e a função do servidor publicada de novo, porque as respostas mudam. Falta a resposta do advogado (pergunta 45).
+10. **Publicações seguintes da função**: em 01/12/2026, às 9h15, a função `telegram` foi publicada de novo com a marca no masculino (D-134, PR #74): o Claude Chrome colou o código da `main` (1762 linhas, 1763 no editor, a última `});`), o Enzo clicou em Deploy e a verificação "Verify JWT with legacy secret" continuou desligada.
 
 ## 6. Identificadores (não são segredos)
 

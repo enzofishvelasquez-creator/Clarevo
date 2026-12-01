@@ -1,7 +1,7 @@
 import type { IsoDate } from './dates';
 import { formatDateBR } from './dates';
-import type { InvestmentGuarantee, TaxRegime } from './investment-details';
-import type { InvestmentKind, InvestmentMovement } from './investments';
+import type { InvestmentGuarantee, InvestmentSubkind, TaxRegime } from './investment-details';
+import type { Investment, InvestmentKind, InvestmentMovement } from './investments';
 import type { Cents } from './money';
 import { formatBRL } from './money';
 
@@ -83,13 +83,29 @@ export const VALUE_DATE_TEXT = {
 // 3. Imposto, liquidez e garantia: uma frase e o tema de Aprender
 // ---------------------------------------------------------------------------
 
-/** Os temas de Aprender usados no detalhe (todos já publicados). */
-export type DetailLearnSlug = 'ir-investimentos' | 'liquidez-risco-retorno' | 'fgc' | 'titulos-publicos';
+/**
+ * Os temas de Aprender usados no detalhe (todos já publicados). D-135 (item 6): também os cinco temas curtos feitos para a ficha em
+ * novembro (D-105): tabela regressiva, IOF no resgate, come-cotas, IPCA+ e marcação a mercado.
+ */
+export type DetailLearnSlug =
+  | 'ir-investimentos'
+  | 'liquidez-risco-retorno'
+  | 'fgc'
+  | 'titulos-publicos'
+  | 'ir-regressivo'
+  | 'iof-resgate'
+  | 'come-cotas'
+  | 'ipca-mais'
+  | 'marcacao-a-mercado';
 
-export interface DetailExplanation {
-  text: string;
+/** Só o caminho para o tema, ao lado de uma linha que já explica o assunto (a alíquota, o come-cotas). */
+export interface DetailLink {
   link: string;
   slug: DetailLearnSlug;
+}
+
+export interface DetailExplanation extends DetailLink {
+  text: string;
 }
 
 export function taxExplanationLink(regime: TaxRegime | null): DetailExplanation | null {
@@ -125,6 +141,77 @@ export function guaranteeExplanation(g: InvestmentGuarantee | null): DetailExpla
     default:
       return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// D-135 (item 6): os cinco temas curtos na ficha, cada um no campo ou na linha que explica
+// ---------------------------------------------------------------------------
+
+export const FICHA_TOPIC_LINKS = {
+  /** Em "Como rende", quando a forma de render é IPCA mais uma taxa. */
+  ipca: {
+    text: 'IPCA mais uma taxa: rende a inflação medida pelo IPCA, que muda todo mês, mais a taxa fixada na contratação.',
+    link: 'Saber mais sobre IPCA+',
+    slug: 'ipca-mais',
+  },
+  /** Na linha das alíquotas do imposto estimado, na tabela regressiva. */
+  regressive: { link: 'Saber mais sobre a tabela regressiva', slug: 'ir-regressivo' },
+  /** Embaixo das três linhas do imposto estimado, quando a estimativa tem IOF. */
+  iof: {
+    text: 'Num resgate nos primeiros 30 dias de cada aporte, o IOF fica com uma parte do rendimento, e essa parte diminui a cada dia.',
+    link: 'Saber mais sobre o IOF no resgate',
+    slug: 'iof-resgate',
+  },
+  /** Nos fundos com come-cotas, embaixo da explicação do imposto. */
+  comeCotas: { link: 'Saber mais sobre o come-cotas', slug: 'come-cotas' },
+  /** Nos títulos com marcação a mercado (`marksToMarket`), embaixo do vencimento. */
+  marketPrice: {
+    text: 'Antes do vencimento, o preço do título muda com os juros do mercado: quem vende antes recebe o preço do dia. No vencimento, vale a taxa contratada.',
+    link: 'Saber mais sobre marcação a mercado',
+    slug: 'marcacao-a-mercado',
+  },
+} as const satisfies Record<string, DetailLink | DetailExplanation>;
+
+/**
+ * O preço muda antes do vencimento (marcação a mercado): os títulos públicos, menos o Tesouro Reserva (o tema de Aprender diz que ele não
+ * tem marcação a mercado), e os outros títulos de renda fixa com taxa fixada na compra, prefixados ou IPCA mais uma taxa.
+ */
+export function marksToMarket(i: Pick<Investment, 'kind' | 'subkind' | 'indexKind'>): boolean {
+  if (i.kind === 'titulos_publicos') return i.subkind !== 'tesouro_reserva';
+  return i.kind === 'renda_fixa' && i.subkind !== 'poupanca' && (i.indexKind === 'prefixado' || i.indexKind === 'ipca');
+}
+
+// ---------------------------------------------------------------------------
+// D-135 (item 4): o valor pelo preço publicado abaixo do aplicado
+// ---------------------------------------------------------------------------
+
+/**
+ * Os títulos públicos sem pagamento no caminho, em que a frase de PRICE_BELOW_APPLIED vale. Ficam de fora os com juros semestrais, o RendA+
+ * e o Educa+: neles, o valor também cai pelos pagamentos já feitos, e a frase contaria só metade da história. O Tesouro Reserva não tem
+ * preço publicado (nem marcação a mercado).
+ */
+export const PRICE_BELOW_APPLIED_SUBKINDS: readonly InvestmentSubkind[] = ['tesouro_selic', 'tesouro_prefixado', 'tesouro_ipca'];
+
+/** A frase neutra (aprovada pelo Enzo em 01/12/2026, D-135) e o tema de Aprender. Fica aqui para não mudar investment-prices.ts (função "precos"). */
+export const PRICE_BELOW_APPLIED: DetailExplanation = {
+  text: 'Antes do vencimento, o título vale o preço do dia, que sobe e desce. Por isso o valor pode ficar abaixo do que você aplicou. No vencimento, vale a taxa contratada.',
+  link: 'Saber mais sobre marcação a mercado',
+  slug: 'marcacao-a-mercado',
+};
+
+/**
+ * A frase aparece quando o valor pelo preço publicado fica abaixo do aplicado (aportes menos resgates), antes do vencimento e só nos
+ * títulos de PRICE_BELOW_APPLIED_SUBKINDS. Só informação: nada muda no valor registrado.
+ */
+export function priceBelowApplied(
+  i: Pick<Investment, 'kind' | 'subkind' | 'maturityOn' | 'depositsCents' | 'withdrawalsCents'>,
+  priceValueCents: Cents,
+  today: IsoDate,
+): boolean {
+  if (i.kind !== 'titulos_publicos' || i.subkind === null || !PRICE_BELOW_APPLIED_SUBKINDS.includes(i.subkind)) return false;
+  if (i.maturityOn === null || i.maturityOn <= today) return false;
+  const applied = i.depositsCents - i.withdrawalsCents;
+  return applied > 0 && priceValueCents < applied;
 }
 
 // ---------------------------------------------------------------------------
