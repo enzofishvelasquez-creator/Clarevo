@@ -57,6 +57,7 @@ export async function deliverExportFile(file: ExportDeliverable, dialogTitle: st
       printed.moveSync(target);
       printed = null;
     } else {
+      // CSV e, desde a D-135 (item 11), o arquivo de calendário (.ics): texto em UTF-8.
       target.create();
       // O texto já começa com a marca de ordem de bytes; o UTF-8 a leva junto.
       target.write(new TextEncoder().encode(file.content));
@@ -65,8 +66,8 @@ export async function deliverExportFile(file: ExportDeliverable, dialogTitle: st
     const uri = target.uri;
     await withExternalScreen(() =>
       Sharing.shareAsync(uri, {
-        mimeType: file.kind === 'pdf' ? 'application/pdf' : 'text/csv',
-        UTI: file.kind === 'pdf' ? 'com.adobe.pdf' : 'public.comma-separated-values-text',
+        mimeType: file.kind === 'pdf' ? 'application/pdf' : file.kind === 'ics' ? 'text/calendar' : 'text/csv',
+        UTI: file.kind === 'pdf' ? 'com.adobe.pdf' : file.kind === 'ics' ? 'com.apple.ical.ics' : 'public.comma-separated-values-text',
         dialogTitle,
       }),
     );

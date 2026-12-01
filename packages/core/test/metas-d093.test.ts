@@ -187,9 +187,10 @@ describe('D-093: lembrete do aporte', () => {
   it('no dia escolhido do mês atual e do seguinte, só com meta com plano, sem o deste mês se já houve aporte', () => {
     const plan = (today: string, deposit: { day: 1 | 5 | 10 | 15 | 20 | 25; hasPlannedGoal: boolean; depositThisMonth: boolean } | undefined) =>
       routineReminderPlan(ONLY, [], null, today, 20, { deposit }).map((i) => `${i.date} ${i.route}`);
-    expect(plan('2026-11-03', { day: 5, hasPlannedGoal: true, depositThisMonth: false })).toEqual(['2026-11-05 /metas', '2026-12-05 /metas']);
-    expect(plan('2026-11-03', { day: 5, hasPlannedGoal: true, depositThisMonth: true })).toEqual(['2026-12-05 /metas']);
-    expect(plan('2026-11-06', { day: 5, hasPlannedGoal: true, depositThisMonth: false })).toEqual(['2026-12-05 /metas']);
+    // Desde a D-135 (item 5), o toque abre a tela do lembrete das metas, com adiar e pausar.
+    expect(plan('2026-11-03', { day: 5, hasPlannedGoal: true, depositThisMonth: false })).toEqual(['2026-11-05 /meta/lembrete', '2026-12-05 /meta/lembrete']);
+    expect(plan('2026-11-03', { day: 5, hasPlannedGoal: true, depositThisMonth: true })).toEqual(['2026-12-05 /meta/lembrete']);
+    expect(plan('2026-11-06', { day: 5, hasPlannedGoal: true, depositThisMonth: false })).toEqual(['2026-12-05 /meta/lembrete']);
     expect(plan('2026-11-03', { day: 5, hasPlannedGoal: false, depositThisMonth: false })).toEqual([]);
     expect(plan('2026-11-03', undefined)).toEqual([]);
     const item = routineReminderPlan(ONLY, [], null, '2026-11-03', 20, { deposit: { day: 25, hasPlannedGoal: true, depositThisMonth: false } })[0]!;

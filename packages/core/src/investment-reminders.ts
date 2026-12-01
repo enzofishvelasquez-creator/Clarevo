@@ -31,17 +31,19 @@ export interface ReminderHold {
   snoozedUntil: IsoDate | null;
   pausedUntil: IsoDate | null;
 }
-export type InvestmentReminderHolds = Readonly<Partial<Record<InvestmentReminderKind, ReminderHold>>>;
+/** Adiar e pausar por tipo de lembrete: os dos investimentos e, desde a D-135 (item 5), o de guardar para as metas (goal-reminders.ts). */
+export type ReminderHolds<K extends string> = Readonly<Partial<Record<K, ReminderHold>>>;
+export type InvestmentReminderHolds = ReminderHolds<InvestmentReminderKind>;
 
 export function isInvestmentReminderKind(v: unknown): v is InvestmentReminderKind {
   return typeof v === 'string' && (INVESTMENT_REMINDER_KINDS as readonly string[]).includes(v);
 }
 
-/** O que foi guardado no aparelho vira escolhas válidas (datas no formato; o resto cai fora). */
-export function parseInvestmentReminderHolds(value: unknown): InvestmentReminderHolds {
-  const out: Partial<Record<InvestmentReminderKind, ReminderHold>> = {};
+/** O que foi guardado no aparelho vira escolhas válidas, só dos tipos pedidos (datas no formato; o resto cai fora). */
+export function parseReminderHolds<K extends string>(value: unknown, kinds: readonly K[]): ReminderHolds<K> {
+  const out: Partial<Record<K, ReminderHold>> = {};
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return out;
-  for (const k of INVESTMENT_REMINDER_KINDS) {
+  for (const k of kinds) {
     const h = (value as Record<string, unknown>)[k];
     if (typeof h !== 'object' || h === null) continue;
     const date = (v: unknown) => (typeof v === 'string' && isValidIsoDate(v) ? v : null);
@@ -51,16 +53,22 @@ export function parseInvestmentReminderHolds(value: unknown): InvestmentReminder
   return out;
 }
 
-export function snoozeReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate, days = REMINDER_SNOOZE_DAYS): InvestmentReminderHolds {
+/** O que foi guardado no aparelho vira escolhas válidas (datas no formato; o resto cai fora). */
+export function parseInvestmentReminderHolds(value: unknown): InvestmentReminderHolds {
+  return parseReminderHolds(value, INVESTMENT_REMINDER_KINDS);
+}
+
+/** Adiar e pausar de qualquer grupo de lembretes (os dos investimentos e o das metas): as quatro regras abaixo valem para os dois. */
+export function snoozeHold<K extends string>(holds: ReminderHolds<K>, kind: K, today: IsoDate, days = REMINDER_SNOOZE_DAYS): ReminderHolds<K> {
   return { ...holds, [kind]: { snoozedUntil: addDays(today, days), pausedUntil: null } };
 }
 
-export function pauseReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate, days = REMINDER_PAUSE_DAYS): InvestmentReminderHolds {
+export function pauseHold<K extends string>(holds: ReminderHolds<K>, kind: K, today: IsoDate, days = REMINDER_PAUSE_DAYS): ReminderHolds<K> {
   return { ...holds, [kind]: { snoozedUntil: null, pausedUntil: addDays(today, days) } };
 }
 
-export function resumeReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind): InvestmentReminderHolds {
-  const next = { ...holds };
+export function resumeHold<K extends string>(holds: ReminderHolds<K>, kind: K): ReminderHolds<K> {
+  const next: Partial<Record<K, ReminderHold>> = { ...holds };
   delete next[kind];
   return next;
 }
@@ -68,11 +76,28 @@ export function resumeReminder(holds: InvestmentReminderHolds, kind: InvestmentR
 export type ReminderHoldState = { state: 'ativo' } | { state: 'adiado'; until: IsoDate } | { state: 'pausado'; until: IsoDate };
 
 /** O estado de hoje (L1): a pausa vale até a véspera da data; o adiamento, até o próprio dia (o aviso adiado sai nele). */
-export function reminderHoldState(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate): ReminderHoldState {
+export function holdState<K extends string>(holds: ReminderHolds<K>, kind: K, today: IsoDate): ReminderHoldState {
   const h = holds[kind];
   if (h?.pausedUntil && today < h.pausedUntil) return { state: 'pausado', until: h.pausedUntil };
   if (h?.snoozedUntil && today < h.snoozedUntil) return { state: 'adiado', until: h.snoozedUntil };
   return { state: 'ativo' };
+}
+
+/** Os mesmos, com os tipos dos investimentos (D-104, item 6). */
+export function snoozeReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate, days = REMINDER_SNOOZE_DAYS): InvestmentReminderHolds {
+  return snoozeHold(holds, kind, today, days);
+}
+
+export function pauseReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate, days = REMINDER_PAUSE_DAYS): InvestmentReminderHolds {
+  return pauseHold(holds, kind, today, days);
+}
+
+export function resumeReminder(holds: InvestmentReminderHolds, kind: InvestmentReminderKind): InvestmentReminderHolds {
+  return resumeHold(holds, kind);
+}
+
+export function reminderHoldState(holds: InvestmentReminderHolds, kind: InvestmentReminderKind, today: IsoDate): ReminderHoldState {
+  return holdState(holds, kind, today);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,8 +144,26 @@ export function applyInvestmentReminderHolds(
   hour: number,
   nowMinutes?: number,
 ): RoutineReminderItem[] {
+  return applyReminderHolds(items, holds, INVESTMENT_REMINDER_KINDS, today, (kind, until) => snoozedReminderBody(kind, until, facts), enabled, hour, nowMinutes);
+}
+
+/**
+ * A regra L2 para qualquer tipo com adiar e pausar (os dos investimentos e o de guardar para as metas, D-135 item 5): pausado, sai todo aviso
+ * do tipo antes da data; adiado, sai todo aviso do tipo até a data, e na data entra um só, com o texto de `snoozedBody` (null: o fato já não
+ * vale, e nenhum aviso entra). Um tipo desligado em Conta (`enabled`) não ganha o aviso adiado.
+ */
+export function applyReminderHolds<K extends RoutineReminderItem['kind']>(
+  items: readonly RoutineReminderItem[],
+  holds: ReminderHolds<K>,
+  kinds: readonly K[],
+  today: IsoDate,
+  snoozedBody: (kind: K, until: IsoDate) => string | null,
+  enabled: Readonly<Partial<Record<K, boolean>>>,
+  hour: number,
+  nowMinutes?: number,
+): RoutineReminderItem[] {
   let out = [...items];
-  for (const kind of INVESTMENT_REMINDER_KINDS) {
+  for (const kind of kinds) {
     const h = holds[kind];
     if (!h) continue;
     if (h.pausedUntil && today < h.pausedUntil) {
@@ -131,7 +174,7 @@ export function applyInvestmentReminderHolds(
     if (!h.snoozedUntil || today > h.snoozedUntil) continue;
     const until = h.snoozedUntil;
     out = out.filter((i) => i.kind !== kind || i.date > until);
-    const body = snoozedReminderBody(kind, until, facts);
+    const body = snoozedBody(kind, until);
     if (!enabled[kind] || body === null) continue;
     if (until === today && nowMinutes !== undefined && nowMinutes >= hour * 60) continue;
     out.push({

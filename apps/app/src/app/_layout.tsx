@@ -408,6 +408,8 @@ function Navigation() {
           <Stack.Screen name="meta/ordenar" />
           {/* Rever metas (D-105): o convite trimestral leva a esta lista, só leitura; cada meta abre o próprio detalhe. */}
           <Stack.Screen name="meta/rever" />
+          {/* Lembrete das metas (D-135, item 5): aberto pelo aviso "Guardar para as metas", com adiar e pausar; rota estática, como a revisão. */}
+          <Stack.Screen name="meta/lembrete" />
           <Stack.Screen name="investimento/novo" />
           {/* Resumo para a declaração (D-099): rota estática, com precedência sobre /investimento/[id]. */}
           <Stack.Screen name="investimento/declaracao" />

@@ -17801,6 +17801,177 @@ setInterval(async () => {
     ok('D-105: nada vai à rede na demonstração', writes.length === d5Writes0, writes.slice(d5Writes0).join(' | '));
   }
 
+  // D-135 C: o que aprender com o Nubank, itens 5, 7 e 11. (1) "Adicionar ao calendário" em Contas a pagar e no Calendário do mês: o arquivo
+  // .ics baixado na web com as contas em aberto e as faturas de 07/10/2026 a 31/01/2027 (16 eventos na demonstração: as contas avulsas, a
+  // previsão dos gastos fixos e das parcelas, a conta do ano e as faturas), cada evento de dia inteiro só com o título "Conta a pagar", sem
+  // valor nem descrição, com UID estável, CRLF e linhas de até 75 bytes. (2) Na web, os lembretes continuam só com o texto de que são do app
+  // para celular (sem "Quando avisar"). (3) A tela do lembrete das metas (/meta/lembrete, aberta pelo aviso do celular): o fato, os atalhos
+  // do aporte, adiar, pausar e retomar, com "Ocultar valores". (4) O guia com os passos novos. Letra grande, modo escuro e computador.
+  // Capturas 840 a 846. Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const c5Writes0 = writes.length;
+    const c5Texts = [];
+    const c5Keep = async () => { const x = await body(); c5Texts.push(x); screenTexts.push(x); return x; };
+    const c5Ics = async () => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), btn('Adicionar ao calendário').click()]);
+      const text = fs.readFileSync(await dl.path(), 'utf8');
+      return { name: dl.suggestedFilename(), text, lines: text.split('\r\n').slice(0, -1) };
+    };
+    const c5Unfold = (text) => text.replace(/\r\n /g, '').split('\r\n');
+    const c5Intro = 'Contas em aberto e faturas até 31/01/2027, cada uma em um evento de dia inteiro só com o título "Conta a pagar", sem valor e sem descrição, com um aviso às 9h do dia anterior.';
+    const c5NotUpdated = 'O arquivo não se atualiza: se uma conta mudar, adicione de novo. Conta paga ou excluída continua no calendário até você apagar o evento.';
+    const c5Days = ['20261015', '20261020', '20261105', '20261110', '20261110', '20261110', '20261112', '20261205', '20261210', '20261210', '20261212', '20270105', '20270110', '20270110', '20270112', '20270120'];
+    // Nada da conta no arquivo: nem descrição (nem a do cartão), nem valor, nem categoria, nem o final do cartão.
+    const c5Secret = /Internet|Condom[ií]nio|Aluguel|Luz|Financiamento|Seguro|IPVA|IPTU|Cart[aã]o Exemplo|Fatura|Moradia|Transporte|1234|R\$|\d,\d{2}/;
+    const c5Check = (f, where) => {
+      const lines = c5Unfold(f.text);
+      const starts = lines.filter((l) => l.startsWith('DTSTART')).map((l) => l.slice(-8));
+      const uids = lines.filter((l) => l.startsWith('UID:'));
+      ok(`D-135 C ${where}: o arquivo "clarevo-contas-a-pagar-2026-10-07.ics", em CRLF, linhas de até 75 bytes, com os 16 vencimentos de 07/10/2026 a 31/01/2027`,
+        f.name === 'clarevo-contas-a-pagar-2026-10-07.ics' && f.text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && f.text.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(f.text) &&
+          f.lines.every((l) => Buffer.byteLength(l, 'utf8') <= 75) && JSON.stringify(starts) === JSON.stringify(c5Days), `${f.name} ${JSON.stringify(starts)}`);
+      ok(`D-135 C ${where}: cada evento de dia inteiro (fim no dia seguinte), só com o título "Conta a pagar", sem valor, descrição, cartão ou categoria, e um aviso às 9h do dia anterior`,
+        lines.filter((l) => l === 'SUMMARY:Conta a pagar').length === 16 && lines.filter((l) => l.startsWith('SUMMARY:')).length === 16 && lines.filter((l) => /^DTEND;VALUE=DATE:\d{8}$/.test(l)).length === 16 &&
+          lines.filter((l) => l === 'TRIGGER:-PT15H').length === 16 && lines.filter((l) => l.startsWith('DESCRIPTION:') && l !== 'DESCRIPTION:Conta a pagar').length === 0 && !c5Secret.test(f.text) && !/LOCATION|URL:/.test(f.text),
+        f.text.slice(0, 600));
+      ok(`D-135 C ${where}: um UID por conta, sem código interno à vista`, uids.length === 16 && new Set(uids).size === 16 && uids.every((u) => /^UID:[0-9a-f]{32}@clarevo\.app\.br$/.test(u)), uids.slice(0, 3).join(' | '));
+      return uids;
+    };
+    // ---- 1. Contas a pagar: o botão, o que vai no arquivo e o download ----
+    await demoHome();
+    await p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click(); await waitText('Contas em aberto com vencimento até o fim do mês');
+    await waitText('Adicionar ao calendário'); await p.waitForTimeout(400);
+    t = await c5Keep();
+    ok('D-135 C Contas a pagar: "Adicionar ao calendário" depois das listas, com o horizonte, o que vai em cada evento e o aviso de que o arquivo não se atualiza',
+      (await visibleCount('button', 'Adicionar ao calendário')) === 1 && t.includes(c5Intro) && t.includes(c5NotUpdated) && t.includes('O arquivo baixa no navegador. Abra-o, ou importe-o no seu app de calendário.') &&
+        t.indexOf('Próximos meses') < t.indexOf('Adicionar ao calendário') && t.indexOf('Adicionar ao calendário') < t.indexOf('Contas em aberto com vencimento até o fim do mês'), t.slice(-1600));
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    await atWidths(async (w) => { await innerChecks(`D-135 C Contas a pagar com "Adicionar ao calendário" ${w}px`); await shot(w === 390 ? '840_d135_contas_a_pagar_calendario' : '840_d135_contas_a_pagar_calendario_320px'); });
+    const c5First = await c5Ics();
+    await waitText('Arquivo pronto, com 16 contas até 31/01/2027.'); await p.waitForTimeout(300);
+    const c5Uids = c5Check(c5First, 'Contas a pagar');
+    ok('D-135 C Contas a pagar: depois do download, "Arquivo pronto, com 16 contas até 31/01/2027."', (await body()).includes('Arquivo pronto, com 16 contas até 31/01/2027.'));
+    await shot('841_d135_arquivo_pronto');
+    // Adicionar de novo: os mesmos UIDs (o calendário que segue o UID atualiza em vez de duplicar).
+    const c5Again = await c5Ics();
+    ok('D-135 C Contas a pagar: adicionar de novo gera os mesmos UIDs', JSON.stringify(c5Unfold(c5Again.text).filter((l) => l.startsWith('UID:'))) === JSON.stringify(c5Uids));
+    // ---- 2. Calendário do mês: o mesmo botão e o mesmo arquivo (o horizonte começa hoje, qualquer que seja o mês à vista) ----
+    await goResumo();
+    await btn('Calendário do mês, Contas, faturas e datas de outubro de 2026').click(); await waitText('Previsto em contas e faturas'); await waitText('Adicionar ao calendário'); await p.waitForTimeout(400);
+    t = await c5Keep();
+    ok('D-135 C Calendário do mês: "Adicionar ao calendário" no fim, depois de "O calendário só mostra", com as mesmas frases',
+      (await visibleCount('button', 'Adicionar ao calendário')) === 1 && t.indexOf('O calendário só mostra: para pagar, editar ou registrar, abra o item.') < t.indexOf('Adicionar ao calendário') && t.includes(c5Intro) && t.includes(c5NotUpdated));
+    await btn('Próximo mês: novembro de 2026').click(); await waitText('Pessoal · Novembro de 2026'); await p.waitForTimeout(500);
+    const c5Cal = await c5Ics();
+    c5Check(c5Cal, 'Calendário do mês');
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    await atWidths(async (w) => { await layoutChecks(`D-135 C Calendário do mês com "Adicionar ao calendário" ${w}px`); if (w === 390) await shot('842_d135_calendario_do_mes_arquivo'); });
+    // ---- 3. Na web, os lembretes continuam como antes: só o texto, sem "Quando avisar" ----
+    await goResumo(); await openConta(); await p.waitForTimeout(300);
+    t = await c5Keep();
+    ok('D-135 C Conta na web: "Lembretes estão disponíveis no app para celular.", sem "Quando avisar" nem as opções de quando avisar',
+      t.includes('Lembretes estão disponíveis no app para celular.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
+    await btn('Voltar').click(); await waitText('Diferença do mês');
+    // ---- 4. A tela do lembrete das metas, como o toque no aviso do celular a abre (na web, pelo endereço) ----
+    await p.goto(`http://localhost:${PORT}/meta/lembrete`); await waitText('Cuidar da vida financeira');
+    await btn('Ver a demonstração').click(); await waitText('Lembrete das metas', 12000); await waitText('Em qual meta?'); await p.waitForTimeout(600);
+    t = await c5Keep();
+    ok('D-135 C Lembrete das metas: o fato com os planos e o que já foi aportado, um atalho por meta ativa, adiar e pausar, sem cobrança',
+      (await h1Name()) === 'Lembrete das metas' && t.includes('Os planos por mês das suas metas somam R$ 980,00, com o lembrete no dia 5. Quer registrar um aporte?') &&
+        t.includes('Em outubro, os aportes registrados nas metas somam R$ 500,00.') && (await visibleCount('button', 'Registrar aporte em Reserva para imprevistos')) === 1 &&
+        (await visibleCount('button', 'Registrar aporte em Viagem de férias')) === 1 && t.includes('Plano de R$ 500,00 por mês.') && t.includes('Plano de R$ 480,00 por mês.') &&
+        (await visibleCount('button', 'Lembrar de novo em 3 dias')) === 1 && (await visibleCount('button', 'Pausar este lembrete por 30 dias')) === 1 &&
+        t.includes('É só um lembrete: você decide se e quando registrar.') && t.includes('Os avisos no celular ligam e desligam em Conta, Lembretes.') && !/atrasad|deveria|esqueceu/i.test(t), t.slice(0, 1400));
+    ok('D-135 C Lembrete das metas: a ordem da aba Metas (a reserva, depois as metas)', t.indexOf('Registrar aporte em Reserva para imprevistos') < t.indexOf('Registrar aporte em Viagem de férias'));
+    // Aberta pelo endereço (ou pelo aviso), a barra marca a aba de onde se veio, como no lembrete dos investimentos.
+    await checkBar('D-135 C Lembrete das metas');
+    await atWidths(async (w) => { await innerChecks(`D-135 C Lembrete das metas ${w}px`); await shot(w === 390 ? '843_d135_lembrete_metas' : '843_d135_lembrete_metas_320px'); });
+    await btn('Pausar este lembrete por 30 dias').click(); await waitText('Lembrete pausado até 06/11/2026. Dá para retomar quando quiser.'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas pausado: diz até quando e oferece retomar', (await body()).includes('Este lembrete está pausado até 06/11/2026.') && (await visibleCount('button', 'Retomar este lembrete')) === 1 &&
+      (await visibleCount('button', 'Lembrar de novo em 3 dias')) === 0);
+    await btn('Retomar este lembrete').click(); await waitText('Lembrete retomado.'); await p.waitForTimeout(300);
+    await btn('Lembrar de novo em 3 dias').click(); await waitText('Combinado: este lembrete volta em 10/10/2026.'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas adiado: "Este lembrete volta em 10/10/2026." e retomar', (await body()).includes('Este lembrete volta em 10/10/2026.') && (await visibleCount('button', 'Retomar este lembrete')) === 1);
+    await btn('Retomar este lembrete').click(); await waitText('Lembrete retomado.'); await p.waitForTimeout(300);
+    await btn('Registrar aporte em Viagem de férias').click(); await waitText('Registre o dinheiro que você já separou'); await p.waitForTimeout(300);
+    ok('D-135 C Lembrete das metas: o atalho abre o aporte da meta', /^\/meta\/[^/]+\/movimento$/.test(new URL(p.url()).pathname) && (await h1Name()) === 'Registrar aporte' && (await body()).includes('Viagem de férias'), p.url());
+    await btn('Cancelar').click(); await p.waitForTimeout(300);
+    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
+    // Ocultar valores: o botão da barra lateral do computador esconde todo valor em reais da tela do lembrete (também no celular, depois).
+    await waitText('Em qual meta?'); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500); await btn('Ocultar valores').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    const c5Leaks = await moneyLeaks();
+    ok('D-135 C Lembrete das metas com valores ocultos: nenhum valor em reais à vista (texto e nomes acessíveis)', new URL(p.url()).pathname === '/meta/lembrete' && c5Leaks.length === 0 && (await body()).includes('R$ ••••'), `${p.url()} ${c5Leaks.slice(0, 4).join(' | ')}`);
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500); await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    // ---- 5. Letra grande (1,3 e 2,0 vezes) em Contas a pagar, no botão do calendário (cada escala numa página nova) ----
+    for (const [k, w] of [[1.3, 360], [2, 359]]) {
+      await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(300);
+      await p.goto(`http://localhost:${PORT}/a-pagar`); await waitText('Cuidar da vida financeira');
+      await btn('Ver a demonstração').click(); await waitText('Adicionar ao calendário', 12000); await p.waitForTimeout(600);
+      await p.evaluate(AC_SRC); await p.evaluate((x) => window.__acc.scale(x), k); await p.waitForTimeout(600);
+      await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+      const big = await p.evaluate(() => ({ o: window.__acc.overflow(), cut: window.__acc.cut(), ov: window.__acc.overlap(), t: window.__acc.targets().small }));
+      ok(`D-135 C Contas a pagar, letra grande (${String(k).replace('.', ',')} vez, ${w} px): o botão e as frases do calendário sem nada fora da tela, cortado ou por cima de outro texto, e alvos de 44 px`,
+        big.o.length === 0 && big.cut.length === 0 && big.ov.length === 0 && big.t.length === 0, [...big.o, ...big.cut, ...big.ov, ...big.t].slice(0, 4).join(' | '));
+      if (k === 2) await shot('844_d135_calendario_letra_grande');
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+    await p.goto(`http://localhost:${PORT}/a-pagar`); await waitText('Cuidar da vida financeira');
+    await btn('Ver a demonstração').click(); await waitText('Adicionar ao calendário', 12000); await p.waitForTimeout(500);
+    // ---- 6. Computador (1280 px): o botão à esquerda, na largura do texto, e as notas em até 560 px ----
+    await p.setViewportSize({ width: 1280, height: 860 }); await p.waitForTimeout(600);
+    await p.getByText('Adicionar ao calendário', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+    const c5Desk = await p.evaluate(() => {
+      const b = [...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width > 0 && (e.getAttribute('aria-label') || e.textContent || '').trim() === 'Adicionar ao calendário');
+      const note = [...document.querySelectorAll('div[dir="auto"], span')].find((e) => e.getBoundingClientRect().width > 0 && (e.textContent || '').startsWith('O arquivo não se atualiza'));
+      return b && note ? { bw: Math.round(b.getBoundingClientRect().width), nw: Math.round(note.getBoundingClientRect().width) } : null;
+    });
+    ok('D-135 C Computador: "Adicionar ao calendário" na largura do texto (não na linha toda) e as notas em até 560 px', c5Desk !== null && c5Desk.bw < 500 && c5Desk.nw <= 561, JSON.stringify(c5Desk));
+    await layoutChecks('D-135 C Contas a pagar no computador 1280px'); await shot('845_d135_computador_contas_a_pagar');
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    // ---- 7. Modo escuro: Contas a pagar com o botão e a tela do lembrete das metas ----
+    {
+      const c5Dark = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+      const dp = await c5Dark.newPage();
+      const dpErrors = []; dp.on('pageerror', (e) => dpErrors.push(e.message));
+      const dpWrites = []; dp.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && dpWrites.push(r.url()));
+      const dark = [];
+      for (const [path, ready] of [['/a-pagar', 'Adicionar ao calendário'], ['/meta/lembrete', 'Em qual meta?']]) {
+        await dp.goto(`http://localhost:${PORT}${path}`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
+        await dp.getByRole('button', { name: 'Ver a demonstração', exact: true }).first().click(); await dp.getByText(ready, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
+        await dp.waitForTimeout(700);
+        await dp.getByText(ready, { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
+        await dp.evaluate(AC_SRC);
+        const dc = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow(), bg: getComputedStyle(document.body).backgroundColor }));
+        dark.push({ path, ...dc });
+        if (path === '/a-pagar') await dp.screenshot({ path: `${OUT}/846_escuro_d135_contas_a_pagar.png` });
+      }
+      ok(`D-135 C modo escuro: Contas a pagar e o lembrete das metas no fundo azul-marinho, com contraste de 4,5:1 em cada texto e nada fora da tela`,
+        dark.every((d) => d.bg === 'rgb(19, 30, 62)' && d.c.n > 10 && d.c.bad.length === 0 && d.o.length === 0) && dpErrors.length === 0 && dpWrites.length === 0,
+        dark.map((d) => `${d.path} ${d.bg} ${[...d.c.bad, ...d.o].slice(0, 3).join(' | ')}`).join(' ; ') + dpErrors.join(' | '));
+      await c5Dark.close();
+    }
+    // ---- 8. O guia: Contas a pagar, Lembretes e Metas com os passos novos ----
+    for (const [id, needles] of [
+      ['contas-a-pagar', ['"Adicionar ao calendário"', '"Conta a pagar", sem valor e sem descrição', 'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo.']],
+      ['lembretes', ['"Quando avisar"', '"No dia", "1 dia antes" e "3 dias antes"', 'Sem mudar nada, o aviso chega 1 dia antes.', '"Lembrar de novo em 3 dias"']],
+      ['metas', ['"Guardar para as metas" abre "Lembrete das metas"', '"Pausar este lembrete por 30 dias"']],
+    ]) {
+      await p.goto(`http://localhost:${PORT}/aprender/guia/${id}`); await waitText('Cuidar da vida financeira');
+      await btn('Ver a demonstração').click(); await waitText('Para que serve', 12000).catch(() => {}); await p.waitForTimeout(500);
+      t = await c5Keep();
+      const missing = needles.filter((n) => !t.includes(n));
+      ok(`D-135 C guia "${id}": os passos novos`, missing.length === 0, missing.join(' | '));
+    }
+    // ---- Textos e escritas ----
+    const c5Bad = c5Texts.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(cuidado|aten[cç][aã]o|deveria|atrasad[oa]|esqueceu|nubank|google|icloud)\b/i)?.[0]).filter(Boolean);
+    ok('D-135 C: nas telas novas, nenhum termo proibido, travessão longo, palavra de cobrança nem nome de outra marca', c5Texts.length >= 7 && c5Bad.length === 0, `${c5Texts.length} telas ${c5Bad.join(' | ')}`);
+    ok('D-135 C: nada vai à rede na demonstração (o arquivo é montado no aparelho)', writes.length === c5Writes0, writes.slice(c5Writes0).join(' | '));
+  }
+
   // ==================================================================================================================
   // Espaço Negócio (D-113, retorno de quem testa, decidido pelo Enzo em 17/11/2026): para quem tem CNPJ ou trabalha por conta, um espaço
   // separado do Pessoal, incluído no plano (um negócio por pessoa). (1) Na demonstração padrão, os totais de sempre e o seletor de espaço só

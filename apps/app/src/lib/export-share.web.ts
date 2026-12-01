@@ -16,7 +16,8 @@ export function cleanupExportFiles(): void {}
 
 export async function deliverExportFile(file: ExportDeliverable, _dialogTitle: string): Promise<DeliverResult> {
   try {
-    if (file.kind === 'csv') {
+    // O CSV e o arquivo de calendário (.ics, D-135 item 11) baixam por Blob; só o resumo abre a página de impressão.
+    if (file.kind === 'csv' || file.kind === 'ics') {
       const url = URL.createObjectURL(new Blob([file.content], { type: file.mime }));
       const link = document.createElement('a');
       link.href = url;
