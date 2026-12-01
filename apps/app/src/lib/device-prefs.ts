@@ -12,6 +12,8 @@ import {
   type MeiReminderChoices,
   isBudgetNoticeKey,
   isDepositReminderDay,
+  isRecurringDismissKey,
+  RECURRING_DISMISS_KEEP,
   isCategoryView,
   isReminderHour,
   isRoutineReminderHour,
@@ -135,6 +137,12 @@ export interface DevicePrefs {
    * vezes. Só neste aparelho, como a memória das categorias; não é dado financeiro e nada vai para o servidor.
    */
   subcategories: SubcategoryMemory;
+  /**
+   * "Não sugerir de novo" na sugestão de gasto fixo depois de anotar um gasto (D-135, item 9): uma chave "<espaço>|<chave da descrição>"
+   * por sugestão dispensada (`recurringDismissKey`). Só neste aparelho, como a memória das categorias; nada vai para o servidor. No
+   * máximo 200, as mais novas.
+   */
+  recurringDismissed: string[];
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -164,6 +172,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   goalsReviewNextOn: null,
   investmentReminderHolds: {},
   subcategories: {},
+  recurringDismissed: [],
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -209,6 +218,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       goalsReviewNextOn: typeof v.goalsReviewNextOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.goalsReviewNextOn) ? v.goalsReviewNextOn : null,
       investmentReminderHolds: parseInvestmentReminderHolds(v.investmentReminderHolds),
       subcategories: parseSubcategoryMemory(v.subcategories),
+      recurringDismissed: Array.isArray(v.recurringDismissed) ? v.recurringDismissed.filter(isRecurringDismissKey).slice(-RECURRING_DISMISS_KEEP) : [],
     };
   } catch {
     return DEFAULT_PREFS;

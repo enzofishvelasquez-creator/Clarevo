@@ -45,6 +45,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/dialog';
 import { ExtraIncomeAsk } from '@/components/extra-income-ask';
+import { RecurringAsk } from '@/components/recurring-ask';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
 import { ErrorState } from '@/components/states';
@@ -272,6 +273,11 @@ export default function DetalheRegistro() {
               ) : null}
               {/* "Separar parte para uma meta?" (D-105): só logo depois de salvar um recebimento que não é o de sempre. */}
               {justSaved && !inBusiness ? <ExtraIncomeAsk record={r} canWrite={personal?.canWrite ?? true} /> : null}
+              {/* "Parece que se repete" (D-135, item 9): só logo depois de salvar um gasto anotado que se repete todo mês, onde "Tornar gasto
+                  fixo" também vale (sem conta a pagar, sem fatura e fora da retirada do negócio). */}
+              {justSaved && r.kind === 'despesa' && !r.commitmentId && !r.invoice && !withdrawal ? (
+                <RecurringAsk record={r} canWrite={access.canWrite} onAccept={() => openAsSeries(r, today, recordSpace)} />
+              ) : null}
               {unlinked ? (
                 <Banner tone="sucesso" icon={Check}>
                   <Txt variant="label" color={colors.successText}>
