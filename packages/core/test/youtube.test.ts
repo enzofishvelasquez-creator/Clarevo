@@ -88,9 +88,9 @@ describe('vídeos do YouTube', () => {
         expect(c.nota).toMatch(/demonstração/i);
       }
     }
-    expect(PROIBIDO.test('o Clarevo')).toBe(true);
+    expect(PROIBIDO.test('a Clarevo')).toBe(true);
     expect(PROIBIDO.test('um texto — com travessão')).toBe(true);
-    expect(PROIBIDO.test('a Clarevo mostra a Diferença do mês')).toBe(false);
+    expect(PROIBIDO.test('o Clarevo mostra a Diferença do mês')).toBe(false);
   });
 
   it('a legenda cobre as cenas na ordem, sem passar de 15 caracteres por segundo', () => {

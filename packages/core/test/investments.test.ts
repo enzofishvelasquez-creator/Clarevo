@@ -240,7 +240,7 @@ describe('investimentos: validação e textos', () => {
     for (const t of all) {
       expect(t).not.toMatch(/—|–/);
       expect(t).not.toMatch(/fazer sentido/i);
-      expect(t).not.toMatch(/\bo Clarevo\b/);
+      expect(t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
       expect(t).not.toMatch(/recomendamos|invista|aplique já|garantid[oa]/i);
     }
     // Uma frase (auditoria de 18/11/2026): de onde vem a rentabilidade e que o passado não garante o futuro.

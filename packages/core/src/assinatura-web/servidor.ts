@@ -5,7 +5,7 @@
  * 1. **Para o app (web), com a sessão da pessoa** (Authorization: Bearer <token da sessão>): "assinar" cria um Checkout recorrente no
  *    Asaas (cartão de crédito, cobrança mensal ou anual, primeira cobrança hoje ou, no teste grátis, no fim do teste) com a referência da pessoa e devolve o link da página de
  *    pagamento do Asaas; "cancelar" remove no Asaas a assinatura ativa da pessoa (o mês pago continua valendo). A pessoa informa os
- *    dados do cartão e o CPF na página do Asaas: a Clarevo não coleta nem guarda nada disso.
+ *    dados do cartão e o CPF na página do Asaas: o Clarevo não coleta nem guarda nada disso.
  * 2. **Para o Asaas (avisos, webhooks)**, com o token combinado no cabeçalho `asaas-access-token`: a cada aviso de assinatura ou de
  *    cobrança de assinatura, consulta o estado atual no Asaas (a assinatura e as cobranças dela), calcula até quando o acesso vale e
  *    chama `billing_apply` no banco (idempotente pelo identificador do aviso e na ordem dos eventos). Responde 200 a todo aviso
@@ -16,7 +16,7 @@
  * ligado à pessoa no banco (`billing_checkout_record`, só o resumo SHA-256 do identificador). O aviso traz a assinatura com a
  * referência ou com o identificador do Checkout (`checkoutSession`); sem referência, a função a grava na assinatura do Asaas para as
  * próximas vezes. Assinatura já aplicada antes é achada também pelo resumo dela no banco (`billing_person_by_external_ref`), o que
- * cobre estorno depois de cancelar. Ninguém de fora cria assinatura na conta da Clarevo no Asaas, então a referência é confiável.
+ * cobre estorno depois de cancelar. Ninguém de fora cria assinatura na conta do Clarevo no Asaas, então a referência é confiável.
  *
  * Até quando vale: o fim do período coberto pela última cobrança paga (vencimento mais um ciclo) e, com a assinatura ativa, mais
  * WEB_GRACE_DAYS de tolerância para a renovação; cancelada, vale até o fim do período pago; estorno ou contestação tira o período da
@@ -79,7 +79,7 @@ export const ASAAS_SANDBOX_URL = 'https://api-sandbox.asaas.com/v3';
 /** Prefixos das chaves de API do Asaas por ambiente (documentação "Autentique suas requisições", lida em 06/11/2026). */
 export const ASAAS_KEY_PRODUCTION = '$aact_prod_';
 export const ASAAS_KEY_SANDBOX = '$aact_hmlg_';
-/** O token dos avisos: 32 a 255 caracteres (o Asaas aceita isso; letras, algarismos, _ e -, como os outros segredos da Clarevo). */
+/** O token dos avisos: 32 a 255 caracteres (o Asaas aceita isso; letras, algarismos, _ e -, como os outros segredos do Clarevo). */
 export const ASAAS_WEBHOOK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,255}$/;
 export const APP_URL_DEFAULT = 'https://app.clarevo.app.br';
 /** Dias de tolerância depois do fim do período pago, com a assinatura ativa (a renovação no cartão pode atrasar). */
@@ -101,7 +101,7 @@ export function paymentsLookbackMonths(cycle: string): number {
   return cycle === 'YEARLY' ? PAYMENTS_LOOKBACK_MONTHS_YEARLY : PAYMENTS_LOOKBACK_MONTHS;
 }
 
-/** O período da Clarevo de uma assinatura do Asaas, pelo ciclo (a Clarevo só cria mensal e anual). */
+/** O período do Clarevo de uma assinatura do Asaas, pelo ciclo (o Clarevo só cria mensal e anual). */
 export function periodOfCycle(cycle: string): BillingPeriod {
   return cycle === 'YEARLY' ? 'anual' : 'mensal';
 }
@@ -111,7 +111,7 @@ export const ASAAS_CYCLE: Readonly<Record<BillingPeriod, 'MONTHLY' | 'YEARLY'>> 
 /** Fuso do Asaas (datas dos avisos e vencimentos): Brasília, sem horário de verão desde 2019. */
 export const ASAAS_TIME_ZONE = 'America/Sao_Paulo';
 const ASAAS_OFFSET = '-03:00';
-/** Situações de cobrança que contam como pagas (a disputa de contestação vencida pela Clarevo continua paga). */
+/** Situações de cobrança que contam como pagas (a disputa de contestação vencida pelo Clarevo continua paga). */
 export const PAID_STATUSES: ReadonlySet<string> = new Set(['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH', 'DUNNING_RECEIVED', 'AWAITING_CHARGEBACK_REVERSAL']);
 export const PLANS: readonly PlanKind[] = ['individual', 'familiar'];
 
@@ -189,7 +189,7 @@ export interface AsaasPayment {
   deleted: boolean;
   dueDate: IsoDate | null;
   subscription: string | null;
-  /** A referência da Clarevo, quando o Asaas a leva do Checkout para a cobrança (a documentação não garante). */
+  /** A referência do Clarevo, quando o Asaas a leva do Checkout para a cobrança (a documentação não garante). */
   externalReference: string | null;
   /** O Checkout que criou a cobrança (cobrança avulsa do Pix). */
   checkoutSession: string | null;
@@ -259,7 +259,7 @@ export function pixPaidOn(p: AsaasPayment, today: IsoDate): IsoDate | null {
   return p.paidOn && p.paidOn <= today ? p.paidOn : today;
 }
 
-/** O fim do período que uma cobrança com vencimento `dueDate` cobre, pelo ciclo da assinatura (mensal ou anual na Clarevo). */
+/** O fim do período que uma cobrança com vencimento `dueDate` cobre, pelo ciclo da assinatura (mensal ou anual no Clarevo). */
 export function periodEnd(dueDate: IsoDate, cycle: string): IsoDate {
   switch (cycle) {
     case 'WEEKLY':
@@ -864,7 +864,7 @@ export function createAssinaturaWebHandler(deps: AssinaturaWebDeps): (req: Assin
     if (!ref) ref = referenceFromRpc(await db.rpcService('billing_pix_person', { p_payment_hash: sha256Hex(p.id) }));
     if (!ref) {
       // Paga e sem pessoa achada: conferir à mão no Asaas (o registro não leva identificador de ninguém).
-      log(PAID_STATUSES.has(p.status) ? `cobrança de Pix PAGA sem referência da Clarevo (${ev.event}): conferir no Asaas` : `aviso ${ev.event} de cobrança avulsa sem referência da Clarevo`);
+      log(PAID_STATUSES.has(p.status) ? `cobrança de Pix PAGA sem referência do Clarevo (${ev.event}): conferir no Asaas` : `aviso ${ev.event} de cobrança avulsa sem referência do Clarevo`);
       return 'sem_referencia';
     }
     const applied = await db.rpcService('billing_pix_apply', {
@@ -920,7 +920,7 @@ export function createAssinaturaWebHandler(deps: AssinaturaWebDeps): (req: Assin
     }
     const ref = await resolveReference(clients, sub);
     if (!ref) {
-      log(`aviso ${ev.event} de assinatura sem referência da Clarevo`);
+      log(`aviso ${ev.event} de assinatura sem referência do Clarevo`);
       return 'sem_referencia';
     }
     // Então o ciclo vem do período já aplicado no banco (billing_person_by_external_ref, D-127): numa anual removida, a consulta olha 14

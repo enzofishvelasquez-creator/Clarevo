@@ -1,4 +1,4 @@
-/* Estilo do site da Clarevo. Fonte em site-src/estilo.css; o gerador copia para site/estilo.css. Identidade: azul #2457F5, lima #D4F05B, texto #17223B. */
+/* Estilo do site do Clarevo. Fonte em site-src/estilo.css; o gerador copia para site/estilo.css. Identidade: azul #2457F5, lima #D4F05B, texto #17223B. */
 /* As fontes em WOFF2 desde 27/11/2026 (site-src/fontes, feitas do TTF do app por scripts/gerar-fontes-site.js): o navegador pega a primeira
    que sabe ler, e todo navegador atual lê WOFF2; o TTF só seria baixado por um navegador antigo, sem custo para os outros. */
 @font-face{font-family:Manrope;font-weight:500;font-style:normal;font-display:swap;src:url(fontes/Manrope_500Medium.woff2) format("woff2"),url(fontes/Manrope_500Medium.ttf) format("truetype")}
@@ -626,8 +626,8 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
 .post-corpo{max-width:46rem}
 .post-fontes{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--linha)}
 .post-fontes h2{font-size:1.2rem;margin:0 0 .5rem}
-/* As fontes de um post em dois grupos (18/11/2026, D-115): "Na Clarevo" e "Fontes oficiais", uma linha por fonte, sem numeração, com a data
-   em letra menor no fim da linha e a nota das regras da própria Clarevo embaixo. */
+/* As fontes de um post em dois grupos (18/11/2026, D-115): "No Clarevo" e "Fontes oficiais", uma linha por fonte, sem numeração, com a data
+   em letra menor no fim da linha e a nota das regras do próprio Clarevo embaixo. */
 .post-fontes h3{margin:1.25rem 0 .35rem;font-size:1rem;color:var(--texto-2)}
 .post-fontes h2+h3{margin-top:.75rem}
 .fontes-lista{list-style:none;padding:0;margin:0 0 .5rem}

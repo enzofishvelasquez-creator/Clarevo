@@ -1,6 +1,6 @@
 # Ficha das lojas (pt-BR)
 
-19/10/2026 (Ciclo R, D-060 item 1), revista em 25/10/2026 (Ciclo Marca 2.2, D-068: bem-estar financeiro e "a Clarevo"), em 10/11/2026 (assinatura pelas lojas, D-090, e o Telegram com compra no cartão) em 25/11/2026 (D-125, estudo "Clarevo frente ao mercado": subtítulo com palavra de busca, primeiras linhas com a promessa, a privacidade e o preço, e a lista de recursos mais curta) em 26/11/2026 (D-127, plano anual: os preços por ano nas descrições e os quatro produtos nas notas para a revisão) e de novo em 26/11/2026 (D-128, revisão da D-126 pelo Enzo: a primeira linha das descrições e o começo do texto promocional passam a ser o benefício concreto, curto, "Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.", o mesmo subtítulo da página inicial do site e das boas-vindas do app, cujo título voltou a ser a mensagem central) e em 27/11/2026 (a captura 6 trocada, com a lista das seis capturas na seção 1). Textos prontos para colar no App Store Connect (Apple) e no Google Play Console. Cada campo tem o limite da loja e a contagem feita por script (`npm test` confere os limites e os termos proibidos em `packages/core/test/lojas.test.ts`). Nada aqui depende de conta de desenvolvedor, e nenhum identificador, senha ou chave foi escrito: o que for da conta de Enzo aparece entre colchetes, como "[preencher]".
+19/10/2026 (Ciclo R, D-060 item 1), revista em 25/10/2026 (Ciclo Marca 2.2, D-068: bem-estar financeiro e a marca no feminino, trocada para o masculino em 30/11/2026, D-134), em 10/11/2026 (assinatura pelas lojas, D-090, e o Telegram com compra no cartão) em 25/11/2026 (D-125, estudo "Clarevo frente ao mercado": subtítulo com palavra de busca, primeiras linhas com a promessa, a privacidade e o preço, e a lista de recursos mais curta) em 26/11/2026 (D-127, plano anual: os preços por ano nas descrições e os quatro produtos nas notas para a revisão) e de novo em 26/11/2026 (D-128, revisão da D-126 pelo Enzo: a primeira linha das descrições e o começo do texto promocional passam a ser o benefício concreto, curto, "Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.", o mesmo subtítulo da página inicial do site e das boas-vindas do app, cujo título voltou a ser a mensagem central) e em 27/11/2026 (a captura 6 trocada, com a lista das seis capturas na seção 1). Textos prontos para colar no App Store Connect (Apple) e no Google Play Console. Cada campo tem o limite da loja e a contagem feita por script (`npm test` confere os limites e os termos proibidos em `packages/core/test/lojas.test.ts`). Nada aqui depende de conta de desenvolvedor, e nenhum identificador, senha ou chave foi escrito: o que for da conta de Enzo aparece entre colchetes, como "[preencher]".
 
 **Limites.** Apple, conferidos em 19/10/2026 em `developer.apple.com/help/app-store-connect/reference/app-information/app-information` e `.../platform-version-information`: nome 30 caracteres, subtítulo 30, texto promocional 170, descrição 4000, palavras-chave 100 **bytes** (letra acentuada vale 2), notas para a revisão 4000 bytes. Google Play: título 30, descrição curta 80 e descrição completa 4000 caracteres são os limites que a página de ajuda do Play Console costuma trazer, **a conferir**: a rede desta sessão não abriu `support.google.com`, e esses valores não foram lidos da fonte oficial.
 
@@ -54,7 +54,7 @@
 
 **Promessa concreta (25/11/2026, D-125; revista em 26/11/2026, D-128 e D-129).** O estudo "Clarevo frente ao mercado" mostrou que "Bem-estar financeiro" não é termo de busca e não diz o que o app faz. O subtítulo da Apple junta a palavra de busca e o benefício ("Controle de gastos e contas"), a descrição curta do Google diz o que o app faz e o diferencial (pessoal, família e negócio separados), e as três primeiras linhas das descrições trazem a promessa (o benefício concreto), a privacidade ("Você decide o que entra") e o preço com o teste grátis. A frase "Cuidar da vida financeira faz parte de cuidar de você." é o título da página inicial do site e das boas-vindas do app (D-128, sem frase pequena acima dele), fica no fim das descrições e no rodapé do site, e "bem-estar financeiro" fica com a página Para empresas, que é o vocabulário que o RH compra. A lista de recursos passou de 15 itens para 10, mais curta, e cita o Espaço Negócio. O gráfico do Google Play e a imagem de compartilhamento do site têm a mensagem central como título e o benefício concreto embaixo (parágrafo acima).
 
-**Posicionamento (25/10/2026, D-068; o subtítulo e a descrição curta mudaram em 25/11/2026, D-125, e as imagens em 26/11/2026, D-129, acima).** A Clarevo se apresenta como solução de bem-estar financeiro (Playbook e Manual v2.2), dita pela mensagem central, "Cuidar da vida financeira faz parte de cuidar de você.": o título do site e das boas-vindas do app e o título do gráfico de recursos do Google Play e da imagem de compartilhamento do site, que leem o campo `mensagem-central` deste arquivo. O que o app faz vem logo depois, em palavras concretas: o subtítulo da Apple e a descrição curta do Google falam de controle de gastos e contas, e a primeira linha das descrições e as duas imagens trazem o benefício concreto. "Mais clareza para decidir" (24/10/2026) continua como expressão de apoio nas descrições, sem substituir a explicação do que o app faz. A marca é tratada no feminino ("a Clarevo"); quando o texto fala do software como objeto, diz "o app da Clarevo". Os textos não prometem resultado financeiro nem de saúde mental, sono, produtividade ou tranquilidade, e dizem que a Clarevo não é atendimento de saúde (Playbook v2.2, "Bem-estar financeiro e saúde mental").
+**Posicionamento (25/10/2026, D-068; o subtítulo e a descrição curta mudaram em 25/11/2026, D-125, e as imagens em 26/11/2026, D-129, acima).** O Clarevo se apresenta como solução de bem-estar financeiro (Playbook e Manual v2.2), dita pela mensagem central, "Cuidar da vida financeira faz parte de cuidar de você.": o título do site e das boas-vindas do app e o título do gráfico de recursos do Google Play e da imagem de compartilhamento do site, que leem o campo `mensagem-central` deste arquivo. O que o app faz vem logo depois, em palavras concretas: o subtítulo da Apple e a descrição curta do Google falam de controle de gastos e contas, e a primeira linha das descrições e as duas imagens trazem o benefício concreto. "Mais clareza para decidir" (24/10/2026) continua como expressão de apoio nas descrições, sem substituir a explicação do que o app faz. A marca é tratada no masculino ("o Clarevo"); quando o texto fala do software como objeto, diz "o app do Clarevo". Os textos não prometem resultado financeiro nem de saúde mental, sono, produtividade ou tranquilidade, e dizem que o Clarevo não é atendimento de saúde (Playbook v2.2, "Bem-estar financeiro e saúde mental").
 
 <!-- campo: apple-nome | limite: 30 | unidade: caracteres -->
 ```
@@ -109,9 +109,9 @@ Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negóc
 Você decide o que entra: só aparece o que você anota, importa ou manda por mensagem. Sem anúncios e sem venda de dados.
 Individual por R$ 29,90 por mês ou R$ 269,90 por ano; Família por R$ 69,90 por mês ou R$ 629,90 por ano, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão.
 
-Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence, cada coisa separada da outra. Se sua empresa oferecer a Clarevo como benefício de bem-estar financeiro, ela vê o e-mail que convidou e a situação do convite ou da licença, com as datas: nunca vê seus gastos, seus valores nem o que você faz no app.
+Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence, cada coisa separada da outra. Se sua empresa oferecer o Clarevo como benefício de bem-estar financeiro, ela vê o e-mail que convidou e a situação do convite ou da licença, com as datas: nunca vê seus gastos, seus valores nem o que você faz no app.
 
-O QUE VOCÊ FAZ NA CLAREVO
+O QUE VOCÊ FAZ NO CLAREVO
 
 • Resumo do mês: o que entrou, o que saiu e o que ainda falta pagar, com a explicação de cada número.
 • Anotar em poucos toques ou pelo Telegram: mande "mercado 52,30" e o gasto entra no app na hora.
@@ -126,7 +126,7 @@ O QUE VOCÊ FAZ NA CLAREVO
 
 ASSINATURA
 
-A Clarevo é paga por assinatura mensal ou anual, com dois planos e os mesmos recursos: Individual, por R$ 29,90 por mês ou R$ 269,90 por ano, e Família, por R$ 69,90 por mês ou R$ 629,90 por ano, para você e a sua Família na Clarevo, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão. A assinatura é feita pela App Store, com a forma de pagamento da sua conta Apple, e renova sozinha a cada mês ou a cada ano, conforme o período escolhido, pelo mesmo preço, até você cancelar nos ajustes de assinatura da conta Apple, pelo menos 24 horas antes da renovação. Sem assinatura depois do teste, a conta fica só para ver e exportar, com os seus dados guardados.
+O Clarevo é pago por assinatura mensal ou anual, com dois planos e os mesmos recursos: Individual, por R$ 29,90 por mês ou R$ 269,90 por ano, e Família, por R$ 69,90 por mês ou R$ 629,90 por ano, para você e a sua Família no Clarevo, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão. A assinatura é feita pela App Store, com a forma de pagamento da sua conta Apple, e renova sozinha a cada mês ou a cada ano, conforme o período escolhido, pelo mesmo preço, até você cancelar nos ajustes de assinatura da conta Apple, pelo menos 24 horas antes da renovação. Sem assinatura depois do teste, a conta fica só para ver e exportar, com os seus dados guardados.
 
 Termos de uso: https://clarevo.app.br/termos
 Política de privacidade: https://clarevo.app.br/privacidade
@@ -139,7 +139,7 @@ SEUS DADOS
 
 IMPORTANTE
 
-A Clarevo é uma ferramenta de organização e de educação financeira. Não é banco, não se conecta a contas bancárias, não movimenta dinheiro, não oferece crédito e não indica produtos financeiros. Não é atendimento de saúde, não substitui acompanhamento de profissionais e não promete resultado financeiro nem de saúde. As simulações são exemplos feitos com os números que você digita e não garantem resultado.
+O Clarevo é uma ferramenta de organização e de educação financeira. Não é banco, não se conecta a contas bancárias, não movimenta dinheiro, não oferece crédito e não indica produtos financeiros. Não é atendimento de saúde, não substitui acompanhamento de profissionais e não promete resultado financeiro nem de saúde. As simulações são exemplos feitos com os números que você digita e não garantem resultado.
 
 Cuidar da vida financeira faz parte de cuidar de você.
 ```
@@ -161,9 +161,9 @@ Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negóc
 Você decide o que entra: só aparece o que você anota, importa ou manda por mensagem. Sem anúncios e sem venda de dados.
 Individual por R$ 29,90 por mês ou R$ 269,90 por ano; Família por R$ 69,90 por mês ou R$ 629,90 por ano, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão.
 
-Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence, cada coisa separada da outra. Se sua empresa oferecer a Clarevo como benefício de bem-estar financeiro, ela vê o e-mail que convidou e a situação do convite ou da licença, com as datas: nunca vê seus gastos, seus valores nem o que você faz no app.
+Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence, cada coisa separada da outra. Se sua empresa oferecer o Clarevo como benefício de bem-estar financeiro, ela vê o e-mail que convidou e a situação do convite ou da licença, com as datas: nunca vê seus gastos, seus valores nem o que você faz no app.
 
-O QUE VOCÊ FAZ NA CLAREVO
+O QUE VOCÊ FAZ NO CLAREVO
 
 • Resumo do mês: o que entrou, o que saiu e o que ainda falta pagar, com a explicação de cada número.
 • Anotar em poucos toques ou pelo Telegram: mande "mercado 52,30" e o gasto entra no app na hora.
@@ -178,7 +178,7 @@ O QUE VOCÊ FAZ NA CLAREVO
 
 ASSINATURA
 
-A Clarevo é paga por assinatura mensal ou anual, com dois planos e os mesmos recursos: Individual, por R$ 29,90 por mês ou R$ 269,90 por ano, e Família, por R$ 69,90 por mês ou R$ 629,90 por ano, para você e a sua Família na Clarevo, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão. A assinatura é feita pelo Google Play, com a forma de pagamento da sua conta Google, e renova sozinha a cada mês ou a cada ano, conforme o período escolhido, pelo mesmo preço, até você cancelar nas assinaturas do Google Play. Sem assinatura depois do teste, a conta fica só para ver e exportar, com os seus dados guardados.
+O Clarevo é pago por assinatura mensal ou anual, com dois planos e os mesmos recursos: Individual, por R$ 29,90 por mês ou R$ 269,90 por ano, e Família, por R$ 69,90 por mês ou R$ 629,90 por ano, para você e a sua Família no Clarevo, até 6 pessoas. Toda conta começa com 14 dias grátis, sem pedir cartão. A assinatura é feita pelo Google Play, com a forma de pagamento da sua conta Google, e renova sozinha a cada mês ou a cada ano, conforme o período escolhido, pelo mesmo preço, até você cancelar nas assinaturas do Google Play. Sem assinatura depois do teste, a conta fica só para ver e exportar, com os seus dados guardados.
 
 Termos de uso: https://clarevo.app.br/termos
 Política de privacidade: https://clarevo.app.br/privacidade
@@ -191,7 +191,7 @@ SEUS DADOS
 
 IMPORTANTE
 
-A Clarevo é uma ferramenta de organização e de educação financeira. Não é banco, não se conecta a contas bancárias, não movimenta dinheiro, não oferece crédito e não indica produtos financeiros. Não é atendimento de saúde, não substitui acompanhamento de profissionais e não promete resultado financeiro nem de saúde. As simulações são exemplos feitos com os números que você digita e não garantem resultado.
+O Clarevo é uma ferramenta de organização e de educação financeira. Não é banco, não se conecta a contas bancárias, não movimenta dinheiro, não oferece crédito e não indica produtos financeiros. Não é atendimento de saúde, não substitui acompanhamento de profissionais e não promete resultado financeiro nem de saúde. As simulações são exemplos feitos com os números que você digita e não garantem resultado.
 
 Cuidar da vida financeira faz parte de cuidar de você.
 ```
@@ -202,7 +202,7 @@ A Apple não mostra "O que há de novo" na primeira versão. No Google Play, o c
 
 <!-- campo: google-notas-da-versao | limite: 500 | unidade: caracteres -->
 ```
-Primeira versão da Clarevo: resumo do mês, contas a pagar, cartões, leitura de notas, comprovantes e boletos, Telegram, metas, Aprender, Família e Espaço Negócio.
+Primeira versão do Clarevo: resumo do mês, contas a pagar, cartões, leitura de notas, comprovantes e boletos, Telegram, metas, Aprender, Família e Espaço Negócio.
 ```
 
 ## 8. Contato, links e direitos (campos para Enzo)
@@ -222,7 +222,7 @@ Estes campos não podem ser inventados. As quatro URLs abaixo são as do site p�
 
 ## 9. Classificação etária (respostas do questionário)
 
-Resultado esperado: **4+** na Apple e a menor faixa na classificação do Google para o Brasil. Os textos exatos das perguntas mudam; confira a pergunta no momento de responder. A Clarevo não tem conteúdo sensível: as respostas são "não" ou "nenhum" em todos os itens abaixo.
+Resultado esperado: **4+** na Apple e a menor faixa na classificação do Google para o Brasil. Os textos exatos das perguntas mudam; confira a pergunta no momento de responder. O Clarevo não tem conteúdo sensível: as respostas são "não" ou "nenhum" em todos os itens abaixo.
 
 **Apple** (questionário de classificação do App Store Connect, valores de iOS 26 em diante, conferido em `.../reference/app-information/age-ratings-values-and-definitions` em 19/10/2026):
 
@@ -258,9 +258,9 @@ Resultado esperado: **4+** na Apple e a menor faixa na classificação do Google
 
 <!-- campo: apple-notas-da-revisao | limite: 4000 | unidade: bytes -->
 ```
-A Clarevo é um app de organização financeira: organiza o dinheiro do mês (gastos, recebimentos, contas a pagar, cartões, metas), com espaços separados para o Pessoal, a Família e o negócio de quem trabalha por conta, e traz explicações de educação financeira. Não se conecta a contas bancárias e não movimenta dinheiro.
+O Clarevo é um app de organização financeira: organiza o dinheiro do mês (gastos, recebimentos, contas a pagar, cartões, metas), com espaços separados para o Pessoal, a Família e o negócio de quem trabalha por conta, e traz explicações de educação financeira. Não se conecta a contas bancárias e não movimenta dinheiro.
 
-Assinatura: a Clarevo é paga por assinatura mensal ou anual, com compra dentro do app (quatro produtos de assinatura automática no mesmo grupo: clarevo_individual_mensal, R$ 29,90 por mês; clarevo_familia_mensal, R$ 69,90 por mês; clarevo_individual_anual, R$ 269,90 por ano; e clarevo_familia_anual, R$ 629,90 por ano). O anual tem os mesmos recursos do mensal; muda só o período da cobrança. Toda conta nova tem 14 dias de acesso completo grátis, dados pela própria conta, sem compra; depois, sem assinatura, a conta fica só para ver e exportar. Para ver e testar a compra: Conta, Assinatura, escolha "Mensal" ou "Anual" no alto dos planos (o mensal vem marcado) e toque em "Assinar o plano Individual mensal" (ou anual) ou "Assinar o plano Família mensal" (ou anual). "Restaurar compras" fica na mesma tela.
+Assinatura: o Clarevo é pago por assinatura mensal ou anual, com compra dentro do app (quatro produtos de assinatura automática no mesmo grupo: clarevo_individual_mensal, R$ 29,90 por mês; clarevo_familia_mensal, R$ 69,90 por mês; clarevo_individual_anual, R$ 269,90 por ano; e clarevo_familia_anual, R$ 629,90 por ano). O anual tem os mesmos recursos do mensal; muda só o período da cobrança. Toda conta nova tem 14 dias de acesso completo grátis, dados pela própria conta, sem compra; depois, sem assinatura, a conta fica só para ver e exportar. Para ver e testar a compra: Conta, Assinatura, escolha "Mensal" ou "Anual" no alto dos planos (o mensal vem marcado) e toque em "Assinar o plano Individual mensal" (ou anual) ou "Assinar o plano Família mensal" (ou anual). "Restaurar compras" fica na mesma tela.
 
 Para entrar, use a conta de teste informada nos campos de acesso. Todos os dados dessa conta são fictícios e estão identificados como exemplo.
 
@@ -268,7 +268,7 @@ Permissões: a câmera é usada só para ler o QR Code da nota fiscal ou o códi
 
 Exclusão da conta: Conta, último item, "Excluir minha conta" (exige digitar EXCLUIR). Com assinatura pela App Store, a tela avisa que a assinatura se cancela nos ajustes da conta Apple.
 
-Uma empresa pode oferecer a Clarevo como benefício. Ela vê os e-mails que convidou, a situação das licenças e as datas, e nunca vê gastos nem valores. O painel das empresas existe só na web.
+Uma empresa pode oferecer o Clarevo como benefício. Ela vê os e-mails que convidou, a situação das licenças e as datas, e nunca vê gastos nem valores. O painel das empresas existe só na web.
 ```
 
 **Google Play, "Acesso ao app".** Informar que o app exige login, e preencher as instruções de acesso com a conta de teste (nome de usuário e senha nos campos do Play Console, nunca no repositório). Texto das instruções: "Entre com o e-mail e a senha da conta de teste. Todos os dados são fictícios. A exclusão da conta fica em Conta, último item."

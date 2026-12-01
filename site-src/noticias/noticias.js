@@ -1,4 +1,4 @@
-// Notícias de fontes públicas da Clarevo (D-117). A página já vem com o aviso para quem está sem JavaScript e os links para as fontes.
+// Notícias de fontes públicas do Clarevo (D-117). A página já vem com o aviso para quem está sem JavaScript e os links para as fontes.
 // Este script pergunta UMA vez, ao abrir a página, ao próprio site (/api/noticias, ou /api/noticias/materia na página de leitura; quem lê
 // os feeds das fontes é o worker do site) e mostra a lista ou a matéria. Com as rotas desligadas (404 "desligado"), mostra "Em breve";
 // com falha, a frase de falha e os links para as fontes. Não fala com nenhum outro site, não grava nada (nem cookie nem armazenamento do

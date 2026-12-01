@@ -9,7 +9,7 @@
  * inteiro de uma notícia cuja licença permite, com a fonte, a data, a autoria, a linha de licença e "Ver a matéria original".
  *
  * O resumo semanal continua: cada edição é um arquivo de dados em `site-src/noticias/semana-AAAA-MM-DD.json` (a data da edição), com uma
- * lista de notícias, cada uma com título, um resumo de uma ou duas frases escrito pela Clarevo, o nome do veículo, a autoria, a data e o
+ * lista de notícias, cada uma com título, um resumo de uma ou duas frases escrito pelo Clarevo, o nome do veículo, a autoria, a data e o
  * link. Com edições, a página de notícias ganha "Resumos da semana" e cada edição tem a página dela.
  *
  * O formato segue os cuidados de direito autoral do estudo: crédito à fonte e à autoria, link simples para a matéria (sem imagem de outros
@@ -122,7 +122,7 @@ function lerEdicoes(pasta = PASTA_NOTICIAS, { referencia } = {}) {
 const hostsDasEdicoes = (edicoes) => [...new Set(edicoes.flatMap((e) => e.itens.map((i) => new URL(i.link).host)))].sort();
 
 const COMO_MONTAMOS =
-  'Cada notícia tem um título e um resumo escritos pela Clarevo, com o nome do veículo, a autoria, a data e o link para a matéria original. Os temas são só Copom, IPCA, regras do Tesouro Direto, FGC e prazos do Imposto de Renda: nada sobre empresas listadas, nada de previsão e nenhuma recomendação. Para ler a notícia completa, abra o link: o texto é do veículo.';
+  'Cada notícia tem um título e um resumo escritos pelo Clarevo, com o nome do veículo, a autoria, a data e o link para a matéria original. Os temas são só Copom, IPCA, regras do Tesouro Direto, FGC e prazos do Imposto de Renda: nada sobre empresas listadas, nada de previsão e nenhuma recomendação. Para ler a notícia completa, abra o link: o texto é do veículo.';
 
 function paginaDaEdicao(edicao, { valores }) {
   const arquivo = edicao.arquivo;

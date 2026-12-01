@@ -142,7 +142,7 @@ describe('ficha das lojas (docs/lojas/ficha.md)', () => {
 
   // D-125 (25/11/2026): o subtítulo junta a palavra de busca e o benefício; as três primeiras linhas trazem a promessa, a privacidade e o
   // preço com o teste; a mensagem central de antes (D-068) continua como assinatura no fim das descrições e nas imagens.
-  it('a promessa é concreta (D-125): subtítulo com palavra de busca, nome alternativo, descrição curta, as três primeiras linhas e a frase de marca, e a marca no feminino', () => {
+  it('a promessa é concreta (D-125): subtítulo com palavra de busca, nome alternativo, descrição curta, as três primeiras linhas e a frase de marca, e a marca no masculino', () => {
     const campo = (n: string) => todos.find((c) => c.nome === n)!.texto;
     // D-128: o texto promocional também começa pelo benefício concreto, sem o título longo de antes.
     expect(campo('apple-promocional').startsWith(`${BENEFICIO} `)).toBe(true);
@@ -163,13 +163,13 @@ describe('ficha das lojas (docs/lojas/ficha.md)', () => {
       expect(privacidade, nome).toMatch(/^Você decide o que entra/);
       expect(preco, nome).toMatch(/R\$ 29,90 por mês.*R\$ 69,90 por mês.*14 dias grátis/);
       expect(d.trimEnd().endsWith('Cuidar da vida financeira faz parte de cuidar de você.'), nome).toBe(true);
-      expect(d, nome).toContain('O QUE VOCÊ FAZ NA CLAREVO');
+      expect(d, nome).toContain('O QUE VOCÊ FAZ NO CLAREVO');
       expect(d.match(/^• /gm)?.length, nome).toBeLessThanOrEqual(13);
       // Sem promessa de saúde: a descrição diz que não é atendimento de saúde e não promete resultado financeiro nem de saúde.
       expect(d, nome).toContain('Não é atendimento de saúde, não substitui acompanhamento de profissionais e não promete resultado financeiro nem de saúde.');
       expect(d, nome).not.toMatch(/ansiedade|depress|terapia|tranquilidade|produtividade|sono\b|cura\b|trata(r|mento)\b/i);
     }
-    for (const c of todos) expect(c.texto, c.nome).not.toMatch(/\b(?:o|O|do|no|ao|pelo|um)\s+Clarevo\b|NO CLAREVO/);
+    for (const c of todos) expect(c.texto, c.nome).not.toMatch(/(?<![\p{L}])(?:a|A|da|na|à|pela|uma)\s+Clarevo(?![\p{L}])|NA CLAREVO/u);
   });
 
   it('a tela de boas-vindas do app tem o título do site, a mensagem central da ficha (D-128), sem frase pequena acima, o benefício concreto logo abaixo, o teste grátis e "Ver a demonstração" à vista (D-125)', () => {
@@ -248,12 +248,12 @@ describe('configuração de publicação', () => {
 
   it('app.json: textos de permissão do iOS em português, sem microfone (o app não usa)', () => {
     const plugins = Object.fromEntries((app.plugins as unknown[]).filter(Array.isArray).map((p) => [(p as unknown[])[0], (p as unknown[])[1]]));
-    expect(plugins['expo-camera'].cameraPermission).toMatch(/^A Clarevo usa a câmera só para ler o código da nota fiscal/);
+    expect(plugins['expo-camera'].cameraPermission).toMatch(/^O Clarevo usa a câmera só para ler o código da nota fiscal/);
     expect(plugins['expo-camera'].microphonePermission).toBe(false);
     expect(plugins['expo-camera'].recordAudioAndroid).toBe(false);
     // A câmera do leitor de documentos (lib/image-pick.ts) é a do expo-image-picker: `false` aqui bloquearia a câmera do app inteiro.
     expect(plugins['expo-image-picker'].cameraPermission).toBe(plugins['expo-camera'].cameraPermission);
-    expect(plugins['expo-local-authentication'].faceIDPermission).toMatch(/^A Clarevo usa o Face ID só para desbloquear o app/);
+    expect(plugins['expo-local-authentication'].faceIDPermission).toMatch(/^O Clarevo usa o Face ID só para desbloquear o app/);
     expect(JSON.stringify(app)).not.toMatch(/NSPhotoLibrary|NSMicrophone|READ_MEDIA|ACCESS_FINE_LOCATION|RECORD_AUDIO/);
   });
 
@@ -269,9 +269,9 @@ describe('configuração de publicação', () => {
     });
     const mods = JSON.parse(out)._internal.modResults;
     const plist = mods.ios.infoPlist;
-    expect(plist.NSCameraUsageDescription).toMatch(/^A Clarevo usa a câmera só para ler o código da nota fiscal/);
-    expect(plist.NSFaceIDUsageDescription).toMatch(/^A Clarevo usa o Face ID só para desbloquear o app/);
-    expect(plist.NSPhotoLibraryUsageDescription).toMatch(/^A Clarevo usa as suas fotos só quando você escolhe/);
+    expect(plist.NSCameraUsageDescription).toMatch(/^O Clarevo usa a câmera só para ler o código da nota fiscal/);
+    expect(plist.NSFaceIDUsageDescription).toMatch(/^O Clarevo usa o Face ID só para desbloquear o app/);
+    expect(plist.NSPhotoLibraryUsageDescription).toMatch(/^O Clarevo usa as suas fotos só quando você escolhe/);
     expect(plist.NSMicrophoneUsageDescription).toBeUndefined();
     expect(plist.ITSAppUsesNonExemptEncryption).toBe(false);
     // Português como único idioma do app: as telas do sistema dentro do app (escolher foto, compartilhar) saem em português. Sem

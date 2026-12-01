@@ -12,13 +12,13 @@ fontes:
   - Segurança e privacidade | seguranca.html
   - tema: rotativo-cartao
 ---
-Em novembro de 2026, o app da Clarevo ganhou uma aba nova e algumas melhorias. Este texto reúne o que mudou e onde ver cada coisa.
+Em novembro de 2026, o app do Clarevo ganhou uma aba nova e algumas melhorias. Este texto reúne o que mudou e onde ver cada coisa.
 
 ## A aba Investir
 
 {{tela:post-desempenho}}
 
-Na aba Investir, você acompanha o que já investe. Você registra o que aplicou, os aportes, os resgates, os rendimentos recebidos e o valor de hoje, como aparecem no seu extrato. O acompanhamento é manual: a Clarevo não se conecta a banco nem a corretora, e o valor só muda com o que você registra.
+Na aba Investir, você acompanha o que já investe. Você registra o que aplicou, os aportes, os resgates, os rendimentos recebidos e o valor de hoje, como aparecem no seu extrato. O acompanhamento é manual: o Clarevo não se conecta a banco nem a corretora, e o valor só muda com o que você registra.
 
 A rentabilidade dos meses fechados aparece ao lado do CDI e do IPCA do mesmo período, com dados públicos do Banco Central. Não é recomendação de investimento, e o que rendeu no passado não garante o futuro.
 

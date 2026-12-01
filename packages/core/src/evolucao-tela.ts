@@ -233,7 +233,7 @@ export const EVOLUTION_TEXT = {
     /** Nenhum mês dos exibidos tem lançamentos. */
     noRecordsTitle: 'Sem registros nestes meses',
     noRecordsBody: (metric: EvolutionMetric): string =>
-      `Mês sem anotação não quer dizer mês sem ${THINGS[metric]}: aqui aparece só o que está registrado na Clarevo.`,
+      `Mês sem anotação não quer dizer mês sem ${THINGS[metric]}: aqui aparece só o que está registrado no Clarevo.`,
     noRecordsAction: { recebido: 'Registrar recebimento', pago: 'Anotar gasto' } as Record<EvolutionMetric, string>,
     /** Com menos de 36 meses na janela: o convite a olhar mais meses (null com 36). */
     olderMonths: (windowMonths: EvolutionWindow): string | null =>
@@ -417,7 +417,7 @@ export const EVOLUTION_TEXT = {
       noBaseAction: 'Informar renda de referência',
       noRecordsTitle: 'Sem registros nestes meses',
       noRecordsBody:
-        'Mês sem conta anotada não quer dizer mês sem contas: aqui aparece só o que está registrado na Clarevo. Só meses já fechados entram aqui.',
+        'Mês sem conta anotada não quer dizer mês sem contas: aqui aparece só o que está registrado no Clarevo. Só meses já fechados entram aqui.',
       noRecordsAction: 'Anotar conta a pagar',
       savingsBody: 'Não há meta criada nestes meses. Só meses já fechados entram aqui.',
       savingsAction: 'Criar meta',

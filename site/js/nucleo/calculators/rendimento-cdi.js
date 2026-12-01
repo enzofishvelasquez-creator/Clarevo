@@ -14,7 +14,7 @@ export const RENDIMENTO_CDI_RESULT_MAX_CENTS = 99_999_999_999_999;
 export const RENDIMENTO_CDI_FIELDS = {
     valor: moneyField('Quanto vai aplicar', 'quanto vai aplicar', '10.000,00'),
     percentual: rateField('Percentual do CDI (%)', 'o percentual do CDI', '100', RENDIMENTO_CDI_PERCENT_MIN_BP, RENDIMENTO_CDI_PERCENT_MAX_BP, 'Use de 1% a 300% do CDI.', 'Quanto do CDI a aplicação rende, como 100 para 100% do CDI.'),
-    cdiAno: rateField('CDI ao ano (%)', 'o CDI ao ano', '10', 0, RENDIMENTO_CDI_RATE_MAX_BP, 'Use de 0% a 30% ao ano.', 'Você informa o CDI que quer testar. A Clarevo não sugere taxas, produtos nem instituições.'),
+    cdiAno: rateField('CDI ao ano (%)', 'o CDI ao ano', '10', 0, RENDIMENTO_CDI_RATE_MAX_BP, 'Use de 0% a 30% ao ano.', 'Você informa o CDI que quer testar. O Clarevo não sugere taxas, produtos nem instituições.'),
     meses: countField('Por quantos meses', 'por quantos meses', 1, RENDIMENTO_CDI_MONTHS_MAX, 'Use de 1 a 600 meses.', 'De 1 a 600'),
     imposto: {
         label: 'Imposto de Renda',

@@ -69,7 +69,7 @@ export default function ConfirmarEmail() {
       await auth.resendConfirmation(email);
       setCooldown(RESEND_INTERVAL_SECONDS);
       setRefocus(true);
-      setMessage({ tone: 'info', text: 'A Clarevo enviou um novo link.' });
+      setMessage({ tone: 'info', text: 'O Clarevo enviou um novo link.' });
     } catch (e) {
       if (e instanceof AuthError && e.code === 'aguarde' && e.retryAfterSeconds) {
         setCooldown(e.retryAfterSeconds);

@@ -123,7 +123,7 @@ export function withdrawalAfterText(after: WithdrawalAfter | null, timeZone: str
     case 'beneficio':
       return 'Depois, o acesso completo continua pelo benefício da sua empresa.';
     case 'cortesia':
-      return 'Depois, o acesso completo continua pela cortesia da Clarevo.';
+      return 'Depois, o acesso completo continua pela cortesia do Clarevo.';
     default:
       return WITHDRAWAL_AFTER_RULE;
   }
@@ -153,9 +153,9 @@ export const WEB_WITHDRAWAL_TEXT = {
   confirmTitle: (amountCents: number) => `Desistir e receber ${formatBRL(amountCents)} de volta?`,
   confirmRefund: (meio: WithdrawalMethod, amountCents: number) =>
     meio === 'pix'
-      ? `A Clarevo devolve o valor integral, ${formatBRL(amountCents)}, por Pix, para a conta de onde saiu o pagamento.`
-      : `A Clarevo devolve o valor integral, ${formatBRL(amountCents)}, no mesmo cartão usado na compra.`,
-  cardTiming: 'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende da Clarevo.',
+      ? `O Clarevo devolve o valor integral, ${formatBRL(amountCents)}, por Pix, para a conta de onde saiu o pagamento.`
+      : `O Clarevo devolve o valor integral, ${formatBRL(amountCents)}, no mesmo cartão usado na compra.`,
+  cardTiming: 'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende do Clarevo.',
   cardCancel: 'A assinatura é cancelada na hora, e nada mais é cobrado.',
   whenChanges: 'A situação muda nesta tela em alguns minutos, quando o Asaas confirmar a devolução.',
   confirmAction: 'Desistir e receber de volta',

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Vídeos animados para o canal da Clarevo no YouTube (D-130, item 6). Conteúdo em `scripts/youtube/videos.js`, tirado dos temas de
+ * Vídeos animados para o canal do Clarevo no YouTube (D-130, item 6). Conteúdo em `scripts/youtube/videos.js`, tirado dos temas de
  * Aprender (fonte, data de revisão e exemplo testado no `packages/core`).
  *
  * Como sai: cada cena é desenhada em HTML (1920 x 1080, cores e fonte da marca: DM Sans, como nas artes do Canva, e o logotipo de
@@ -43,7 +43,8 @@ const W = 1920;
 const H = 1080;
 const CARACTERES_POR_SEGUNDO = 15;
 /** Travessão, meio-travessão, a expressão que o CLAUDE.md proíbe, a marca no masculino e palavras que o app não diz. */
-const PROIBIDO = /[—–]|faz(er|endo|ia)? sentido|\b(o|do|no|pelo) Clarevo\b|\bsaldo\b|economi[zs]|enriquec/i;
+// D-134 (30/11/2026): a marca é masculina ("o Clarevo"); o feminino é que fica fora das regras.
+const PROIBIDO = /[—–]|faz(er|endo|ia)? sentido|(?<![\p{L}\p{N}_])(a|da|na|pela|à|uma) Clarevo(?![\p{L}\p{N}_])|\bsaldo\b|economi[zs]|enriquec/iu;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arquivoUrl = (rel) => `file://${path.join(RAIZ, rel)}`;

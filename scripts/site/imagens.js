@@ -52,7 +52,7 @@ const LARGURA_LARGA = 960;
 /** `id` vira `imagens/<id>.png`. `alt` descreve a tela sem repetir a legenda. */
 const IMAGENS = [
   // As telas de O app e do kit de imprensa, sem o selo (27/11/2026), no tamanho da captura da App Store de 6,3 pol. (1206 x 2622).
-  { id: 'resumo', origem: `${NOVIDADES}/app-resumo.png`, largura: LARGURA_CELULAR, alt: 'Tela Resumo da Clarevo, com a diferença do mês, o recebido, o pago, o que ainda vence e o botão Anotar gasto.' },
+  { id: 'resumo', origem: `${NOVIDADES}/app-resumo.png`, largura: LARGURA_CELULAR, alt: 'Tela Resumo do Clarevo, com a diferença do mês, o recebido, o pago, o que ainda vence e o botão Anotar gasto.' },
   { id: 'anotar', origem: `${NOVIDADES}/app-anotar-gasto.png`, largura: LARGURA_CELULAR, alt: 'Tela Anotar gasto, com descrição, valor, forma de pagamento, categoria e data.' },
   { id: 'contas', origem: `${NOVIDADES}/app-contas-a-pagar.png`, largura: LARGURA_CELULAR, alt: 'Tela Contas a pagar, com as contas do mês, os vencimentos e o total que ainda falta pagar.' },
   { id: 'cartoes', origem: `${NOVIDADES}/app-cartoes.png`, largura: LARGURA_CELULAR, alt: 'Tela de um cartão de crédito, com o limite usado, a fatura atual e as próximas faturas.' },
@@ -96,7 +96,7 @@ const CAPAS_DOS_VIDEOS = VIDEOS.map((v) => ({ id: `video-${v.id}`, origem: `site
 
 /** Ilustrações da marca feitas no repositório (SVG), para a matéria sem tela. Largura e altura são as do desenho (`viewBox`). */
 const ILUSTRACOES = [
-  { id: 'ilustracao-decimo-terceiro', origem: 'site-src/imagens/ilustracoes/decimo-terceiro.svg', alt: 'Ilustração da Clarevo: uma folha de calendário com 13º em destaque e uma pilha de moedas.' },
+  { id: 'ilustracao-decimo-terceiro', origem: 'site-src/imagens/ilustracoes/decimo-terceiro.svg', alt: 'Ilustração do Clarevo: uma folha de calendário com 13º em destaque e uma pilha de moedas.' },
 ];
 
 const memoria = new Map();

@@ -798,7 +798,7 @@ function varrerPagina() {
       ok('notícias: as do gov.br (Receita Federal) com a linha fina do próprio feed como resumo e "Ler na fonte"', receita.length === 2 && receita.every((i) => i.resumo && i.acao === 'Ler na fonte'), JSON.stringify(receita));
       ok('notícias: as do Banco Central (só resumo pela licença) sem resumo tirado do texto', itens.filter((i) => i.fonteEmNegrito === 'Banco Central do Brasil').every((i) => i.resumo === null && i.acao === 'Ler na fonte'));
       ok('notícias: o aviso sem JavaScript e os links para as fontes somem com a lista; a hora da consulta aparece', !(await visivel(p, '[data-estado="sem-js"]')) && !(await visivel(p, '[data-fontes-para-ler]')) && /^Atualizado em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}, horário de Brasília\.$/.test(await textoDe(p, '[data-noticias-atualizado]')));
-      ok('notícias: o aviso de mercado da CVM no rodapé e a linha de onde vêm as notícias', (await textoDe(p, '.rodape-aviso')) === 'Conteúdo educativo. Não é recomendação nem análise de valores mobiliários.' && (await textoDe(p, '#de-onde + p')).startsWith('O servidor da Clarevo lê os feeds públicos'));
+      ok('notícias: o aviso de mercado da CVM no rodapé e a linha de onde vêm as notícias', (await textoDe(p, '.rodape-aviso')) === 'Conteúdo educativo. Não é recomendação nem análise de valores mobiliários.' && (await textoDe(p, '#de-onde + p')).startsWith('O servidor do Clarevo lê os feeds públicos'));
       ok('/api/noticias: o servidor buscou só os cinco feeds configurados, uma vez, só com Accept e User-Agent do site e sem seguir redirecionamento', chamadasFeeds.length - antes === 5 && chamadasFeeds.slice(antes).every((c) => FEEDS_NOTICIAS[c.url] && c.cabecalhos['User-Agent'] === 'clarevo-site' && Object.keys(c.cabecalhos).sort().join() === 'Accept,User-Agent' && c.redirect === 'manual'), JSON.stringify(chamadasFeeds.slice(antes)));
       ok('/api/noticias: JSON, guarda de 15 minutos no navegador e a política de segurança do site', lista.headers()['content-type'] === 'application/json; charset=utf-8' && lista.headers()['cache-control'] === 'public, max-age=900' && /img-src 'self'/.test(lista.headers()['content-security-policy'] || ''));
       ok('notícias: nenhuma imagem de outro site na lista', await p.evaluate((o) => [...document.images].every((i) => i.src.startsWith(o)) && performance.getEntriesByType('resource').every((r) => r.name.startsWith(o)), origem));
@@ -1064,7 +1064,7 @@ function varrerPagina() {
       await q.close();
     }
 
-    // 7c2. As fontes das matérias (D-115): "Na Clarevo" e, quando há fonte de fora, "Fontes oficiais", em listas sem numeração e sem lista
+    // 7c2. As fontes das matérias (D-115): "No Clarevo" e, quando há fonte de fora, "Fontes oficiais", em listas sem numeração e sem lista
     // dentro de lista; cada link com texto; títulos em ordem (h2 Fontes, h3 de cada grupo); a linha da publicação e "Voltar para Novidades".
     {
       const p = await pagina();
@@ -1084,11 +1084,11 @@ function varrerPagina() {
           };
         });
         const comExternas = /13o-salario|novembro/.test(post);
-        const esperado = ['H2:Fontes', 'H3:Na Clarevo', ...(comExternas ? ['H3:Fontes oficiais'] : [])];
+        const esperado = ['H2:Fontes', 'H3:No Clarevo', ...(comExternas ? ['H3:Fontes oficiais'] : [])];
         if (JSON.stringify(f.titulos) !== JSON.stringify(esperado)) achados.push(`${post}: títulos ${JSON.stringify(f.titulos)}`);
         if (f.aninhadas || f.semTexto || f.externasSemOrganizacao || !f.temas.every(Boolean) || !f.revisao || !f.voltar) achados.push(`${post}: ${JSON.stringify(f)}`);
       }
-      ok(`novidades: em ${POSTS.length} matérias, as Fontes em "Na Clarevo" e "Fontes oficiais", sem numeração nem lista dentro de lista, com a organização, o título e a data de cada fonte`, achados.length === 0, achados.join(' | '));
+      ok(`novidades: em ${POSTS.length} matérias, as Fontes em "No Clarevo" e "Fontes oficiais", sem numeração nem lista dentro de lista, com a organização, o título e a data de cada fonte`, achados.length === 0, achados.join(' | '));
       await p.close();
     }
 
@@ -1176,7 +1176,7 @@ function varrerPagina() {
       }
       await p.click('main > section.bloco .acoes a:text-is("Comparar os planos")');
       await p.waitForURL(/\/planos$/);
-      ok('planos: "Comparar os planos" volta ao resumo', (await p.textContent('h1')) === 'Planos da Clarevo');
+      ok('planos: "Comparar os planos" volta ao resumo', (await p.textContent('h1')) === 'Planos do Clarevo');
       const largas = [];
       for (const largura of [320, 390, 1280]) {
         await p.setViewportSize({ width: largura, height: 900 });
@@ -1313,7 +1313,7 @@ function varrerPagina() {
     // 7c4. Celulares no centro dos cartões, "Quem vê os seus dados" em Segurança e a faixa de confiança da capa (D-115). Em 1280 px, a
     // moldura de cada celular fica no centro do cartão que a tem (início, O app, Para empresas) e, em Segurança, no centro da coluna dela,
     // ao lado dos quatro cartões em 2 x 2, com a mesma altura em cada linha. A faixa da capa (início e O app) é um link só para a página
-    // Segurança e privacidade (desde 19/11/2026; antes, para o bloco "O que a Clarevo não faz", que ficou recolhido no fim dela), e as
+    // Segurança e privacidade (desde 19/11/2026; antes, para o bloco "O que o Clarevo não faz", que ficou recolhido no fim dela), e as
     // seções antigas saíram. Em Segurança, a parte visível começa pelo essencial, quem vê, como protegemos e o que guardamos, e quatro
     // perguntas recolhidas (fechadas) ficam no fim, com o aviso de saúde dentro da primeira. Nada passa da largura da tela em 320, 390 e 1280 px.
     {
@@ -1375,14 +1375,14 @@ function varrerPagina() {
       }));
       ok('faixa de confiança: o link abre Segurança e privacidade no topo; a parte visível começa pelo essencial, quem vê, como protegemos e o que guardamos; as quatro perguntas do fim começam fechadas, sem caixa, e só a linha dos links vem depois delas',
         seg.titulo === 'Segurança e privacidade' && seg.topo === 0 && JSON.stringify(seg.secoes) === JSON.stringify(['essencial', 'quem-ve', 'protecao', 'guardamos', 'detalhes']) &&
-        JSON.stringify(seg.duvidas.map((d) => [d.id, d.resumo])) === JSON.stringify([['nao-faz', 'O que a Clarevo faz e não faz'], ['nao-guardamos', 'Dados que a Clarevo não guarda'], ['este-site', 'Sobre este site'], ['excluir', 'Como excluir a conta']]) &&
+        JSON.stringify(seg.duvidas.map((d) => [d.id, d.resumo])) === JSON.stringify([['nao-faz', 'O que o Clarevo faz e não faz'], ['nao-guardamos', 'Dados que o Clarevo não guarda'], ['este-site', 'Sobre este site'], ['excluir', 'Como excluir a conta']]) &&
         seg.duvidas.every((d) => !d.aberta && !d.caixa) && !seg.avisoVisivel && seg.ultimo && seg.links.length === 0, JSON.stringify(seg));
-      // Abrir "O que a Clarevo faz e não faz" (pelo teclado: foco no resumo e Enter) mostra os cinco itens, a nota e o aviso de saúde.
+      // Abrir "O que o Clarevo faz e não faz" (pelo teclado: foco no resumo e Enter) mostra os cinco itens, a nota e o aviso de saúde.
       const resumo = p.locator('#nao-faz > summary');
       await resumo.focus();
       await p.keyboard.press('Enter');
-      const aberto = await p.evaluate(() => { const d = document.querySelector('#nao-faz'); return { aberta: d.open, itens: d.querySelectorAll('li').length, aviso: [...d.querySelectorAll('p')].some((e) => /^A Clarevo não é atendimento de saúde e não promete resultado financeiro/.test(e.textContent) && e.checkVisibility()), outras: [...document.querySelectorAll('details.duvida:not(#nao-faz)')].every((x) => !x.open) }; });
-      ok('segurança: Enter no resumo abre "O que a Clarevo faz e não faz", com os cinco itens e o aviso de saúde, e as outras perguntas continuam fechadas', aberto.aberta && aberto.itens === 5 && aberto.aviso && aberto.outras, JSON.stringify(aberto));
+      const aberto = await p.evaluate(() => { const d = document.querySelector('#nao-faz'); return { aberta: d.open, itens: d.querySelectorAll('li').length, aviso: [...d.querySelectorAll('p')].some((e) => /^O Clarevo não é atendimento de saúde e não promete resultado financeiro/.test(e.textContent) && e.checkVisibility()), outras: [...document.querySelectorAll('details.duvida:not(#nao-faz)')].every((x) => !x.open) }; });
+      ok('segurança: Enter no resumo abre "O que o Clarevo faz e não faz", com os cinco itens e o aviso de saúde, e as outras perguntas continuam fechadas', aberto.aberta && aberto.itens === 5 && aberto.aviso && aberto.outras, JSON.stringify(aberto));
       const largas = [];
       for (const largura of [320, 390, 1280]) {
         await p.setViewportSize({ width: largura, height: 900 });
@@ -1662,7 +1662,7 @@ function varrerPagina() {
       for (const c of ['', 'sobre', 'seguranca', 'empresas/']) {
         await p.goto(`${origem}/${c}`);
         onde[c || 'início'] = await p.evaluate(() => {
-          const ps = [...document.querySelectorAll('main p')].filter((e) => /A Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental/.test(e.textContent));
+          const ps = [...document.querySelectorAll('main p')].filter((e) => /O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental/.test(e.textContent));
           return { n: ps.length, recolhido: ps.length > 0 && ps.every((e) => e.closest('details.duvida') && !e.closest('details.duvida').open && !e.checkVisibility()), ressalvas: ps.some((e) => e.matches('.nota-ressalvas')), fimAntigo: document.querySelectorAll('.aviso-final').length };
         });
       }
@@ -1812,7 +1812,7 @@ function varrerPagina() {
       const CONVITES = {
         'início': [['Criar conta grátis', CRIAR]], comece: [['Criar conta grátis', CRIAR]], web: [['Criar conta grátis', CRIAR]], planos: [['Criar conta grátis', CRIAR]],
         'planos/individual': [['Criar conta grátis', `${CRIAR}?plano=individual`]], 'planos/familia': [['Criar conta grátis', `${CRIAR}?plano=familia`]],
-        'calculadoras/reserva': [['crie a sua conta na Clarevo', CRIAR]],
+        'calculadoras/reserva': [['crie a sua conta no Clarevo', CRIAR]],
       };
       ok('estado do produto, antes do lançamento (27/11/2026): "Criar conta grátis" só na seção Planos do início, nos planos (com o plano da página), em Comece aqui e em Use no navegador, e a linha do fim nas páginas de conteúdo, sempre com "A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado."; nenhum no menu, em O app, no MEI, em Sobre nem no kit de imprensa',
         Object.entries(pre).every(([c, x]) => JSON.stringify(x.convite) === JSON.stringify(CONVITES[c] || []) && x.conviteNoMenu === 0 && (!CONVITES[c] || x.linhaDoConvite)),
@@ -1844,7 +1844,7 @@ function varrerPagina() {
         chegadas.push([c, await p.textContent('h1'), (await p.$$('.plano .fita-em-breve')).length]);
       }
       ok('estado do produto, antes do lançamento: "Assine aqui" clicado leva à seção Planos no início e a planos.html em O app, Use no navegador, MEI e Comece aqui, sempre com a fita "Em breve" nos dois cartões',
-        naSecao.hash === '#planos' && Math.abs(naSecao.topo) < 120 && naSecao.fitas === 2 && chegadas.every(([, h1, fitas]) => h1 === 'Planos da Clarevo' && fitas === 2), JSON.stringify({ naSecao, chegadas }));
+        naSecao.hash === '#planos' && Math.abs(naSecao.topo) < 120 && naSecao.fitas === 2 && chegadas.every(([, h1, fitas]) => h1 === 'Planos do Clarevo' && fitas === 2), JSON.stringify({ naSecao, chegadas }));
       await p.close();
       // Antes do lançamento, os cliques do menu e de O app levam à tela de entrar (/entrar), e nunca à tela inicial do app web; desde
       // 27/11/2026, o convite "Criar conta grátis" (e a linha do fim das páginas de conteúdo) leva à tela de criar conta, com o plano da página.
@@ -1929,7 +1929,7 @@ function varrerPagina() {
           JSON.stringify({ inicio: pos['início'].capa, selos: pos['início'].selos, mei: pos.mei.capa, comece: pos.comece.selos, capaLancada }));
         await q.goto(`${lancado.url}/`);
         const fim = await q.textContent('.chamada-final p');
-        ok('estado do produto, lançado: a chamada final do início diz que a Clarevo está aberta, na web, na App Store e no Google Play, com o teste grátis', fim.endsWith('A Clarevo está aberta para todas as pessoas na web, na App Store e no Google Play. Toda conta começa com 14 dias grátis, sem cartão.'), fim);
+        ok('estado do produto, lançado: a chamada final do início diz que o Clarevo está aberto, na web, na App Store e no Google Play, com o teste grátis', fim.endsWith('O Clarevo está aberto para todas as pessoas na web, na App Store e no Google Play. Toda conta começa com 14 dias grátis, sem cartão.'), fim);
         // D-129: lançado, o cabeçalho ("Entrar" ao lado de "Assine aqui", sem "Segurança") continua numa linha a 1120 e 1440 px.
         const cabecalhos = [];
         for (const largura of [1120, 1440]) {
@@ -2017,7 +2017,7 @@ function varrerPagina() {
       await p.locator('#pergunta-banco > summary').focus();
       await p.keyboard.press('Enter');
       const aberta = await p.evaluate(() => ({ banco: document.querySelector('#pergunta-banco').open, texto: document.querySelector('#pergunta-banco .duvida-corpo').innerText, outras: [...document.querySelectorAll('#perguntas ~ .duvidas details:not(#pergunta-banco)')].every((d) => !d.open) }));
-      ok('início: Enter no resumo abre "A Clarevo se conecta ao meu banco?", com a resposta verdadeira, e as outras continuam fechadas', aberta.banco && aberta.outras && aberta.texto.startsWith('Não. A Clarevo não se conecta a bancos e não pede senha bancária.') && !/Open Finance|em breve|futur/i.test(aberta.texto), JSON.stringify(aberta));
+      ok('início: Enter no resumo abre "O Clarevo se conecta ao meu banco?", com a resposta verdadeira, e as outras continuam fechadas', aberta.banco && aberta.outras && aberta.texto.startsWith('Não. O Clarevo não se conecta a bancos e não pede senha bancária.') && !/Open Finance|em breve|futur/i.test(aberta.texto), JSON.stringify(aberta));
       // O respiro do texto embaixo dos botões (D-128): a linha curta da capa e, no fim, nada colado nos botões; o cabeçalho numa linha a 1120 px.
       const medidas = [];
       for (const largura of [390, 1120, 1440]) {
@@ -2037,11 +2037,11 @@ function varrerPagina() {
       // "Ver como é usar no navegador" leva a Use no navegador.
       await p.goto(`${origem}/`);
       await Promise.all([p.waitForURL(/\/web$/), p.click('#na-web ~ .acoes a, section[aria-labelledby="na-web"] .acoes a')]);
-      ok('início: "Ver como é usar no navegador" abre Use a Clarevo no navegador', (await p.textContent('h1')) === 'Use a Clarevo no navegador', p.url());
+      ok('início: "Ver como é usar no navegador" abre Use o Clarevo no navegador', (await p.textContent('h1')) === 'Use o Clarevo no navegador', p.url());
       await p.close();
     }
 
-    // 7c12. Use a Clarevo no navegador (web.html, D-128): a página da versão web, com "Assine aqui" e "Conheça o app", a demonstração como link
+    // 7c12. Use o Clarevo no navegador (web.html, D-128): a página da versão web, com "Assine aqui" e "Conheça o app", a demonstração como link
     // de texto discreto, as duas telas de verdade do computador (carregadas, do próprio site), o pagamento na web com cartão ou Pix pelo
     // serviço de pagamento e os mesmos preços, no menu ("Na web", também no menu do celular) e nada passando da largura da tela.
     {
@@ -2066,7 +2066,7 @@ function varrerPagina() {
         };
       });
       ok('web: o título, as seções (os vídeos do computador logo depois da capa), "Assine aqui" (para os planos) e "Conheça o app", a demonstração como link de texto menor (não botão, com noopener), os quatro vídeos do computador com capa e descrição, cartão ou Pix pelo serviço de pagamento com os mesmos preços, sem desconto, e "Na web" marcado no menu',
-        web.h1 === 'Use a Clarevo no navegador' && JSON.stringify(web.secoes) === JSON.stringify(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']) &&
+        web.h1 === 'Use o Clarevo no navegador' && JSON.stringify(web.secoes) === JSON.stringify(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']) &&
         JSON.stringify(web.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
         web.demo && web.demo.texto === 'Ver uma demonstração com dados fictícios' && !web.demo.botao && /noopener/.test(web.demo.rel) && web.demo.fonte <= 16 &&
         web.telas.length === 4 && web.telas.every((t) => t.ok && t.local && t.alt) && web.capturasParadas === 0 && web.pagar && !web.proibido && web.menuAtual === 'Na web', JSON.stringify(web));
@@ -2074,7 +2074,7 @@ function varrerPagina() {
       await p.goto(`${origem}/`);
       await p.click('details.menu-movel > summary');
       await Promise.all([p.waitForURL(/\/web$/), p.click('details.menu-movel a:text-is("Na web")')]);
-      ok('web: "Na web" no menu do celular abre a página', (await p.textContent('h1')) === 'Use a Clarevo no navegador', p.url());
+      ok('web: "Na web" no menu do celular abre a página', (await p.textContent('h1')) === 'Use o Clarevo no navegador', p.url());
       const largas = [];
       for (const largura of [320, 390, 1280]) {
         await p.setViewportSize({ width: largura, height: 900 });
@@ -2189,7 +2189,7 @@ function varrerPagina() {
       const foco = await p.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { cta: a.classList.contains('menu-cta'), texto: a.textContent, visivel: a.matches(':focus-visible'), contorno: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2 }; });
       ok('cabeçalho (27/11): de 768 a 1119 px, "Entrar" à vista ao lado de "Menu" (abaixo de 768 px, só "Menu"; de 1120 px, o menu em linha), numa linha e sem passar da largura de 320 a 1440 px; o Tab chega a "Entrar" com o contorno do foco',
         errados.length === 0 && foco.cta && foco.texto === 'Entrar' && foco.visivel && foco.contorno, JSON.stringify({ errados: errados.slice(0, 5), foco }));
-      // A linha para o app no fim das páginas de conteúdo: desde 27/11/2026, antes do lançamento, "crie a sua conta na Clarevo", para a tela
+      // A linha para o app no fim das páginas de conteúdo: desde 27/11/2026, antes do lançamento, "crie a sua conta no Clarevo", para a tela
       // de criar conta do app web, com a linha do convite. Aqui só o endereço e o lugar: o clique é seguido com o app web falso do teste, no
       // bloco do estado do produto ("convite de aprender/"), e nunca abre o app web de verdade.
       const pontes = [];
@@ -2197,8 +2197,8 @@ function varrerPagina() {
         await p.goto(`${origem}/${c}`);
         pontes.push(await p.evaluate(() => { const a = document.querySelector('main > .bloco-ponte .ponte a'); return a ? [a.textContent, a.href, a.closest('main').lastElementChild === a.closest('.bloco-ponte'), a.closest('.ponte').textContent.includes('A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado.')] : null; }));
       }
-      ok('ponte para o app (27/11): no fim de Aprender, de uma calculadora, da Ajuda e das Novidades, "crie a sua conta na Clarevo" para a tela de criar conta, com a linha do convite, por último no conteúdo',
-        pontes.every((x) => x && x[0] === 'crie a sua conta na Clarevo' && x[1] === 'https://app.clarevo.app.br/criar-conta' && x[2] && x[3]), JSON.stringify(pontes));
+      ok('ponte para o app (27/11): no fim de Aprender, de uma calculadora, da Ajuda e das Novidades, "crie a sua conta no Clarevo" para a tela de criar conta, com a linha do convite, por último no conteúdo',
+        pontes.every((x) => x && x[0] === 'crie a sua conta no Clarevo' && x[1] === 'https://app.clarevo.app.br/criar-conta' && x[2] && x[3]), JSON.stringify(pontes));
       // Use no navegador: "Use como app no celular", com os passos do iPhone e do Android.
       await p.setViewportSize({ width: 390, height: 844 });
       await p.goto(`${origem}/web`);
@@ -2247,7 +2247,7 @@ function varrerPagina() {
     }
 
     // 8. Espaçamento em todas as páginas (pedido do Enzo em 12/11/2026: "esse é um erro de espaçamento básico, precisamos evitar eles, em
-    // toda a Clarevo"): em 360, 768, 900 e 1280 px, nenhum cartão, moldura ou bloco com fundo ou borda encosta em outro ou fica por cima
+    // todo o Clarevo"): em 360, 768, 900 e 1280 px, nenhum cartão, moldura ou bloco com fundo ou borda encosta em outro ou fica por cima
     // dele (menos de 8 px entre os dois, nos dois sentidos), e nada passa da largura da tela. Da varredura do mesmo dia: nenhum cartão
     // sozinho na última linha de uma grade; nenhum título de seção mais perto do que vem antes do que do próprio conteúdo; nenhum texto
     // colado numa caixa ou numa grade de cartões; nenhuma caixa com o primeiro ou o último item somando margem ao respiro dela (o de baixo

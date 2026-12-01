@@ -290,7 +290,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       confere: ['Diferença do mês', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'Ainda a pagar neste mês'],
     },
     {
-      // Anotar por mensagem (D-080, D-081): o que dá para mandar ao bot da Clarevo; na demonstração, a tela abre pelo endereço e só explica.
+      // Anotar por mensagem (D-080, D-081): o que dá para mandar ao bot do Clarevo; na demonstração, a tela abre pelo endereço e só explica.
       id: 'loja-2-mensagem',
       frase: 'Anote um gasto com uma mensagem',
       abrir: async (f) => {
@@ -537,7 +537,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
           confere: ['Comprovante lido: Pix enviado', 'R$ 58,90', 'preencheu o que o comprovante informa'],
         },
         {
-          // Anotar por mensagem (D-080, D-081): o que dá para mandar ao bot da Clarevo no Telegram.
+          // Anotar por mensagem (D-080, D-081): o que dá para mandar ao bot do Clarevo no Telegram.
           id: '10_telegram',
           endereco: '/conta/telegram',
           abrir: async () => { await f.esperar('O que dá para mandar'); await p.waitForTimeout(600); },

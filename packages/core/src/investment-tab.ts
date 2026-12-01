@@ -179,7 +179,7 @@ export const HOW_CALC_TEXT = {
   openHint: 'Explica cada número do card',
   title: 'Como a conta é feita',
   close: 'Fechar',
-  note: 'A Clarevo faz a conta só com o que você registra. O extrato de cada instituição é o que vale.',
+  note: 'O Clarevo faz a conta só com o que você registra. O extrato de cada instituição é o que vale.',
 } as const;
 
 export interface HowLine {
@@ -244,7 +244,7 @@ export const INVESTMENT_TEMPLATE_TEXT = {
     banco: 'Um título de banco que você já tem, com a taxa do contrato.',
     outro: 'Ações, fundos, previdência, criptoativos ou outro tipo.',
   } as Readonly<Record<InvestmentTemplate, string>>,
-  note: 'São só modelos para registrar o que você já tem. A Clarevo não indica onde investir.',
+  note: 'São só modelos para registrar o que você já tem. O Clarevo não indica onde investir.',
 } as const;
 
 export interface InvestmentTemplatePreset {

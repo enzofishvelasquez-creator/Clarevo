@@ -156,7 +156,7 @@ O Playbook e o Manual de Redes Sociais v2.2 (24/10/2026) passaram a tratar o bem
 
 - **Para empresas (site).** A proposta passa a ser apresentada como integração do cuidado financeiro ao programa de bem-estar da empresa, e a página ganha um bloco curto, "Bem-estar financeiro e a NR-1". Como o site inteiro só vai ao ar depois desta revisão (o `--final` recusa a frase de rascunho dos textos legais), a resposta à pergunta 35 faz parte do que libera a publicação; se o advogado pedir mudança, o ajuste é em `scripts/site/paginas/empresas.js`.
 - **O que a página diz que não está incluído.** Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco. Só entrariam em uma proposta com escopo e contratação confirmados.
-- **Saúde.** "A Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade." O Playbook manda distinguir associação de causalidade: a página diz que a vida financeira é uma dimensão do bem-estar, entre outras, e que o app não tem eficácia clínica comprovada, sem supor que ela cause ou resolva algo na saúde mental.
+- **Saúde.** "O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade." O Playbook manda distinguir associação de causalidade: a página diz que a vida financeira é uma dimensão do bem-estar, entre outras, e que o app não tem eficácia clínica comprovada, sem supor que ela cause ou resolva algo na saúde mental.
 
 **Redação proposta para o bloco da NR-1 (seis itens e uma nota)**
 
@@ -331,4 +331,17 @@ Também desde 26/10/2026, os e-mails da Clarevo ficam no Zoho Mail, no domínio 
 |---|---|---|
 | 73 | Aviso de fim do teste por e-mail | Ligar o aviso (depois da abertura da venda) |
 | 74 | Desistência em 7 dias pela web | Ligar o botão; junto com a 64, a abertura da venda na web |
+
+## o) A marca no masculino (D-134, 30/11/2026)
+
+Em 30/11/2026, o Enzo decidiu que a marca passa a ser tratada no masculino em tudo: "o Clarevo", "do Clarevo", "no Clarevo", "ao Clarevo", "pelo Clarevo", com a concordância ("o Clarevo é gratuito"). Isso substitui a decisão de 25/10/2026 (seção j), que tratava a marca no feminino. O app, o site, as lojas, o guia e o kit de imprensa já foram trocados. Os Termos de Uso, a Política de Privacidade, a página de exclusão de conta e o histórico de versões continuam no feminino, porque estão com você.
+
+75. **A troca nos textos jurídicos.** É só mudança de redação: artigo, contrações, concordância e pronomes que se referem à marca. Nenhuma regra muda, e nenhuma promessa entra ou sai.
+    - (a) Pode aplicar a troca na versão final que você vai devolver? Proposta: sim, junto com as outras respostas.
+    - (b) Uma mudança só de redação, sem mudar regra, pede nova versão dos Termos e da Política e um novo aceite de quem já tem conta? Proposta: não, porque os textos ainda estão na versão preliminar em revisão; a troca entra na primeira versão final.
+    - (c) A razão social e o CNPJ não mudam: "Clarevo é a marca de [razão social]" continua como está.
+
+| Pergunta | Assunto | O que ela bloqueia |
+|---|---|---|
+| 75 | A marca no masculino nos textos jurídicos | Nada; entra junto da versão final dos textos |
 

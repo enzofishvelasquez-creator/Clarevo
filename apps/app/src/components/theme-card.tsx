@@ -10,7 +10,7 @@ import { colors, colorScheme, space } from '@/theme/tokens';
 
 /**
  * Conta › Tema (D-112, complementa a D-096): "Igual ao aparelho" (o padrão, marcado de início), "Claro" e "Escuro", com a frase de que,
- * por padrão, a Clarevo segue o tema do aparelho. A escolha fica só neste aparelho (`lib/theme-choice.ts`) e sai ao sair da conta. As
+ * por padrão, o Clarevo segue o tema do aparelho. A escolha fica só neste aparelho (`lib/theme-choice.ts`) e sai ao sair da conta. As
  * cores desta abertura não mudam ao escolher: com uma escolha diferente da que vale agora, o card diz que ela vale na próxima abertura e
  * oferece "Aplicar agora", que reabre o app (na web, recarrega a página) só quando a pessoa toca.
  */

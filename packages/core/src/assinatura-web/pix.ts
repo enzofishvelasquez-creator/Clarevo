@@ -1,6 +1,6 @@
 /**
  * Pix mês a mês na assinatura pela web (D-093, caminho B escolhido pelo Enzo em 11/11/2026; docs/39, seção 6). O que a função do servidor
- * e o app dividem: a referência da Clarevo no Checkout do Asaas, a tolerância e a janela para pagar o próximo período. Cada pagamento por
+ * e o app dividem: a referência do Clarevo no Checkout do Asaas, a tolerância e a janela para pagar o próximo período. Cada pagamento por
  * Pix vale um mês, a partir do dia do pagamento ou do fim do período já pago (o que vier depois), mais PIX_GRACE_DAYS de tolerância: a
  * mesma conta do banco (billing_pix_apply, migrações 0033 e 0047). Não é automático: a tela avisa perto do fim.
  *

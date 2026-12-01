@@ -1,7 +1,7 @@
 ---
-titulo: Conheça a Clarevo
+titulo: Conheça o Clarevo
 data: 2026-10-23
-resumo: A Clarevo é uma solução de bem-estar financeiro, apoiada por um aplicativo de finanças pessoais e da família. Veja o que ela faz, o que não faz e onde já dá para usar.
+resumo: O Clarevo é uma solução de bem-estar financeiro, apoiada por um aplicativo de finanças pessoais e da família. Veja o que ele faz, o que não faz e onde já dá para usar.
 autoria: Equipe Clarevo
 capa: post-resumo
 fontes:
@@ -10,7 +10,7 @@ fontes:
   - Para empresas | empresas/index.html
   - Política de privacidade | privacidade.html
 ---
-A Clarevo é uma solução de bem-estar financeiro para pessoas e empresas, apoiada por um aplicativo de finanças pessoais e da família. Cuidar da vida financeira faz parte de cuidar de você. No app, você anota o que recebe e o que paga, e ele mostra quanto entrou, quanto saiu e quanto ainda vai vencer, cada coisa separada da outra.
+O Clarevo é uma solução de bem-estar financeiro para pessoas e empresas, apoiada por um aplicativo de finanças pessoais e da família. Cuidar da vida financeira faz parte de cuidar de você. No app, você anota o que recebe e o que paga, e ele mostra quanto entrou, quanto saiu e quanto ainda vai vencer, cada coisa separada da outra.
 
 ## O que dá para fazer
 
@@ -24,9 +24,9 @@ A Clarevo é uma solução de bem-estar financeiro para pessoas e empresas, apoi
 
 O passeio completo, com telas da demonstração, está na página [O app](app/index.html).
 
-## O que a Clarevo não faz
+## O que o Clarevo não faz
 
-A Clarevo não é banco e não guarda o seu dinheiro. Não movimenta dinheiro, não oferece crédito e não recomenda produtos financeiros. Também não se conecta a contas bancárias: tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família. E não é atendimento de saúde: não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade.
+O Clarevo não é banco e não guarda o seu dinheiro. Não movimenta dinheiro, não oferece crédito e não recomenda produtos financeiros. Também não se conecta a contas bancárias: tudo o que aparece no app foi anotado ou importado por você ou pelas pessoas da sua Família. E não é atendimento de saúde: não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade.
 
 ## Onde usar
 
@@ -34,8 +34,8 @@ A versão web já funciona no navegador. Os aplicativos para iPhone e Android ai
 
 ## Cuidado com os seus dados
 
-A Clarevo não tem anúncios, não vende dados e não rastreia para publicidade. Não guarda o número completo do cartão, o código de segurança, a validade nem o CPF da nota fiscal. Você exclui a sua conta e os seus dados quando quiser, dentro do app. Veja o resumo em [Segurança e privacidade](seguranca.html) e o texto completo na [Política de privacidade](privacidade.html).
+O Clarevo não tem anúncios, não vende dados e não rastreia para publicidade. Não guarda o número completo do cartão, o código de segurança, a validade nem o CPF da nota fiscal. Você exclui a sua conta e os seus dados quando quiser, dentro do app. Veja o resumo em [Segurança e privacidade](seguranca.html) e o texto completo na [Política de privacidade](privacidade.html).
 
 ## Para empresas
 
-Uma empresa pode integrar o cuidado financeiro ao programa de bem-estar e oferecer a Clarevo como benefício. Ela nunca vê as finanças de ninguém, nem somadas. A página [Para empresas](empresas/index.html) explica o que o painel mostra e o que não mostra.
+Uma empresa pode integrar o cuidado financeiro ao programa de bem-estar e oferecer o Clarevo como benefício. Ela nunca vê as finanças de ninguém, nem somadas. A página [Para empresas](empresas/index.html) explica o que o painel mostra e o que não mostra.

@@ -1,7 +1,7 @@
 /**
  * Leitura de texto em imagem no app de celular (D-078 B), no próprio aparelho e sem custo: no iPhone, o leitor de texto do sistema
  * (Apple Vision); no Android, o ML Kit do Google, pelo Google Play services. O módulo é o `expo-text-extractor`. A imagem não vai a
- * servidor nenhum da Clarevo; o texto lido vai direto para os leitores do core (comprovante, holerite, boleto, chave da nota, prints
+ * servidor nenhum do Clarevo; o texto lido vai direto para os leitores do core (comprovante, holerite, boleto, chave da nota, prints
  * da tela do banco para importar) e é descartado. A versão web (`ocr.web.ts`) usa o tesseract.js servido pelo próprio app.
  *
  * O módulo é nativo: num build antigo, sem ele, `require` falha e a leitura de imagem simplesmente não aparece (OCR_AVAILABLE falso),

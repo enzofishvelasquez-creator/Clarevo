@@ -807,13 +807,13 @@ export function exampleReceiptQr(month: IsoMonth): string {
 
 export const NOTA_ERROR_TEXT: Record<ReceiptErrorCode, string> = {
   vazio: 'Cole o link do QR da nota ou a chave de acesso, com 44 caracteres.',
-  codigo_nao_reconhecido: 'A Clarevo não reconheceu este código como de uma nota fiscal. Escaneie o QR da nota ou o código de barras da chave, ou cole o link ou a chave.',
+  codigo_nao_reconhecido: 'O Clarevo não reconheceu este código como de uma nota fiscal. Escaneie o QR da nota ou o código de barras da chave, ou cole o link ou a chave.',
   chave_invalida: 'A chave de acesso tem 44 caracteres. Confira se não faltou ou sobrou algum.',
   digito_invalido: 'A chave não confere. Confira os números ou escaneie de novo.',
   uf_invalida: 'Esta chave não parece ser de uma nota fiscal. Confira os números ou escaneie de novo.',
   data_invalida: 'Esta chave não parece ser de uma nota fiscal. Confira os números ou escaneie de novo.',
   cnpj_invalido: 'Esta chave não parece ser de uma nota fiscal. Confira os números ou escaneie de novo.',
-  modelo_nao_suportado: 'Esta chave é de outro tipo de documento. Por enquanto, a Clarevo lê NF-e e NFC-e.',
+  modelo_nao_suportado: 'Esta chave é de outro tipo de documento. Por enquanto, o Clarevo lê NF-e e NFC-e.',
 };
 
 /** Mensagem do erro de leitura (código desconhecido cai no texto genérico). */
@@ -826,7 +826,7 @@ export const NOTA_TEXT = {
   scanButton: 'Escanear nota fiscal',
   scanTitle: 'Escanear nota fiscal',
   scanHint: 'Aponte a câmera para o QR da nota ou para o código de barras da chave de acesso.',
-  cameraPermission: 'A Clarevo usa a câmera só para ler o código da nota. Nada é gravado sem você tocar em Salvar.',
+  cameraPermission: 'O Clarevo usa a câmera só para ler o código da nota. Nada é gravado sem você tocar em Salvar.',
   cameraAllow: 'Permitir câmera',
   cameraDenied: 'Sem acesso à câmera. Você pode colar o link ou a chave da nota.',
   pasteLabel: 'Colar o link ou a chave da nota',
@@ -853,8 +853,8 @@ export const NOTA_TEXT = {
   /** Nota de exemplo fictícia, só na demonstração e no e2e. */
   example: { button: 'Usar nota de exemplo', note: 'Nota de exemplo fictícia, só para conhecer o recurso.' },
   chooseDay: 'Escolha o dia da compra',
-  filled: 'A Clarevo preencheu o que a nota informa. Confira e toque em Salvar.',
-  privacy: 'A Clarevo guarda só um resumo da chave de acesso da nota, para avisar se ela for lida de novo. Não guarda CPF, a chave nem o link.',
+  filled: 'O Clarevo preencheu o que a nota informa. Confira e toque em Salvar.',
+  privacy: 'O Clarevo guarda só um resumo da chave de acesso da nota, para avisar se ela for lida de novo. Não guarda CPF, a chave nem o link.',
   testNote: 'Esta é uma nota de teste, sem valor fiscal.',
   futureMonth: 'Esta chave é de um mês que ainda não chegou. Confira os números.',
   summary: (uf: string, when: string): string => `Nota fiscal do ${uf}, emitida em ${when}`,

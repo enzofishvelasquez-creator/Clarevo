@@ -98,7 +98,7 @@ const LEGENDAS = {
   empresa: 'Painel da empresa (só na web): vagas e licenças, sem finanças',
   usoApp: 'Uso do app: só contagens de licenças, nenhum dado financeiro',
   relatorio: 'Relatório para o RH: só contagens de licenças, nada financeiro',
-  relatorioBaixado: 'O arquivo é montado no navegador, e a Clarevo não guarda cópia',
+  relatorioBaixado: 'O arquivo é montado no navegador, e o Clarevo não guarda cópia',
   quemVe: 'Quem vê estes dados?: só a própria pessoa, não a empresa',
 };
 

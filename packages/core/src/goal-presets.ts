@@ -4,7 +4,7 @@ import type { GoalImageKey } from './goal-images';
  * Metas prontas em "Nova meta" (D-092): as 15 metas que mais aparecem nas pesquisas sobre para que as pessoas guardam dinheiro no
  * Brasil (docs/43_METAS_MAIS_COMUNS.md), na ordem dessas pesquisas. Um toque preenche o nome; a imagem vem do nome (suggestGoalImage) e a
  * dica diz o que costuma entrar na conta. A reserva para imprevistos, a primeira das pesquisas, tem tela própria (D-027): em "Nova meta"
- * ela fica fora da grade, como um caminho até essa tela, e some quando a pessoa já tem uma. Nenhuma dica indica produto financeiro; os links levam só a calculadoras e ao simulador da Clarevo.
+ * ela fica fora da grade, como um caminho até essa tela, e some quando a pessoa já tem uma. Nenhuma dica indica produto financeiro; os links levam só a calculadoras e ao simulador do Clarevo.
  */
 
 export type GoalPresetId =

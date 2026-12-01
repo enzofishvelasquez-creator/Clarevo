@@ -17,7 +17,7 @@ export const WHO_SEES_TEXT = {
   companyLabel: 'A empresa que oferece o benefício, se houver',
   companySees:
     'Administra o seu acesso ao plano e vê os e-mails que ela mesma convidou, a situação de cada convite ou licença (convite enviado, convite cancelado, ativa ou encerrada) e as datas.',
-  teamLabel: 'A equipe da Clarevo',
+  teamLabel: 'A equipe do Clarevo',
   team: LEGAL_TEXT.whoSees.team,
   othersLabel: 'Outras pessoas do app',
   /** No Pessoal, sem Família. Com Família, vem também FAMILY_TEXT.privacy. */

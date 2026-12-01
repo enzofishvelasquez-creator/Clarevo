@@ -458,7 +458,7 @@ function capaDestaque({ nome, icone }) {
 
 /** Avatar: o ícone oficial do app (C aberto, azul e lima) nos 1080 px, sem nenhuma outra marca. O Instagram recorta em círculo. */
 function avatar(a) {
-  return pagina({ largura: 1080, altura: 1080, classe: 'azul', corpo: `<img src="${a.iconeApp}" alt="Ícone da Clarevo" style="position:absolute;left:0;top:0;width:1080px;height:1080px;display:block">` });
+  return pagina({ largura: 1080, altura: 1080, classe: 'azul', corpo: `<img src="${a.iconeApp}" alt="Ícone do Clarevo" style="position:absolute;left:0;top:0;width:1080px;height:1080px;display:block">` });
 }
 
 module.exports = { MODELOS, capaReel, capaPessoa, capaDestaque, avatar, ativos, css, pagina, esc, AJUSTE, ICONES, TOKENS, b64, FONTE, recorte, rico };

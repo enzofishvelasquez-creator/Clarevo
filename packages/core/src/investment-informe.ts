@@ -8,7 +8,7 @@ import { formatBRL } from './money';
 /**
  * Resumo da declaração no formato do informe de rendimentos (D-104, item 11). As instituições mandam um informe por ano com a posição em
  * 31/12 (o saldo do ano anterior e o do ano), os rendimentos isentos e não tributáveis, os rendimentos sujeitos à tributação exclusiva e o
- * que vai em Bens e Direitos. Este resumo segue a mesma ordem, com o que a pessoa registrou na Clarevo, e leva sempre o selo "Resumo
+ * que vai em Bens e Direitos. Este resumo segue a mesma ordem, com o que a pessoa registrou no Clarevo, e leva sempre o selo "Resumo
  * estimado. Confira com o informe da instituição.": quem diz o valor a declarar é o informe.
  *
  * R1. Posição em 31/12: os itens de `declarationSummary` (o valor registrado em 31/12 do ano anterior e do ano; no ano de hoje, o valor de
@@ -101,7 +101,7 @@ export function informeLineTitle(l: Pick<InformeIncomeLine, 'name' | 'label' | '
 export const INFORME_TEXT = {
   /** O selo, sempre no alto (D-104, item 11). */
   seal: 'Resumo estimado. Confira com o informe da instituição.',
-  sealDetail: 'Cada instituição manda o informe de rendimentos até o fim de fevereiro. É ele que diz o valor a declarar; aqui está o que você registrou na Clarevo.',
+  sealDetail: 'Cada instituição manda o informe de rendimentos até o fim de fevereiro. É ele que diz o valor a declarar; aqui está o que você registrou no Clarevo.',
   yearLabel: 'Ano-calendário',
   positionTitle: (year: number) => `Posição em 31/12/${year}`,
   positionCurrentTitle: (year: number) => `Posição em ${year}, até hoje`,

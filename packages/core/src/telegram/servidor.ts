@@ -15,9 +15,9 @@ import {
 /**
  * Recebimento das mensagens do Telegram (D-080): a função do servidor (supabase/functions/telegram) só chama o que está aqui. As regras
  * de leitura e as respostas são as do WhatsApp (packages/core/src/whatsapp), com o canal 'telegram'. Sem custo: a API de bots do
- * Telegram é gratuita, e a Clarevo só RESPONDE, em texto simples, à mensagem que a pessoa acabou de mandar, na própria resposta à entrega
+ * Telegram é gratuita, e o Clarevo só RESPONDE, em texto simples, à mensagem que a pessoa acabou de mandar, na própria resposta à entrega
  * do Telegram (o pedido de envio volta no corpo da resposta). A função nem tem o token do bot: não há como mandar mensagem por iniciativa
- * da Clarevo, e quem lesse os segredos da função não conseguiria falar em nome do bot.
+ * do Clarevo, e quem lesse os segredos da função não conseguiria falar em nome do bot.
  */
 
 /** Corpo máximo aceito (bytes): uma mensagem do Telegram com texto tem poucos KB. */

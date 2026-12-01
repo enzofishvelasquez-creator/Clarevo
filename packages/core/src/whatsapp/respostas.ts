@@ -181,7 +181,7 @@ function whereTo(channel: ChatChannel) {
   const w = CHANNEL_WORDS[channel];
   if (w.inAccount) {
     return {
-      link: `No app da Clarevo, abra Conta, toque em ${w.name} e siga os passos.`,
+      link: `No app do Clarevo, abra Conta, toque em ${w.name} e siga os passos.`,
       newCode: `No app, abra Conta, toque em ${w.name} e gere outro.`,
       relink: `No app, abra Conta, toque em ${w.name} e ligue de novo, escolhendo o espaço.`,
     };
@@ -197,32 +197,32 @@ function whereTo(channel: ChatChannel) {
 /** "Este número" ou "Este Telegram", no começo da frase. */
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Respostas da Clarevo no canal. Sempre resposta a uma mensagem da pessoa, nunca mensagem iniciada pela Clarevo. */
+/** Respostas do Clarevo no canal. Sempre resposta a uma mensagem da pessoa, nunca mensagem iniciada pelo Clarevo. */
 function chatReplies(channel: ChatChannel) {
   const w = CHANNEL_WORDS[channel];
   const where = whereTo(channel);
-  const words = `DESFAZER apaga a última anotação feita por aqui, AJUDA mostra os exemplos e DESLIGAR desliga ${w.who} da Clarevo.`;
+  const words = `DESFAZER apaga a última anotação feita por aqui, AJUDA mostra os exemplos e DESLIGAR desliga ${w.who} do Clarevo.`;
   const howToLink = where.link;
   const help = (business: boolean) =>
-    `Oi! Por aqui você anota gastos e recebimentos na Clarevo.\n\n${examplesFor(business)}\n\n${words}\n\nSe ${w.who} ainda não está ligado: ${howToLink}`;
+    `Oi! Por aqui você anota gastos e recebimentos no Clarevo.\n\n${examplesFor(business)}\n\n${words}\n\nSe ${w.who} ainda não está ligado: ${howToLink}`;
   return {
     words,
     ajuda: help(false),
     /** A ajuda de quem tem o próprio negócio, com a palavra "negócio". */
     ajuda_negocio: help(true),
     midia:
-      'Por enquanto, a Clarevo entende só mensagens escritas. Dica: o microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
-    nao_ligado: `${upperFirst(w.who)} ainda não está ligado a uma conta da Clarevo. ${howToLink}`,
+      'Por enquanto, o Clarevo entende só mensagens escritas. Dica: o microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
+    nao_ligado: `${upperFirst(w.who)} ainda não está ligado a uma conta do Clarevo. ${howToLink}`,
     codigo_invalido: `Este código não vale mais ou não existe. ${where.newCode} Cada código vale por ${WHATSAPP_CODE_MINUTES} minutos.`,
-    ja_ligado: `${upperFirst(w.who)} já está ligado a outra conta da Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.`,
+    ja_ligado: `${upperFirst(w.who)} já está ligado a outra conta do Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.`,
     sem_assinatura:
-      'A sua conta da Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
+      'A sua conta do Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
     muitas_tentativas: 'Muitas tentativas com códigos que não valem. Espere uma hora e gere um código novo no app.',
     muitas_mensagens: 'Muitas mensagens em pouco tempo. Espere alguns minutos e mande de novo.',
     nada_para_desfazer: 'Não há anotação recente feita por aqui para desfazer. Para mudar algo mais antigo, use o app.',
     pagamento_de_fatura:
       'A última anotação feita por aqui virou o pagamento de uma fatura no app e não sai por aqui. No app, abra o gasto e toque em Desligar da fatura; depois, se quiser, exclua o gasto.',
-    desligado: `Pronto, ${w.whoLinked} foi desligado da Clarevo e nada mais será anotado por aqui. Para ligar de novo, use o app.`,
+    desligado: `Pronto, ${w.whoLinked} foi desligado do Clarevo e nada mais será anotado por aqui. Para ligar de novo, use o app.`,
     sem_negocio:
       'Nada foi anotado. Para anotar no negócio por aqui, crie antes o espaço Negócio no app: abra Conta e toque em Criar o espaço Negócio. Sem a palavra negócio no começo, a mensagem anota como sempre.',
     data_futura: 'A data fica no futuro. Para uma conta que ainda vai vencer, use Contas a pagar no app.',
@@ -231,7 +231,7 @@ function chatReplies(channel: ChatChannel) {
     descricao_invalida: 'A descrição ficou longa demais. Escreva em poucas palavras o que foi e o valor, por exemplo: mercado 52,30',
     erro: `Não foi possível anotar agora. Tente de novo em alguns minutos. Se continuar, escreva para ${SUPPORT_EMAIL}.`,
     ligado: (space: WhatsAppSpace, name?: string | null, business = false) =>
-      `Pronto, ${w.whoLinked} está ligado à ${name ? `conta de ${name} na ` : ''}Clarevo, no ${spaceLabel(space)}.\n\n${examplesFor(business)}\n\n${words}`,
+      `Pronto, ${w.whoLinked} está ligado ${name ? `à conta de ${name} no ` : 'ao '}Clarevo, no ${spaceLabel(space)}.\n\n${examplesFor(business)}\n\n${words}`,
     // No negócio, o espaço não vem do vínculo: ligar de novo não muda nada.
     sem_permissao: (space: WhatsAppSpace) =>
       space.kind === 'negocio' ? `Você não anota mais no ${spaceLabel(space)}.` : `Você não anota mais no ${spaceLabel(space)}. ${where.relink}`,
@@ -249,9 +249,9 @@ function fixedReplies(channel: ChatChannel): Record<FixedReply, string> {
   return fixed;
 }
 
-/** Respostas da Clarevo no WhatsApp. Sempre resposta a uma mensagem da pessoa, nunca mensagem iniciada pela Clarevo. */
+/** Respostas do Clarevo no WhatsApp. Sempre resposta a uma mensagem da pessoa, nunca mensagem iniciada pelo Clarevo. */
 export const WHATSAPP_REPLY = fixedReplies('whatsapp');
-/** Respostas da Clarevo no Telegram (D-080): as mesmas do WhatsApp, com o nome do canal. */
+/** Respostas do Clarevo no Telegram (D-080): as mesmas do WhatsApp, com o nome do canal. */
 export const TELEGRAM_REPLY = fixedReplies('telegram');
 
 /** As respostas fixas do canal. */
@@ -277,7 +277,7 @@ const PARSE_REPLY: Record<ChatChannel, Record<WhatsAppParseError, string>> = {
   telegram: parseReplies(TELEGRAM_REPLY),
 };
 
-/** Resposta para uma mensagem que nem chegou ao banco (formato que a Clarevo não entendeu). */
+/** Resposta para uma mensagem que nem chegou ao banco (formato que o Clarevo não entendeu). */
 export function whatsappParseReply(reason: WhatsAppParseError, channel: ChatChannel = 'whatsapp'): string {
   return PARSE_REPLY[channel][reason];
 }

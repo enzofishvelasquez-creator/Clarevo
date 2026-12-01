@@ -858,7 +858,7 @@ export const SIMULATE_TEXT = {
     monthsHint: 'De 1 a 600',
     monthly: 'Quanto vai guardar por mês',
     rate: 'Taxa de rendimento ao ano (%)',
-    rateHint: 'Você informa a taxa que quer testar. A Clarevo não sugere taxas, produtos nem instituições.',
+    rateHint: 'Você informa a taxa que quer testar. O Clarevo não sugere taxas, produtos nem instituições.',
     /** Retorno de 17/11/2026: no lugar de "Descontar inflação?", duas escolhas que dizem o que fazem. */
     inflationLabel: 'Inflação (opcional)',
     inflationChoices: {

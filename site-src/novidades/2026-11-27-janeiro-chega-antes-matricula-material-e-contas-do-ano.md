@@ -1,7 +1,7 @@
 ---
 titulo: Janeiro chega antes: matrícula, material escolar e as contas do ano
 data: 2026-11-27
-resumo: O que a lei diz sobre a anuidade escolar e a lista de material, por que IPVA e IPTU não são imprevistos e como deixar essas contas anotadas desde já na Clarevo.
+resumo: O que a lei diz sobre a anuidade escolar e a lista de material, por que IPVA e IPTU não são imprevistos e como deixar essas contas anotadas desde já no Clarevo.
 autoria: Equipe Clarevo
 capa: contas
 fontes:
@@ -37,7 +37,7 @@ O ano ainda não virou e janeiro já manda recado: matrícula, material escolar,
 
 {{tema:contas-do-ano:p4}}
 
-## Como anotar na Clarevo
+## Como anotar no Clarevo
 
 {{tela:contas}}
 

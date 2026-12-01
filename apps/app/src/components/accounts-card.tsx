@@ -74,7 +74,7 @@ export function AccountsCard({ contextId, canWrite = true }: { contextId: string
           ) : null}
         </>
       )}
-      {/* O saldo já está dito na introdução ("a Clarevo não guarda saldo"): sem a segunda frase (auditoria de 18/11/2026). */}
+      {/* O saldo já está dito na introdução ("o Clarevo não guarda saldo"): sem a segunda frase (auditoria de 18/11/2026). */}
       <TermHint term="Saldo inicial" slug="saldo" />
     </Card>
   );

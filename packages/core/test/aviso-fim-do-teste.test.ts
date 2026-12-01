@@ -180,7 +180,7 @@ describe('função "aviso-fim-do-teste": os interruptores e o ensaio', () => {
 });
 
 describe('função "aviso-fim-do-teste": o envio pelo Resend', () => {
-  it('envia um por vez, com a chave, a chave de idempotência do aviso, o remetente da Clarevo e o texto do núcleo; grava o identificador', async () => {
+  it('envia um por vez, com a chave, a chave de idempotência do aviso, o remetente do Clarevo e o texto do núcleo; grava o identificador', async () => {
     const f = fake({ items: [item(ID1, 'ana@exemplo.test'), item(ID2, 'bia@exemplo.test')] });
     const { handler, logs, sleeps } = handlerWith(f);
     const r = JSON.parse((await handler(req())).body) as Record<string, unknown>;

@@ -76,7 +76,7 @@ export const FIRST_ACCOUNT_TEXT = {
 /** "Primeiros passos" (D-033): os dois jeitos rápidos de começar vêm antes dos passos. */
 export const FIRST_STEPS_TEXT = {
   title: 'Primeiros passos',
-  intro: 'Quatro passos para a Clarevo mostrar o seu mês de verdade.',
+  intro: 'Quatro passos para o Clarevo mostrar o seu mês de verdade.',
   quickTitle: 'Comece pelo mais rápido',
   importLabel: 'Importar extrato, fatura ou print',
   importCaption: 'Os lançamentos do mês de uma vez',

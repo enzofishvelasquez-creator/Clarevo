@@ -89,9 +89,9 @@ export const DELETE_TEXT = {
   erased: [
     'Tudo o que você anotou no seu Pessoal e no seu espaço Negócio, se tiver um, como gastos, recebimentos, contas a pagar, gastos fixos, parcelamentos e contas do ano. Os dados são apagados de verdade, não ficam só escondidos.',
     'As metas e o que você guardou ou retirou delas, e os investimentos e o que você registrou neles. Também os cartões, as compras e as faturas, as notas fiscais, o orçamento, o limite e a renda de referência.',
-    'Bancos e carteira, as assinaturas, as importações e a revisão dos últimos meses. Também o que você respondeu sobre guardar dinheiro por mês e em "Como você conheceu a Clarevo?".',
+    'Bancos e carteira, as assinaturas, as importações e a revisão dos últimos meses. Também o que você respondeu sobre guardar dinheiro por mês e em "Como você conheceu o Clarevo?".',
     'O histórico de operações e de uso da sua conta.',
-    'Se você usa a Clarevo como benefício da empresa, o benefício termina na hora. A empresa vê só que a licença terminou.',
+    'Se você usa o Clarevo como benefício da empresa, o benefício termina na hora. A empresa vê só que a licença terminou.',
   ],
   keptTitle: 'O que continua',
   keptNone: 'Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.',

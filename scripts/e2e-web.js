@@ -318,7 +318,7 @@ setInterval(async () => {
     const loose = await p.evaluate(() => [...document.querySelectorAll('div[dir="auto"], span')].filter((e) => e.getBoundingClientRect().width > 0 && [...e.childNodes].some((n) => n.nodeType === 3 && /R\$ (\d|$)|≈ /.test(n.textContent))).map((e) => e.textContent.slice(0, 40)));
     ok(`${prefix}: "R$" junto do valor`, loose.length === 0, loose.slice(0, 3).join(' | '));
     ok(`${prefix}: alvos de toque ≥ 44 px`, small.length === 0, small.join(' | '));
-    // Nenhum cartão encostado em outro ou por cima dele (pedido do Enzo em 12/11/2026: erros de espaçamento básicos em toda a Clarevo):
+    // Nenhum cartão encostado em outro ou por cima dele (pedido do Enzo em 12/11/2026: erros de espaçamento básicos em todo o Clarevo):
     // entre dois cartões que não estão um dentro do outro, pelo menos 8 px em algum dos dois sentidos.
     const touching = await p.evaluate(() => {
       // Os cartões da tela que fica atrás de um painel (fora do leitor de tela e do teclado) não contam.
@@ -500,7 +500,7 @@ setInterval(async () => {
   await waitText('Primeiros passos');
   t = await body();
   ok('primeiros passos: conta nova vê os quatro passos (o quarto é "Planejar quanto guardar"), nenhum concluído, e "Agora não"', await ppIs([PP.fixos, PP.recebido, PP.pago, PP.guardar])() &&
-    t.includes('Quatro passos para a Clarevo mostrar o seu mês de verdade.') && t.includes('R$ 0,00'), JSON.stringify(await ppRows()));
+    t.includes('Quatro passos para o Clarevo mostrar o seu mês de verdade.') && t.includes('R$ 0,00'), JSON.stringify(await ppRows()));
   const ppOrder = await p.evaluate(() => {
     const top = (e) => (e ? e.getBoundingClientRect().top : null);
     const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Primeiros passos' && e.getBoundingClientRect().width > 0);
@@ -579,11 +579,11 @@ setInterval(async () => {
   // os Primeiros passos fechados (a vez em que, numa conta real, ela entraria), nem em Conta, e nada dela é gravado no aparelho.
   const origemAusente = async () => {
     const txt = await body();
-    return !txt.includes('Como você conheceu a Clarevo?') && !txt.includes('A Clarevo usa só para contar') && !txt.includes('Resposta guardada. Você pode mudar em Conta.') &&
-      !(await headingShown('Como você conheceu a Clarevo?')) && (await visibleCount('radio', /Instagram|Indicação de alguém|Empresa onde trabalho|Busca na internet|Prefiro não dizer/)) === 0 &&
+    return !txt.includes('Como você conheceu o Clarevo?') && !txt.includes('O Clarevo usa só para contar') && !txt.includes('Resposta guardada. Você pode mudar em Conta.') &&
+      !(await headingShown('Como você conheceu o Clarevo?')) && (await visibleCount('radio', /Instagram|Indicação de alguém|Empresa onde trabalho|Busca na internet|Prefiro não dizer/)) === 0 &&
       (await visibleCount('radiogroup', /Como você conheceu/)) === 0;
   };
-  ok('demonstração (D-067): o Resumo, com os Primeiros passos fechados, não pergunta "Como você conheceu a Clarevo?" nem mostra as seis opções', await origemAusente());
+  ok('demonstração (D-067): o Resumo, com os Primeiros passos fechados, não pergunta "Como você conheceu o Clarevo?" nem mostra as seis opções', await origemAusente());
 
   // Sair limpa a sessão
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
@@ -591,7 +591,7 @@ setInterval(async () => {
   await shot('05b_conta_seguranca', true);
   // Ciclo A2 (D-025): na web não há lembretes nem biometria (só no app para celular); "Ocultar valores ao abrir" existe
   // também na web e é só deste aparelho. É o único interruptor de Conta na web: "Mostrar valores no widget" (D-052) fica só no celular (D-110).
-  ok('demonstração (D-067): Conta não tem o card "Como você conheceu a Clarevo?", nem as opções', await origemAusente());
+  ok('demonstração (D-067): Conta não tem o card "Como você conheceu o Clarevo?", nem as opções', await origemAusente());
   t = await body();
   const contaSwitches = await p.getByRole('switch').filter({ visible: true }).evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-checked')]));
   ok('Conta na web: "Lembretes estão disponíveis no app para celular.", sem interruptor de lembretes nem de biometria', t.includes('Lembretes') && t.includes('Lembretes estão disponíveis no app para celular.') &&
@@ -769,7 +769,7 @@ setInterval(async () => {
   const ppStored = await p.evaluate(() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('clarevo.primeiros-passos')); } catch { return ['erro']; } });
   ok('demonstração: recarregar volta às boas-vindas, sem "Primeiros passos" gravado no aparelho', ppStored.length === 0 && (await visibleCount('button', 'Ver a demonstração')) === 1, ppStored.join(' | '));
   const origemStored = await p.evaluate(() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('clarevo.como-conheceu')); } catch { return ['erro']; } });
-  ok('demonstração (D-067): nada de "Como você conheceu a Clarevo?" gravado no aparelho (nem o dia de uso, nem o "Agora não")', origemStored.length === 0, origemStored.join(' | '));
+  ok('demonstração (D-067): nada de "Como você conheceu o Clarevo?" gravado no aparelho (nem o dia de uso, nem o "Agora não")', origemStored.length === 0, origemStored.join(' | '));
 
   // 2. Conta de demonstração e sequência de aceite
   await btn('Ver a demonstração').click(); await waitText('Diferença do mês'); await waitText('R$ 2.100,00');
@@ -781,8 +781,8 @@ setInterval(async () => {
   ok('base: sem valores estimados em outubro (a Luz estimada vence em novembro)', !t.includes('em valores estimados'));
   await logoChecks('Resumo: logotipo "clarevo." no cabeçalho azul, sem o símbolo C');
   await shot('06_resumo_demo');
-  ok('primeiros passos: fora da conta de demonstração com dados', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Agora não')) === 0 && !t.includes('Quatro passos para a Clarevo'));
-  ok('demonstração com dados (D-067): o Resumo não pergunta "Como você conheceu a Clarevo?"', await origemAusente());
+  ok('primeiros passos: fora da conta de demonstração com dados', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Agora não')) === 0 && !t.includes('Quatro passos para o Clarevo'));
+  ok('demonstração com dados (D-067): o Resumo não pergunta "Como você conheceu o Clarevo?"', await origemAusente());
   // Ciclo A4: a demonstração padrão foi toda anotada em 07/10/2026 e não mostra a faixa; a ordem do Resumo não muda.
   ok('demonstração padrão: sem a faixa "Seus últimos meses" e com os títulos do Resumo na ordem de sempre', !(await bandShown()) && !t.includes('Sua última anotação') &&
     JSON.stringify(await headingList()) === JSON.stringify(['1:Outubro de 2026', '2:Pagamentos do mês', '2:Orçamento do mês']), JSON.stringify(await headingList()));
@@ -1103,7 +1103,7 @@ setInterval(async () => {
   ok('Ler boleto: a folha diz que o boleto é lido no aparelho e não é guardado', (await body()).includes('O boleto é lido aqui no aparelho e não é guardado.'));
   await btn('Colar ou digitar a linha digitável').click(); await field('Linha digitável ou código de barras').waitFor({ timeout: 6000 });
   await field('Linha digitável ou código de barras').fill('12345678901234567890123456789012345678901234567'); await btn('Ler o boleto').click(); await p.waitForTimeout(300);
-  ok('Ler boleto: números que não são de boleto mostram o erro junto do campo', (await body()).includes('A Clarevo não reconheceu um boleto nestes números.'));
+  ok('Ler boleto: números que não são de boleto mostram o erro junto do campo', (await body()).includes('O Clarevo não reconheceu um boleto nestes números.'));
   await field('Linha digitável ou código de barras').fill('23791.23454 67890.123457 67890.123457 4 16260000123456'); await btn('Ler o boleto').click(); await waitText('Boleto lido:'); await p.waitForTimeout(300);
   t = await body();
   ok('Ler boleto: "Boleto lido: R$ 1.234,56 · vence em 10/11/2026", com o valor e o vencimento nos campos',
@@ -1325,7 +1325,7 @@ setInterval(async () => {
   // Ciclo A5 (spec3 §3.7): o card termina com "Como se preparar para as contas do ano?", depois de "Nova conta do ano".
   ok('contas do ano: IPVA e IPTU com rótulos em texto, "Nova conta do ano" e o link de Aprender',
     JSON.stringify(await sectionRows('Contas do ano')) === JSON.stringify(['IPVA, cerca de R$ 2.400,00, todo ano em 20/01, valor muda, conta do ano', 'IPTU, 10 parcelas de cerca de R$ 180,00, fevereiro a novembro, dia 10, valor muda, conta do ano', 'Nova conta do ano', 'Como se preparar para as contas do ano?']) &&
-      ['Contas que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano a Clarevo cria a conta do mês certo, dois meses antes de vencer.', '≈ R$ 2.400,00 · todo ano em 20/01 · valor muda', '10 parcelas de ≈ R$ 180,00 · fevereiro a novembro, dia 10 · valor muda'].every((x) => t.includes(x)),
+      ['Contas que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano o Clarevo cria a conta do mês certo, dois meses antes de vencer.', '≈ R$ 2.400,00 · todo ano em 20/01 · valor muda', '10 parcelas de ≈ R$ 180,00 · fevereiro a novembro, dia 10 · valor muda'].every((x) => t.includes(x)),
     ((await sectionRows('Contas do ano')) ?? []).join(' | '));
   ok('contas do ano: "Contas do ano (IPVA, IPTU e outras)" com R$ 4.200,00 por ano, todo estimado, e o por mês continua R$ 3.668,90, sem elas (CL-08)',
     t.includes('Contas do ano (IPVA, IPTU e outras): R$ 4.200,00 por ano, se os valores não mudarem (valor estimado).') &&
@@ -1356,16 +1356,16 @@ setInterval(async () => {
   ok('"Quem vê estes dados?": "Quem vê" e "Quem não vê" (títulos de nível 2), o Pessoal só da pessoa (com gastos fixos, parcelamentos e contas do ano), a equipe e a empresa que não vê nada disso, nem somado',
     JSON.stringify((await headingList()).filter((h) => h.startsWith('2:'))) === JSON.stringify(['2:Quem vê', '2:Quem não vê', '2:Se você excluir a conta']) &&
     (await body()).includes('Única pessoa do app que vê, anota, edita e exclui registros em Pessoal. Vale também para gastos fixos, parcelamentos, contas do ano (como IPVA, IPTU e matrícula), renda de referência, renda comprometida, metas, simulações e o plano de guardar.') &&
-    (await body()).includes('A equipe da Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.') &&
+    (await body()).includes('A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.') &&
     (await body()).includes('gastos fixos, parcelamentos, contas do ano, renda, simulações') && (await body()).includes('nem somados aos de outras pessoas') &&
     ((await body()).match(/A empresa que oferece o benefício/g) ?? []).length === 2 && ((await body()).match(/[Nn]ão vê valores/g) ?? []).length === 1, JSON.stringify(await headingList()));
   ok('"Quem vê estes dados?": as outras pessoas do app não veem o Pessoal, a data da última anotação, a revisão nem o plano de guardar', (await body()).includes('Não veem o seu Pessoal, nem a data da sua última anotação, as suas escolhas na revisão dos últimos meses, a sua resposta ao plano de guardar ou as datas em que essa pergunta volta.'));
   await btn('Entendi').click(); await waitText('Por mês, se os valores não mudarem');
 
-  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes da Clarevo');
+  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes do Clarevo');
   t = await body();
   ok('parcelamento: progresso, última parcela e soma que não é o valor para quitar',
-    ['Parcelamento · financiamento · parcelas 13 a 48', 'R$ 850,00 por parcela', 'Pagas antes da Clarevo: 12 (informado por você) · Pagas na Clarevo: 0 · Faltam 36', 'Última parcela em 10/10/2029',
+    ['Parcelamento · financiamento · parcelas 13 a 48', 'R$ 850,00 por parcela', 'Pagas antes do Clarevo: 12 (informado por você) · Pagas no Clarevo: 0 · Faltam 36', 'Última parcela em 10/10/2029',
       'Soma das 36 parcelas que faltam: R$ 30.600,00. Não é o valor para quitar.', 'Quitar antes do prazo dá direito a desconto proporcional dos juros.'].every((x) => t.includes(x)) && !/saldo devedor/i.test(t));
   ok('parcelamento: barra de progresso com um único rótulo', (await visibleCount('progressbar', '12 de 48 pagas')) === 1);
   ok('parcelamento: a parcela 13 é conta a pagar e as seguintes são previstas', (await visibleCount('button', /^Financiamento do carro, vence em 10\/11, R\$ 850,00, parcela 13 de 48/)) === 1 && t.includes('Prevista · vence em 10/12'));
@@ -1843,7 +1843,7 @@ setInterval(async () => {
   await saldoHint.waitFor({ timeout: 8000 }).catch(() => {});
   // O card diz uma vez que não há saldo (na introdução); a segunda frase saiu (auditoria de 18/11/2026).
   ok('/conta: "O que é isso?" de "Saldo inicial", fechado, com alvo de 44 px', (await saldoHint.getAttribute('aria-expanded')) === 'false' && ((await saldoHint.boundingBox())?.height ?? 0) >= 43.5 &&
-    (await body()).includes('a Clarevo não guarda saldo nem movimenta dinheiro.') && !(await body()).includes('A Clarevo não calcula o saldo do banco nem da carteira.'));
+    (await body()).includes('o Clarevo não guarda saldo nem movimenta dinheiro.') && !(await body()).includes('O Clarevo não calcula o saldo do banco nem da carteira.'));
   await saldoHint.click(); await waitText('Ler explicação completa');
   ok('/conta: o resumo abre no lugar, sem sair da tela', (await saldoHint.getAttribute('aria-expanded')) === 'true' && new URL(p.url()).pathname === '/conta');
   await saldoHint.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -2442,7 +2442,7 @@ setInterval(async () => {
   await btn('Voltar').click(); await waitText('Ano a ano');
   await btn('Voltar').click(); await waitText('Por ano, se os valores não mudarem');
   // Financiamento: parcela, parcelas que faltam e os vencimentos que a série já calcula.
-  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes da Clarevo');
+  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes do Clarevo');
   await btn('Quanto economizo se quitar antes?').click(); await waitText('Parcelas que faltam');
   await typeIn('Taxa de juros ao mês do contrato (%)', '1,5');
   ok('financiamento: "Quitar antes" com 850,00 e 36 parcelas, contadas pelos vencimentos (R$ 23.389,42)', (await h1Name()) === 'Quitar antes ou adiantar parcelas' &&
@@ -2450,7 +2450,7 @@ setInterval(async () => {
     (await shows('Valor estimado para quitar hoje: R$ 23.389,42', 'Prazos contados pelos vencimentos das parcelas, com 30 dias por mês, uma convenção')));
   await calcShot('66_calc_quitar_financiamento');
   await keepResult();
-  await btn('Voltar').click(); await waitText('Pagas antes da Clarevo');
+  await btn('Voltar').click(); await waitText('Pagas antes do Clarevo');
   await btn('Voltar').click(); await waitText('Por ano, se os valores não mudarem');
   // Gasto fixo mensal (Aluguel): "Quanto custa por ano?" com o valor e "Por mês", sem "Anotar como gasto fixo".
   await openRow(/^Aluguel, R\$ [\d.]+,\d\d, todo dia 5/); await waitText('Próximas contas');
@@ -2705,7 +2705,7 @@ setInterval(async () => {
   // D-091 (docs/10 A22): a fileira "Ir para" logo abaixo da busca, com "Dúvidas frequentes" primeiro.
   ok('Aprender: "Ir para" logo abaixo da busca, com "Dúvidas frequentes" primeiro', learnFirst.firstOfAll === 'Ir para Dúvidas frequentes' && learnFirst.jump[0] === 'Ir para Dúvidas frequentes', JSON.stringify(learnFirst));
   // D-049: o card "Como usar o Clarevo" vem primeiro; o card "Calculadoras" (A6) continua logo depois, antes dos temas.
-  ok('Aprender: card "Calculadoras" logo depois do card "Como usar o app da Clarevo", no topo', learnFirst.first[0] === 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.' &&
+  ok('Aprender: card "Calculadoras" logo depois do card "Como usar o app do Clarevo", no topo', learnFirst.first[0] === 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.' &&
     learnFirst.first[1] === 'Calculadoras. Parcelado ou à vista, dívidas, reserva, simular um plano e outras contas com os seus números', JSON.stringify(learnFirst));
   await layoutChecks('aprender com as calculadoras 390px');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -2718,7 +2718,7 @@ setInterval(async () => {
 
   // Ciclo A5 · Aprender e dúvidas (D-031, D-032). Conteúdo educativo no aparelho: nada vai para a rede nem fica gravado.
   // Topo da aba (spec5_notes §2): título, introdução, busca, card "Calculadoras", "Comece por aqui", atalhos e as seções.
-  const LEARN_SECTIONS = ['Usar o app da Clarevo', 'Organizar o mês', 'Juros e crédito', 'Dinheiro no tempo', 'Dúvidas frequentes'];
+  const LEARN_SECTIONS = ['Usar o app do Clarevo', 'Organizar o mês', 'Juros e crédito', 'Dinheiro no tempo', 'Dúvidas frequentes'];
   const learnH2 = () => p.evaluate(() => [...document.querySelectorAll('h2, [role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
   // Linhas de tema visíveis (nome acessível "{título}. {subtítulo}. Leitura de N minuto(s)."), de cima para baixo.
   const topicRows = () => p.evaluate(() => [...document.querySelectorAll('[role=button]')].filter((e) => e.getBoundingClientRect().width > 0 && / Leitura de \d+ minutos?\.$/.test(e.getAttribute('aria-label') || ''))
@@ -2739,12 +2739,12 @@ setInterval(async () => {
   ok('Aprender: "Comece por aqui" com Diferença do mês, Juros simples e compostos e Gasto fixo', JSON.stringify((await cardButtons('Comece por aqui')).slice(0, 3).map((x) => x.split('. ')[0])) ===
     JSON.stringify(['Diferença do mês', 'Juros simples e juros compostos', 'Gasto fixo, conta a pagar e gasto anotado']), JSON.stringify(await cardButtons('Comece por aqui')));
   ok('Aprender: linha de tema com título, subtítulo e tempo de leitura no nome; rascunhos fora da lista', (await visibleCount('button', 'Diferença do mês. Como um registro entra no mês. Leitura de 1 minuto.')) >= 1 &&
-    !t.includes('Orçamento e a referência 50-30-20') && !t.includes('Como apagar meus dados?') && t.includes('Conteúdo educativo e geral, com exemplos fictícios. A Clarevo não oferece crédito nem indica investimentos.'));
+    !t.includes('Orçamento e a referência 50-30-20') && !t.includes('Como apagar meus dados?') && t.includes('Conteúdo educativo e geral, com exemplos fictícios. O Clarevo não oferece crédito nem indica investimentos.'));
   ok('Aprender: sem o desenho do símbolo C', (await symbolCount()) === 0);
   await keepText();
   await layoutChecks('aprender e dúvidas 390px');
   await shot('86_aprender');
-  await p.getByRole('heading', { name: 'Usar o app da Clarevo', exact: true }).filter({ visible: true }).first().evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await p.getByRole('heading', { name: 'Usar o app do Clarevo', exact: true }).filter({ visible: true }).first().evaluate((e) => e.scrollIntoView({ block: 'start' }));
   await shot('86_aprender_secoes');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
   await layoutChecks('aprender e dúvidas 320px');
@@ -2754,7 +2754,7 @@ setInterval(async () => {
   await btn('Ir para Dinheiro no tempo').click(); await p.waitForTimeout(900);
   const timeTop = await p.evaluate(() => [...document.querySelectorAll('h2, [role=heading][aria-level="2"]')].find((e) => e.textContent === 'Dinheiro no tempo' && e.getBoundingClientRect().width > 0)?.getBoundingClientRect().top ?? null);
   ok('"Ir para Dinheiro no tempo": a seção sobe para o topo e o foco vai para o título dela', timeTop !== null && timeTop >= 0 && timeTop < 200 &&
-    (await p.evaluate(() => (document.activeElement?.textContent || '').startsWith('Dinheiro no tempo'))) && (await body()).includes('Usar o app da Clarevo'), String(timeTop));
+    (await p.evaluate(() => (document.activeElement?.textContent || '').startsWith('Dinheiro no tempo'))) && (await body()).includes('Usar o app do Clarevo'), String(timeTop));
 
   // Busca no aparelho: "juros" e "JÚROS" põem "Juros simples e juros compostos" primeiro; nenhuma requisição de rede.
   const learnRequests = [];
@@ -2868,11 +2868,11 @@ setInterval(async () => {
   await shot('89_duvida_aberta');
   await btn('Ler resposta completa').click(); await waitText('Voltar para Aprender');
   ok('"Ler resposta completa" abre a resposta', new URL(p.url()).pathname === '/explicacao/empresa-ve' && (await p.locator('h1').filter({ hasText: /^A empresa que oferece o benefício vê meus gastos\?$/ }).count()) === 1, p.url());
-  // Só com fonte interna (as decisões do projeto): a linha "Como o app da Clarevo funciona" com a data de revisão, sem códigos de decisão
+  // Só com fonte interna (as decisões do projeto): a linha "Como o app do Clarevo funciona" com a data de revisão, sem códigos de decisão
   // (auditoria visual de 18/11/2026: "Clarevo: D-006" aparecia como fonte).
   t = await body();
-  ok('"A empresa vê meus gastos?": a fonte é "Como o app da Clarevo funciona" com "Revisado em", sem nenhum código de decisão (D-000)',
-    t.includes('Como o app da Clarevo funciona\nRevisado em ') && !/\bD-\d{3}/.test(t) && (t.match(/Revisado em /g) ?? []).length === 1, t.slice(Math.max(0, t.indexOf('Fontes') - 20), t.indexOf('Fontes') + 200));
+  ok('"A empresa vê meus gastos?": a fonte é "Como o app do Clarevo funciona" com "Revisado em", sem nenhum código de decisão (D-000)',
+    t.includes('Como o app do Clarevo funciona\nRevisado em ') && !/\bD-\d{3}/.test(t) && (t.match(/Revisado em /g) ?? []).length === 1, t.slice(Math.max(0, t.indexOf('Fontes') - 20), t.indexOf('Fontes') + 200));
   await learnBackToTab();
   await faq.click(); await waitGone('A empresa administra seu acesso ao plano');
 
@@ -3005,7 +3005,7 @@ setInterval(async () => {
     await p.getByRole('button', { name: /^Gastos fixos e parcelamentos, / }).filter({ visible: true }).first().click(); await waitText('Por mês, se os valores não mudarem'); await p.waitForTimeout(300);
     await innerChecks(`gastos fixos ${w}px`);
     if (w === 320) await shot('35_gastos_fixos_320px', true);
-    await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes da Clarevo'); await p.waitForTimeout(300);
+    await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes do Clarevo'); await p.waitForTimeout(300);
     await innerChecks(`parcelamento ${w}px`);
     if (w === 320) await shot('35_parcelamento_320px', true);
     await btn('Encerrar parcelamento').click(); await waitText('Qual é a última conta?');
@@ -3014,11 +3014,11 @@ setInterval(async () => {
     await innerChecks(`encerrar parcelamento ${w}px`);
     if (w === 320) await shot('35_encerrar_parcelamento_320px', true);
     await btn('Cancelar').click(); await waitText('Descartar o preenchimento?');
-    await btn('Descartar alterações').click(); await waitText('Pagas antes da Clarevo');
+    await btn('Descartar alterações').click(); await waitText('Pagas antes do Clarevo');
     await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await waitText('Valor da parcela'); await p.waitForTimeout(300);
     await innerChecks(`editar parcelamento ${w}px`);
     if (w === 320) await shot('35_editar_parcelamento_320px', true);
-    await btn('Cancelar').click(); await waitText('Pagas antes da Clarevo');
+    await btn('Cancelar').click(); await waitText('Pagas antes do Clarevo');
     await btn('Voltar').click(); await waitText('Por mês, se os valores não mudarem');
     await btn('Novo gasto fixo ou parcelamento').click(); await waitText('Demonstração · Pessoal');
     await radio('Parcelado').click(); await waitText('Total de parcelas');
@@ -3188,7 +3188,7 @@ setInterval(async () => {
   ok('B tela: contas do mês (Aluguel, Internet, Condomínio)', t.includes('Contas do mês') && t.includes('Aluguel') && t.includes('Internet') && t.includes('Condomínio'));
   ok('B tela: próximos meses (novembro R$ 4.380,00 73,0% e dezembro R$ 3.880,00 64,7%, já com as faturas do cartão, "Previsto") e o marco de outubro de 2029', t.includes('Novembro de 2026 · R$ 4.380,00 · 73,0%') && t.includes('Dezembro de 2026 · R$ 3.880,00 · 64,7%') &&
     t.includes('Previsto: contas já criadas e repetições programadas. Valores estimados podem mudar.') && t.includes('Outubro de 2029: última parcela de Financiamento do carro (R$ 850,00).'));
-  ok('B tela: "Como a Clarevo calcula", "Como ler este número" e os links', t.includes('A Clarevo soma as contas a pagar com vencimento em outubro') && t.includes('Como ler este número') && t.includes('Gastos fixos e parcelamentos') && t.includes('Contas a pagar') && t.includes('Quem vê estes dados?'));
+  ok('B tela: "Como o Clarevo calcula", "Como ler este número" e os links', t.includes('O Clarevo soma as contas a pagar com vencimento em outubro') && t.includes('Como ler este número') && t.includes('Gastos fixos e parcelamentos') && t.includes('Contas a pagar') && t.includes('Quem vê estes dados?'));
   ok('B tela: nenhum termo de alerta, "sobra", "disponível" nem travessão longo', !NO_BALANCE.test(t) && !FORBIDDEN.test(t), (t.match(NO_BALANCE) ?? t.match(FORBIDDEN) ?? [''])[0]);
   const rcMeter = await p.locator('[role=img]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).filter(Boolean));
   ok('B tela: o medidor tem um rótulo acessível com percentual, já pago e em aberto', rcMeter.includes('52,5% da renda de referência: já pago R$ 2.500,00, em aberto R$ 650,00.'), JSON.stringify(rcMeter.slice(0, 3)));
@@ -3676,7 +3676,7 @@ setInterval(async () => {
   t = await body();
   ok('C "Criar reserva" abre /reserva com os números da calculadora (3.750,00, 6 meses, 3.500,00 guardados e 500,00 por mês) e o valor da reserva', new URL(p.url()).pathname === '/reserva' && t.includes('Seus gastos essenciais por mês') && t.includes('R$ 3.750,00') &&
     (await radio('6 meses').getAttribute('aria-checked')) === 'true' && t.includes('Valor da reserva: R$ 22.500,00 (6 × R$ 3.750,00)') && t.includes('A reserva para imprevistos é para emergências. Para aproveitar oportunidades, crie uma meta separada.') &&
-    t.includes('A Clarevo não guarda nem aplica dinheiro e não indica produtos, bancos ou aplicações.'), new URL(p.url()).pathname);
+    t.includes('O Clarevo não guarda nem aplica dinheiro e não indica produtos, bancos ou aplicações.'), new URL(p.url()).pathname);
   await keepText();
   await innerChecks('reserva 390px');
   await shot('126_reserva');
@@ -3737,8 +3737,8 @@ setInterval(async () => {
   await radio('Quanto guardar por mês').click(); await waitText('Quanto quer juntar'); await p.waitForTimeout(300);
   t = await body();
   ok('D modo "Quanto guardar por mês": campos de alvo, já tem, meses e taxa; sem o campo do aporte', t.includes('Quanto quer juntar') && t.includes('Quanto já tem (opcional)') && t.includes('Em quantos meses') && t.includes('Taxa de rendimento ao ano (%)') && !t.includes('Quanto vai guardar por mês'));
-  ok('D a taxa vem vazia, sem exemplo, e a dica diz que a Clarevo não sugere taxas, produtos nem instituições', (await simRate().inputValue()) === '' && ((await simRate().getAttribute('placeholder')) || '') === '' &&
-    t.includes('Você informa a taxa que quer testar. A Clarevo não sugere taxas, produtos nem instituições.'));
+  ok('D a taxa vem vazia, sem exemplo, e a dica diz que o Clarevo não sugere taxas, produtos nem instituições', (await simRate().inputValue()) === '' && ((await simRate().getAttribute('placeholder')) || '') === '' &&
+    t.includes('Você informa a taxa que quer testar. O Clarevo não sugere taxas, produtos nem instituições.'));
   await simulate(); await waitText('Digite quanto quer juntar');
   t = await body();
   ok('D campos vazios: os três erros ("Digite quanto quer juntar, como 22.500,00.", meses e a taxa) e nenhum resultado com rendimento', t.includes('Digite quanto quer juntar, como 22.500,00.') && t.includes('Digite em quantos meses, de 1 a 600.') &&
@@ -4231,7 +4231,7 @@ setInterval(async () => {
   await waitInvoice('Aberta');
   await btn('Informar encargos').click(); await waitText('Tipo do encargo'); await p.waitForTimeout(400); t = await body();
   ok('E Informar encargos: tipos (juros, multa, IOF, anuidade, tarifa), a explicação de que o app não calcula juros e o valor', (await h1Name()) === 'Informar encargos' && ['Juros', 'Multa', 'IOF', 'Anuidade', 'Tarifa'].length === 5 &&
-    t.includes('Juros, multa, IOF, anuidade ou tarifa que o banco cobrou nesta fatura. A Clarevo não calcula juros sozinha.') && t.includes('Fatura de novembro · Cartão Exemplo') && (await visibleCount('radio', /^(Juros|Multa|IOF|Anuidade|Tarifa)$/)) === 5);
+    t.includes('Juros, multa, IOF, anuidade ou tarifa que o banco cobrou nesta fatura. O Clarevo não calcula juros sozinho.') && t.includes('Fatura de novembro · Cartão Exemplo') && (await visibleCount('radio', /^(Juros|Multa|IOF|Anuidade|Tarifa)$/)) === 5);
   await keepText();
   await innerChecks('informar encargos 390px');
   await shot('140_informar_encargos');
@@ -4560,7 +4560,7 @@ setInterval(async () => {
   // A folha do primeiro toque: câmera só quando há câmera (o navegador do roteiro não tem), PDF e colar sempre; "Cancelar" não faz nada.
   await openScan(); t = await dialogText(); const sheetButtons = await dialogButtons();
   ok('N folha do primeiro toque: título, a frase de privacidade (só um resumo da chave, sem CPF nem link), "Escolher o PDF da nota" antes de "Colar o link ou a chave" (sem câmera no navegador do roteiro, o PDF vem primeiro), "Ler comprovante ou boleto" por último (D-051) e "Cancelar"; "Usar a câmera" só aparece com câmera',
-    t.includes('Como você quer ler a nota?') && t.includes('A Clarevo guarda só um resumo da chave de acesso da nota, para avisar se ela for lida de novo. Não guarda CPF, a chave nem o link.') && JSON.stringify(sheetButtons.filter((x) => x !== 'Usar a câmera')) === JSON.stringify(['Escolher o PDF da nota', 'Colar o link ou a chave', 'Ler comprovante ou boleto', 'Cancelar']) && (sheetButtons.length === 4 || sheetButtons[0] === 'Usar a câmera'), JSON.stringify(sheetButtons));
+    t.includes('Como você quer ler a nota?') && t.includes('O Clarevo guarda só um resumo da chave de acesso da nota, para avisar se ela for lida de novo. Não guarda CPF, a chave nem o link.') && JSON.stringify(sheetButtons.filter((x) => x !== 'Usar a câmera')) === JSON.stringify(['Escolher o PDF da nota', 'Colar o link ou a chave', 'Ler comprovante ou boleto', 'Cancelar']) && (sheetButtons.length === 4 || sheetButtons[0] === 'Usar a câmera'), JSON.stringify(sheetButtons));
   await keepText();
   await shot('151_folha_escanear');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -4578,7 +4578,7 @@ setInterval(async () => {
   await layoutChecks('colar a nota 320px');
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   await field('Colar o link ou a chave da nota').fill('abc'); await btn('Ler a nota').click(); await p.waitForTimeout(300); t = await body();
-  ok('N texto que não é de nota: "A Clarevo não reconheceu este código como de uma nota fiscal..." junto do campo, nada preenchido', t.includes('A Clarevo não reconheceu este código como de uma nota fiscal.') && !t.includes('Nota lida'));
+  ok('N texto que não é de nota: "O Clarevo não reconheceu este código como de uma nota fiscal..." junto do campo, nada preenchido', t.includes('O Clarevo não reconheceu este código como de uma nota fiscal.') && !t.includes('Nota lida'));
   await field('Colar o link ou a chave da nota').fill('3326 1011 2223 3300 0181 6500 1000 0123 4518 7654 3219'); await btn('Ler a nota').click(); await p.waitForTimeout(300);
   ok('N chave com dígito errado: "A chave não confere. Confira os números ou escaneie de novo."', (await body()).includes('A chave não confere. Confira os números ou escaneie de novo.'));
   // Boleto (Bradesco, 237, linha digitável e código de barras): outro tipo de código, não é chave de nota.
@@ -4596,8 +4596,8 @@ setInterval(async () => {
   // Nota de exemplo (demonstração): rascunho, bloco "Nota lida", foco no valor, mensagens do que falta e nenhuma chamada de rede.
   await openPaste(); await btn('Usar nota de exemplo').click(); await waitText('Nota lida:'); await p.waitForTimeout(800);
   t = await body();
-  ok('N nota de exemplo: bloco "Nota lida: CNPJ 11.222.333/0001-81 · RJ · outubro de 2026" no lugar da linha, a nota de teste e nada de "A Clarevo preencheu o que a nota informa" (falta o valor), sem "Ver a nota no site da Sefaz"',
-    t.includes('Nota lida: CNPJ 11.222.333/0001-81 · RJ · outubro de 2026') && !t.includes('A Clarevo preencheu o que a nota informa.') && t.includes('Esta é uma nota de teste, sem valor fiscal.') &&
+  ok('N nota de exemplo: bloco "Nota lida: CNPJ 11.222.333/0001-81 · RJ · outubro de 2026" no lugar da linha, a nota de teste e nada de "O Clarevo preencheu o que a nota informa" (falta o valor), sem "Ver a nota no site da Sefaz"',
+    t.includes('Nota lida: CNPJ 11.222.333/0001-81 · RJ · outubro de 2026') && !t.includes('O Clarevo preencheu o que a nota informa.') && t.includes('Esta é uma nota de teste, sem valor fiscal.') &&
     (await visibleCount('button', /^Escanear nota fiscal\./)) === 0 && (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 0, t.slice(0, 500));
   ok('N o que a nota não traz é dito com clareza: "O valor não vem no código desta nota. Digite o total impresso no cupom.", o dia de hoje usado e o CNPJ sem o nome',
     t.includes('O valor não vem no código desta nota. Digite o total impresso no cupom.') && t.includes('O dia da compra não vem no código desta nota, então ficou o de hoje. Mude se foi outro dia.') && t.includes('O código traz o CNPJ da loja, não o nome. Digite o nome na descrição.'));
@@ -4630,7 +4630,7 @@ setInterval(async () => {
   const saved = (await recordsOf()).filter((r) => r.d === 'Mercado' && r.c === 8740);
   ok('N salvar a nota lida: gasto de R$ 87,40 em 07/10/2026, categoria Mercado, com a linha "Nota fiscal · Anotada com a leitura da nota"; o link da Sefaz não existe (nota de teste) e o detalhe explica que só o resumo da chave fica',
     /^\/registro\/[^/]+$/.test(urlPathN()) && saved.length === 1 && saved[0].c === 8740 && saved[0].on === '2026-10-07' && saved[0].cat === 'Mercado' && t.includes('Nota fiscal') && t.includes('Anotada com a leitura da nota') &&
-    t.includes('A Clarevo guarda só um resumo da chave da nota, não o link.') && (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 0 && (await recordsOf()).length === before.length + 1, JSON.stringify(saved));
+    t.includes('O Clarevo guarda só um resumo da chave da nota, não o link.') && (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 0 && (await recordsOf()).length === before.length + 1, JSON.stringify(saved));
   ok('N o registro leva só o resumo SHA-256 da chave (64 hexadecimais), nunca a chave de 44 dígitos', saved.length === 1 && /^[0-9a-f]{64}$/.test(saved[0].key ?? '') && !String(saved[0].key).includes('33261011'));
   const savedId = saved[0].id;
   await keepText();
@@ -4659,12 +4659,12 @@ setInterval(async () => {
   const noteB = accessKey('2610', '65', 12346);
   await pasteNote(qrContingency(noteB, '06', '45.90')); t = await body();
   ok('N QR com valor e dia: "Nota lida: CNPJ 11.222.333/0001-81 · RJ · R$ 45,90 · 06/10/2026", valor 45,90 e data 06/10/2026, sem mensagem de falta e com o teclado fechado',
-    t.includes('Nota lida: CNPJ 11.222.333/0001-81 · RJ · R$ 45,90 · 06/10/2026') && t.includes('A Clarevo preencheu o que a nota informa. Confira e toque em Salvar.') && (await field('Valor em reais').inputValue()) === '45,90' && (await field('Data do pagamento').inputValue()) === '06/10/2026' && !t.includes('não vem no código') &&
+    t.includes('Nota lida: CNPJ 11.222.333/0001-81 · RJ · R$ 45,90 · 06/10/2026') && t.includes('O Clarevo preencheu o que a nota informa. Confira e toque em Salvar.') && (await field('Valor em reais').inputValue()) === '45,90' && (await field('Data do pagamento').inputValue()) === '06/10/2026' && !t.includes('não vem no código') &&
     (await activeTag()) !== 'INPUT' && (await activeTag()) !== 'TEXTAREA', `${await activeTag()} ${t.slice(0, 300)}`);
   ok('N mesma loja (mesmo CNPJ) já anotada neste aparelho: descrição e categoria da última vez, com a legenda "Como da última vez nesta loja"',
     (await field('Descrição').inputValue()) === 'Mercado' && (await radio('Mercado').getAttribute('aria-checked')) === 'true' && t.includes('Como da última vez nesta loja'));
-  ok('N com o endereço oficial do RJ: "Ver a nota no site da Sefaz" no bloco e, na web, o aviso de que a Clarevo não lê a página (só o link)', (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 1 &&
-    t.includes('Neste navegador, a página da Sefaz não pode ser lida pela Clarevo. Abra a nota no site da Sefaz e digite o total.') && !t.includes('Lendo a página da Sefaz'));
+  ok('N com o endereço oficial do RJ: "Ver a nota no site da Sefaz" no bloco e, na web, o aviso de que o Clarevo não lê a página (só o link)', (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 1 &&
+    t.includes('Neste navegador, a página da Sefaz não pode ser lida pelo Clarevo. Abra a nota no site da Sefaz e digite o total.') && !t.includes('Lendo a página da Sefaz'));
   const [tab] = await Promise.all([ctx.waitForEvent('page'), btn('Ver a nota no site da Sefaz').click()]);
   await tab.waitForURL(/consultadfe\.fazenda\.rj\.gov\.br/, { timeout: 8000 }).catch(() => {});
   const tabUrl = tab.url(); await tab.close();
@@ -4672,7 +4672,7 @@ setInterval(async () => {
   await keepText();
   await toBlock(); await shot('156_nota_com_link');
   await btn('Salvar gasto').click(); await waitText('Gasto salvo'); await p.waitForTimeout(600); t = await body();
-  ok('N gasto salvo logo depois da leitura: o detalhe tem "Ver a nota no site da Sefaz" (o endereço só vive na sessão; o registro guarda só o resumo da chave)', (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 1 && t.includes('Anotada com a leitura da nota') && !t.includes('A Clarevo guarda só um resumo da chave da nota, não o link.'));
+  ok('N gasto salvo logo depois da leitura: o detalhe tem "Ver a nota no site da Sefaz" (o endereço só vive na sessão; o registro guarda só o resumo da chave)', (await visibleCount('button', 'Ver a nota no site da Sefaz')) === 1 && t.includes('Anotada com a leitura da nota') && !t.includes('O Clarevo guarda só um resumo da chave da nota, não o link.'));
   await keepText();
   await shot('157_nota_salva_com_link');
 
@@ -4710,7 +4710,7 @@ setInterval(async () => {
   const sefazCalls = await p.evaluate(() => window.__sefazCalls);
   ok('N página da Sefaz lida: "Nota lida: Mercado Exemplo Ltda · RJ · R$ 63,70 · 06/10/2026", valor 63,70, data 06/10/2026 e a descrição com o nome da loja ("Nome da loja lido da nota"), com "Loja, valor e data lidos da página da Sefaz"',
     t.includes('Nota lida: Mercado Exemplo Ltda · RJ · R$ 63,70 · 06/10/2026') && (await field('Valor em reais').inputValue()) === '63,70' && (await field('Data do pagamento').inputValue()) === '06/10/2026' && (await field('Descrição').inputValue()) === 'Mercado Exemplo Ltda' &&
-    t.includes('Nome da loja lido da nota') && t.includes('Loja, valor e data lidos da página da Sefaz. Confira antes de salvar.') && !t.includes('não vem no código') && t.includes('A Clarevo preencheu o que a nota informa.'), t.slice(0, 500));
+    t.includes('Nome da loja lido da nota') && t.includes('Loja, valor e data lidos da página da Sefaz. Confira antes de salvar.') && !t.includes('não vem no código') && t.includes('O Clarevo preencheu o que a nota informa.'), t.slice(0, 500));
   ok('N a leitura da página busca só o endereço oficial do QR (uma vez) e o app não mostra CPF nem nome do consumidor (a página os trazia)', sefazCalls.length === 1 && sefazCalls[0] === qrOnline(SEFAZ_KEY) && !/FULANA|123\.456\.789/.test(t) && !t.includes('Neste navegador, a página da Sefaz não pode ser lida'), JSON.stringify(sefazCalls));
   await keepText();
   await toBlock(); await shot('163_pagina_da_sefaz_lida');
@@ -4901,15 +4901,15 @@ setInterval(async () => {
   ok('retorno: a faixa só aparece no mês atual', !(await bandShown()));
   await monthForward('Outubro de 2026'); await waitText('Seus últimos meses');
   // Contas a pagar: com a faixa ativa, o aviso das contas criadas já vencidas leva ao resumo dos últimos meses.
-  await openToPay(); await waitText('A Clarevo criou');
+  await openToPay(); await waitText('O Clarevo criou');
   const createdBox = await p.evaluate(() => {
-    const e = [...document.querySelectorAll('div[dir="auto"]')].find((x) => x.textContent.startsWith('A Clarevo criou') && x.getBoundingClientRect().width > 0);
+    const e = [...document.querySelectorAll('div[dir="auto"]')].find((x) => x.textContent.startsWith('O Clarevo criou') && x.getBoundingClientRect().width > 0);
     let box = e?.parentElement;
     while (box && !box.querySelector('[role=button]')) box = box.parentElement;
     return box ? { text: e.textContent, buttons: [...box.querySelectorAll('[role=button]')].map((x) => x.getAttribute('aria-label') || x.textContent) } : null;
   });
   ok('retorno: em Contas a pagar, o aviso das contas criadas vencidas troca "Revisar vencidas" por "Ver resumo dos últimos meses"', createdBox !== null &&
-    createdBox.text === 'A Clarevo criou 4 contas de gastos fixos que já venceram. Confira se você já pagou.' && JSON.stringify(createdBox.buttons) === JSON.stringify(['Ver resumo dos últimos meses']), JSON.stringify(createdBox));
+    createdBox.text === 'O Clarevo criou 4 contas de gastos fixos que já venceram. Confira se você já pagou.' && JSON.stringify(createdBox.buttons) === JSON.stringify(['Ver resumo dos últimos meses']), JSON.stringify(createdBox));
   await btn('Ver resumo dos últimos meses').click(); await waitText('Mês sem anotação não quer dizer mês sem gastos.');
   ok('"Ver resumo dos últimos meses" abre /retomar', new URL(p.url()).pathname === '/retomar' && (await h1Name()) === 'Seus últimos meses', p.url());
   await btn('Voltar').click(); await waitText('Contas em aberto com vencimento até o fim do mês');
@@ -4920,7 +4920,7 @@ setInterval(async () => {
   t = await body();
   const retCards = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
   ok('/retomar: abertura com a última anotação e o período, e a nota', t.includes('Sua última anotação foi em 20/05/2026. Abaixo, o que está registrado de maio a setembro de 2026 e as contas vencidas deste mês.') &&
-    t.includes('Mês sem anotação não quer dizer mês sem gastos. Aqui aparece só o que está registrado na Clarevo.'), t.slice(0, 300));
+    t.includes('Mês sem anotação não quer dizer mês sem gastos. Aqui aparece só o que está registrado no Clarevo.'), t.slice(0, 300));
   ok('/retomar: cartões de maio a setembro e "Outubro de 2026 (este mês)"', JSON.stringify(retCards) === JSON.stringify(['Maio de 2026', 'Junho de 2026', 'Julho de 2026', 'Agosto de 2026', 'Setembro de 2026']) &&
     t.includes('Outubro de 2026 (este mês) · 1 conta vencida em aberto: Aluguel, R$ 2.500,00, venceu em 05/10.'), retCards.join(' | '));
   ok('/retomar: maio compacto, com o que foi anotado', (await monthCardText('Maio de 2026'))?.includes('Recebido: R$ 6.000,00 · 1 recebimento · Pago: R$ 4.765,30 · 4 gastos'), await monthCardText('Maio de 2026'));
@@ -5108,9 +5108,9 @@ setInterval(async () => {
   for (const m of ['Julho de 2026', 'Agosto de 2026', 'Setembro de 2026', 'Outubro de 2026']) await monthForward(m);
   await p.getByRole('tab', { name: 'Movimentos' }).filter({ visible: true }).first().click(); await waitText('Registrar recebimento');
   await p.getByRole('button', { name: /^Gastos fixos e parcelamentos, / }).filter({ visible: true }).first().click(); await waitText('Por mês, se os valores não mudarem');
-  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes da Clarevo');
+  await openRow(/^Financiamento do carro, Parcela 13 de 48/); await waitText('Pagas antes do Clarevo');
   t = await body();
-  ok('carro depois da revisão: "Pagas na Clarevo: 5" e "Faltam 36", sem meses sem conta registrada', t.includes('Pagas antes da Clarevo: 7 (informado por você) · Pagas na Clarevo: 5 · Faltam 36') &&
+  ok('carro depois da revisão: "Pagas no Clarevo: 5" e "Faltam 36", sem meses sem conta registrada', t.includes('Pagas antes do Clarevo: 7 (informado por você) · Pagas no Clarevo: 5 · Faltam 36') &&
     !t.includes('sem conta registrada') && t.includes('Última parcela em 10/09/2029'), (t.match(/Pagas antes[^\n]*/) ?? [''])[0]);
   await btn('Voltar').click(); await waitText('Por mês, se os valores não mudarem');
   await btn('Voltar').click(); await waitText('Registrar recebimento');
@@ -5126,7 +5126,7 @@ setInterval(async () => {
   ok('"Seguir adiante": o card de Primeiros passos não aparece na demonstração com dados', !(await headingShown('Primeiros passos')));
   await keepReturnText();
   await shot('82_seguir_adiante');
-  await openToPay(); await waitText('A Clarevo criou');
+  await openToPay(); await waitText('O Clarevo criou');
   ok('depois de seguir adiante, o aviso das contas criadas volta a "Revisar vencidas"', (await visibleCount('button', 'Ver resumo dos últimos meses')) === 0 && (await visibleCount('button', 'Revisar vencidas')) === 2);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await monthBack('Setembro de 2026'); await monthBack('Agosto de 2026'); await monthBack('Julho de 2026'); await monthBack('Junho de 2026');
@@ -5139,7 +5139,7 @@ setInterval(async () => {
   await openRow(/^Financiamento do carro, Parcela/); await waitText('Meses sem conta registrada');
   t = await body();
   ok('carro depois de seguir adiante: julho e agosto sem conta registrada, "Registrar esta parcela" e "Sem conta registrada: 2"', t.includes('Julho de 2026: sem conta registrada.') && t.includes('Agosto de 2026: sem conta registrada.') &&
-    t.includes('Pagas na Clarevo: 1 · Sem conta registrada: 2 · Faltam 38') && (await visibleCount('button', 'Registrar esta parcela: Financiamento do carro de julho')) === 1, (t.match(/Pagas antes[^\n]*/) ?? [''])[0]);
+    t.includes('Pagas no Clarevo: 1 · Sem conta registrada: 2 · Faltam 38') && (await visibleCount('button', 'Registrar esta parcela: Financiamento do carro de julho')) === 1, (t.match(/Pagas antes[^\n]*/) ?? [''])[0]);
   await keepText();
   await innerChecks('detalhe do parcelamento com meses sem conta 390px');
   await scrollTo('Meses sem conta registrada');
@@ -5243,7 +5243,7 @@ setInterval(async () => {
   }, withLooseJuly);
   await enterReturnDemo();
   const annual = await makeAnnual(false);
-  await openToPay(); await waitText('A Clarevo criou').catch(() => {});
+  await openToPay(); await waitText('O Clarevo criou').catch(() => {});
   await p.getByRole('button', { name: /^Gastos fixos e parcelamentos, \d+ cadastrados/ }).filter({ visible: true }).first().click(); await waitText('Por mês, se os valores não mudarem');
   await openRow(/^Taxa do condomínio/); await waitText('Ano a ano'); await waitText('2026/2027: parcelas 1 a 3 sem conta registrada.');
   t = await body();
@@ -5298,9 +5298,9 @@ setInterval(async () => {
   await btn('Registrar esta parcela: Financiamento do carro de julho').click(); await waitText('Já paguei: Financiamento do carro de julho', 4000).catch(() => {});
   await btn('Já paguei: Financiamento do carro de julho').click(); await waitText('Marcar como paga?');
   await confirmIn('Confirmar'); await waitText('Pagamento registrado: Financiamento do carro de julho.');
-  await waitText('Pagas na Clarevo: 2 · Sem conta registrada: 1');
+  await waitText('Pagas no Clarevo: 2 · Sem conta registrada: 1');
   ok('"Registrar esta parcela" > "Já paguei": a folha fecha, com o aviso de pagamento e o detalhe atualizado (2 pagas, 1 sem conta)', (await visibleCount('button', 'Ainda não paguei: Financiamento do carro de julho')) === 0 &&
-    (await body()).includes('Pagas na Clarevo: 2 · Sem conta registrada: 1'));
+    (await body()).includes('Pagas no Clarevo: 2 · Sem conta registrada: 1'));
 
   // g) "Já paguei" numa conta que outro aparelho registrou E pagou: ninguém paga de novo. A revisão mostra a conta como
   // paga, com o aviso "Esta conta já foi paga em outro aparelho." (uma só vez na tela, sem o texto de pagamento feito aqui).
@@ -6281,8 +6281,8 @@ setInterval(async () => {
   await p.evaluate(() => { delete window.__clarevoSefazFetch; });
   await d42AnnotarGasto();
   await d42Read(d42Keys.pix, null); t = await body();
-  ok('D42 na web, nota do RJ com QR online (sem valor nem data): "No celular, a Clarevo lê o valor e a data na página da Sefaz." junto do aviso do navegador',
-    t.includes('No celular, a Clarevo lê o valor e a data na página da Sefaz.') && t.includes('Neste navegador, a página da Sefaz não pode ser lida pela Clarevo.') && t.includes('O valor não vem no código desta nota.'));
+  ok('D42 na web, nota do RJ com QR online (sem valor nem data): "No celular, o Clarevo lê o valor e a data na página da Sefaz." junto do aviso do navegador',
+    t.includes('No celular, o Clarevo lê o valor e a data na página da Sefaz.') && t.includes('Neste navegador, a página da Sefaz não pode ser lida pelo Clarevo.') && t.includes('O valor não vem no código desta nota.'));
   await keepText();
   await d42ToBlock(); await shot('214_nota_web_dica_do_celular');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -6291,9 +6291,9 @@ setInterval(async () => {
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   await d42Read(d42Key(7010), null);
   await d42OpenPaste(); await field('Colar o link ou a chave da nota').fill(d42QrCont(d42Key(7011), '06', '45.90')); await btn('Ler a nota').click(); await waitText('Nota lida:'); await p.waitForTimeout(600); t = await body();
-  ok('D42 QR em contingência (valor e dia no código): sem a dica do celular, e a linha traz o valor', !t.includes('No celular, a Clarevo lê o valor e a data') && t.includes('Nota lida: CNPJ 12.345.678/0001-95 · RJ · R$ 45,90 · 06/10/2026'));
+  ok('D42 QR em contingência (valor e dia no código): sem a dica do celular, e a linha traz o valor', !t.includes('No celular, o Clarevo lê o valor e a data') && t.includes('Nota lida: CNPJ 12.345.678/0001-95 · RJ · R$ 45,90 · 06/10/2026'));
   await d42Paste(D42_NFE);
-  ok('D42 só a chave (NF-e): sem a dica do celular', !(await body()).includes('No celular, a Clarevo lê o valor e a data'));
+  ok('D42 só a chave (NF-e): sem a dica do celular', !(await body()).includes('No celular, o Clarevo lê o valor e a data'));
   await d42Leave();
 
   // ---- G2.7 · Valores ocultos: o valor da linha "Nota lida" também vira "R$ ••••" ----
@@ -6436,7 +6436,7 @@ setInterval(async () => {
   await demoHome();
   await d42GoTab('Movimentos'); await waitText('Registrar recebimento'); await openSeriesList(); t = await body();
   ok('D42 lista de Gastos fixos: o card "Contas do ano" explica o que são e quando entram em Contas a pagar',
-    t.includes('Contas que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano a Clarevo cria a conta do mês certo, dois meses antes de vencer.'));
+    t.includes('Contas que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano o Clarevo cria a conta do mês certo, dois meses antes de vencer.'));
   await keepText();
   await scrollTo('Contas do ano');
   await shot('221_contas_do_ano_lista');
@@ -6447,8 +6447,8 @@ setInterval(async () => {
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
 
   await btn('Nova conta do ano').click(); await waitText('Como você paga?'); await p.waitForTimeout(500); t = await body();
-  ok('D42 cadastro de conta do ano: a explicação curta no topo (uma vez por ano, cadastra uma vez, a Clarevo lembra e cria as contas do mês certo) e "O que é isso?"',
-    t.includes('Contas do ano são as que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano a Clarevo lembra e cria as contas do mês certo.') && (await visibleCount('button', 'O que é isso?')) === 1 &&
+  ok('D42 cadastro de conta do ano: a explicação curta no topo (uma vez por ano, cadastra uma vez, o Clarevo lembra e cria as contas do mês certo) e "O que é isso?"',
+    t.includes('Contas do ano são as que vêm uma vez por ano, como IPVA, IPTU, matrícula e seguro. Você cadastra uma vez; todo ano o Clarevo lembra e cria as contas do mês certo.') && (await visibleCount('button', 'O que é isso?')) === 1 &&
     t.indexOf('Contas do ano são as que vêm') < t.indexOf('Descrição'), t.slice(0, 400));
   await keepText();
   await scrollTo('Com que frequência?');
@@ -6461,16 +6461,16 @@ setInterval(async () => {
     t.includes('Cota única: o valor do ano sai de uma vez. Ex.: IPVA de R$ 2.400,00, que vence em janeiro.') && t.includes('Em parcelas: o valor do ano é dividido em vezes. Ex.: IPTU de R$ 1.800,00 em 10 parcelas de R$ 180,00, de fevereiro a novembro.'));
   ok('D42 cadastro de conta do ano: exemplos no mês, no dia e no valor (cota única)', t.includes('Em que mês a conta vence. Ex.: IPVA em janeiro.') && t.includes('De 1 a 31. Ex.: dia 20 para uma conta que vence em 20/01.') && t.includes('Ex.: IPVA de R$ 2.400,00.'));
   ok('D42 cadastro de conta do ano: o que acontece nos anos seguintes (valor que muda: estimativa e "Informar o valor"; valor igual: nada a fazer)',
-    t.includes('Se muda, a Clarevo usa o valor que você cadastrou como estimativa. Quando o carnê ou o boleto do ano chegar, abra a conta do ano e informe o valor em Ano a ano.') && t.includes('E nos próximos anos?') &&
-    t.includes('Todo ano, a Clarevo cria as contas do ano dois meses antes do primeiro vencimento. Se o valor mudou, abra a conta do ano e use Informar o valor em Ano a ano: só aquele ano muda. Se o valor é sempre o mesmo, não precisa fazer nada.'));
+    t.includes('Se muda, o Clarevo usa o valor que você cadastrou como estimativa. Quando o carnê ou o boleto do ano chegar, abra a conta do ano e informe o valor em Ano a ano.') && t.includes('E nos próximos anos?') &&
+    t.includes('Todo ano, o Clarevo cria as contas do ano dois meses antes do primeiro vencimento. Se o valor mudou, abra a conta do ano e use Informar o valor em Ano a ano: só aquele ano muda. Se o valor é sempre o mesmo, não precisa fazer nada.'));
   await radio('Não, é sempre o mesmo').click(); await p.waitForTimeout(300);
-  ok('D42 "Não, é sempre o mesmo": a dica passa a dizer que a Clarevo repete o valor todo ano', (await body()).includes('Se é sempre o mesmo, a Clarevo repete o valor todo ano e você não precisa fazer nada.'));
+  ok('D42 "Não, é sempre o mesmo": a dica passa a dizer que o Clarevo repete o valor todo ano', (await body()).includes('Se é sempre o mesmo, o Clarevo repete o valor todo ano e você não precisa fazer nada.'));
   await radio('Em parcelas no ano').click(); await p.waitForTimeout(300); t = await body();
   ok('D42 cadastro em parcelas: os exemplos mudam para o mês da primeira parcela e o valor da parcela', t.includes('Em que mês vence a primeira parcela. Ex.: IPTU começa em fevereiro.') && t.includes('Ex.: a parcela de R$ 180,00 do IPTU.'));
   await radio('Sim, muda todo ano (como IPVA e IPTU)').click(); await p.waitForTimeout(300);
   ok('D42 cadastro em parcelas, valor que muda: a dica antiga continua e ganha o exemplo da parcela', (await body()).includes('Use o valor do último ano. Ele aparece como estimado até você informar o valor do ano. Ex.: a parcela de R$ 180,00 do IPTU.'));
   await radio('Dezembro').click(); await field('Dia do vencimento').fill('10'); await field('Quantas parcelas por ano?').fill('4'); await p.waitForTimeout(400);
-  ok('D42 cadastro em parcelas: "Primeiro ano" ganha a explicação de que a Clarevo cuida dos anos seguintes', (await body()).includes('O ano da primeira conta que a Clarevo vai criar. Dos anos seguintes ela cuida sozinha.'));
+  ok('D42 cadastro em parcelas: "Primeiro ano" ganha a explicação de que o Clarevo cuida dos anos seguintes', (await body()).includes('O ano da primeira conta que o Clarevo vai criar. Dos anos seguintes ele cuida sozinho.'));
   await keepText();
   await scrollTo('Como você paga?');
   await shot('223_conta_do_ano_cadastro_como_paga');
@@ -6502,7 +6502,7 @@ setInterval(async () => {
   ok('D42 detalhe da conta do ano: a regra dos dois meses antes continua, e agora diz como informar o valor de um ano, com "O que é isso?"',
     t.includes('Cada ano entra em Contas a pagar dois meses antes do primeiro vencimento e só entra em Ainda a pagar no mês em que vence.') &&
     t.includes('Quando o valor de um ano mudar, use Informar o valor daquele ano, em Ano a ano. Só ele muda; os outros continuam com a referência.') && (await visibleCount('button', 'O que é isso?')) === 1);
-  ok('D42 "Ano a ano": legenda com previsto, informar o valor e tirada', t.includes('Cada linha é um ano da conta. Previsto: a Clarevo ainda vai criar a conta, dois meses antes de vencer.') &&
+  ok('D42 "Ano a ano": legenda com previsto, informar o valor e tirada', t.includes('Cada linha é um ano da conta. Previsto: o Clarevo ainda vai criar a conta, dois meses antes de vencer.') &&
     t.includes('Quando o carnê ou o boleto de um ano chegar com outro valor, toque em Informar o valor desse ano. Só ele muda.') && t.includes('Tirada: você marcou que aquela conta não houve.'));
   ok('D42 "Ano a ano": o botão do ano em aberto é "Informar o valor de 2026"', (await visibleCount('button', 'Informar o valor de 2026')) === 1);
   await keepText();
@@ -7280,7 +7280,7 @@ setInterval(async () => {
   ok('G1 Conta: "Bancos e carteira" lista a Conta principal (Banco, Principal) e a Carteira (Dinheiro), nessa ordem',
     JSON.stringify(g1Initial) === JSON.stringify(['Conta principal, Banco · Principal. Abrir para editar.', 'Carteira, Dinheiro. Abrir para editar.']), JSON.stringify(g1Initial));
   ok('G1 Conta: o card diz uma vez que é só a origem (sem saldo; a frase repetida saiu, auditoria de 18/11/2026); o antigo "Nome da conta" saiu',
-    t.includes('É só a origem informada: a Clarevo não guarda saldo nem movimenta dinheiro.') && !t.includes('A Clarevo não calcula o saldo do banco nem da carteira.') &&
+    t.includes('É só a origem informada: o Clarevo não guarda saldo nem movimenta dinheiro.') && !t.includes('O Clarevo não calcula o saldo do banco nem da carteira.') &&
     (await visibleCount('textbox', 'Nome da conta')) === 0 && (await visibleCount('button', 'Salvar nome')) === 0 && (await visibleCount('button', 'Adicionar banco ou carteira')) === 1);
   ok('G1 Conta: a demonstração guarda a Carteira como dinheiro e o mercado pago nela (Mercado de setembro e de outubro)',
     (await g1Accounts()) === 'Conta principal|banco|ativa|principal;Carteira|dinheiro|ativa|-' && (await g1Records('Mercado')) === 'Mercado|Carteira|125000;Mercado|Carteira|140000', await g1Records('Mercado'));
@@ -7291,7 +7291,7 @@ setInterval(async () => {
   t = await g1Keep();
   ok('G1 Nova conta: título, nome, tipo (Banco marcado), a nota do saldo e o rodapé fixo',
     (await h1Name()) === 'Adicionar banco ou carteira' && urlPath() === '/contas/nova' && (await visibleCount('textbox', 'Nome')) === 1 && (await g1Checked('Banco')) && (await visibleCount('radio', /^(Dinheiro|Outro)$/)) === 2 &&
-    t.includes('Por exemplo: Carteira ou o nome do banco.') && t.includes('A Clarevo não calcula o saldo do banco nem da carteira.') && (await visibleCount('button', 'Adicionar')) === 1 && (await visibleCount('button', 'Excluir')) === 0);
+    t.includes('Por exemplo: Carteira ou o nome do banco.') && t.includes('O Clarevo não calcula o saldo do banco nem da carteira.') && (await visibleCount('button', 'Adicionar')) === 1 && (await visibleCount('button', 'Excluir')) === 0);
   await atWidths(async (w) => { await innerChecks(`G1 Nova conta ${w}px`); if (w === 390) await shot('241_nova_conta'); });
   await g1Save('Adicionar');
   ok('G1 Nova conta sem nome: "Dê um nome de 1 a 40 caracteres." e nada gravado', (await body()).includes('Dê um nome de 1 a 40 caracteres.') && urlPath() === '/contas/nova' && (await g1Accounts()).split(';').length === 2);
@@ -7866,8 +7866,8 @@ setInterval(async () => {
   ok('H2 Revisar assinaturas: cada uma com valor por mês e por ano, "Continua", "Encerrar a partir de…" e a calculadora; "Revisei minhas assinaturas" no fim',
     t.includes('R$ 99,00 por mês · R$ 1.188,00 por ano · todo dia 5') && t.includes('R$ 39,90 por mês · R$ 478,80 por ano · todo dia 10') &&
     (await visibleCount('button', /^Continua: /)) === 2 && (await visibleCount('button', /^Encerrar a partir de… /)) === 2 && (await visibleCount('button', /^Quanto custa por ano\? /)) === 2 &&
-    (await visibleCount('button', 'Revisei minhas assinaturas')) === 1 && t.includes('A Clarevo guarda só a data da revisão.'));
-  ok('H2 Revisar assinaturas: o aviso de que encerrar aqui só tira a assinatura da Clarevo', t.includes('Encerrar aqui só tira a assinatura da Clarevo a partir do mês escolhido.') && t.includes('é preciso encerrar também com quem oferece o serviço.'));
+    (await visibleCount('button', 'Revisei minhas assinaturas')) === 1 && t.includes('O Clarevo guarda só a data da revisão.'));
+  ok('H2 Revisar assinaturas: o aviso de que encerrar aqui só tira a assinatura do Clarevo', t.includes('Encerrar aqui só tira a assinatura do Clarevo a partir do mês escolhido.') && t.includes('é preciso encerrar também com quem oferece o serviço.'));
   await checkBar('H2 Revisar assinaturas', 'Movimentos');
   await atWidths(async (w) => { await innerChecks(`H2 Revisar assinaturas ${w}px`); if (w === 390) await shot('272_revisar_assinaturas'); if (w === 320) await shot('272_revisar_assinaturas_320px'); });
   // "Continua" é só para acompanhar a lista: marca e desmarca, com contagem, e não grava nada.
@@ -8132,8 +8132,8 @@ setInterval(async () => {
 
   // ---- 2. A tela: consulta com barra, período (12 meses) e formato (planilha) marcados, avisos à vista ----
   t = await h3Keep();
-  ok('H3 a tela: título "Exportar meus dados" em /conta/exportar, contexto Pessoal e a introdução (montado neste aparelho, sem cópia na Clarevo)',
-    urlPath() === '/conta/exportar' && (await h1Name()) === 'Exportar meus dados' && t.includes('Pessoal') && t.includes('O arquivo é montado neste aparelho') && t.includes('A Clarevo não guarda cópia dele.'), t.slice(0, 500));
+  ok('H3 a tela: título "Exportar meus dados" em /conta/exportar, contexto Pessoal e a introdução (montado neste aparelho, sem cópia no Clarevo)',
+    urlPath() === '/conta/exportar' && (await h1Name()) === 'Exportar meus dados' && t.includes('Pessoal') && t.includes('O arquivo é montado neste aparelho') && t.includes('O Clarevo não guarda cópia dele.'), t.slice(0, 500));
   ok('H3 a portabilidade da LGPD (art. 18, V) só como referência ("se inspira"), sem a frase "não é parecer jurídico" (auditoria de 18/11/2026)', t.includes('se inspira na portabilidade prevista no art. 18, V, da LGPD.') && !t.includes('parecer jurídico'));
   ok('H3 períodos: Este mês, Últimos 3, 6 e 12 meses, Este ano, Ano passado e Tudo; "Últimos 12 meses" marcado',
     JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('[role=radio]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent))) ===
@@ -8141,7 +8141,7 @@ setInterval(async () => {
     JSON.stringify(await h3Checked()) === JSON.stringify(['Últimos 12 meses', 'Planilha (CSV)']), JSON.stringify(await h3Checked()));
   ok('H3 formato Planilha (CSV): explica as colunas, o segundo arquivo das compras no cartão e o que fica de fora (chave da nota, número do cartão, códigos internos)',
     t.includes('Abre no Excel e no Google Planilhas') && t.includes('Data, Tipo, Descrição, Categoria, Subcategoria, Valor (R$), Banco ou carteira, Origem e Mês do resumo (o mês em que o lançamento conta)') && t.includes('segundo arquivo') &&
-    t.includes('Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos da Clarevo.'));
+    t.includes('Ficam de fora a chave da nota fiscal, o número do cartão (só o final aparece) e os códigos internos do Clarevo.'));
   ok('H3 o aviso dos valores: "O arquivo mostra os valores, mesmo com Ocultar valores ligado." e o de dados financeiros', t.includes('O arquivo mostra os valores, mesmo com Ocultar valores ligado.') && t.includes('O arquivo tem dados financeiros.'));
   ok('H3 nenhum arquivo antes de pedir: sem "Arquivo pronto" e com o botão "Preparar arquivo"', !t.includes('Arquivo pronto') && (await visibleCount('button', 'Preparar arquivo')) === 1);
   await checkBar('H3 Exportar meus dados');
@@ -8404,7 +8404,7 @@ setInterval(async () => {
   await i1Open();
   await i1Pick(i1Ofx); await waitText('Arquivo lido: extrato.ofx', 12000); await p.waitForTimeout(400);
   t1 = await i1Keep();
-  ok('I1 OFX: "Arquivo lido", 7 linhas, o saldo do arquivo é ignorado e a conta já vem como destino (a principal marcada)', t1.includes('Arquivo lido: extrato.ofx') && t1.includes('7 linhas lidas') && t1.includes('O saldo que vem no arquivo é ignorado. A Clarevo não guarda o saldo do banco.') &&
+  ok('I1 OFX: "Arquivo lido", 7 linhas, o saldo do arquivo é ignorado e a conta já vem como destino (a principal marcada)', t1.includes('Arquivo lido: extrato.ofx') && t1.includes('7 linhas lidas') && t1.includes('O saldo que vem no arquivo é ignorado. O Clarevo não guarda o saldo do banco.') &&
     (await radio('Banco ou carteira').getAttribute('aria-checked')) === 'true' && (await radio('Conta principal').getAttribute('aria-checked')) === 'true' && (await radio('Cartão de crédito').getAttribute('aria-checked')) === 'false' && !t1.includes('R$ 1.234,56'));
   await atWidths(async (w) => { await innerChecks(`I1 destino ${w}px`); if (w === 390) await shot('302_importar_destino'); if (w === 320) await shot('302_importar_destino_320px'); });
   await radio('Carteira').click(); await radio('Conta principal').click();
@@ -8588,7 +8588,7 @@ setInterval(async () => {
   // ---- 6. Planilha sem cabeçalho conhecido: escolher as colunas ----
   await i1Open(); await i1Pick(i1NoHeader); await waitText('Quais colunas são quais?', 12000); await p.waitForTimeout(300);
   t1 = await i1Keep();
-  ok('I1 sem cabeçalho: a tela de colunas, com a primeira linha lida como lançamento (a caixa "A primeira linha tem os nomes das colunas" desmarcada) e as colunas já chutadas', t1.includes('A Clarevo não reconheceu os nomes das colunas.') && t1.includes('01/10/2026 | PADARIA | -45,90 | x') &&
+  ok('I1 sem cabeçalho: a tela de colunas, com a primeira linha lida como lançamento (a caixa "A primeira linha tem os nomes das colunas" desmarcada) e as colunas já chutadas', t1.includes('O Clarevo não reconheceu os nomes das colunas.') && t1.includes('01/10/2026 | PADARIA | -45,90 | x') &&
     (await p.getByRole('checkbox', { name: 'A primeira linha tem os nomes das colunas' }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'false' &&
     (await p.getByRole('radio', { name: /^Data, Coluna 1: 01\/10\/2026/ }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true' && (await p.getByRole('radio', { name: /^Descrição, Coluna 2: PADARIA/ }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true' &&
     (await p.getByRole('radio', { name: /^Valor, Coluna 3: -45,90/ }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true', t1.slice(0, 500));
@@ -8640,7 +8640,7 @@ setInterval(async () => {
     ok(`I1 ${name}: a mensagem aparece junto do botão e nada é lido`, x.includes(text) && (await visibleCount('button', 'Escolher o arquivo')) === 1 && (await visibleCount('button', 'Revisar as linhas')) === 0);
   };
   // D-078 A: PDF agora é lido; um PDF quebrado (sem páginas) não abre e a mensagem explica o que fazer.
-  await i1Bad(i1Pdf, 'A Clarevo não conseguiu abrir este PDF. Se ele tem senha, peça ao banco o extrato sem senha, em OFX ou CSV.', 'PDF que não abre');
+  await i1Bad(i1Pdf, 'O Clarevo não conseguiu abrir este PDF. Se ele tem senha, peça ao banco o extrato sem senha, em OFX ou CSV.', 'PDF que não abre');
   await atWidths(async (w) => { await innerChecks(`I1 arquivo que não serve ${w}px`); if (w === 390) await shot('311_importar_arquivo_invalido'); });
   await i1Bad(i1Big, 'O arquivo passa de 5 MB. Peça ao banco um período menor.', 'arquivo maior que 5 MB');
   await i1Bad(i1Many, 'O arquivo tem mais de 5.000 linhas. Peça ao banco um período menor.', 'arquivo com mais de 5.000 linhas');
@@ -8707,7 +8707,7 @@ setInterval(async () => {
     for (const [w, h] of [[390, 844], [320, 800]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450); await fn(w); }
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(350);
   };
-  const j1TOUR = 'Primeiros passos na Clarevo';
+  const j1TOUR = 'Primeiros passos no Clarevo';
   const j1Dialog = (name) => p.getByRole('dialog', { name, exact: true }).filter({ visible: true });
   const j1Tab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const j1Demo = async (query = '') => {
@@ -8742,7 +8742,7 @@ setInterval(async () => {
   const j1Baseline = ['1:Outubro de 2026', '2:Primeiros passos', '2:Pagamentos do mês', '2:Orçamento do mês'];
   const j1OpenGuide = async () => {
     await j1Tab('Aprender e dúvidas').click(); await waitText('Comece por aqui');
-    await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+    await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   };
 
   // ---- 1. Conta nova: o tour não abre sozinho (D-125); o Resumo começa pelos Primeiros passos, com importar e o Telegram ----
@@ -8796,7 +8796,7 @@ setInterval(async () => {
   await j1OpenGuide();
   await btn('Ver o tour do app').click(); await j1Dialog(j1TOUR).first().waitFor({ timeout: 6000 });
   let j1s = await j1TourState();
-  ok('Tutorial tour: a janela tem o nome "Primeiros passos na Clarevo", é modal, mostra o cartão 1 de 5 ("Resumo do mês") com título de nível 2, "Pular" e "Próximo", sem "Começar" nem "Voltar"',
+  ok('Tutorial tour: a janela tem o nome "Primeiros passos no Clarevo", é modal, mostra o cartão 1 de 5 ("Resumo do mês") com título de nível 2, "Pular" e "Próximo", sem "Começar" nem "Voltar"',
     j1s !== null && j1s.modal === 'true' && j1s.title === 'Resumo do mês' && j1s.level === '2' && j1s.text.includes('1 de 5') && j1s.buttons.includes('Pular') && j1s.buttons.includes('Próximo') && !j1s.buttons.includes('Começar') && !j1s.buttons.includes('Voltar') &&
     j1s.text.includes('Veja o que você recebeu, o que pagou e o que ainda vai vencer no mês.'), JSON.stringify(j1s));
   ok('Tutorial tour: o foco já está dentro da janela e os botões têm 44 px ou mais', j1s !== null && j1s.focusInside && j1s.minH >= 44, JSON.stringify(j1s));
@@ -8837,12 +8837,12 @@ setInterval(async () => {
     }
   }
   await j1Next();
-  ok('Tutorial tour: "Começar" fecha a janela, e o guia continua aberto', (await j1TourGone()) && j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app da Clarevo');
+  ok('Tutorial tour: "Começar" fecha a janela, e o guia continua aberto', (await j1TourGone()) && j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo');
   await btn('Ver o tour do app').click(); await j1Dialog(j1TOUR).first().waitFor({ timeout: 6000 });
   j1s = await j1TourState();
   ok('Tutorial tour: "Ver o tour do app" abre de novo o cartão 1 de 5', j1s !== null && j1s.title === 'Resumo do mês' && j1s.text.includes('1 de 5'), JSON.stringify(j1s));
   await j1Dialog(j1TOUR).getByRole('button', { name: 'Pular', exact: true }).click();
-  ok('Tutorial tour: "Pular" fecha o tour, e o guia continua aberto', (await j1TourGone()) && j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app da Clarevo');
+  ok('Tutorial tour: "Pular" fecha o tour, e o guia continua aberto', (await j1TourGone()) && j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo');
   await btn('Ver o tour do app').click(); await j1Dialog(j1TOUR).first().waitFor({ timeout: 6000 });
   const j1Focus = [];
   for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); j1Focus.push((await j1TourState())?.focusInside === true); }
@@ -8874,18 +8874,18 @@ setInterval(async () => {
     return shown.filter((e) => !e.closest('[role=tablist]')).sort((a, b) => top(a) - top(b)).slice(0, 2).map((e) => e.getAttribute('aria-label') || e.textContent);
   });
   const j1H2 = await p.evaluate(() => [...document.querySelectorAll('h2, [role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
-  ok('Tutorial Aprender: depois dos atalhos, o card "Como usar o app da Clarevo" é o primeiro, e o card "Calculadoras" vem logo depois', j1First[0] === 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.' &&
+  ok('Tutorial Aprender: depois dos atalhos, o card "Como usar o app do Clarevo" é o primeiro, e o card "Calculadoras" vem logo depois', j1First[0] === 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.' &&
     j1First[1] === 'Calculadoras. Parcelado ou à vista, dívidas, reserva, simular um plano e outras contas com os seus números', JSON.stringify(j1First));
-  ok('Tutorial Aprender: o card não é título (os títulos de Aprender seguem os mesmos, com "Neste mês" do conteúdo de época, D-053)', JSON.stringify(j1H2) === JSON.stringify(['Neste mês', 'Comece por aqui', 'Usar o app da Clarevo', 'Organizar o mês', 'Juros e crédito', 'Dinheiro no tempo', 'Dúvidas frequentes']), JSON.stringify(j1H2));
+  ok('Tutorial Aprender: o card não é título (os títulos de Aprender seguem os mesmos, com "Neste mês" do conteúdo de época, D-053)', JSON.stringify(j1H2) === JSON.stringify(['Neste mês', 'Comece por aqui', 'Usar o app do Clarevo', 'Organizar o mês', 'Juros e crédito', 'Dinheiro no tempo', 'Dúvidas frequentes']), JSON.stringify(j1H2));
   await j1Keep();
   await j1Widths(async (w) => { await layoutChecks(`tutorial aprender com o guia ${w}px`); await shot(w === 390 ? '320_aprender_como_usar' : '320_aprender_como_usar_320px'); });
 
   // ---- 7. A lista do guia: cinco grupos, quarenta e duas entradas ("Espaço Negócio", D-113, "Assinatura e teste grátis", D-083, 28 do D-049, "Seu mês em 30 segundos", D-052, "Evolução", D-057, "Análises", D-059, "Família", D-055, "Painel da empresa" e "Benefício pela empresa", D-056, "Excluir minha conta", D-058, "Ler comprovante, holerite ou nota de serviço" e "Ler boleto", D-078 e D-079, e "Anotar pelo Telegram", D-081) ----
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   const j1Groups = () => p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((h) => h.getBoundingClientRect().width > 0).map((h) => ({
     title: h.textContent, rows: [...h.parentElement.parentElement.querySelectorAll('[role=button]')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.getAttribute('aria-label') || b.textContent) })));
   const j1G = await j1Groups();
-  ok('Tutorial guia: /aprender/guia com o título "Como usar o app da Clarevo", a barra inferior (Aprender marcada) e o botão "Ver o tour do app"', j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app da Clarevo' &&
+  ok('Tutorial guia: /aprender/guia com o título "Como usar o app do Clarevo", a barra inferior (Aprender marcada) e o botão "Ver o tour do app"', j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo' &&
     (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1 && (await visibleCount('button', 'Ver o tour do app')) === 1);
   ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 12 entradas (Conta e privacidade ganhou "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
     JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 12]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
@@ -8931,7 +8931,7 @@ setInterval(async () => {
     // De volta à lista: a aba Aprender e o card do guia (as abas não deixam a entrada na pilha).
     for (let i = 0; i < 6 && (await p.getByRole('tab', { name: 'Aprender e dúvidas' }).filter({ visible: true }).count()) === 0; i++) { await btn('Voltar').click(); await p.waitForTimeout(400); }
     await j1Tab('Aprender e dúvidas').click(); await waitText('Comece por aqui'); await p.waitForTimeout(300);
-    await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+    await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   }
   await j1Entry('Importar extrato ou fatura').click(); await waitText('Também em');
   ok('Tutorial guia: "Importar extrato ou fatura" tem "Também em: Conta › Bancos e carteira › Importar extrato"', (await body()).includes('Conta › Bancos e carteira › Importar extrato'));
@@ -9402,8 +9402,8 @@ setInterval(async () => {
   let i2t = await dialogText(); const i2Buttons = await i2DialogButtons();
   ok('I2 folha de "Escanear nota fiscal": "Ler comprovante ou boleto" vem por último, antes de "Cancelar", e a frase de privacidade do comprovante (lido aqui, nada guardado, sem CPF, CNPJ, chave Pix, conta nem códigos) aparece',
     JSON.stringify(i2Buttons.filter((x) => x !== 'Usar a câmera')) === JSON.stringify(['Escolher o PDF da nota', 'Colar o link ou a chave', I2_OPTION, 'Cancelar']) &&
-    i2t.includes('Comprovante em PDF ou imagem: lido aqui no aparelho e não guardado. A Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.') &&
-    i2t.includes('A Clarevo guarda só um resumo da chave de acesso da nota'), JSON.stringify(i2Buttons));
+    i2t.includes('Comprovante em PDF ou imagem: lido aqui no aparelho e não guardado. O Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.') &&
+    i2t.includes('O Clarevo guarda só um resumo da chave de acesso da nota'), JSON.stringify(i2Buttons));
   await i2Keep();
   await shot('350_comprovante_folha');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -9416,9 +9416,9 @@ setInterval(async () => {
   let i2v = await i2Values();
   ok('I2 Pix enviado: "Comprovante lido: Pix enviado · Maria Souza Exemplo · R$ 85,00 · 05/10/2026 às 14:32", valor 85,00, data 05/10/2026 e descrição "Pix para Maria Souza Exemplo" (com a legenda de onde veio)',
     i2t.includes('Comprovante lido: Pix enviado · Maria Souza Exemplo · R$ 85,00 · 05/10/2026 às 14:32') && i2v.amount === '85,00' && i2v.date === '05/10/2026' && i2v.desc === 'Pix para Maria Souza Exemplo' && i2t.includes('Nome lido do comprovante'), JSON.stringify(i2v));
-  ok('I2 Pix enviado: a frase "A Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.", a mensagem do comprovante e a frase de privacidade; teclado fechado (nada falta)',
-    i2t.includes('A Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.') && i2t.includes('Mensagem do comprovante: Almoço de domingo') &&
-    i2t.includes('O arquivo foi lido aqui no aparelho e não é guardado. A Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.') && (await i2ActiveTag()) !== 'INPUT', i2t.slice(0, 500));
+  ok('I2 Pix enviado: a frase "O Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.", a mensagem do comprovante e a frase de privacidade; teclado fechado (nada falta)',
+    i2t.includes('O Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.') && i2t.includes('Mensagem do comprovante: Almoço de domingo') &&
+    i2t.includes('O arquivo foi lido aqui no aparelho e não é guardado. O Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.') && (await i2ActiveTag()) !== 'INPUT', i2t.slice(0, 500));
   ok('I2 Pix enviado: "Como você pagou?" fica em "Dinheiro, débito ou Pix"', (await radio('Dinheiro, débito ou Pix').getAttribute('aria-checked')) === 'true' && (await radio('Cartão de crédito').getAttribute('aria-checked')) === 'false');
   ok('I2 Pix enviado: nenhum CPF (inteiro ou mascarado), CNPJ, chave Pix, agência, conta, ID da transação nem código de autenticação na tela, nos nomes acessíveis, nos campos nem no armazenamento',
     (await i2Leaks()).length === 0, (await i2Leaks()).join(' | '));
@@ -9490,15 +9490,15 @@ setInterval(async () => {
   ok('I2 Pix recebido em Anotar gasto: "Comprovante lido: Pix recebido · Fulano de Tal Exemplo Ltda · R$ 320,00 · 06/10/2026 às 09:05" com o aviso "Este comprovante é de um Pix recebido. Ele entra como recebimento, não como gasto." e o botão "É um recebimento"',
     i2t.includes('Comprovante lido: Pix recebido · Fulano de Tal Exemplo Ltda · R$ 320,00 · 06/10/2026 às 09:05') && i2t.includes('Este comprovante é de um Pix recebido. Ele entra como recebimento, não como gasto.') &&
     (await visibleCount('button', 'É um recebimento')) === 1, i2t.slice(0, 500));
-  ok('I2 Pix recebido em Anotar gasto: nada é preenchido (valor e descrição em branco, data de hoje) e não há "A Clarevo preencheu o que o comprovante informa"',
-    i2v.amount === '' && i2v.desc === '' && i2v.date === '07/10/2026' && !i2t.includes('A Clarevo preencheu o que o comprovante informa'), JSON.stringify(i2v));
+  ok('I2 Pix recebido em Anotar gasto: nada é preenchido (valor e descrição em branco, data de hoje) e não há "O Clarevo preencheu o que o comprovante informa"',
+    i2v.amount === '' && i2v.desc === '' && i2v.date === '07/10/2026' && !i2t.includes('O Clarevo preencheu o que o comprovante informa'), JSON.stringify(i2v));
   await i2Top();
   await i2Shots('353_comprovante_outro_tipo');
   await btn('É um recebimento').click(); await waitText('Data do recebimento', 12000); await waitText('Comprovante lido:', 12000); await p.waitForTimeout(900);
   i2t = await i2Keep(); i2v = await i2Values('Data do recebimento');
   ok('I2 trocar: abre Registrar recebimento com o mesmo comprovante, sem pedir o PDF de novo: descrição "Pix de Fulano de Tal Exemplo Ltda", valor 320,00 e data 06/10/2026; sem o aviso de tipo trocado',
     (await h1Name()) === 'Registrar recebimento' && i2v.desc === 'Pix de Fulano de Tal Exemplo Ltda' && i2v.amount === '320,00' && i2v.date === '06/10/2026' && !i2t.includes('Ele entra como') &&
-    i2t.includes('A Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.') && (await visibleCount('button', 'Salvar recebimento')) === 1, JSON.stringify(i2v));
+    i2t.includes('O Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.') && (await visibleCount('button', 'Salvar recebimento')) === 1, JSON.stringify(i2v));
   ok('I2 trocar: nada do documento da empresa nem da chave na tela', (await i2Leaks()).length === 0);
   await btn('Salvar recebimento').click(); await waitText('Recebimento salvo'); await p.waitForTimeout(600);
   const i2Income = (await i2Records()).filter((r) => r.k === 'receita' && r.d === 'Pix de Fulano de Tal Exemplo Ltda');
@@ -9567,7 +9567,7 @@ setInterval(async () => {
     i2t.includes('Nota de serviço lida: Empresa Exemplo de Tecnologia Ltda · R$ 4.200,00 · 05/10/2026') && i2v.amount === '4.200,00' && i2v.date === '05/10/2026' &&
     i2v.desc === 'Nota fiscal 35 para Empresa Exemplo de Tecnologia Ltda' && i2t.includes('Número e nome lidos da nota') &&
     i2t.includes('Lido como um serviço que você prestou: o nome é de quem contratou.') && i2t.includes('A data é a da emissão da nota. Se o pagamento foi em outro dia, troque a data.') &&
-    i2t.includes('A nota foi lida aqui no aparelho e não é guardada. A Clarevo não guarda CPF, CNPJ, endereço nem a chave da nota.') && i2t.includes('A Clarevo preencheu o que a nota informa. Confira e toque em Salvar.') &&
+    i2t.includes('A nota foi lida aqui no aparelho e não é guardada. O Clarevo não guarda CPF, CNPJ, endereço nem a chave da nota.') && i2t.includes('O Clarevo preencheu o que a nota informa. Confira e toque em Salvar.') &&
     (await visibleCount('button', 'É um gasto')) === 1, JSON.stringify(i2v));
   i2t = await i2PageText();
   ok('I2 nota de serviço: CNPJ, e-mail, endereço, chave, descrição do serviço e os outros valores não aparecem em lugar nenhum da página',
@@ -9652,8 +9652,8 @@ setInterval(async () => {
   };
   await i2Bad(i2Photo, 'Este PDF não tem texto para ler. Ele pode ser uma foto do comprovante. Digite os dados à mão.', 'PDF sem texto (foto)');
   await i2Shots('356_comprovante_erro', false);
-  await i2Bad(i2Danfe, 'Esta é uma nota fiscal de produto. Para anotar uma compra com nota, use Escanear nota fiscal em Anotar gasto. Aqui a Clarevo lê comprovantes, holerites e notas de serviço.', 'PDF de nota fiscal de produto (DANFE)');
-  await i2Bad(i2Order, 'A Clarevo não reconheceu um comprovante neste PDF. Confira se é o comprovante de um Pix, de uma TED, de um boleto ou de um pagamento.', 'PDF que não é de comprovante');
+  await i2Bad(i2Danfe, 'Esta é uma nota fiscal de produto. Para anotar uma compra com nota, use Escanear nota fiscal em Anotar gasto. Aqui o Clarevo lê comprovantes, holerites e notas de serviço.', 'PDF de nota fiscal de produto (DANFE)');
+  await i2Bad(i2Order, 'O Clarevo não reconheceu um comprovante neste PDF. Confira se é o comprovante de um Pix, de uma TED, de um boleto ou de um pagamento.', 'PDF que não é de comprovante');
   await i2Bad(i2NotPdf, 'Este arquivo não é um PDF.', 'arquivo que não é PDF');
   await i2Leave();
 
@@ -9883,7 +9883,7 @@ setInterval(async () => {
   await waitText('Nada anotado em março'); await p.waitForTimeout(400);
   t = await k1Keep();
   ok('K1 março de 2025 (voltando pelo seletor): estado vazio "Nada anotado em março" com o aviso de mês fechado, o botão "Anotar gasto", sem cartões, sem Metas e sem valores',
-    t.includes('Pessoal · Março de 2025') && t.includes('Nada anotado em março') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.') &&
+    t.includes('Pessoal · Março de 2025') && t.includes('Nada anotado em março') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
     (await visibleCount('button', 'Anotar gasto')) === 1 && (await k1Progress()) === null && (await visibleCount('button', 'Próximo')) === 0 && !t.includes('Guardado em') && !/R\$ \d/.test(t), t.slice(0, 300));
   await p.getByRole('button', { name: 'Voltar para outubro de 2026', exact: true }).filter({ visible: true }).first().click(); await waitText('Entrou e saiu'); await p.waitForTimeout(500);
   await btn('Voltar').click(); await p.waitForTimeout(500);
@@ -10000,7 +10000,7 @@ setInterval(async () => {
   t = await k1Keep();
   const k1StoreW0 = await k1Store();
   ok('K1 Conta na web: sem o card "Widget na tela inicial" (só no app para celular; auditoria de 18/11/2026), com "Privacidade neste aparelho" e o tema',
-    !(await headingShown('Widget na tela inicial')) && !t.includes('Disponível no app da Clarevo para celular.') && (await hideSwitch().getAttribute('aria-checked')) === 'false' && t.includes('Tema'));
+    !(await headingShown('Widget na tela inicial')) && !t.includes('Disponível no app do Clarevo para celular.') && (await hideSwitch().getAttribute('aria-checked')) === 'false' && t.includes('Tema'));
   ok('K1 Conta na web: sem o interruptor "Mostrar valores no widget" (sem widget no navegador, ele não teria efeito; D-110), como os lembretes',
     (await visibleCount('switch', 'Mostrar valores no widget')) === 0 && !t.includes('Desligado, o widget mostra R$ ••••'));
   await k1Shots('369_conta_widget', false, false);
@@ -10009,7 +10009,7 @@ setInterval(async () => {
   // Na demonstração, o mesmo (os passos seguintes continuam nela, como antes).
   await demoHome();
   await openConta(); await scrollTo('Privacidade neste aparelho'); await p.waitForTimeout(300);
-  ok('K1 Conta na demonstração: sem o card do widget, sem o interruptor', !(await body()).includes('Disponível no app da Clarevo para celular.') && (await visibleCount('switch', 'Mostrar valores no widget')) === 0);
+  ok('K1 Conta na demonstração: sem o card do widget, sem o interruptor', !(await body()).includes('Disponível no app do Clarevo para celular.') && (await visibleCount('switch', 'Mostrar valores no widget')) === 0);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- 13. Entradas: a busca "No app" e "Como usar" de Aprender e a entrada do guia ----
@@ -10026,7 +10026,7 @@ setInterval(async () => {
   ok('K1 aberta pela busca, a tela mostra a aba de Aprender marcada (a de onde a pessoa veio)', (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1);
   await btn('Voltar').click(); await waitText('Buscar um tema ou uma função'); await k1Box().fill('');
   // O guia: a entrada, "Onde fica" e "Abrir Seu mês em 30 segundos".
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   await p.getByRole('button', { name: /^Seu mês em 30 segundos\. Resume o mês/ }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(400);
   t = await k1Keep();
   ok('K1 guia: a entrada "Seu mês em 30 segundos" (/aprender/guia/seu-mes) tem as três seções, "Movimentos › Análises › Seu mês em 30 segundos", seis passos e o botão "Abrir Seu mês em 30 segundos"', k1Path() === '/aprender/guia/seu-mes' && (await h1Name()) === 'Seu mês em 30 segundos' &&
@@ -10127,14 +10127,14 @@ setInterval(async () => {
   const k2Notification0 = await k2Notification();
   await k2Tab('Aprender e dúvidas').click(); await waitText('Neste mês'); await p.waitForTimeout(400);
   t = await k2Keep(true);
-  const k2Top = ['Ir para', 'Como usar o app da Clarevo', 'Calculadoras', 'Neste mês', 'Comece por aqui'].map((x) => t.indexOf(x));
+  const k2Top = ['Ir para', 'Como usar o app do Clarevo', 'Calculadoras', 'Neste mês', 'Comece por aqui'].map((x) => t.indexOf(x));
   const k2Order = [...k2Top, ...LEARN_SECTIONS.map((x) => t.indexOf(x, k2Top[4]))];
-  ok('K2 Aprender: o card "Neste mês" vem depois dos atalhos, de "Como usar o app da Clarevo" e de "Calculadoras" e antes de "Comece por aqui" e das seções', k2Order.every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])), k2Order.join(','));
+  ok('K2 Aprender: o card "Neste mês" vem depois dos atalhos, de "Como usar o app do Clarevo" e de "Calculadoras" e antes de "Comece por aqui" e das seções', k2Order.every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])), k2Order.join(','));
   ok('K2 Aprender: "Neste mês" é título de nível 2, e os títulos de Aprender são os de sempre mais ele', JSON.stringify(await learnH2()) === JSON.stringify(['Neste mês', 'Comece por aqui', ...LEARN_SECTIONS]), JSON.stringify(await learnH2()));
   ok('K2 Aprender (outubro): a legenda diz "Temas para outubro"', t.includes('Neste mês\nTemas para outubro'), t.slice(t.indexOf('Neste mês') - 20, t.indexOf('Neste mês') + 120));
   const k2Rows = await cardButtons('Neste mês');
   ok('K2 Aprender (outubro): o card tem 13º salário, Contas que chegam uma vez por ano e a calculadora "Cota única ou parcelado?", cada linha com o nome acessível completo', JSON.stringify(k2Rows) === JSON.stringify([k2Row13, k2RowContas, k2RowCalc]), JSON.stringify(k2Rows));
-  ok('K2 Aprender: sem símbolo C, sem nada anotado pela pessoa (só conteúdo público) e o rodapé educativo segue', (await symbolCount()) === 0 && t.includes('Conteúdo educativo e geral, com exemplos fictícios. A Clarevo não oferece crédito nem indica investimentos.'));
+  ok('K2 Aprender: sem símbolo C, sem nada anotado pela pessoa (só conteúdo público) e o rodapé educativo segue', (await symbolCount()) === 0 && t.includes('Conteúdo educativo e geral, com exemplos fictícios. O Clarevo não oferece crédito nem indica investimentos.'));
   await k2Shots('380_aprender_neste_mes', [390, 360, 320], () => scrollTo('Calculadoras'));
   await k2Tab('Aprender e dúvidas').click(); await p.waitForTimeout(300);
 
@@ -10148,15 +10148,15 @@ setInterval(async () => {
     t.includes('Organizar o mês · 2 min de leitura') && t.includes('Duas parcelas, o proporcional e os descontos'), JSON.stringify(await k2H1s()));
   ok('K2 13º salário: os prazos da lei (entre fevereiro e 30 de novembro; até 20 de dezembro), o proporcional (1/12 por mês, 15 dias ou mais) e os descontos sem afirmar em qual parcela (confira o contracheque)', k2.includes('entre fevereiro e 30 de novembro') && k2.includes('até 20 de dezembro') &&
     k2.includes('1/12 da remuneração por mês de serviço') && k2.includes('uma fração de 15 dias ou mais conta como mês inteiro') && k2.includes('Confira no contracheque quais descontos incidem em cada parcela.') && !k2.includes('sai sem desconto') && !k2.includes('Na segunda entram') &&
-    k2.includes('Confira os prazos do ano no site do Ministério do Trabalho e Emprego') && k2.includes('A Clarevo não calcula os descontos'), k2.slice(0, 300));
+    k2.includes('Confira os prazos do ano no site do Ministério do Trabalho e Emprego') && k2.includes('O Clarevo não calcula os descontos'), k2.slice(0, 300));
   ok('K2 13º salário: o exemplo com R$ 3.000,00, R$ 1.500,00, R$ 250,00 e R$ 1.750,00 (7 meses) e as hipóteses fictícias', k2.includes('R$ 3.000,00') && k2.includes('a primeira parcela é de R$ 1.500,00 e a segunda, de R$ 1.500,00 antes dos descontos') &&
     k2.includes('o proporcional é de R$ 250,00 por mês, ou R$ 1.750,00 no total') && k2.includes('Hipóteses do exemplo') && k2.includes('Exemplo fictício: salário fixo de R$ 3.000,00'), k2.slice(k2.indexOf('Exemplo') - 10, k2.indexOf('Exemplo') + 300));
   await btn('Ver a conta').click(); await waitText('250,00 × 7 = 1.750,00'); t = await k2Keep();
   ok('K2 13º salário: "Ver a conta" mostra os quatro passos, até 250,00 × 7 = 1.750,00', ['3.000,00 ÷ 2 = 1.500,00', '3.000,00 − 1.500,00 = 1.500,00', '3.000,00 ÷ 12 = 250,00', '250,00 × 7 = 1.750,00'].every((x) => t.includes(x)));
-  ok('K2 13º salário: sem a seção "Na Clarevo" (nenhuma calculadora nem tela ligada)', !t.includes('Na Clarevo') && !t.includes('Fazer a conta com os seus números'));
+  ok('K2 13º salário: sem a seção "No Clarevo" (nenhuma calculadora nem tela ligada)', !t.includes('No Clarevo') && !t.includes('Fazer a conta com os seus números'));
   ok('K2 13º salário: "Temas relacionados" com Férias, Declaração do Imposto de Renda e Contas que chegam uma vez por ano, nessa ordem', JSON.stringify((await cardButtons('Temas relacionados')).map((x) => x.split('. ')[0])) ===
     JSON.stringify(['Férias: pagamento, um terço e abono', 'Declaração do Imposto de Renda', 'Contas que chegam uma vez por ano']), JSON.stringify(await cardButtons('Temas relacionados')));
-  ok('K2 13º salário: "Revisado em 15/10/2026" e cada fonte com "Consultada em 15/10/2026"', t.includes('Revisado em 15/10/2026') && (t.match(/Consultada em 15\/10\/2026/g) ?? []).length === 6 && t.includes('Como o app da Clarevo funciona') && !/\bD-\d{3}/.test(t));
+  ok('K2 13º salário: "Revisado em 15/10/2026" e cada fonte com "Consultada em 15/10/2026"', t.includes('Revisado em 15/10/2026') && (t.match(/Consultada em 15\/10\/2026/g) ?? []).length === 6 && t.includes('Como o app do Clarevo funciona') && !/\bD-\d{3}/.test(t));
   const k2Src13 = await k2Sources('decimo-terceiro');
   ok('K2 13º salário: seis fontes oficiais com papel de link, "Consultada em 15/10/2026" e domínio permitido (Ministério do Trabalho, Planalto, INSS e Receita)', k2Src13.n === 6 && k2Src13.bad.length === 0, `${k2Src13.n} ${k2Src13.bad.join(' | ')}`);
   await k2Shots('381_epoca_decimo_terceiro', [390, 360, 320], () => scrollTo('13º salário'));
@@ -10170,7 +10170,7 @@ setInterval(async () => {
     k2.includes('com pelo menos um terço a mais que o salário normal') && k2.includes('O pagamento das férias deve ser feito até dois dias antes do início') && k2.includes('até 15 dias antes do fim do período aquisitivo') &&
     k2.includes('até três períodos, e um deles precisa ter pelo menos 14 dias corridos') && k2.includes('se a pessoa pedir em janeiro'), k2.slice(0, 300));
   ok('K2 Férias: o exemplo R$ 3.000,00 mais R$ 1.000,00 é R$ 4.000,00 antes dos descontos, com a conta e as hipóteses', k2.includes('R$ 3.000,00 mais R$ 1.000,00, ou seja, R$ 4.000,00 antes dos descontos') && k2.includes('Exemplo fictício: salário fixo, 30 dias de férias'));
-  ok('K2 Férias: "Na Clarevo" com "Fazer a conta com os seus números", ligado a "Juntar para um objetivo"', t.includes('Na Clarevo') && (await visibleCount('button', 'Fazer a conta com os seus números')) === 1);
+  ok('K2 Férias: "No Clarevo" com "Fazer a conta com os seus números", ligado a "Juntar para um objetivo"', t.includes('No Clarevo') && (await visibleCount('button', 'Fazer a conta com os seus números')) === 1);
   const k2SrcFerias = await k2Sources('ferias');
   ok('K2 Férias: quatro fontes oficiais com "Consultada em 15/10/2026" e domínio permitido', k2SrcFerias.n === 4 && k2SrcFerias.bad.length === 0, `${k2SrcFerias.n} ${k2SrcFerias.bad.join(' | ')}`);
   await k2Shots('383_epoca_ferias', [390, 320], () => scrollTo('Férias: pagamento, um terço e abono'));
@@ -10199,7 +10199,7 @@ setInterval(async () => {
     k2.includes('em 2026, o prazo foi de 23 de março a 29 de maio') && k2.includes('Confira a data oficial do ano no site da Receita') && !/2027|2028/.test(k2.split('Fontes')[0]), k2.slice(0, 300));
   ok('K2 Imposto de Renda: a multa (1% ao mês ou fração, mínimo de R$ 165,74 e máximo de 20%) e as quotas (até 8, nenhuma menor que R$ 50,00, imposto abaixo de R$ 100,00 de uma vez)', k2.includes('Quem precisa declarar e entrega depois do prazo paga multa de 1% ao mês ou fração de atraso sobre o imposto devido, com mínimo de R$ 165,74 e máximo de 20% do imposto') &&
     k2.includes('dividido em até 8 quotas mensais, e nenhuma quota pode ser menor que R$ 50,00') && k2.includes('Imposto menor que R$ 100,00 é pago de uma só vez') && k2.includes('A primeira quota, paga no prazo, não tem juros'));
-  ok('K2 Imposto de Renda: o exemplo R$ 1.200,00 em 8 quotas de R$ 150,00 e o aviso de que a Clarevo não calcula nem entrega a declaração', k2.includes('Com imposto a pagar de R$ 1.200,00, a quota única é de R$ 1.200,00. Em 8 quotas, cada uma é de R$ 150,00') && k2.includes('A Clarevo não calcula nem entrega a declaração'));
+  ok('K2 Imposto de Renda: o exemplo R$ 1.200,00 em 8 quotas de R$ 150,00 e o aviso de que o Clarevo não calcula nem entrega a declaração', k2.includes('Com imposto a pagar de R$ 1.200,00, a quota única é de R$ 1.200,00. Em 8 quotas, cada uma é de R$ 150,00') && k2.includes('O Clarevo não calcula nem entrega a declaração'));
   const k2SrcIR = await k2Sources('imposto-de-renda');
   ok('K2 Imposto de Renda: seis fontes oficiais (Receita Federal e Planalto) com "Consultada em 15/10/2026" e domínio permitido', k2SrcIR.n === 6 && k2SrcIR.bad.length === 0, `${k2SrcIR.n} ${k2SrcIR.bad.join(' | ')}`);
   await btn('Ver a conta').click(); await waitText('24 quotas possíveis, limitadas a 8'); t = await k2Keep();
@@ -10239,7 +10239,7 @@ setInterval(async () => {
   ok('K2 busca: ao limpar, o card "Neste mês" volta com as mesmas três linhas', JSON.stringify(await cardButtons('Neste mês')) === JSON.stringify([k2Row13, k2RowContas, k2RowCalc]), JSON.stringify(await cardButtons('Neste mês')));
 
   // ---- 6. O guia (D-049): a entrada "Aprender" ganhou o passo ----
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   await p.getByRole('button', { name: /^Aprender\. Explicações curtas sobre contas, juros e o próprio app/ }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(400);
   t = await k2Keep();
   ok('K2 guia: a entrada "Aprender" tem o passo "Neste mês" (13º salário, volta às aulas, Imposto de Renda e férias, e o card que some nos meses sem tema) e seis passos', k2Path() === '/aprender/guia/aprender' &&
@@ -10538,7 +10538,7 @@ setInterval(async () => {
   // O card do widget (e a legenda do interruptor, WIDGET_TEXT.showValuesCaption) só existe no celular: na web, nem o card (auditoria de
   // 18/11/2026) nem o interruptor (D-110).
   ok('D54 Conta › Widget na tela inicial: na web, sem o card e sem o interruptor',
-    !t.includes('Disponível no app da Clarevo para celular.') && (await p.getByRole('switch', { name: 'Mostrar valores no widget' }).filter({ visible: true }).count()) === 0);
+    !t.includes('Disponível no app do Clarevo para celular.') && (await p.getByRole('switch', { name: 'Mostrar valores no widget' }).filter({ visible: true }).count()) === 0);
   await d54Shots('398_conta_widget_oculto', null, () => scrollTo('Privacidade neste aparelho'));
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
@@ -10579,8 +10579,8 @@ setInterval(async () => {
   ok('D54 conta nova: "Dispensar aviso" tira o aviso do card, sem nenhuma escrita na rede e sem dado financeiro no armazenamento do aparelho', !(await body()).includes('Chegou a 85% do orçamento.') && writes.length === d54Writes3 && !/Mercado|85000|Feira/.test(await d54Store()) && (await d54Store()).length >= d54Store1.length - 1, `${(await d54Store()).slice(0, 200)}`);
 
   // ---- 8. O guia (D-049): os passos que mudaram ----
-  await d54Tab('Aprender e dúvidas').click(); await waitText('Como usar o app da Clarevo'); await p.waitForTimeout(400);
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await d54Tab('Aprender e dúvidas').click(); await waitText('Como usar o app do Clarevo'); await p.waitForTimeout(400);
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   const d54Guide = async (name, text) => {
     await p.getByRole('button', { name }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(400);
     const x = await d54Keep();
@@ -10801,7 +10801,7 @@ setInterval(async () => {
   ok('Convidar: o link aparece (endereço do app mais /convite/ e 32 caracteres), com a validade, "Compartilhar", "Copiar link" e a regra de ver o link só agora', famLink1 !== null && famLink1.startsWith(`http://localhost:${PORT}/convite/`) &&
     t.includes('Anota e vê · vale até 14/10') && (await visibleCount('button', 'Compartilhar')) === 1 && (await visibleCount('button', 'Copiar link')) === 1 && t.includes('Ele aparece só agora'), `${famLink1} ${t.slice(0, 200)}`);
   const shared1 = await p.evaluate(() => window.__shared);
-  ok('Convidar: o compartilhamento do aparelho abriu sozinho com a mensagem e o link', shared1.length === 1 && shared1[0].text === `Convite para a Família Casa Lima na Clarevo: ${famLink1}` && shared1[0].title === 'Convite para a Família', JSON.stringify(shared1));
+  ok('Convidar: o compartilhamento do aparelho abriu sozinho com a mensagem e o link', shared1.length === 1 && shared1[0].text === `Convite para a Família Casa Lima no Clarevo: ${famLink1}` && shared1[0].title === 'Convite para a Família', JSON.stringify(shared1));
   await btn('Compartilhar').click(); await p.waitForTimeout(300);
   ok('Convidar: "Compartilhar" abre o compartilhamento de novo', (await p.evaluate(() => window.__shared.length)) === 2);
   await btn('Copiar link').click(); await waitText('Link copiado.').catch(() => {}); await p.waitForTimeout(300);
@@ -10886,7 +10886,7 @@ setInterval(async () => {
   await famSignOut();
   // Sem recarregar a página (recarregar zera o acesso simulado): o endereço do convite entra pelo histórico, como um link aberto no app.
   await p.evaluate((path) => { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, new URL(famLink3).pathname);
-  await waitText('Você recebeu um convite para uma Família na Clarevo.'); await p.waitForTimeout(400);
+  await waitText('Você recebeu um convite para uma Família no Clarevo.'); await p.waitForTimeout(400);
   t = await body();
   ok('Convite sem conta: explica, oferece "Criar conta" e "Entrar" e diz que o Pessoal de ninguém fica visível', famPath() === new URL(famLink3).pathname && (await famH1()) === 'Convite para a Família' &&
     t.includes('Entre ou crie sua conta para ver quem convidou e aceitar. Depois você volta para este convite.') && (await visibleCount('button', 'Criar conta')) === 1 && (await visibleCount('button', 'Entrar')) === 1 &&
@@ -11102,7 +11102,7 @@ setInterval(async () => {
     t.includes('A empresa não vê valores, categorias, metas, contas, cartões nem a Família de ninguém, nem somados.'), `${await empRow('Vagas contratadas')}`);
   ok('Painel: Textos para divulgar (4 fixos mais "Neste mês: outubro"), cada um com "Copiar texto"; nenhum leva e-mail nem valor',
     (await headingShown('Textos para divulgar')) && ['Anúncio do benefício', 'Como entrar', 'Lembrete para quem ainda não entrou', 'O que a empresa vê', 'Neste mês: outubro'].every((x) => t.includes(x)) &&
-    (await visibleCount('button', /^Copiar o texto /)) === 5 && t.includes('Em outubro, a Clarevo tem conteúdo sobre 13º salário e'), t.slice(-900));
+    (await visibleCount('button', /^Copiar o texto /)) === 5 && t.includes('Em outubro, o Clarevo tem conteúdo sobre 13º salário e'), t.slice(-900));
   await empKeep();
   await empShots('421_empresa_painel', { wide: true });
   // Licenças: 22 (12 ativas, 6 com convite, 3 encerradas e 1 convite cancelado), com filtro por situação.
@@ -11192,7 +11192,7 @@ setInterval(async () => {
   await empShots('426_empresa_uso', { scroll: empScroll('Uso do app') });
   await empShots('427_empresa_textos', { scroll: empScroll('Textos para divulgar') });
   await btn('Copiar o texto Anúncio do benefício').click(); await waitText('Texto copiado.'); await p.waitForTimeout(200);
-  ok('"Copiar texto": copia o texto pronto, sem e-mail nem número de ninguém', await (async () => { const c = await p.evaluate(() => window.__copied.at(-1)); return c.startsWith('Chegou um benefício para ajudar a organizar o dinheiro do mês: a Clarevo.') && !/@|R\$\s?\d/.test(c); })());
+  ok('"Copiar texto": copia o texto pronto, sem e-mail nem número de ninguém', await (async () => { const c = await p.evaluate(() => window.__copied.at(-1)); return c.startsWith('Chegou um benefício para ajudar a organizar o dinheiro do mês: o Clarevo.') && !/@|R\$\s?\d/.test(c); })());
   ok('Painel da demonstração: nenhuma escrita na rede (a empresa de exemplo vive só na memória)', writes.length === empWrites0, writes.slice(empWrites0).join(' | '));
   // A demonstração de novo: nada do que foi feito fica (cada visita refaz a empresa de exemplo) e os totais não mudam.
   await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
@@ -11209,7 +11209,7 @@ setInterval(async () => {
   await famConta(); await waitText('Tenho um convite da empresa'); await p.waitForTimeout(300);
   t = await body();
   ok('Conta nova: sem empresa, não há "Painel da empresa"; "Benefício pela empresa" oferece "Tenho um convite da empresa" (nada de exemplo)', (await visibleCount('button', 'Abrir painel da empresa')) === 0 && !(await headingShown('Painel da empresa')) &&
-    (await headingShown('Benefício pela empresa')) && t.includes('Se a sua empresa oferece a Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.') && t.includes('Tenho um convite da empresa') && !t.includes('Empresa Exemplo'), t.slice(0, 400));
+    (await headingShown('Benefício pela empresa')) && t.includes('Se a sua empresa oferece o Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.') && t.includes('Tenho um convite da empresa') && !t.includes('Empresa Exemplo'), t.slice(0, 400));
   await empKeep();
   await empShots('429_conta_convite_empresa', { scroll: empScroll('Benefício pela empresa') });
   // A equipe Clarevo cadastra a empresa (no banco de verdade, pelo SQL Editor; aqui, no hub da memória).
@@ -11288,7 +11288,7 @@ setInterval(async () => {
   // ---- 6. Caio abre o link sem ter conta: entra pela criação da conta e volta ao convite ----
   await famSignOut();
   await empPush(new URL(empCaio).pathname);
-  await waitText('Você recebeu um convite da sua empresa para usar o app da Clarevo como benefício.'); await p.waitForTimeout(400);
+  await waitText('Você recebeu um convite da sua empresa para usar o app do Clarevo como benefício.'); await p.waitForTimeout(400);
   t = await body();
   ok('Convite da empresa sem conta: explica, oferece "Criar conta" e "Entrar", e nada do convite (empresa, plano) aparece antes de entrar', famPath() === new URL(empCaio).pathname && (await famH1()) === 'Benefício da empresa' &&
     t.includes('Entre ou crie sua conta com o e-mail do convite para ver os detalhes e aceitar. Depois você volta para este convite.') && (await visibleCount('button', 'Criar conta')) === 1 && (await visibleCount('button', 'Entrar')) === 1 && !t.includes('Empresa Alfa') && !t.includes('Plano individual'), `${famPath()} ${t.slice(0, 300)}`);
@@ -11663,7 +11663,7 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Evolução\. Recebido e pago mês a mês/ }).filter({ visible: true }).first().click(); await waitText('Valores registrados, pela data do pagamento'); await p.waitForTimeout(500);
   ok('Evolução busca: a linha "No app" abre /evolucao, com a aba de Aprender marcada (a de onde a pessoa veio)', evPath() === '/evolucao' && (await h1Name()) === 'Evolução' && (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1, evPath());
   await btn('Voltar').click(); await waitText('Buscar um tema ou uma função'); await evBox().fill('');
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   await p.getByRole('button', { name: /^Evolução\. Mostra o Recebido ou o Pago/ }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(400);
   t = await evKeep();
   ok('Evolução guia: a entrada "Evolução" (/aprender/guia/evolucao) tem as três seções, "Movimentos › Análises › Evolução", seis passos e o botão "Abrir Evolução"', evPath() === '/aprender/guia/evolucao' && (await h1Name()) === 'Evolução' &&
@@ -12134,7 +12134,7 @@ setInterval(async () => {
   await famCreateAccount('Eva Lima', 'eva.evolucao@exemplo.com');
   await evOpen();
   t = await evKeep();
-  ok('Evolução conta nova: "Sem registros nestes meses", a frase de mês sem anotação, o botão "Anotar gasto" e nenhum gráfico, nenhuma média e nenhum valor de exemplo', t.includes('Sem registros nestes meses') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.') &&
+  ok('Evolução conta nova: "Sem registros nestes meses", a frase de mês sem anotação, o botão "Anotar gasto" e nenhum gráfico, nenhuma média e nenhum valor de exemplo', t.includes('Sem registros nestes meses') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
     (await visibleCount('button', 'Anotar gasto')) === 1 && (await evNames()).length === 0 && !/R\$ \d/.test(t) && !t.includes('Média dos meses'), t.slice(0, 300));
   await evShots('455_evolucao_conta_nova');
   await radio('Recebido').click(); await p.waitForTimeout(500);
@@ -12619,7 +12619,7 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Análises\. Categorias em barras ou bolhas/ }).filter({ visible: true }).first().click(); await waitText('Consulte o mês escolhido'); await p.waitForTimeout(600);
   ok('Análises busca: a linha "No app" abre /analises, com a aba de Aprender marcada (a de onde a pessoa veio)', anPath() === '/analises' && (await h1Name()) === 'Análises' && (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1);
   await btn('Voltar').click(); await waitText('Buscar um tema ou uma função'); await evBox().fill('');
-  await p.getByRole('button', { name: 'Como usar o app da Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
+  await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   await p.getByRole('button', { name: /^Análises\. Reúne, em quatro abas/ }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(400);
   t = await anKeep();
   ok('Análises guia: a entrada "Análises" (/aprender/guia/analises) tem as três seções, "Movimentos › Análises", seis passos e o botão "Abrir Análises"', anPath() === '/aprender/guia/analises' && (await h1Name()) === 'Análises' &&
@@ -12767,7 +12767,7 @@ setInterval(async () => {
   t = await body();
   ok('Excluir: título, introdução (perde o acesso na hora, não é possível desfazer, e-mail livre, conta nova vazia) e as duas listas', (await famH1()) === 'Excluir minha conta' &&
     t.includes('Ao excluir, você perde o acesso na hora e não é possível desfazer. O seu e-mail fica livre para uma conta nova, que começa vazia.') && t.includes('O que é apagado') && t.includes('O que continua') &&
-    t.includes('Os dados são apagados de verdade, não ficam só escondidos.') && t.includes('Se você usa a Clarevo como benefício da empresa, o benefício termina na hora.') && t.includes('A empresa vê só que a licença terminou.') &&
+    t.includes('Os dados são apagados de verdade, não ficam só escondidos.') && t.includes('Se você usa o Clarevo como benefício da empresa, o benefício termina na hora.') && t.includes('A empresa vê só que a licença terminou.') &&
     t.includes('Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.'), t.slice(0, 900));
   ok('Excluir sem Família: diz que não está em nenhuma Família e explica o que acontece em cada papel', t.includes('Você não está em nenhuma Família.') && t.includes('Quem anota ou só vê sai da Família, e o que anotou fica lá com o nome "Pessoa que saiu".') &&
     t.includes('Quem é titular e tem outras pessoas na Família precisa passar a titularidade antes. Se a Família tem só a pessoa titular, a Família é apagada junto.'), t.slice(900, 1800));
@@ -13076,20 +13076,20 @@ setInterval(async () => {
   await duMoreButton().first().click(); await waitText('Contam só os feriados nacionais de data fixa definidos em lei federal'); await p.waitForTimeout(400);
   t = await body();
   ok('Dia útil, "Saiba mais": a data não muda, os nove feriados nacionais de data fixa, o que não entra (Carnaval, Sexta-feira Santa, Corpus Christi, estados e municípios), o dia de eleição (domingo) e "confira com quem cobra"',
-    t.includes('A Clarevo não muda a data de vencimento') && ['1º de janeiro', '21 de abril', '1º de maio', '7 de setembro', '12 de outubro', '2 de novembro', '15 de novembro', '20 de novembro', '25 de dezembro'].every((x) => t.includes(x)) &&
+    t.includes('O Clarevo não muda a data de vencimento') && ['1º de janeiro', '21 de abril', '1º de maio', '7 de setembro', '12 de outubro', '2 de novembro', '15 de novembro', '20 de novembro', '25 de dezembro'].every((x) => t.includes(x)) &&
     t.includes('Carnaval, Sexta-feira Santa, Corpus Christi e os feriados de estados e municípios não entram.') && t.includes('O dia de eleição cai sempre num domingo, que já é coberto pelo fim de semana.') && t.includes('Quem cobra pode ter outro calendário.') && t.includes('confira com quem cobra'), t.slice(300, 1500));
   ok('Dia útil, "Saiba mais": a fonte lista as três leis e a data da consulta (19/10/2026), e o botão passa a aria-expanded=true',
     t.includes('Fontes: Lei nº 662/1949, com a redação da Lei nº 10.607/2002; Lei nº 6.802/1980; Lei nº 14.759/2023; Lei nº 7.089/1983; notícia do STJ sobre o REsp 1.954.924. Consultadas em 19/10/2026.') && (await duMoreButton().first().getAttribute('aria-expanded')) === 'true');
   ok('Dia útil, "Saiba mais" (D-061): cita a Lei nº 7.089/1983, diz que a multa e as regras de cada cobrança podem variar (confira com quem cobra), que passar do primeiro dia útil pode contar juros desde a data original (entendimento do STJ) e que conta do ano não ganha a tolerância',
     t.includes('A Lei nº 7.089/1983 proíbe bancos e instituições financeiras de cobrar juros de mora sobre título que vence em sábado, domingo ou feriado, desde que seja quitado no primeiro dia subsequente, que o STJ lê como o primeiro dia útil seguinte.') &&
-    t.includes('A multa e as regras de cada cobrança podem variar, e a Clarevo não sabe qual vale para a sua conta. Por isso, confira com quem cobra antes de escolher a data do pagamento.') &&
+    t.includes('A multa e as regras de cada cobrança podem variar, e o Clarevo não sabe qual vale para a sua conta. Por isso, confira com quem cobra antes de escolher a data do pagamento.') &&
     t.includes('Se o pagamento passar do primeiro dia útil, os juros podem contar desde a data original do vencimento: é o entendimento do STJ') &&
-    t.includes('Contas do ano, como IPVA, IPTU e matrícula, costumam ser tributos e não ganham essa tolerância na Clarevo') && t.includes(DU_YEAR_ADVICE) &&
+    t.includes('Contas do ano, como IPVA, IPTU e matrícula, costumam ser tributos e não ganham essa tolerância no Clarevo') && t.includes(DU_YEAR_ADVICE) &&
     t.includes('"Vence terça, 13/10 (próximo dia útil)" e só passa a vencida depois que esse dia termina.'), t.slice(300, 2400));
   ok('Dia útil, "Saiba mais": nenhuma promessa de ausência de encargos (sem "sem multa", "sem juros", "sem encargos", "garantido" nem "não há multa")', !/sem (multa|juros|encargos?)|garant|n[aã]o (h[aá]|tem|cobra|cobram) (multa|juros|encargos?)/i.test(t));
   await duKeep();
   await duShots('522_dia_util_saiba_mais', duScroll('Vencimento em dia que não é útil'));
-  await duShots('528_dia_util_saiba_mais_lei_7089', duScroll('A Lei nº 7.089/1983 proíbe bancos e instituições financeiras de cobrar juros de mora sobre título que vence em sábado, domingo ou feriado, desde que seja quitado no primeiro dia subsequente, que o STJ lê como o primeiro dia útil seguinte. A multa e as regras de cada cobrança podem variar, e a Clarevo não sabe qual vale para a sua conta. Por isso, confira com quem cobra antes de escolher a data do pagamento.'));
+  await duShots('528_dia_util_saiba_mais_lei_7089', duScroll('A Lei nº 7.089/1983 proíbe bancos e instituições financeiras de cobrar juros de mora sobre título que vence em sábado, domingo ou feriado, desde que seja quitado no primeiro dia subsequente, que o STJ lê como o primeiro dia útil seguinte. A multa e as regras de cada cobrança podem variar, e o Clarevo não sabe qual vale para a sua conta. Por isso, confira com quem cobra antes de escolher a data do pagamento.'));
   await duMoreButton().first().click(); await p.waitForTimeout(400);
   ok('Dia útil, "Saiba mais": tocar de novo recolhe a explicação', !(await body()).includes('Contam só os feriados nacionais de data fixa definidos em lei federal') && (await duMoreButton().first().getAttribute('aria-expanded')) === 'false');
   await btn('Voltar').click(); await waitText('Contas em aberto com vencimento até o fim do mês'); await p.waitForTimeout(300); await openLater();
@@ -13156,10 +13156,10 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Seguro do ano \(exemplo\), vence em 25\/12/ }).filter({ visible: true }).first().click(); await waitText('Vencimento'); await p.waitForTimeout(600);
   t = await body();
   ok('Dia útil, detalhe da conta do ano (D-061): "Vence em 25/12" (sem etiqueta de próximo dia útil), o aviso diz que passa a vencida no dia seguinte e "Impostos podem ter regra diferente. Confira a data no carnê ou no site do órgão.", sem a frase de quem cobra',
-    t.includes('Vence em 25/12') && !t.includes('(próximo dia útil)') && t.includes('Vence na sexta, 25/12/2026, que não é dia útil (feriado nacional: Natal). Em conta do ano, a Clarevo não usa o próximo dia útil: ela passa a vencida a partir do dia seguinte ao vencimento.') &&
+    t.includes('Vence em 25/12') && !t.includes('(próximo dia útil)') && t.includes('Vence na sexta, 25/12/2026, que não é dia útil (feriado nacional: Natal). Em conta do ano, o Clarevo não usa o próximo dia útil: ela passa a vencida a partir do dia seguinte ao vencimento.') &&
     t.includes(DU_YEAR_ADVICE) && !t.includes(DU_ADVICE) && /Vencimento\n?\s*25\/12\/2026/.test(t), t.slice(0, 900));
   await duKeep();
-  await duShots('530_dia_util_conta_do_ano_sem_tolerancia', duScroll('Vence na sexta, 25/12/2026, que não é dia útil (feriado nacional: Natal). Em conta do ano, a Clarevo não usa o próximo dia útil: ela passa a vencida a partir do dia seguinte ao vencimento.'));
+  await duShots('530_dia_util_conta_do_ano_sem_tolerancia', duScroll('Vence na sexta, 25/12/2026, que não é dia útil (feriado nacional: Natal). Em conta do ano, o Clarevo não usa o próximo dia útil: ela passa a vencida a partir do dia seguinte ao vencimento.'));
   await btn('Voltar').click(); await waitText('Ano a ano'); await p.waitForTimeout(400);
 
   // ---- 9. Fatura da demonstração que vence em 10/01/2027 (domingo): o aviso no detalhe da fatura ----
@@ -13350,9 +13350,9 @@ setInterval(async () => {
   ok('Mês conferido, Pago de setembro (conferido): a frase "Você conferiu: não houve pagamentos em setembro de 2026." toma o lugar de "Mês sem anotação não quer dizer mês sem gastos", com "Desfazer a conferência"', mcPath() === '/composicao' && t.includes('Nenhum registro neste critério') && t.includes('Você conferiu: não houve pagamentos em setembro de 2026.') &&
     !t.includes('Mês sem anotação não quer dizer mês sem gastos') && (await visibleCount('button', 'Desfazer a conferência: não houve pagamentos em setembro de 2026')) === 1, t.slice(0, 900));
   await evShots('503_conferi_pago_conferido');
-  await btn('Desfazer a conferência: não houve pagamentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.'); await p.waitForTimeout(600);
+  await btn('Desfazer a conferência: não houve pagamentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.'); await p.waitForTimeout(600);
   t = await mcKeep();
-  ok('Mês conferido, Pago de setembro (a conferir): a frase de mês sem anotação, "Conferi: não houve pagamentos em setembro de 2026" e "Anotar gasto"', t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.') &&
+  ok('Mês conferido, Pago de setembro (a conferir): a frase de mês sem anotação, "Conferi: não houve pagamentos em setembro de 2026" e "Anotar gasto"', t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
     (await visibleCount('button', 'Conferi: não houve pagamentos em setembro de 2026')) === 1 && (await visibleCount('button', 'Anotar gasto')) === 1 && !t.includes('Você conferiu'), t.slice(0, 900));
   await evShots('504_conferi_pago_a_conferir');
   await btn('Conferi: não houve pagamentos em setembro de 2026').click(); await waitText('Você conferiu: não houve pagamentos em setembro de 2026.'); await p.waitForTimeout(500);
@@ -13365,7 +13365,7 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Recebido, R\$/ }).filter({ visible: true }).first().click(); await waitText('Recebimentos realizados com data de recebimento neste mês.'); await p.waitForTimeout(500);
   t = await mcKeep();
   ok('Mês conferido, Recebido de setembro (já conferido na Evolução): "Você conferiu: não houve recebimentos em setembro de 2026."', t.includes('Você conferiu: não houve recebimentos em setembro de 2026.') && !t.includes('Mês sem anotação não quer dizer mês sem recebimentos') && (await visibleCount('button', 'Desfazer a conferência: não houve recebimentos em setembro de 2026')) === 1, t.slice(0, 700));
-  await btn('Desfazer a conferência: não houve recebimentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem recebimentos: aqui aparece só o que está registrado na Clarevo.'); await p.waitForTimeout(500);
+  await btn('Desfazer a conferência: não houve recebimentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem recebimentos: aqui aparece só o que está registrado no Clarevo.'); await p.waitForTimeout(500);
   ok('Mês conferido, Recebido de setembro (a conferir): "Conferi: não houve recebimentos em setembro de 2026" e "Registrar recebimento"', (await visibleCount('button', 'Conferi: não houve recebimentos em setembro de 2026')) === 1 && (await visibleCount('button', 'Registrar recebimento')) === 1);
   await evShots('505_conferi_recebido_a_conferir');
   // No mês atual não há botão: outubro ainda não terminou.
@@ -13385,7 +13385,7 @@ setInterval(async () => {
   ok('Mês conferido, Análises (setembro, Pago conferido): "Nenhum gasto anotado em setembro de 2026." e a frase "Você conferiu: não houve pagamentos em setembro de 2026." no lugar de "Mês sem anotação não quer dizer mês sem gastos"', t.includes('Nenhum gasto anotado em setembro de 2026.') && t.includes('Você conferiu: não houve pagamentos em setembro de 2026.') &&
     !t.includes('Mês sem anotação não quer dizer mês sem gastos') && (await visibleCount('button', 'Desfazer a conferência: não houve pagamentos em setembro de 2026')) === 1 && (await visibleCount('button', 'Anotar gasto')) === 0, t.slice(0, 900));
   await evShots('506_conferi_analises');
-  await btn('Desfazer a conferência: não houve pagamentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.'); await p.waitForTimeout(500);
+  await btn('Desfazer a conferência: não houve pagamentos em setembro de 2026').click(); await waitText('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.'); await p.waitForTimeout(500);
   ok('Mês conferido, Análises (a conferir): a frase de mês sem anotação, "Conferi: não houve pagamentos em setembro de 2026" e "Anotar gasto"', (await visibleCount('button', 'Conferi: não houve pagamentos em setembro de 2026')) === 1 && (await visibleCount('button', 'Anotar gasto')) === 1);
   await btn('Conferi: não houve pagamentos em setembro de 2026').click(); await waitText('Você conferiu: não houve pagamentos em setembro de 2026.'); await p.waitForTimeout(500);
   ok('Mês conferido: nenhuma escrita na rede até aqui (a demonstração grava só na memória) e os totais da demonstração não mudaram', writes.length === mcWrites0, writes.slice(mcWrites0).join(' | '));
@@ -13467,7 +13467,7 @@ setInterval(async () => {
   await mcResumoMonth('Setembro de 2026');
   await p.getByRole('button', { name: /^Pago, R\$/ }).filter({ visible: true }).first().click(); await waitText('Gastos pagos com data de pagamento neste mês.'); await p.waitForTimeout(500);
   t = await mcKeep();
-  ok('Mês conferido, Família (só lê): a composição de Pago de setembro mostra "Mês sem anotação não quer dizer mês sem gastos", sem "Conferi" e sem "Desfazer"', t.includes('Demonstração · Família') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.') &&
+  ok('Mês conferido, Família (só lê): a composição de Pago de setembro mostra "Mês sem anotação não quer dizer mês sem gastos", sem "Conferi" e sem "Desfazer"', t.includes('Demonstração · Família') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
     (await mcConferiBtns()) === 0 && (await visibleCount('button', /^Desfazer a conferência/)) === 0, t.slice(0, 700));
   await evShots('510_conferi_familia_leitor');
   await famGoResumo(); await famSignOut();
@@ -13483,7 +13483,7 @@ setInterval(async () => {
   await p.getByRole('button', { name: 'Seu mês em 30 segundos. O que entrou, saiu e vence, em cartões curtos.', exact: true }).filter({ visible: true }).first().click(); await waitText('Nada anotado em outubro ainda'); await p.waitForTimeout(500);
   await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Nada anotado em setembro'); await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Nada anotado em agosto'); await p.waitForTimeout(500);
   t = await mcKeep();
-  ok('Mês conferido, Seu mês (agosto, vazio, sem conferir): segue "Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo."', t.includes('Pessoal · Agosto de 2026') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado na Clarevo.') && !t.includes('Você conferiu'), t.slice(0, 600));
+  ok('Mês conferido, Seu mês (agosto, vazio, sem conferir): segue "Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo."', t.includes('Pessoal · Agosto de 2026') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') && !t.includes('Você conferiu'), t.slice(0, 600));
   await otherDevice(async (repo, ctx) => repo.setMonthCheck('e2e-conferi-seumes', ctx, '2026-08', 'pagamentos', 0));
   await p.waitForTimeout(900);
   t = await mcKeep();
@@ -13595,7 +13595,7 @@ setInterval(async () => {
     (await visibleCount('button', 'Voltar para a tarefa')) === 1 && (await visibleCount('button', 'Voltar para Aprender')) === 0, `${mmPath()} ${JSON.stringify(await mmH1s())}`);
   ok('Média e mediana, tema: o resumo e os parágrafos dizem o que é cada uma, a diferença com um mês muito diferente dos outros e o que a Evolução faz',
     t.includes(mmShort) && t.includes('A média soma todos os valores e divide pela quantidade deles.') && t.includes('com quantidade par de valores, é a média dos dois do meio') && t.includes('medidas de tendência central') &&
-    t.includes('porque não é afetada por valores extremos') && t.includes('Na Evolução, a Clarevo mostra as duas lado a lado') && t.includes('Uma não é melhor que a outra') && t.includes('o mês conferido, sem lançamentos, entra como zero'));
+    t.includes('porque não é afetada por valores extremos') && t.includes('Na Evolução, o Clarevo mostra as duas lado a lado') && t.includes('Uma não é melhor que a outra') && t.includes('o mês conferido, sem lançamentos, entra como zero'));
   ok('Média e mediana, tema: o exemplo traz os seis meses, a média R$ 4.125,00 e a mediana R$ 3.425,00 e, sem abril, R$ 3.390,00 e R$ 3.400,00, e as hipóteses dizem que é fictício',
     ['R$ 3.200,00', 'R$ 3.400,00', 'R$ 3.300,00', 'R$ 7.800,00', 'R$ 3.450,00', 'R$ 3.600,00', 'A média é R$ 4.125,00', 'a mediana é R$ 3.425,00', 'Sem abril, a média é R$ 3.390,00 e a mediana, R$ 3.400,00'].every((x) => t.includes(x)) && /fict[ií]cio/i.test(t), t.slice(t.indexOf('Exemplo'), t.indexOf('Exemplo') + 700));
   await mmShots('562_media_mediana_tema');
@@ -13604,8 +13604,8 @@ setInterval(async () => {
   ok('Média e mediana, tema: "Ver a conta" mostra a soma, a divisão, os valores em ordem, os dois do meio e as contas sem abril',
     ['3.200,00 + 3.400,00 + 3.300,00 + 7.800,00 + 3.450,00 + 3.600,00 = 24.750,00', '24.750,00 ÷ 6 = 4.125,00', 'em ordem: 3.200,00, 3.300,00, 3.400,00, 3.450,00, 3.600,00 e 7.800,00', '(3.400,00 + 3.450,00) ÷ 2 = 3.425,00', 'sem abril: 16.950,00 ÷ 5 = 3.390,00',
       'o valor do meio de 3.200,00, 3.300,00, 3.400,00, 3.450,00 e 3.600,00 é 3.400,00'].every((x) => t.includes(x)));
-  const mmNoClarevo = async () => { await scrollTo('Na Clarevo'); };
-  ok('Média e mediana, tema: "Na Clarevo" (título de nível 2) traz o botão "Ver na Evolução"', (await learnH2()).includes('Na Clarevo') && (await visibleCount('button', 'Ver na Evolução')) === 1, JSON.stringify(await learnH2()));
+  const mmNoClarevo = async () => { await scrollTo('No Clarevo'); };
+  ok('Média e mediana, tema: "No Clarevo" (título de nível 2) traz o botão "Ver na Evolução"', (await learnH2()).includes('No Clarevo') && (await visibleCount('button', 'Ver na Evolução')) === 1, JSON.stringify(await learnH2()));
   const mmRelated = (await topicRows()).map((r) => r.split('. ')[0]);
   ok('Média e mediana, tema: "Temas relacionados" são "Quando a renda muda todo mês", "Gastos essenciais" e "Mês sem registro", nessa ordem', (await learnH2()).includes('Temas relacionados') && JSON.stringify(mmRelated) === JSON.stringify(['Quando a renda muda todo mês', 'Gastos essenciais', 'Mês sem registro']), JSON.stringify(mmRelated));
   await mmShots('563_media_mediana_tema_conta', mmNoClarevo);
@@ -13623,7 +13623,7 @@ setInterval(async () => {
     mmLinkNames.length === 2 && mmLinkNames.every((n) => (n ?? '').includes('Consultada em 20/10/2026') && (n ?? '').startsWith('IBGE: A M')) && JSON.stringify(mmOpened) === JSON.stringify(mmUrls) && mmOpened.every((u) => allowedSourceUrl(u, 'media-e-mediana')),
     `${JSON.stringify(mmLinkNames)} ${JSON.stringify(mmOpened)}`);
   t = await body();
-  ok('Média e mediana, tema: a fonte interna como "Como o app da Clarevo funciona", sem os códigos das decisões (auditoria de 18/11/2026), "Revisado em 20/10/2026" e nenhum aviso de investimento (a seção não tem)', t.includes('Como o app da Clarevo funciona') && !/\bD-\d{3}/.test(t) && t.includes('Revisado em 20/10/2026') && !t.includes('Conteúdo educativo e geral. Não é recomendação'));
+  ok('Média e mediana, tema: a fonte interna como "Como o app do Clarevo funciona", sem os códigos das decisões (auditoria de 18/11/2026), "Revisado em 20/10/2026" e nenhum aviso de investimento (a seção não tem)', t.includes('Como o app do Clarevo funciona') && !/\bD-\d{3}/.test(t) && t.includes('Revisado em 20/10/2026') && !t.includes('Conteúdo educativo e geral. Não é recomendação'));
 
   // ---- 4. Voltar para a tarefa: a Evolução como estava; com abril fora, as mesmas contas do exemplo do tema ----
   await btn('Voltar para a tarefa').click(); await waitText('Valores registrados, pela data do pagamento'); await p.waitForTimeout(600);
@@ -13927,8 +13927,8 @@ setInterval(async () => {
   const rhHeads = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
   ok('Relatório do RH, demonstração: o painel tem o cartão "Relatório de adesão" entre "Uso do app" e "Textos para divulgar"',
     rhHeads.indexOf('Uso do app') >= 0 && rhHeads.indexOf('Relatório de adesão') === rhHeads.indexOf('Uso do app') + 1 && rhHeads.indexOf('Textos para divulgar') === rhHeads.indexOf('Relatório de adesão') + 1, JSON.stringify(rhHeads));
-  ok('Relatório do RH: o cartão explica o que leva (contrato, vagas e contagens), que o arquivo é montado no navegador e que a Clarevo não guarda cópia',
-    t.includes('Leve o resumo do benefício para uma reunião ou para o arquivo do RH: o contrato, as vagas e as contagens de licenças. O arquivo é montado neste navegador, e a Clarevo não guarda cópia dele.'));
+  ok('Relatório do RH: o cartão explica o que leva (contrato, vagas e contagens), que o arquivo é montado no navegador e que o Clarevo não guarda cópia',
+    t.includes('Leve o resumo do benefício para uma reunião ou para o arquivo do RH: o contrato, as vagas e as contagens de licenças. O arquivo é montado neste navegador, e o Clarevo não guarda cópia dele.'));
   ok('Relatório do RH: a caixa "Incluir a lista de licenças" começa desmarcada (a lista é opcional), com a explicação do que a lista leva; os dois botões de download à vista',
     (await visibleCount('checkbox', /^Incluir a lista de licenças/)) === 1 && !(await rhChecked()) &&
     t.includes('Leva o e-mail, a situação e a data de cada licença, como o painel mostra. Sem a lista, o arquivo tem só as contagens.') && !t.includes('Com a lista, o arquivo tem e-mails de pessoas.') &&
@@ -14071,7 +14071,7 @@ setInterval(async () => {
   await waitText('Esta área é para quem administra o benefício de uma empresa.');
   ok('Relatório do RH, conta sem empresa: o endereço é /empresa', famPath() === '/empresa', p.url());
   t = await rhKeep();
-  ok('Relatório do RH, conta sem empresa: /empresa mostra só o aviso "Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou a Clarevo e você administra o benefício, escreva para suporte@clarevo.app.br." e nada de relatório, de contrato nem de download', t.includes('Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou a Clarevo e você administra o benefício, escreva para suporte@clarevo.app.br.') &&
+  ok('Relatório do RH, conta sem empresa: /empresa mostra só o aviso "Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou o Clarevo e você administra o benefício, escreva para suporte@clarevo.app.br." e nada de relatório, de contrato nem de download', t.includes('Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou o Clarevo e você administra o benefício, escreva para suporte@clarevo.app.br.') &&
     !(await headingShown('Relatório de adesão')) && !(await headingShown('Contrato')) && (await visibleCount('button', /^Baixar relatório/)) === 0 && (await visibleCount('checkbox', /^Incluir a lista/)) === 0, t.slice(0, 300));
   await famSignOut();
 
@@ -14176,7 +14176,7 @@ setInterval(async () => {
   const f3Names0 = await evNames();
   const f3C6 = await f3ReadsOf(f3R0, 'listCommitments');
   ok('Evolução fase 3, Renda comprometida na demonstração: "Sem registros nestes meses" (setembro tem a renda de referência e nenhuma conta; antes dela é sem base), sem gráfico, sem percentual e sem zero', (await radio('Renda comprometida').getAttribute('aria-checked')) === 'true' &&
-    t.includes('Sem registros nestes meses') && t.includes('Mês sem conta anotada não quer dizer mês sem contas: aqui aparece só o que está registrado na Clarevo. Só meses já fechados entram aqui.') && f3Names0.length === 0 && !/\d%/.test(t.replace(/\b6 meses\b|\b12 meses\b|\b3 meses\b/g, '')) && !/R\$ \d/.test(t) && !t.includes('Média dos meses'), t.slice(0, 500));
+    t.includes('Sem registros nestes meses') && t.includes('Mês sem conta anotada não quer dizer mês sem contas: aqui aparece só o que está registrado no Clarevo. Só meses já fechados entram aqui.') && f3Names0.length === 0 && !/\d%/.test(t.replace(/\b6 meses\b|\b12 meses\b|\b3 meses\b/g, '')) && !/R\$ \d/.test(t) && !t.includes('Média dos meses'), t.slice(0, 500));
   ok('Evolução fase 3, subtítulo: a base própria ("Percentual da renda de referência ligado a contas do mês") e "Só meses já fechados", em vez da base de Pago', t.includes(F3_BASE.comprometida) && t.includes(F3_CLOSED) && !t.includes('Valores registrados, pela data do pagamento'));
   ok('Evolução fase 3, leituras: 6 meses leem as contas dos 5 meses fechados (maio a setembro), uma vez cada, e nunca as de outubro (o mês atual), dentro do limite de 12 por janela', JSON.stringify(f3Months(f3C6)) === JSON.stringify(f3Closed(5, 9)) && f3C6.length <= 12, JSON.stringify(f3C6));
   ok('Evolução fase 3, ação: com escrita no contexto, o botão "Anotar conta a pagar"', (await visibleCount('button', 'Anotar conta a pagar')) === 1 && (await visibleCount('button', 'Informar renda de referência')) === 0);
@@ -15007,7 +15007,7 @@ setInterval(async () => {
   ok('Acessibilidade: nenhuma escrita direta na rede (a demonstração e as 1.000 gravações do roteiro vivem na memória)', writes.length === acWrites0, writes.slice(acWrites0).join(' | '));
 
   // ==================================================================================================================
-  // WhatsApp (D-076): na demonstração não há card em Conta (a demonstração não liga número, e o número da Clarevo ainda não existe), e a
+  // WhatsApp (D-076): na demonstração não há card em Conta (a demonstração não liga número, e o número do Clarevo ainda não existe), e a
   // tela /conta/whatsapp, aberta pelo endereço, só explica: sem botão de gerar código. Nada vai à rede.
   // ==================================================================================================================
   {
@@ -15028,7 +15028,7 @@ setInterval(async () => {
   }
 
   // ==================================================================================================================
-  // Telegram (D-080): a mesma tela do WhatsApp, para o bot da Clarevo. Na demonstração não há card em Conta, e /conta/telegram, aberta pelo
+  // Telegram (D-080): a mesma tela do WhatsApp, para o bot do Clarevo. Na demonstração não há card em Conta, e /conta/telegram, aberta pelo
   // endereço, só explica: sem gerar código. Nada vai à rede.
   // ==================================================================================================================
   {
@@ -15046,7 +15046,7 @@ setInterval(async () => {
     ok('Telegram: na demonstração, sem gerar código nem desligar', (await visibleCount('button', 'Gerar código')) === 0 && (await visibleCount('button', 'Desligar o Telegram')) === 0);
     // Quem ainda não tem o Telegram: o aviso e o botão de baixar (abre a loja do aparelho; aqui não é tocado).
     ok('Telegram: "Ainda não tem o Telegram?" com "Baixar o Telegram" (nome acessível diz que abre a loja de aplicativos)',
-      t.includes('Ainda não tem o Telegram?') && t.includes('O Telegram é gratuito. Baixe, crie a sua conta e volte aqui para ligar à Clarevo.') &&
+      t.includes('Ainda não tem o Telegram?') && t.includes('O Telegram é gratuito. Baixe, crie a sua conta e volte aqui para ligar ao Clarevo.') &&
       (await p.getByRole('button', { name: 'Baixar o Telegram, abre a loja de aplicativos', exact: true }).filter({ visible: true }).count()) === 1);
     await atWidths(async (w) => { await layoutChecks(`Telegram na demonstração ${w}px`); });
     await shot('614_telegram_demonstracao');
@@ -15139,7 +15139,7 @@ setInterval(async () => {
     ok('Assinatura (D-127): no mensal, marcado ao abrir, o mensal em destaque e o anual à vista, com o equivalente por mês, sem botão de compra na demonstração',
       t.includes('R$ 29,90 por mês') && t.includes('No anual: R$ 269,90 por ano, equivale a R$ 22,49 por mês') && t.includes('No anual: R$ 629,90 por ano, equivale a R$ 52,49 por mês') &&
         !t.includes('a menos que 12 mensalidades') && (await visibleCount('button', /^(Assinar|Pagar|Restaurar)/)) === 0 &&
-        (await p.locator('[aria-label="Plano Família mensal, R$ 69,90 por mês. No anual, R$ 629,90 por ano. Para você e as pessoas da sua Família na Clarevo, até 6 pessoas."]').filter({ visible: true }).count()) === 1,
+        (await p.locator('[aria-label="Plano Família mensal, R$ 69,90 por mês. No anual, R$ 629,90 por ano. Para você e as pessoas da sua Família no Clarevo, até 6 pessoas."]').filter({ visible: true }).count()) === 1,
       t.slice(0, 1200));
     // Sem cor de alerta na escolha nem nos planos (o erro e o aviso da paleta ficam fora dela).
     const alarme = await p.evaluate(() => {
@@ -15250,8 +15250,8 @@ setInterval(async () => {
     };
     const NOTA_WEB = 'No anual, os 12 meses são pagos de uma vez. No cartão, a assinatura renova sozinha a cada período até você cancelar; com Pix, não renova: você paga o próximo período se quiser continuar. Os dois períodos têm os mesmos recursos.';
     const FECHADA = 'Assinatura em breve. Por enquanto, o acesso é completo e nada é cobrado.';
-    const COMUM = 'Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança da Clarevo; os dados do cartão ficam só com o Asaas, e a Clarevo não vê nem guarda.';
-    const PIX_NAO_RENOVA = 'Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, a Clarevo avisa aqui para você pagar o próximo, se quiser continuar.';
+    const COMUM = 'Para cancelar, volte a esta tela e toque em Cancelar assinatura, quando quiser: o acesso completo continua até o fim do período já pago, sem nova cobrança. O pagamento é feito na página do Asaas, parceiro de cobrança do Clarevo; os dados do cartão ficam só com o Asaas, e o Clarevo não vê nem guarda.';
+    const PIX_NAO_RENOVA = 'Não renova sozinho e nada é cobrado automaticamente: perto do fim do período pago, o Clarevo avisa aqui para você pagar o próximo, se quiser continuar.';
     try {
       // 1. A compra fechada (SUBSCRIBE_OPEN), sem "?assinar=teste": os planos, a nota do anual da web e a frase da compra fechada, sem botão.
       await cpOpen('/conta/assinatura', FECHADA);
@@ -15423,7 +15423,7 @@ setInterval(async () => {
       await cpWait('Crie a Família e convide até 5 pessoas'); await cp.waitForTimeout(500);
       t = await cpBody();
       ok('Família pago (item 4): sem Família, "Crie a Família e convide até 5 pessoas", com o Pessoal de cada pessoa só dela e o botão "Criar a Família"; sem os planos',
-        t.includes('O plano Família vale para você e até 5 pessoas na sua Família da Clarevo. O Pessoal de cada pessoa continua só dela.') &&
+        t.includes('O plano Família vale para você e até 5 pessoas na sua Família do Clarevo. O Pessoal de cada pessoa continua só dela.') &&
           (await cpCount('button', 'Criar a Família')) === 1 && !t.includes('Período da assinatura'), t.slice(0, 900));
       await cpShot('619d_assinatura_familia_paga_sem_familia');
       await cp.getByRole('button', { name: 'Criar a Família', exact: true }).filter({ visible: true }).first().click(); await cp.waitForTimeout(800);
@@ -15544,8 +15544,8 @@ setInterval(async () => {
       await cpWait('Desistir e receber R$ 269,90 de volta?'); await cp.waitForTimeout(400);
       t = await cpBody();
       const LINHAS_CARTAO = [
-        'A Clarevo devolve o valor integral, R$ 269,90, no mesmo cartão usado na compra.',
-        'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende da Clarevo.',
+        'O Clarevo devolve o valor integral, R$ 269,90, no mesmo cartão usado na compra.',
+        'O estorno aparece na fatura do cartão no prazo do banco ou da administradora do cartão, que não depende do Clarevo.',
         'A assinatura é cancelada na hora, e nada mais é cobrado.',
         'Depois, a conta fica só para ver e exportar, com os seus dados guardados.',
         'A situação muda nesta tela em alguns minutos, quando o Asaas confirmar a devolução.',
@@ -15583,7 +15583,7 @@ setInterval(async () => {
       t = await cpBody();
       ok('Desistência (D-131 F): no Pix, o valor integral volta por Pix para a conta de onde saiu, e a conta volta ao teste grátis, com a data; sem o texto do cartão',
         t.includes('Você pode desistir do pagamento feito com Pix até 04/12/2026 e receber de volta o valor pago, R$ 29,90, como prevê o Código de Defesa do Consumidor (art. 49).') &&
-          t.includes('A Clarevo devolve o valor integral, R$ 29,90, por Pix, para a conta de onde saiu o pagamento.') && t.includes('Depois, a conta volta ao teste grátis, que vai até 09/12/2026.') &&
+          t.includes('O Clarevo devolve o valor integral, R$ 29,90, por Pix, para a conta de onde saiu o pagamento.') && t.includes('Depois, a conta volta ao teste grátis, que vai até 09/12/2026.') &&
           !t.includes('A assinatura é cancelada na hora') && !t.includes('O estorno aparece na fatura'), t.slice(0, 1400));
       await cp.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).last().click(); await cp.waitForTimeout(300);
       // 5d. Lojas: nenhum botão; a nota do reembolso pela loja, e nenhuma pergunta à função.
@@ -15873,7 +15873,7 @@ setInterval(async () => {
     await waitText('Sua conta chegou ao nível Diamante!'); await p.waitForTimeout(500);
     t = await body(); screenTexts.push(t);
     ok('Níveis: a troca de nível mostra o card de comemoração no Resumo, com "Ver meu nível" e "Fechar"',
-      t.includes('Novo nível') && t.includes('A Clarevo já faz parte do seu dia a dia. Que bom ter você aqui.') && (await visibleCount('button', 'Ver meu nível')) === 1 && (await visibleCount('button', 'Fechar')) === 1);
+      t.includes('Novo nível') && t.includes('O Clarevo já faz parte do seu dia a dia. Que bom ter você aqui.') && (await visibleCount('button', 'Ver meu nível')) === 1 && (await visibleCount('button', 'Fechar')) === 1);
     await atWidths(async (w) => { await layoutChecks(`Níveis, comemoração ${w}px`); if (w === 390) await shot('621_nivel_comemoracao'); });
     await btn('Fechar').click(); await p.waitForTimeout(400);
     await p.evaluate(async () => { await window.__e2e.refresh(); }); await p.waitForTimeout(600);
@@ -15909,8 +15909,8 @@ setInterval(async () => {
     await atWidths(async (w) => { await layoutChecks(`Níveis, Esmeralda ${w}px`); if (w === 390) await shot('623_nivel_esmeralda'); });
     await btn('Fechar').click(); await p.waitForTimeout(400);
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(400);
-    ok('Níveis (D-111): o card em Conta com "Nível Esmeralda" e "Você chegou ao nível mais alto da Clarevo."',
-      (await lvCardText()).includes('Nível Esmeralda') && (await lvCardText()).includes('Você chegou ao nível mais alto da Clarevo.'));
+    ok('Níveis (D-111): o card em Conta com "Nível Esmeralda" e "Você chegou ao nível mais alto do Clarevo."',
+      (await lvCardText()).includes('Nível Esmeralda') && (await lvCardText()).includes('Você chegou ao nível mais alto do Clarevo.'));
 
     // ---- D-111: o aviso de queda. A memória passa a dizer que nada é anotado desde 23/08/2026 (45 dias antes de 07/10/2026). ----
     const setIdle = (since) => p.evaluate(async (since) => {
@@ -16141,9 +16141,9 @@ setInterval(async () => {
     // ---- 4. Print sem lançamento: a mensagem diz o que conferir, junto do botão dos prints ----
     await ipMovements();
     await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await p.waitForTimeout(300);
-    await ipPick([ipNone]); await waitText('A Clarevo não achou lançamentos nestes prints.', 90000); await p.waitForTimeout(300);
+    await ipPick([ipNone]); await waitText('O Clarevo não achou lançamentos nestes prints.', 90000); await p.waitForTimeout(300);
     ipT = await ipKeep();
-    ok('Print sem lançamento: "A Clarevo não achou lançamentos nestes prints." com o que conferir, e nada lido', ipT.includes('Confira se a data, a descrição e o valor de cada linha aparecem inteiros na imagem') &&
+    ok('Print sem lançamento: "O Clarevo não achou lançamentos nestes prints." com o que conferir, e nada lido', ipT.includes('Confira se a data, a descrição e o valor de cada linha aparecem inteiros na imagem') &&
       (await visibleCount('button', 'Escolher prints')) === 1 && (await visibleCount('button', 'Revisar as linhas')) === 0);
     await atWidths(async (w) => { await innerChecks(`Prints, sem lançamento ${w}px`); if (w === 390) await shot('IP05_importar_prints_sem_lancamento'); });
     await btn('Voltar').click(); await waitText('Organizar');
@@ -16680,9 +16680,9 @@ setInterval(async () => {
     ok('D-093 Investimentos: título "Investir" (o nome da aba, auditoria de 18/11/2026), contexto Pessoal fixo, total de R$ 15.955,00, de quando são os valores, aportado, ganho e a porcentagem sobre o investido',
       (await h1Name()) === 'Investir' && t.includes('R$ 15.955,00') && t.includes('Valores de 06/10/2026, como você registrou.') && t.includes('Aportado: R$ 15.500,00') &&
         t.includes('Ganho: R$ 455,00') && t.indexOf('Ganho: R$ 455,00') < t.indexOf('+2,94% sobre o investido'), t.slice(0, 700));
-    ok('D-093 Investimentos: no fim, uma frase curta (os valores são os registrados e a Clarevo não indica investimentos; auditoria de 18/11/2026) e que a Família não vê',
-      t.includes('Os valores são os que você registra, e a Clarevo não indica investimentos.') && t.includes('Ninguém da Família nem a empresa que oferece o benefício vê.') &&
-        !t.includes('A Clarevo não guarda, não movimenta nem indica investimentos.') && !t.includes('Acompanhe o que você já investe'));
+    ok('D-093 Investimentos: no fim, uma frase curta (os valores são os registrados e o Clarevo não indica investimentos; auditoria de 18/11/2026) e que a Família não vê',
+      t.includes('Os valores são os que você registra, e o Clarevo não indica investimentos.') && t.includes('Ninguém da Família nem a empresa que oferece o benefício vê.') &&
+        !t.includes('O Clarevo não guarda, não movimenta nem indica investimentos.') && !t.includes('Acompanhe o que você já investe'));
     ok('D-093 Investimentos: os dois cards com nome, tipo e valor no nome acessível',
       (await visibleCount('button', 'Aplicação do banco, CDB ou RDB · Banco Exemplo: R$ 10.875,00. Ganho: R$ 375,00.')) === 1 && (await visibleCount('button', 'Previdência, VGBL: R$ 5.080,00. Ganho: R$ 80,00.')) === 1);
     await checkBar('D-093 Investimentos', 'Investir');
@@ -16763,8 +16763,8 @@ setInterval(async () => {
         !t.includes('Evolução da carteira') && !(await headingShown('Garantia do FGC')), t.slice(0, 1200));
     ok('D-099 Datas do ano para quem investe (P2): o 31/12, os informes e a declaração, sem come-cotas (a demonstração não tem fundo)',
       t.includes('Datas do ano para quem investe') && t.includes('31/12/2026') && t.includes('26/02/2027') && t.includes('Março de 2027') && !t.includes('Come-cotas'), t.slice(0, 2500));
-    ok('D-099 Como está dividido: por tipo, Renda fixa com 68% e Previdência com 32%, e o aviso de que a Clarevo não indica como dividir',
-      t.includes('Como está dividido') && t.includes('68%') && t.includes('32%') && t.includes('A Clarevo não indica como dividir.'));
+    ok('D-099 Como está dividido: por tipo, Renda fixa com 68% e Previdência com 32%, e o aviso de que o Clarevo não indica como dividir',
+      t.includes('Como está dividido') && t.includes('68%') && t.includes('32%') && t.includes('O Clarevo não indica como dividir.'));
     await radio('Por instituição').click(); await p.waitForTimeout(250);
     t = await body();
     const div = t.slice(t.indexOf('Como está dividido'));
@@ -16772,7 +16772,7 @@ setInterval(async () => {
     // D-103 (item 9): em "Por instituição", a soma da garantia do FGC de cada instituição e o limite para comparar, só como informação.
     ok('D-103 Por instituição: a soma com garantia do FGC embaixo do Banco Exemplo, o limite para comparar e as regras do conglomerado',
       div.includes('R$ 10.875,00 em produtos com garantia do FGC.') && div.includes('Para comparar: a garantia do FGC vai até R$ 250.000,00 por pessoa em cada instituição ou conglomerado.') &&
-        div.includes('a Clarevo não sabe quais são do mesmo grupo.') && div.indexOf('R$ 10.875,00 em produtos') < div.indexOf('Sem informação'), div.slice(0, 900));
+        div.includes('o Clarevo não sabe quais são do mesmo grupo.') && div.indexOf('R$ 10.875,00 em produtos') < div.indexOf('Sem informação'), div.slice(0, 900));
     await radio('Por prazo de resgate').click(); await p.waitForTimeout(250);
     ok('D-099 Como está dividido: por prazo de resgate, o CDB em "Em até 1 ano"', (await body()).includes('Em até 1 ano'));
     await radio('Por tipo').click(); await p.waitForTimeout(250);
@@ -17044,7 +17044,7 @@ setInterval(async () => {
     t = await body(); investTexts.push(t);
     ok('D-104 "Outro": o detalhe com a descrição, o valor atualizado à mão com a data e o imposto sem estimativa',
       (await h1Name()) === 'Consórcio do carro' && t.includes('Carta de crédito, parcelas todo mês') && t.includes('R$ 5.200,00') && t.includes('Atualizado por você em 07/10/2026.') &&
-        t.includes('Para um investimento do tipo Outro, a Clarevo não estima o imposto'), t.slice(0, 1500));
+        t.includes('Para um investimento do tipo Outro, o Clarevo não estima o imposto'), t.slice(0, 1500));
     // Lembrete no detalhe: um título vencido e sem valor do extrato desde o primeiro aporte.
     await toInvest();
     await btn('Novo investimento').click(); await waitText('Quanto você aplicou até hoje?'); await p.waitForTimeout(300);
@@ -17215,7 +17215,7 @@ setInterval(async () => {
     ok('D-103 Como a conta é feita: o valor, o aportado, a conta do ganho, a da porcentagem, as datas e a fórmula de acima da inflação, sem "nós"',
       how.includes('Valor de hoje: R$ 15.955,00') && how.includes('Aportado: R$ 15.500,00') &&
         how.includes('R$ 15.955,00 + R$ 0,00 + R$ 0,00 − R$ 15.500,00. Resultado: ganho de R$ 455,00.') && how.includes('O ganho dividido pelo aportado: R$ 455,00 ÷ R$ 15.500,00.') &&
-        how.includes('não uma taxa ao ano nem a do mês') && how.includes('(1 + rendimento) ÷ (1 + IPCA) − 1') && how.includes('A Clarevo faz a conta só com o que você registra.') &&
+        how.includes('não uma taxa ao ano nem a do mês') && how.includes('(1 + rendimento) ÷ (1 + IPCA) − 1') && how.includes('O Clarevo faz a conta só com o que você registra.') &&
         !/\bnós\b|calculamos/i.test(how), how.slice(0, 1500));
     investTexts.push(how);
     await atWidths(async (w) => { await layoutChecks(`D-103 Como a conta é feita ${w}px`); if (w === 390) await shot('565_como_a_conta_e_feita'); });
@@ -17230,7 +17230,7 @@ setInterval(async () => {
         t.includes('De 01/06/2026 a 06/10/2026, pelos valores que você registrou.') && t.includes('Rendeu +3,75%, cerca de 99% do CDI.') && t.includes('Taxa registrada na ficha: 105% do CDI até 31/03/2027, depois 100% do CDI.') &&
         t.includes('CDI no mesmo intervalo: +3,78%') && t.includes('IPCA no mesmo intervalo: +1,46%') && t.includes('Poupança no mesmo intervalo: +2,51%') && t.includes('Acima da inflação no período: +2,26%') &&
         t.includes('De 01/08/2026 a 06/10/2026, pelos valores que você registrou.') && t.includes('Rendeu +1,60%, cerca de 83% do CDI.') &&
-        t.includes('Rende de forma variável, sem taxa combinada na ficha.') && t.includes('A Clarevo não junta tudo numa porcentagem só') && t.includes('(1 + rendimento) ÷ (1 + IPCA) − 1') &&
+        t.includes('Rende de forma variável, sem taxa combinada na ficha.') && t.includes('O Clarevo não junta tudo numa porcentagem só') && t.includes('(1 + rendimento) ÷ (1 + IPCA) − 1') &&
         t.includes('Na demonstração, o CDI, o IPCA e a poupança são valores de exemplo, não os índices reais.') && !/melhor|pior|ibovespa|ifix|ranking/i.test(t), t.slice(0, 2500));
     ok('D-103 Desempenho: a evolução da carteira (saiu da aba) com o valor e o aportado acumulado de junho a outubro',
       t.includes('Evolução da carteira') && t.includes('Junho de 2026: R$ 10.085,00') && t.includes('Outubro de 2026 (até hoje): R$ 15.955,00') && t.includes('Aportes menos resgates até aqui: R$ 15.500,00'), t.slice(0, 3000));
@@ -17313,11 +17313,11 @@ setInterval(async () => {
     await btn('Começar meu mês').click(); await waitText('Diferença do mês');
     await tabByName('Investir').click(); await waitText('Nenhum investimento ainda'); await p.waitForTimeout(400);
     t = await body(); investTexts.push(t);
-    const tplPart = t.slice(t.indexOf('Por onde começar o registro'), t.indexOf('A Clarevo não indica onde investir.') + 40);
+    const tplPart = t.slice(t.indexOf('Por onde começar o registro'), t.indexOf('O Clarevo não indica onde investir.') + 40);
     const tplNames = await p.getByRole('link').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || '').filter((n) => /^(Reserva de emergência|Título do Tesouro|CDB, LCI ou LCA que já tenho|Outro investimento)\./.test(n)).map((n) => n.split('.')[0]));
-    ok('D-103 Tela vazia: os quatro modelos de registro, na ordem, sem destacar nenhum, com o aviso de que a Clarevo não indica onde investir',
+    ok('D-103 Tela vazia: os quatro modelos de registro, na ordem, sem destacar nenhum, com o aviso de que o Clarevo não indica onde investir',
       JSON.stringify(tplNames) === JSON.stringify(['Reserva de emergência', 'Título do Tesouro', 'CDB, LCI ou LCA que já tenho', 'Outro investimento']) &&
-        t.includes('Por onde começar o registro') && t.includes('São só modelos para registrar o que você já tem. A Clarevo não indica onde investir.') &&
+        t.includes('Por onde começar o registro') && t.includes('São só modelos para registrar o que você já tem. O Clarevo não indica onde investir.') &&
         !/recomend|melhor|sugerimos|sugest/i.test(tplPart), JSON.stringify(tplNames) + ' ' + tplPart);
     await checkBar('D-103 Investir vazio', 'Investir');
     await atWidths(async (w) => { await layoutChecks(`D-103 Investir vazio ${w}px`); if (w === 390) { await p.getByText('Por onde começar o registro', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot('568_investimentos_modelos'); } });
@@ -17377,7 +17377,7 @@ setInterval(async () => {
     await radio('Guardar quando entrar um valor extra').click(); await p.waitForTimeout(300);
     ok('Valor extra: só "Guardar quando entrar um valor extra" troca o botão para "Lembrar quando entrar um valor extra"', (await visibleCount('button', 'Lembrar quando entrar um valor extra')) === 1 && (await visibleCount('button', 'Criar reserva mínima')) === 0);
     const extraGoals0 = writes.length;
-    await btn('Lembrar quando entrar um valor extra').click(); await waitText('Combinado. Quando entrar um valor extra, a Clarevo lembra você no Resumo.'); await p.waitForTimeout(300);
+    await btn('Lembrar quando entrar um valor extra').click(); await waitText('Combinado. Quando entrar um valor extra, o Clarevo lembra você no Resumo.'); await p.waitForTimeout(300);
     ok('Valor extra: salvar só a escolha não cria meta nem grava nada no servidor', writes.length === extraGoals0, writes.slice(extraGoals0).join(' | '));
     await goResumo(); await waitText('Entrou um valor extra', 8000).catch(() => {}); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
@@ -17786,7 +17786,7 @@ setInterval(async () => {
     ok('Negócio, "Seu negócio": os últimos meses (de maio a outubro) com a frase do período e as maiores saídas de outubro, Material e mercadoria primeiro',
       t.includes('Últimos meses') && t.includes('De maio a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, entrou R$ 1.501,00 a mais do que saiu.') &&
         t.includes('Maiores saídas do mês') && t.indexOf('Material e mercadoria') < t.indexOf('Funcionários e ajudantes') && t.indexOf('Funcionários e ajudantes') < t.indexOf('Taxas e maquininha') &&
-        t.includes('Os valores são os que você anotou. A Clarevo não faz contabilidade nem cálculo de impostos.'), t.slice(t.indexOf('Últimos meses'), t.indexOf('Últimos meses') + 700));
+        t.includes('Os valores são os que você anotou. O Clarevo não faz contabilidade nem cálculo de impostos.'), t.slice(t.indexOf('Últimos meses'), t.indexOf('Últimos meses') + 700));
     // Sem cor de alerta: Entrou, Saiu e Sobrou na mesma cor de texto.
     const ngColors = await p.evaluate(() => {
       const val = (label) => { const g = [...document.querySelectorAll('[aria-label]')].find((e) => e.getBoundingClientRect().width > 0 && (e.getAttribute('aria-label') || '').startsWith(`${label}: R$`)); const v = g && [...g.querySelectorAll('div[dir="auto"]')].find((x) => /R\$/.test(x.textContent || '')); return v ? getComputedStyle(v).color : null; };
@@ -18502,7 +18502,7 @@ setInterval(async () => {
     ok('Negócio (D-121): "Seu negócio" com os números de sempre, "Trazer dinheiro do Pessoal", "Resumo do ano" e "Tipo do negócio" ("Prefiro não dizer" marcado), sem limite do MEI nem "Fora da operação"',
       (await nmLabel('Entrou: R$ 760,00')) === 1 && (await nmLabel('Saiu: R$ 418,00')) === 1 && (await nmLabel('Sobrou: R$ 342,00')) === 1 &&
         (await visibleCount('button', 'Trazer dinheiro do Pessoal')) === 1 && (await visibleCount('button', 'Resumo do ano')) === 1 &&
-        t.includes('Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. A Clarevo não pede o número do CNPJ.') && (await nmRadios('Tipo do negócio')).join('|') === nmTypes('Prefiro não dizer') &&
+        t.includes('Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. O Clarevo não pede o número do CNPJ.') && (await nmRadios('Tipo do negócio')).join('|') === nmTypes('Prefiro não dizer') &&
         !t.includes('Limite do MEI') && !t.includes('Fora da operação'), t.slice(0, 700));
 
     // 2. Trazer dinheiro do Pessoal.
@@ -18628,7 +18628,7 @@ setInterval(async () => {
       t.includes('Vendas e serviços\nVendas\nR$ 2.520,00\nServiços\nR$ 0,00\nTotal\nR$ 2.520,00\nPela data de cada entrada. Os valores são os que você anotou e não são uma declaração pronta. Se tiver dúvida, procure orientação de contabilidade.') &&
         t.includes('Fora da operação\nSaiu · Equipamento\nR$ 200,00') && t.includes('Retiradas para o Pessoal\nNenhuma retirada para o Pessoal no ano.') &&
         t.includes('Ficou no negócio\nTotal\nR$ 1.301,00\nSomando tudo: a operação, o que ficou fora dela e as retiradas.') &&
-        t.includes('Os valores são os que você anotou. A Clarevo não faz contabilidade nem cálculo de impostos.') && !/livro[- ]caixa|(?<!não são uma )declara[cç][aã]o pronta|antes de declarar|sua contabilidade/i.test(t), t.slice(t.indexOf('Vendas e serviços'), t.indexOf('Vendas e serviços') + 900));
+        t.includes('Os valores são os que você anotou. O Clarevo não faz contabilidade nem cálculo de impostos.') && !/livro[- ]caixa|(?<!não são uma )declara[cç][aã]o pronta|antes de declarar|sua contabilidade/i.test(t), t.slice(t.indexOf('Vendas e serviços'), t.indexOf('Vendas e serviços') + 900));
     const nmH2 = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
     ok('Negócio (D-121), resumo do ano: os títulos de nível 2 na ordem', JSON.stringify(nmH2) === JSON.stringify(['Entrou na operação', 'Saiu na operação', 'Vendas e serviços', 'Fora da operação', 'Retiradas para o Pessoal', 'Ficou no negócio']), JSON.stringify(nmH2));
     await atWidths(async (w) => {
@@ -18960,7 +18960,7 @@ setInterval(async () => {
     t = await arKeep();
     ok('Negócio (D-122), tipo MEI: "Lembretes do MEI" (nível 2) com "DAS do mês" e "Declaração anual do MEI", só datas; na web, sem interruptor',
       (await p.getByRole('heading', { name: 'Lembretes do MEI', level: 2 }).filter({ visible: true }).count()) === 1 &&
-        t.includes('Lembretes do MEI\nDois avisos opcionais neste aparelho, desligados até você ligar. São só datas: a Clarevo não calcula imposto.\nDAS do mês\nNo dia 15 de cada mês: "O DAS do MEI vence no dia 20."\nDeclaração anual do MEI\nEm 2 de maio: "A declaração anual do MEI vai até 31 de maio."\nLembretes estão disponíveis no app para celular.') &&
+        t.includes('Lembretes do MEI\nDois avisos opcionais neste aparelho, desligados até você ligar. São só datas: o Clarevo não calcula imposto.\nDAS do mês\nNo dia 15 de cada mês: "O DAS do MEI vence no dia 20."\nDeclaração anual do MEI\nEm 2 de maio: "A declaração anual do MEI vai até 31 de maio."\nLembretes estão disponíveis no app para celular.') &&
         (await p.getByRole('switch').filter({ visible: true }).count()) === 0, t.slice(t.indexOf('Lembretes do MEI'), t.indexOf('Lembretes do MEI') + 500));
     await atWidths(async (w) => { await arScroll('Lembretes do MEI'); await layoutChecks(`Negócio (D-122), lembretes do MEI ${w}px`); if (w === 390) await shot('849_negocio_lembretes_mei'); });
     await arScroll('Tipo do negócio');
@@ -19253,7 +19253,7 @@ setInterval(async () => {
     await npGo(`/convite/negocio/${npCode2}`); await waitText('Você recebeu um convite para um negócio'); await p.waitForTimeout(400);
     t = await npKeep();
     ok('Convite para um negócio, sem sessão: explica e oferece "Criar conta" e "Entrar", sem mostrar o negócio',
-      t.includes('Você recebeu um convite para um negócio na Clarevo. Entre ou crie sua conta para ver quem convidou e aceitar.') && (await visibleCount('button', 'Criar conta')) === 1 &&
+      t.includes('Você recebeu um convite para um negócio no Clarevo. Entre ou crie sua conta para ver quem convidou e aceitar.') && (await visibleCount('button', 'Criar conta')) === 1 &&
         (await visibleCount('button', 'Entrar')) === 1 && !t.includes(NP), t.slice(0, 400));
     await atWidths(async (w) => { await layoutChecks(`Negócio compartilhado, convite sem sessão ${w}px`); if (w === 390) await shot('819_convite_negocio_sem_sessao'); });
     await btn('Criar conta').click(); await waitText('Nome de apresentação');
@@ -19729,7 +19729,7 @@ setInterval(async () => {
     t = await eqKeep();
     ok('Oficina do Téo: o Resumo do ano de 2026 (entrou R$ 3.200,00, saiu R$ 682,00, Serviços R$ 3.080,00), "Vendas e serviços" do MEI e as frases de quem acompanha, sem anotar',
       (await h1Name()) === 'Oficina do Téo' && t.includes('Oficina do Téo · 2026') && t.includes('R$ 3.200,00') && t.includes('R$ 682,00') && t.includes('R$ 3.080,00') && t.includes('Vendas e serviços') &&
-        t.includes('Os valores são os que as pessoas do negócio anotaram. A Clarevo não faz contabilidade nem cálculo de impostos.') && !t.includes('Os valores são os que você anotou') &&
+        t.includes('Os valores são os que as pessoas do negócio anotaram. O Clarevo não faz contabilidade nem cálculo de impostos.') && !t.includes('Os valores são os que você anotou') &&
         (await visibleCount('button', 'Anotar saída')) === 0 && (await visibleCount('button', 'Anotar entrada')) === 0, t.slice(0, 1200));
     await atWidths(async (w) => { await innerChecks(`Negócio com equipe, o Resumo do ano de quem acompanha ${w}px`); if (w === 390) await shot('872_contabilidade_resumo_ano'); });
     await btn('Ano anterior: 2025').click(); await waitText('Oficina do Téo · 2025'); await p.waitForTimeout(500);
@@ -19934,7 +19934,7 @@ setInterval(async () => {
 
   // ==================================================================================================================
   // Tema (D-112, complementa a D-096): Conta › "Tema", logo depois de "Privacidade neste aparelho", com "Igual ao aparelho" (o padrão,
-  // marcado de início), "Claro" e "Escuro" e a frase "Por padrão, a Clarevo segue o tema do aparelho.". A escolha fica só neste aparelho
+  // marcado de início), "Claro" e "Escuro" e a frase "Por padrão, o Clarevo segue o tema do aparelho.". A escolha fica só neste aparelho
   // (na web, a chave `clarevo.tema.v1` do localStorage, também lida pelo script de index.html antes de o app desenhar) e não muda as cores
   // sozinha: "Aplicar agora" recarrega a página (na demonstração, volta às boas-vindas). Num navegador claro, "Escuro" aplicado deixa a
   // página e o app escuros, e a escolha continua depois de recarregar; num navegador escuro, "Claro" deixa claro; "Igual ao aparelho" volta a
@@ -19972,9 +19972,9 @@ setInterval(async () => {
     let tl = await tmLook();
     t = await body(); screenTexts.push(t);
     const tmCards = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
-    ok('Tema (D-112): o card "Tema" (título de nível 2) logo depois de "Privacidade neste aparelho" (o widget só aparece no celular), com "Por padrão, a Clarevo segue o tema do aparelho."',
+    ok('Tema (D-112): o card "Tema" (título de nível 2) logo depois de "Privacidade neste aparelho" (o widget só aparece no celular), com "Por padrão, o Clarevo segue o tema do aparelho."',
       tmCards.indexOf('Tema') > 0 && tmCards.indexOf('Tema') === tmCards.indexOf('Privacidade neste aparelho') + 1 && tmCards.indexOf('Widget na tela inicial') === -1 &&
-        t.includes('Por padrão, a Clarevo segue o tema do aparelho. A escolha vale só para este aparelho.'), tmCards.join(' | '));
+        t.includes('Por padrão, o Clarevo segue o tema do aparelho. A escolha vale só para este aparelho.'), tmCards.join(' | '));
     ok('Tema: "Igual ao aparelho" marcado de início, depois "Claro" e "Escuro", sem "Aplicar agora", nada guardado e o app claro (navegador claro)',
       JSON.stringify(await tmRadios()) === tmPicked('Igual ao aparelho') && (await visibleCount('button', 'Aplicar agora')) === 0 && tl.stored === null && tl.tema === null && tmIs(tl, TM_LIGHT),
       `${JSON.stringify(await tmRadios())} ${JSON.stringify(tl)}`);
@@ -19986,7 +19986,7 @@ setInterval(async () => {
     ok('Tema: escolher "Escuro" marca a opção e guarda só "dark" neste navegador, sem recarregar nem mudar as cores sozinho',
       JSON.stringify(await tmRadios()) === tmPicked('Escuro') && tl.stored === 'dark' && tmIs(tl, TM_LIGHT) && new URL(p.url()).pathname === '/conta', JSON.stringify(tl));
     ok('Tema: com a escolha nova, o card diz que ela vale na próxima abertura e oferece "Aplicar agora", que recarrega a página (na demonstração, volta ao começo)',
-      t.includes('O tema escolhido vale a partir da próxima vez que você abrir a Clarevo.') && (await visibleCount('button', 'Aplicar agora')) === 1 &&
+      t.includes('O tema escolhido vale a partir da próxima vez que você abrir o Clarevo.') && (await visibleCount('button', 'Aplicar agora')) === 1 &&
         t.includes('Aplicar agora recarrega a página com o novo tema. Na demonstração, recarregar a página volta ao começo, com os dados fictícios de sempre.'),
       t.slice(t.indexOf('Por padrão'), t.indexOf('Por padrão') + 500));
     await atWidths(async (w) => { await btn('Aplicar agora').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await layoutChecks(`Tema com "Aplicar agora" ${w}px`); if (w === 390) await shot('721_tema_escolhido_escuro'); });

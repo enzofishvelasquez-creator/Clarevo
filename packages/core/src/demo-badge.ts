@@ -16,7 +16,7 @@ export const DEMO_TEXT = {
    * (retorno de 01/11/2026: tentar entrar com o próprio e-mail na demonstração dava "Não foi possível entrar").
    */
   signInNotice: 'Esta é a demonstração. Aqui só entram as contas criadas nesta página, e elas somem ao fechar. Para entrar com a sua conta, use o app.',
-  openApp: 'Abrir o app da Clarevo',
+  openApp: 'Abrir o app do Clarevo',
   /** Tela "Criar conta" da demonstração. */
   signUpNotice: 'Esta é a demonstração: a conta criada aqui é só para testar e some ao fechar a página. Para criar a sua conta de verdade, use o app.',
   /** Tela "Confira seu e-mail" da demonstração: nada é enviado, a confirmação é simulada em dois toques. */

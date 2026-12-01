@@ -93,7 +93,7 @@ describe('D-091: textos de navegação (docs/10)', () => {
     for (const t of all) {
       expect(t).not.toMatch(/—|–/);
       expect(t).not.toMatch(/fazer sentido/i);
-      expect(t).not.toMatch(/\bo Clarevo\b/);
+      expect(t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
     expect(KIND_SWITCH_TEXT).toEqual({ toIncome: 'É um recebimento? Registrar recebimento', toExpense: 'É um gasto? Anotar gasto' });
     expect(SERIES_CARD_TEXT.asCardPurchase).toBe('Anotar como compra no cartão');

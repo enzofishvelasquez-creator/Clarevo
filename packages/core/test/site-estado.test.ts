@@ -162,7 +162,7 @@ const SO_DEPOIS: [string, RegExp][] = [
   ['link para uma loja', /href="https:\/\/(?:apps\.apple\.com|play\.google\.com)\//],
   ['"Assine aqui" no menu', new RegExp(`<a class="menu-cta" href="${escRe(URL_CRIAR_CONTA)}"`)],
   ['link para a tela inicial do app web', new RegExp(`href="${escRe(URL_APP)}/?"`)],
-  ['aberta para todas as pessoas', /aberta para todas as pessoas/i],
+  ['aberto para todas as pessoas', /aberto para todas as pessoas/i],
   ['oferta com preço nos dados estruturados', /"@type":\s*"Offer"/],
 ];
 
@@ -335,7 +335,7 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
       // Todo endereço do cadastro está num desses links (nenhum outro jeito de chegar lá).
       expect((texto(pre, nome).match(/criar-conta/g) ?? []).length, nome).toBe(achados.length);
       if (achados.length && !conteudo(nome)) links.set(nome, achados);
-      if (conteudo(nome)) expect(achados, nome).toEqual([`crie a sua conta na Clarevo -> ${URL_CRIAR_CONTA}`]);
+      if (conteudo(nome)) expect(achados, nome).toEqual([`crie a sua conta no Clarevo -> ${URL_CRIAR_CONTA}`]);
     }
     const botao = (q = '') => `${CONVITE} -> ${URL_CRIAR_CONTA}${q}`;
     expect(Object.fromEntries(links)).toEqual({
@@ -361,7 +361,7 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
       /<p class="ponte">[\s\S]*?<\/p>/.exec(texto(pre, 'aprender/index.html'))![0],
     ];
     for (const b of blocosDoConvite) {
-      expect(b).toMatch(/Criar conta grátis|crie a sua conta na Clarevo/);
+      expect(b).toMatch(/Criar conta grátis|crie a sua conta no Clarevo/);
       expect(b).toContain(AVISO_DOS_PLANOS);
       expect(b).not.toMatch(/R\$\s?\d|\d+ dias|\d{2}\/\d{2}/);
     }
@@ -387,7 +387,7 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
       /<p class="ponte">[\s\S]*?<\/p>/.exec(texto(aberta, 'aprender/index.html'))![0],
     ];
     for (const b of blocos) {
-      expect(b).toMatch(/Criar conta grátis|crie a sua conta na Clarevo/);
+      expect(b).toMatch(/Criar conta grátis|crie a sua conta no Clarevo/);
       expect(b).toContain(linha);
     }
     // Em página nenhuma, a frase da compra fechada nem "nada é cobrado".
@@ -408,8 +408,8 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     const ponte = /<div class="bloco bloco-ponte">\n<div class="miolo">\n(<p class="ponte">[\s\S]*?<\/p>)\n<\/div>\n<\/div>\n<\/main>/;
     const inicio = 'Para organizar as contas, os cartões e os gastos do mês com os seus números, no navegador ou no celular,';
     for (const nome of nomes) {
-      expect(ponte.exec(texto(pre, nome))?.[1], `${nome} (antes)`).toBe(`<p class="ponte">${inicio} <a href="${URL_CRIAR_CONTA}" rel="noopener noreferrer">crie a sua conta na Clarevo</a>. ${AVISO_DOS_PLANOS}</p>`);
-      expect(ponte.exec(texto(lancado, nome))?.[1], `${nome} (lançado)`).toBe(`<p class="ponte">${inicio} <a href="${URL_CRIAR_CONTA}" rel="noopener noreferrer">crie a sua conta na Clarevo</a>. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão.</p>`);
+      expect(ponte.exec(texto(pre, nome))?.[1], `${nome} (antes)`).toBe(`<p class="ponte">${inicio} <a href="${URL_CRIAR_CONTA}" rel="noopener noreferrer">crie a sua conta no Clarevo</a>. ${AVISO_DOS_PLANOS}</p>`);
+      expect(ponte.exec(texto(lancado, nome))?.[1], `${nome} (lançado)`).toBe(`<p class="ponte">${inicio} <a href="${URL_CRIAR_CONTA}" rel="noopener noreferrer">crie a sua conta no Clarevo</a>. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão.</p>`);
     }
     // Só nas páginas de conteúdo: nem as páginas de venda (que já têm as chamadas) nem a 404 e as legais.
     for (const g of [pre, lancado]) for (const n of lidos(g).filter((x) => x.endsWith('.html') && !conteudo(g).includes(x))) expect(texto(g, n), n).not.toContain('class="ponte"');
@@ -500,15 +500,15 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     const appLancado = texto(lancado, 'app/index.html');
     expect(appPre).toContain(`Já tem conta? <a href="${URL_ENTRAR}" rel="noopener noreferrer">Entrar na versão web</a>.`);
     expect(appLancado).toContain(`<a href="${URL_APP}" rel="noopener noreferrer">Abrir a versão web</a>.`);
-    for (const g of [pre, lancado]) expect(texto(g, 'app/index.html')).toContain('<a href="../web">Use a Clarevo no navegador</a>.');
+    for (const g of [pre, lancado]) expect(texto(g, 'app/index.html')).toContain('<a href="../web">Use o Clarevo no navegador</a>.');
     // As calculadoras: antes do lançamento, nenhum app para abrir (D-128: nem a demonstração); depois, a versão web.
     const calcPre = texto(pre, 'calculadoras/reserva.html');
     const calcLancado = texto(lancado, 'calculadoras/reserva.html');
     expect(calcPre).toContain('Sem ele, veja o exemplo mais abaixo e a lista do que ela pede.</p>');
     expect(calcPre).toContain('<p class="calc-carregando">Carregando a calculadora. Se ela não aparecer, o seu navegador pode estar bloqueando o JavaScript deste site.</p>');
     expect(calcPre).not.toContain(URL_DEMO);
-    expect(calcLancado).toContain(`ou use a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> da Clarevo.`);
-    expect(calcLancado).toContain(`Você também pode usar a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> da Clarevo.`);
+    expect(calcLancado).toContain(`ou use a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> do Clarevo.`);
+    expect(calcLancado).toContain(`Você também pode usar a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> do Clarevo.`);
     expect(texto(pre, 'imprensa.html')).toContain('<li><strong>Onde usar:</strong> na web, no navegador do computador ou do celular. O app para iPhone e Android chega em breve à App Store e ao Google Play.</li>');
     expect(texto(lancado, 'imprensa.html')).toContain('<li><strong>Onde usar:</strong> na web e na App Store.</li>');
   });

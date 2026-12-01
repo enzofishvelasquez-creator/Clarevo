@@ -384,7 +384,7 @@ describe('Assinatura pelas lojas (D-090): a função, avisos do RevenueCat', () 
     expect(base.applied).toHaveLength(1);
   });
 
-  it('aviso sem pessoa da Clarevo (o teste do painel, um anônimo) responde 200 sem consultar nada', async () => {
+  it('aviso sem pessoa do Clarevo (o teste do painel, um anônimo) responde 200 sem consultar nada', async () => {
     const net = fakeNet();
     const h = createAssinaturaLojasHandler({ config, fetch: net.fetcher, now: () => NOW });
     const res = await h(webhookReq(rcEvent({ type: 'TEST', app_user_id: '$RCAnonymousID:abc', original_app_user_id: 'abc', aliases: [] })));

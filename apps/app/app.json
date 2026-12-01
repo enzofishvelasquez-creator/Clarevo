@@ -72,15 +72,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "A Clarevo usa as suas fotos só quando você escolhe uma imagem para uma meta ou para o seu perfil, ou um print ou foto de comprovante ou boleto para ler.",
-          "cameraPermission": "A Clarevo usa a câmera só para ler o código da nota fiscal ou do boleto, para fotografar um documento que você quer ler e, se você quiser, para tirar a foto do seu perfil. Só a foto do perfil é guardada.",
+          "photosPermission": "O Clarevo usa as suas fotos só quando você escolhe uma imagem para uma meta ou para o seu perfil, ou um print ou foto de comprovante ou boleto para ler.",
+          "cameraPermission": "O Clarevo usa a câmera só para ler o código da nota fiscal ou do boleto, para fotografar um documento que você quer ler e, se você quiser, para tirar a foto do seu perfil. Só a foto do perfil é guardada.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "A Clarevo usa a câmera só para ler o código da nota fiscal ou do boleto, para fotografar um documento que você quer ler e, se você quiser, para tirar a foto do seu perfil. Só a foto do perfil é guardada.",
+          "cameraPermission": "O Clarevo usa a câmera só para ler o código da nota fiscal ou do boleto, para fotografar um documento que você quer ler e, se você quiser, para tirar a foto do seu perfil. Só a foto do perfil é guardada.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -89,7 +89,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "A Clarevo usa o Face ID só para desbloquear o app, quando você liga essa opção em Conta."
+          "faceIDPermission": "O Clarevo usa o Face ID só para desbloquear o app, quando você liga essa opção em Conta."
         }
       ]
     ],

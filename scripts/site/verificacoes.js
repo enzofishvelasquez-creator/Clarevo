@@ -50,10 +50,11 @@ function linksQuebrados(arquivos) {
 /**
  * O que ainda marca um texto como rascunho, além dos marcadores. No modo normal só vira aviso; o `--final` recusa. Os padrões de
  * proposta cobrem o texto corrido ("Proposta: ...") que o advogado precisa resolver; a marca padrão de proposta é `[PROPOSTA: ...]`,
- * tratada como os outros marcadores.
+ * tratada como os outros marcadores. A frase de rascunho aceita as duas formas do artigo (`d[ao]`): os rascunhos de `docs/legal`
+ * continuam com o advogado na forma antiga, no feminino.
  */
 const MARCAS_DE_RASCUNHO = [
-  { re: /Rascunho preparado pela equipe da Clarevo/i, motivo: 'frase de rascunho ("Rascunho preparado pela equipe da Clarevo para revisão jurídica. Não é parecer jurídico.")', visivel: true },
+  { re: /Rascunho preparado pela equipe d[ao] Clarevo/i, motivo: 'frase de rascunho ("Rascunho preparado pela equipe do Clarevo para revisão jurídica. Não é parecer jurídico.")', visivel: true },
   { re: /\b[Pp]ropostas?\s*:/, motivo: 'texto de proposta ("Proposta:")', visivel: true },
   { re: /propostas?,?\s+ainda\s+sem\s+confirma/i, motivo: 'texto de proposta ("proposta, ainda sem confirmação")', visivel: true },
   { re: /[\u2013\u2014]/, motivo: 'travessão (a redação do produto não usa)', visivel: false },

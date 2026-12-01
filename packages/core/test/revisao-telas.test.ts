@@ -92,7 +92,7 @@ describe('textos novos das telas', () => {
     expect(REPEAT_COMMITMENT_TEXT).toMatchObject({ button: 'Repetir esta conta', nextMonth: 'Só no próximo mês', monthly: 'Todo mês', yearly: 'Todo ano' });
     expect(INVESTMENT_TEXT.compare).toBe('Comparar com CDI, IPCA e poupança');
     // O aviso único do fim da aba, numa frase curta (auditoria de 18/11/2026); o resto mora no detalhe (`disclaimer` e `rule`).
-    expect(INVESTMENT_TEXT.closingNote).toBe('Os valores são os que você registra, e a Clarevo não indica investimentos.');
+    expect(INVESTMENT_TEXT.closingNote).toBe('Os valores são os que você registra, e o Clarevo não indica investimentos.');
     expect(INVESTMENT_TEXT.disclaimer).toBe('A rentabilidade vem dos valores que você registra; o que rendeu antes não garante o futuro.');
     expect(INVESTMENT_TEXT.rule).toContain('não entram em Pago nem em Recebido');
     expect(CARDS_TEXT.addAnotherCard).toBe('Adicionar outro cartão');

@@ -255,7 +255,7 @@ describe('Negócio pelo Telegram: as funções do banco', () => {
     expect(await handleTelegramMessage(inbound('ajuda'), withNote({ result: 'registrada' }), KEY)).toBe(TELEGRAM_REPLY.ajuda);
     expect(await handleTelegramMessage(inbound('/start'), withNote({ result: 'registrada', negocio: true }), KEY)).toBe(TELEGRAM_REPLY.ajuda_negocio);
     expect(await handleTelegramMessage(inbound('negócio'), withNote({ result: 'registrada', negocio: true }), KEY)).toBe(TELEGRAM_REPLY.ajuda_negocio);
-    // Mídia e mensagem que a Clarevo não entendeu: as respostas de sempre, mesmo com a chave.
+    // Mídia e mensagem que o Clarevo não entendeu: as respostas de sempre, mesmo com a chave.
     expect(await handleTelegramMessage({ ...inbound(''), kind: 'midia', text: null }, withNote({ result: 'registrada', negocio: true }), KEY)).toBe(TELEGRAM_REPLY.midia);
     expect(TELEGRAM_REPLY.ajuda).not.toContain('negócio');
     expect(TELEGRAM_REPLY.ajuda_negocio).toBe(
@@ -266,7 +266,7 @@ describe('Negócio pelo Telegram: as funções do banco', () => {
     );
     const space: WhatsAppSpace = { kind: 'pessoal', name: 'Pessoal' };
     const linked = whatsappOutcomeReply({ result: 'ligado', space, name: 'Maria Exemplo', negocio: true }, TODAY, 'telegram')!;
-    expect(linked).toContain('Pronto, este Telegram está ligado à conta de Maria Exemplo na Clarevo, no espaço Pessoal.');
+    expect(linked).toContain('Pronto, este Telegram está ligado à conta de Maria Exemplo no Clarevo, no espaço Pessoal.');
     expect(linked).toContain('Para anotar no seu negócio, comece com a palavra negócio:\nnegócio material 120');
     expect(whatsappOutcomeReply({ result: 'ligado', space, name: 'Maria Exemplo' }, TODAY, 'telegram')).not.toContain('negócio');
   });
@@ -331,7 +331,7 @@ describe('Negócio pelo Telegram: as respostas', () => {
     ];
     for (const t of texts) {
       expect(t, t).not.toMatch(/—|–|fazer sentido|contexto|whatsapp|\bmeta\b|número|contábil|contabilidade|imposto devido|declar|recomend|invista|obrigad[oa]|bem-vind[oa]/i);
-      expect(t, t).not.toMatch(/\bo Clarevo\b|\bdo Clarevo\b|\bno Clarevo\b/);
+      expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
     expect(TELEGRAM_TEXT.businessBody('Sacolé da Maria')).toBe('Comece a mensagem com a palavra negócio para anotar no espaço Sacolé da Maria, com as categorias do negócio.');
     expect(WHATSAPP_TEXT.businessExamples).toEqual(TELEGRAM_TEXT.businessExamples);

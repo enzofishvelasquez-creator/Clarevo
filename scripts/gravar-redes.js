@@ -745,7 +745,7 @@ const VIDEOS = [
       await rolarAte(texto('O orçamento conta o usado no mês.'), 1700, 190);
       await s.fim();
       // De volta ao topo, com o total do mês.
-      s = await c.fala('A Clarevo mostra essa comparação em Orçamento por categoria. Conheça a Clarevo pelo link da bio.');
+      s = await c.fala('O Clarevo mostra essa comparação em Orçamento por categoria. Conheça o Clarevo pelo link da bio.');
       await rolarPara(0, 1700);
       await pausa(1500);
       await c.quadro('conferencia', 0);
@@ -803,7 +803,7 @@ const VIDEOS = [
       await pausa(900);
       await c.quadro('capa', 0);
       await s.fim();
-      s = await c.fala('Depois, é preciso conferir os registros da categoria. Conheça a Clarevo pelo link da bio.');
+      s = await c.fala('Depois, é preciso conferir os registros da categoria. Conheça o Clarevo pelo link da bio.');
       await rolarPara(0, 1500);
       await pausa(1500);
       await c.quadro('conferencia', 0);
@@ -865,13 +865,13 @@ const VIDEOS = [
       await pausa(1200);
       await c.quadro('capa', 0);
       await s.fim();
-      s = await c.fala(`Com ${plano[3]} por mês, a meta chega em ${plano[5]}, sem rendimentos. A Clarevo não guarda nem movimenta dinheiro.`);
+      s = await c.fala(`Com ${plano[3]} por mês, a meta chega em ${plano[5]}, sem rendimentos. O Clarevo não guarda nem movimenta dinheiro.`);
       await rolarAte(texto('Já guardado ao criar:'), 1700, 200);
       await pausa(900);
       await c.quadro('conferencia', 0);
       await s.fim();
       // Fecho.
-      s = await c.fala('Conheça a Clarevo pelo link da bio.', { min: 3.5 });
+      s = await c.fala('Conheça o Clarevo pelo link da bio.', { min: 3.5 });
       await rolarPara(0, 1400);
       await s.fim();
     },
@@ -889,7 +889,7 @@ const VIDEOS = [
       const pagoAntes = await c.lerValorDoResumo('Pago');
       const diferencaAntes = await c.lerValorDoResumo('Diferença do mês');
       // O Resumo e o botão "Anotar gasto".
-      let s = await c.fala('Seu primeiro registro na Clarevo.', { min: 3.8 });
+      let s = await c.fala('Seu primeiro registro no Clarevo.', { min: 3.8 });
       await c.quadro('conferencia', 0.8);
       await pausa(1800);
       await tocar(botao('Anotar gasto'), { antes: 400 });
@@ -930,7 +930,7 @@ const VIDEOS = [
       await pausa(1200);
       await c.quadro('capa', 0);
       await s.fim();
-      s = await c.fala('O gasto também aparece em Pagamentos do mês. É o primeiro passo para acompanhar. Conheça a Clarevo pelo link da bio.');
+      s = await c.fala('O gasto também aparece em Pagamentos do mês. É o primeiro passo para acompanhar. Conheça o Clarevo pelo link da bio.');
       await rolarPara(520, 1700);
       await pausa(3000);
       await rolarPara(0, 1400);
@@ -1005,7 +1005,7 @@ const VIDEOS = [
       await pausa(1200);
       await c.quadro('conferencia', 0);
       await s.fim();
-      s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio.');
+      s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça o Clarevo pelo link da bio.');
       await pausa(2600);
       await s.fim();
     },
@@ -1103,7 +1103,7 @@ const VIDEOS = [
       await c.quadro('conferencia', 0);
       await s.fim();
       // A última cena fica mais tempo na tela (pedido da Elis): o card em destaque e, no fim, a tela inteira.
-      s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio.', { min: 9 });
+      s = await c.fala('O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça o Clarevo pelo link da bio.', { min: 9 });
       await pausa(3800);
       await desfocar(1400);
       await s.fim();
@@ -1135,7 +1135,7 @@ const VIDEOS = [
         await esperar('Diferença do mês');
         await pausa(400);
       };
-      let s = await c.fala('Notas, comprovantes e boletos já trazem as informações. A Clarevo lê, e você só confere.', { min: 4.5 });
+      let s = await c.fala('Notas, comprovantes e boletos já trazem as informações. O Clarevo lê, e você só confere.', { min: 4.5 });
       await c.quadro('conferencia', 0.8);
       await pausa(1400);
       await tocar(botao('Anotar gasto'), { antes: 400 });

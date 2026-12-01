@@ -334,7 +334,7 @@ describe('textos do D-121: fatos, sem julgamento, sem orientação de imposto', 
     );
     // O resumo do ano neutro também no negócio compartilhado; o tipo diz o que muda (só o MEI mostra algo a mais).
     expect(BUSINESS_TEXT.yearIntro(2026, true)).toBe('O que foi anotado no negócio em 2026, até hoje.');
-    expect(BUSINESS_TEXT.profileHint).toBe('Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. A Clarevo não pede o número do CNPJ.');
+    expect(BUSINESS_TEXT.profileHint).toBe('Opcional. Com "MEI", "Seu negócio" mostra o limite anual de vendas e serviços. O Clarevo não pede o número do CNPJ.');
     expect(BUSINESS_TEXT.endExport).toBe('Exportar os lançamentos');
     expect(BUSINESS_TEXT.notAdvice.startsWith('Os valores são os que você anotou.')).toBe(true);
     expect(businessErrorText('perfil_invalido')).toBe(BUSINESS_ERROR_TEXT.salvar_falhou);

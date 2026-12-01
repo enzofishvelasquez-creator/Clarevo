@@ -58,7 +58,7 @@ function TopicBody({ topic, origem }: { topic: Topic; origem: LearnOrigin }) {
   const minutes = topicReadingMinutes(topic);
   const actions = topicActions(topic.slug, topicCalculator(topic.slug), LEARN_UI_TEXT.calculatorAction);
   const related = relatedTopics(topic.slug);
-  // As fontes internas (as decisões do projeto) viram uma linha só, "Como o app da Clarevo funciona", sem os códigos (auditoria de 18/11/2026).
+  // As fontes internas (as decisões do projeto) viram uma linha só, "Como o app do Clarevo funciona", sem os códigos (auditoria de 18/11/2026).
   // Só com fontes internas, a linha leva a data de revisão, que então não se repete embaixo.
   const external = topic.sources.filter((s) => s.kind !== 'clarevo');
   const hasInternal = topic.sources.some((s) => s.kind === 'clarevo');
@@ -202,7 +202,7 @@ function SourceLine({ source, last, onOpen }: { source: LearnSource; last: boole
   return <View style={[styles.source, !last && styles.divider]}>{texts}</View>;
 }
 
-/** A fonte interna, sem os códigos das decisões: "Como o app da Clarevo funciona" e, quando é a única fonte, a data de revisão. */
+/** A fonte interna, sem os códigos das decisões: "Como o app do Clarevo funciona" e, quando é a única fonte, a data de revisão. */
 function InternalSourceLine({ reviewedOn }: { reviewedOn: IsoDate | null }) {
   return (
     <View style={styles.source}>

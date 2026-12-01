@@ -1,7 +1,7 @@
 /**
  * Assinatura pelas lojas (D-090, fase 2 da D-083): a função do servidor "assinatura-lojas" (Edge Function do Supabase), gerada num
  * arquivo só por `scripts/gerar-funcoes.js`. A compra é feita no app, pela App Store ou pelo Google Play, com o SDK do RevenueCat; o
- * RevenueCat confere os recibos com as lojas e avisa a Clarevo. A função faz duas coisas, pelo mesmo endereço:
+ * RevenueCat confere os recibos com as lojas e avisa o Clarevo. A função faz duas coisas, pelo mesmo endereço:
  *
  * 1. **Para o RevenueCat (avisos, webhooks)**, com o token combinado no cabeçalho Authorization: o aviso só diz QUEM mudou. A função
  *    consulta no RevenueCat (API REST v1, com a chave secreta) o estado atual das assinaturas de cada pessoa citada no aviso, calcula
@@ -17,19 +17,19 @@
  *    a conta excluída, apaga (se a exclusão falhasse, a pessoa continuaria pagando sem a ligação com o RevenueCat). Quem nunca usou a
  *    loja não é citado ao RevenueCat.
  *
- * Quem é a pessoa: o app entra no RevenueCat com o identificador da conta da Clarevo (o mesmo `persons.id`, um código aleatório; nunca
+ * Quem é a pessoa: o app entra no RevenueCat com o identificador da conta do Clarevo (o mesmo `persons.id`, um código aleatório; nunca
  * nome nem e-mail), então o `app_user_id` do aviso é a pessoa. Identificador que não tem esse formato (os anônimos do RevenueCat, o
- * aviso de teste do painel) é ignorado. Transferência (a mesma conta da loja restaurada em outra conta da Clarevo): o aviso cita as
+ * aviso de teste do painel) é ignorado. Transferência (a mesma conta da loja restaurada em outra conta do Clarevo): o aviso cita as
  * duas contas, e a consulta de cada uma tira o acesso de uma e dá à outra.
  *
- * Até quando vale, em cada loja: o fim do período pago da assinatura da Clarevo, ou o fim do período de tolerância da loja, se for
+ * Até quando vale, em cada loja: o fim do período pago da assinatura do Clarevo, ou o fim do período de tolerância da loja, se for
  * depois; reembolso do período atual termina na data do reembolso. Na troca de plano as duas podem aparecer: valendo um Família, vale o
  * Família. Plano anual (D-127): os produtos anuais (`clarevo_individual_anual`, `clarevo_familia_anual`) valem como os mensais, até o fim do
  * período pago que o RevenueCat devolve (um ano depois da compra ou da renovação); o período vai ao banco (`p_period` de billing_apply,
  * migração 0047) para o app mostrar "anual". As do Compartilhamento Familiar da Apple não contam. Resposta inesperada do RevenueCat é falha passageira, nunca "sem
  * assinatura" (que encerraria o direito de quem paga). Sem assinatura daquela
  * loja, nada muda, a não ser que a pessoa já tivesse direito por ela (transferida para outra conta): aí o direito termina agora. Compras
- * de teste (sandbox, as da revisão da Apple e dos testadores) valem como as outras: só quem a Clarevo cadastra faz compra de teste, e a
+ * de teste (sandbox, as da revisão da Apple e dos testadores) valem como as outras: só quem o Clarevo cadastra faz compra de teste, e a
  * assinatura de teste renova a cada poucos minutos e acaba sozinha.
  *
  * O identificador guardado no banco (`external_ref`) é o resumo SHA-256 de "revenuecat:<pessoa>", um por loja: a troca de plano e a
@@ -48,7 +48,7 @@ import { storeProductInfo } from './produtos';
 export const REVENUECAT_API_URL = 'https://api.revenuecat.com/v1';
 /** As chaves secretas do RevenueCat começam com sk_ (as públicas do SDK, com appl_ e goog_, não servem aqui). */
 export const REVENUECAT_SECRET_PREFIX = 'sk_';
-/** O token dos avisos: 32 a 255 caracteres (letras, algarismos, _ e -, como os outros segredos da Clarevo). */
+/** O token dos avisos: 32 a 255 caracteres (letras, algarismos, _ e -, como os outros segredos do Clarevo). */
 export const REVENUECAT_WEBHOOK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,255}$/;
 export const STORE_WEBHOOK_MAX_BODY_BYTES = 128 * 1024;
 export const STORE_APP_MAX_BODY_BYTES = 4 * 1024;
@@ -115,7 +115,7 @@ export interface RevenueCatEvent {
   type: string;
   /** Quando o evento aconteceu (event_timestamp_ms; sem ele, a hora do recebimento). */
   at: Date;
-  /** As pessoas da Clarevo citadas no aviso (identificadores no formato da conta, sem repetir, até STORE_MAX_CUSTOMERS_PER_EVENT). */
+  /** As pessoas do Clarevo citadas no aviso (identificadores no formato da conta, sem repetir, até STORE_MAX_CUSTOMERS_PER_EVENT). */
   customers: string[];
 }
 
@@ -155,7 +155,7 @@ export interface StoreSubscription {
   refundedAt: Date | null;
   /** O início do período atual (purchase_date): reembolso anterior a ele é de um período passado e não corta o atual. */
   purchasedAt: Date | null;
-  /** Compartilhada pelo Compartilhamento Familiar da Apple (ownership_type FAMILY_SHARED): não dá direito na Clarevo. */
+  /** Compartilhada pelo Compartilhamento Familiar da Apple (ownership_type FAMILY_SHARED): não dá direito no Clarevo. */
   familyShared: boolean;
   sandbox: boolean;
 }
@@ -223,10 +223,10 @@ export function subscriptionEnd(s: StoreSubscription): Date | null {
 }
 
 /**
- * Até quando o acesso vale numa loja, pelas assinaturas da Clarevo dessa loja (as do Compartilhamento Familiar da Apple não contam).
+ * Até quando o acesso vale numa loja, pelas assinaturas do Clarevo dessa loja (as do Compartilhamento Familiar da Apple não contam).
  * Com alguma valendo agora: o Família, se houver um valendo (na troca de plano as duas podem aparecer juntas, e a antiga pode ter fim
  * mais distante, como no Google com o tempo que sobrou descontado), até o fim mais distante das do plano escolhido. Nenhuma valendo:
- * a que terminou por último (o direito acaba nessa data). Sem assinatura da Clarevo nessa loja: null.
+ * a que terminou por último (o direito acaba nessa data). Sem assinatura do Clarevo nessa loja: null.
  */
 export function storeValidity(subs: readonly StoreSubscription[], provider: StoreProvider, now: Date): StoreValidity | null {
   type End = { plan: PlanKind; period: BillingPeriod; end: Date };
@@ -398,7 +398,7 @@ export function createAssinaturaLojasHandler(deps: AssinaturaLojasDeps): (req: A
 
   /**
    * Consulta a pessoa no RevenueCat e aplica no banco a validade de cada loja. `eventId`: o aviso que pediu (nulo quando foi o app).
-   * Devolve o que aconteceu em cada loja em que havia algo a fazer (vazio: nenhuma assinatura da Clarevo nem direito anterior).
+   * Devolve o que aconteceu em cada loja em que havia algo a fazer (vazio: nenhuma assinatura do Clarevo nem direito anterior).
    */
   async function syncPerson(c: Clients, personId: string, eventId: string | null, at: Date): Promise<StoreSyncOutcome[]> {
     const subs = await c.subscriber(personId);
@@ -485,7 +485,7 @@ export function createAssinaturaLojasHandler(deps: AssinaturaLojasDeps): (req: A
       payload = null;
     }
     try {
-      // A sessão primeiro: quem não está na Clarevo só recebe 401, qualquer que seja o pedido.
+      // A sessão primeiro: quem não está no Clarevo só recebe 401, qualquer que seja o pedido.
       const personId = await c.userId(jwt);
       if (!personId) return reply(401, 'nao_autenticado');
       if (payload?.action === 'esquecer') {

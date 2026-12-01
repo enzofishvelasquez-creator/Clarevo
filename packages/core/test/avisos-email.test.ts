@@ -16,7 +16,7 @@ import {
 
 /**
  * Aviso de fim do teste por e-mail (D-131, item E; docs/53): o texto do e-mail único, 2 dias antes do fim do teste. Serviço, sem propaganda,
- * sem pressa nem urgência, sem preço, neutro quanto a gênero, "a Clarevo" no feminino, sem travessão e sem a expressão vetada, sem produto
+ * sem pressa nem urgência, sem preço, neutro quanto a gênero, "o Clarevo" no masculino, sem travessão e sem a expressão vetada, sem produto
  * financeiro. Texto puro e HTML simples, sem imagem, sem pixel e sem link rastreado.
  */
 const APP = 'https://app.clarevo.app.br';
@@ -29,17 +29,17 @@ const FORBIDDEN =
 const PRESSURE =
   /\b(últimos? dias?|última chance|não perca|corra|urgente|imediatamente|agora|apenas|só hoje|aproveite|oferta|desconto|promoção|promo|garanta|exclusiv\w*|expira\w*|perder|perca|grátis por pouco tempo)\b|R\$|\d+%|!/i;
 /** Gênero marcado na pessoa que lê, e o masculino diante de "Clarevo". */
-const GENDER = /\b(obrigad[oa]|bem-vind[oa]|car[oa] (cliente|usuári)|prezad[oa]|usuári[oa]s?|client[ea]s?|pront[oa] para|atent[oa])\b|(?<![\p{L}])(o|do|no|ao|pelo)\s+Clarevo/iu;
+const GENDER = /\b(obrigad[oa]|bem-vind[oa]|car[oa] (cliente|usuári)|prezad[oa]|usuári[oa]s?|client[ea]s?|pront[oa] para|atent[oa])\b|(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo/iu;
 const strip = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
 
 describe('aviso de fim do teste por e-mail (D-131 E): o texto', () => {
   it('o texto puro, inteiro (qualquer mudança no texto passa por aqui)', () => {
-    expect(msg.subject).toBe('O teste grátis da sua conta na Clarevo termina em 12/12/2026');
+    expect(msg.subject).toBe('O teste grátis da sua conta no Clarevo termina em 12/12/2026');
     expect(msg.text).toBe(
       [
         'Olá,',
         '',
-        'O teste grátis da sua conta na Clarevo termina em 12/12/2026.',
+        'O teste grátis da sua conta no Clarevo termina em 12/12/2026.',
         '',
         'Quando o teste terminar, sem assinatura, a conta fica só para ver e exportar; nada é apagado. Tudo o que você anotou continua guardado, e você pode assinar quando quiser para voltar a anotar.',
         '',
@@ -97,12 +97,12 @@ describe('aviso de fim do teste por e-mail (D-131 E): o texto', () => {
     expect(msg.text.replaceAll('12/12/2026', '')).not.toMatch(/\d/);
     expect(msg.subject.replace('12/12/2026', '')).not.toMatch(/\d/);
     // As listas reprovam o que devem.
-    for (const bad of ['Últimos dias!', 'Não perca', 'Assine agora', 'R$ 29,90', 'Obrigado', 'o Clarevo', 'a \u2014 b']) {
+    for (const bad of ['Últimos dias!', 'Não perca', 'Assine agora', 'R$ 29,90', 'Obrigado', 'a Clarevo', 'a \u2014 b']) {
       expect(PRESSURE.test(bad) || GENDER.test(bad) || FORBIDDEN.test(bad), bad).toBe(true);
     }
   });
 
-  it('remetente e resposta: os da Clarevo (o mesmo remetente do login; a resposta vai ao suporte de site/dados-da-empresa.json)', () => {
+  it('remetente e resposta: os do Clarevo (o mesmo remetente do login; a resposta vai ao suporte de site/dados-da-empresa.json)', () => {
     expect(NOTICE_EMAIL_FROM).toBe('Clarevo <nao-responda@clarevo.app.br>');
     expect(NOTICE_EMAIL_REPLY_TO).toBe(SUPPORT_EMAIL);
     const dados = JSON.parse(readFileSync(join(__dirname, '../../../site/dados-da-empresa.json'), 'utf8')) as Record<string, string>;

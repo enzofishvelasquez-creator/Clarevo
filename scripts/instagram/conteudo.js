@@ -6,7 +6,7 @@
  *
  * Fontes: Playbook de Redes Sociais v2.2 (24/10/2026) e Manual Operacional v2.2 (os textos das peças), com o ajuste mínimo da ficha de
  * afirmações (`docs/24_REDES_SOCIAIS.md`, seção 1) para o texto bater com o app de hoje. Onde o texto do Playbook mudou, a mudança está
- * registrada em `ajustes` da peça. Marca no feminino ("a Clarevo"), sem travessão, sem nome de pessoa real, sem promessa.
+ * registrada em `ajustes` da peça. Marca no masculino ("o Clarevo", D-134), sem travessão, sem nome de pessoa real, sem promessa.
  *
  * Marcação nos títulos: `*palavra*` vira destaque (lima sobre azul, azul sobre fundo claro).
  */
@@ -19,10 +19,10 @@ const PERFIL = {
   /** Playbook v2.2: "Clarevo | Bem-estar financeiro" (conferir o limite disponível na conta). */
   nome: 'Clarevo | Bem-estar financeiro',
   /**
-   * A bio do Playbook v2.2, com "Conheça a Clarevo" (D-130, 27/11/2026). A versão "Acompanhe as informações de acesso" era do tempo em que o
+   * A bio do Playbook v2.2, com "Conheça o Clarevo" (D-130, 27/11/2026). A versão "Acompanhe as informações de acesso" era do tempo em que o
    * site falava em fase de testes, o que a D-128 tirou. Antes da abertura, o convite é só para conhecer.
    */
-  bio: ['Cuidar da vida financeira faz parte de cuidar de você.', 'App para organizar seu mês.', 'Conheça a Clarevo ↓'],
+  bio: ['Cuidar da vida financeira faz parte de cuidar de você.', 'App para organizar seu mês.', 'Conheça o Clarevo ↓'],
   link: 'clarevo.app.br/comece.html',
   linkCompleto: 'https://clarevo.app.br/comece.html',
   /** Decidido por Enzo em 27/11/2026 (D-130). Conferir na criação da conta se o identificador está livre. */
@@ -32,10 +32,10 @@ const PERFIL = {
 
 /** Os seis destaques (Playbook: cinco, e "Para empresas" quando a apresentação e o canal comercial estiverem conferidos). */
 const DESTAQUES = [
-  { id: 'comece-aqui', nome: 'Comece aqui', icone: 'bandeira', conteudo: 'Orientações de entrada: o que é a Clarevo e como conhecer o app (P03 e Stories de apoio).' },
+  { id: 'comece-aqui', nome: 'Comece aqui', icone: 'bandeira', conteudo: 'Orientações de entrada: o que é o Clarevo e como conhecer o app (P03 e Stories de apoio).' },
   { id: 'na-pratica', nome: 'Na prática', icone: 'tela', conteudo: 'Tarefas demonstradas na versão atual (P02, P05, P08 e P11).' },
   { id: 'duvidas', nome: 'Dúvidas', icone: 'pergunta', conteudo: 'Respostas às dúvidas externas recorrentes e às caixas de perguntas dos Stories.' },
-  { id: 'quem-faz', nome: 'Quem faz', icone: 'pessoas', conteudo: 'Quem está por trás da Clarevo, só com pessoas reais, funções confirmadas e autorização (P06 e P09).' },
+  { id: 'quem-faz', nome: 'Quem faz', icone: 'pessoas', conteudo: 'Quem está por trás do Clarevo, só com pessoas reais, funções confirmadas e autorização (P06 e P09).' },
   { id: 'ajuda', nome: 'Ajuda', icone: 'boia', conteudo: 'Orientação de acesso e de uso (P12) e o canal de ajuda confirmado. Nunca pedir senha nem dados bancários.' },
   { id: 'para-empresas', nome: 'Para empresas', icone: 'predio', conteudo: 'A proposta para empresas (B01). Só entra com a apresentação e o canal comercial conferidos.', depois: true },
 ];
@@ -73,7 +73,7 @@ const TERMOS_DO_APP = [
   'Nova meta',
   'Parcelado ou à vista',
   'Aprender',
-  'A Clarevo não guarda nem movimenta dinheiro',
+  'O Clarevo não guarda nem movimenta dinheiro',
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -103,16 +103,16 @@ const PECAS = [
     id: 'P01',
     pasta: 'D05-P01-o-que-e-a-clarevo',
     dia: 5,
-    nome: 'O que é a Clarevo',
+    nome: 'O que é o Clarevo',
     formato: 'carrossel',
     fixado: 1,
-    objetivo: 'Compreensão do produto: apresentar a Clarevo pelo bem-estar financeiro e explicar o apoio concreto do app.',
+    objetivo: 'Compreensão do produto: apresentar o Clarevo pelo bem-estar financeiro e explicar o apoio concreto do app.',
     acao: 'Ver o fixado Clarevo na prática (P02).',
     familia: 'Editorial e demonstração real',
     paginas: [
-      { modelo: 'capaAzul', titulo: 'Cuidar da vida financeira faz parte de *cuidar de você*.', sub: 'Prazer, a gente é a Clarevo.' },
+      { modelo: 'capaAzul', titulo: 'Cuidar da vida financeira faz parte de *cuidar de você*.', sub: 'Prazer, a gente é o Clarevo.' },
       { modelo: 'contasComprasPlanos', linhas: [['Boleto', 'para lembrar.'], ['Compra', 'para decidir.'], ['Plano', 'para tirar do papel.']], corpo: 'O dinheiro está no meio de tudo, né?' },
-      { modelo: 'azulTexto', titulo: 'A Clarevo é um app para ver *o mês inteiro* em um lugar só.', corpo: 'O que entrou, o que saiu e o que ainda vence.' },
+      { modelo: 'azulTexto', titulo: 'O Clarevo é um app para ver *o mês inteiro* em um lugar só.', corpo: 'O que entrou, o que saiu e o que ainda vence.' },
       {
         modelo: 'tela',
         titulo: 'Dá para começar pequeno: quanto do orçamento de Mercado já foi usado este mês?',
@@ -120,17 +120,17 @@ const PECAS = [
         chip: 'Exemplo fictício · demonstração',
       },
       { modelo: 'texto', titulo: 'Por aqui, a conversa é sobre *dinheiro na vida real*.', corpo: 'Sem culpa, sem julgamento e sem fórmula mágica.' },
-      { modelo: 'final', titulo: 'Quer ver a Clarevo *funcionando*?', corpo: 'O vídeo está fixado aqui no perfil: Clarevo na prática.' },
+      { modelo: 'final', titulo: 'Quer ver o Clarevo *funcionando*?', corpo: 'O vídeo está fixado aqui no perfil: Clarevo na prática.' },
     ],
     legenda:
-      'Dinheiro não é só conta para pagar: é rotina, é escolha, é plano. A Clarevo é um app para organizar o mês do seu jeito. E aqui no perfil a gente conversa sobre dinheiro na vida real, sem julgamento. Quer ver o app funcionando? O vídeo Clarevo na prática está fixado no perfil.',
+      'Dinheiro não é só conta para pagar: é rotina, é escolha, é plano. O Clarevo é um app para organizar o mês do seu jeito. E aqui no perfil a gente conversa sobre dinheiro na vida real, sem julgamento. Quer ver o app funcionando? O vídeo Clarevo na prática está fixado no perfil.',
     alt: [
-      'Capa do carrossel, fundo azul, com o texto "Cuidar da vida financeira faz parte de cuidar de você. Prazer, a gente é a Clarevo."',
+      'Capa do carrossel, fundo azul, com o texto "Cuidar da vida financeira faz parte de cuidar de você. Prazer, a gente é o Clarevo."',
       'Fundo claro com o texto "Boleto para lembrar. Compra para decidir. Plano para tirar do papel. O dinheiro está no meio de tudo, né?"',
-      'Fundo azul com o texto "A Clarevo é um app para ver o mês inteiro em um lugar só. O que entrou, o que saiu e o que ainda vence."',
+      'Fundo azul com o texto "O Clarevo é um app para ver o mês inteiro em um lugar só. O que entrou, o que saiu e o que ainda vence."',
       'Tela da demonstração do app, com dados fictícios, em Orçamento por categoria: Mercado com R$ 1.400,00 usados de R$ 1.800,00, faltam R$ 400,00, e Lazer com R$ 400,00 usados de R$ 300,00, R$ 100,00 acima. Texto: "Dá para começar pequeno: quanto do orçamento de Mercado já foi usado este mês?"',
       'Fundo claro com o texto "Por aqui, a conversa é sobre dinheiro na vida real. Sem culpa, sem julgamento e sem fórmula mágica."',
-      'Fundo azul com o texto "Quer ver a Clarevo funcionando? O vídeo está fixado aqui no perfil: Clarevo na prática."',
+      'Fundo azul com o texto "Quer ver o Clarevo funcionando? O vídeo está fixado aqui no perfil: Clarevo na prática."',
     ],
     ajustes: [
       'Página 4: "o que você planejou com o que já registrou" virou "o que você orçou com o que usou no mês, categoria por categoria", que são os nomes da tela (Orçado e Usado) e a regra de competência do app.',
@@ -159,7 +159,7 @@ const PECAS = [
     formato: 'reel',
     fixado: 2,
     objetivo: 'Mostrar uma tarefa real: a comparação entre o orçado e o usado, em Orçamento por categoria.',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Demonstração real',
     gravacao: 'p02',
     capa: { titulo: 'Clarevo na prática', sub: 'Orçado e usado no mesmo exemplo', chip: 'Exemplo fictício' },
@@ -169,18 +169,18 @@ const PECAS = [
       { em: 9.4, tela: 'Usado: R$ 1.400,00 (77,8%). Faltam R$ 400,00', fala: 'Foram usados R$ 1.400,00, ou 77,8%. Faltam R$ 400,00.' },
       { em: 13.0, tela: 'Lazer: R$ 400,00 de R$ 300,00, R$ 100,00 acima', fala: 'Em Lazer, o usado passou: R$ 400,00 de R$ 300,00, R$ 100,00 acima.' },
       { em: 17.4, tela: 'A diferença do orçamento não é saldo nem autorização para gastar', fala: 'Leia a diferença do orçamento junto com as despesas que ainda virão. Ela não é saldo nem autorização para gastar.' },
-      { em: 24.1, tela: 'Orçamento por categoria. Conheça a Clarevo pelo link da bio', fala: 'A Clarevo mostra essa comparação em Orçamento por categoria. Conheça a Clarevo pelo link da bio.' },
+      { em: 24.1, tela: 'Orçamento por categoria. Conheça o Clarevo pelo link da bio', fala: 'O Clarevo mostra essa comparação em Orçamento por categoria. Conheça o Clarevo pelo link da bio.' },
     ],
     legenda:
-      'Planejar e acompanhar são etapas diferentes. No exemplo do vídeo, o orçamento de Mercado é de R$ 1.800,00 por mês e foram usados R$ 1.400,00: faltam R$ 400,00. Em Lazer, o usado passou: R$ 400,00 de R$ 300,00, ou seja, R$ 100,00 acima. Antes de decidir sobre qualquer valor, confira compromissos que ainda não aconteceram.\n\nOs números são fictícios, usados para demonstrar a tarefa. Conheça a Clarevo pelo link da bio.',
-    alt: 'Gravação da tela de Orçamento por categoria da demonstração da Clarevo, com dados fictícios: Mercado com R$ 1.400,00 usados de R$ 1.800,00 (faltam R$ 400,00) e Lazer com R$ 400,00 usados de R$ 300,00 (R$ 100,00 acima). Legendas na tela repetem a narração.',
+      'Planejar e acompanhar são etapas diferentes. No exemplo do vídeo, o orçamento de Mercado é de R$ 1.800,00 por mês e foram usados R$ 1.400,00: faltam R$ 400,00. Em Lazer, o usado passou: R$ 400,00 de R$ 300,00, ou seja, R$ 100,00 acima. Antes de decidir sobre qualquer valor, confira compromissos que ainda não aconteceram.\n\nOs números são fictícios, usados para demonstrar a tarefa. Conheça o Clarevo pelo link da bio.',
+    alt: 'Gravação da tela de Orçamento por categoria da demonstração do Clarevo, com dados fictícios: Mercado com R$ 1.400,00 usados de R$ 1.800,00 (faltam R$ 400,00) e Lazer com R$ 400,00 usados de R$ 300,00 (R$ 100,00 acima). Legendas na tela repetem a narração.',
     altCapa: 'Capa do Reel "Clarevo na prática, orçado e usado no mesmo exemplo", com um trecho da tela de Orçamento por categoria (Mercado e Lazer, dados fictícios).',
     ajustes: [
       'Os números são os da tela de demonstração (Mercado e Lazer), no lugar de R$ 600, R$ 450 e R$ 150 do Playbook, que o app não mostra.',
       'A tela diz "orçado", "usado", "faltam" e "acima", e não "planejado", "registrado" e "diferença"; a capa troca "Planejado e gasto" por "Orçado e usado".',
       'A narração acrescenta "nem saldo": o app nunca chama o que falta de saldo.',
       'O texto na tela do trecho de 17 a 24 s leva o sujeito ("A diferença do orçamento não é saldo nem autorização para gastar"), para a frase não ficar solta sobre os valores de Mercado e Lazer.',
-      'O fim convida a conhecer a Clarevo pelo link da bio, e não a usar nem a criar conta: antes da abertura, o convite é só para conhecer (D-130).',
+      'O fim convida a conhecer o Clarevo pelo link da bio, e não a usar nem a criar conta: antes da abertura, o convite é só para conhecer (D-130).',
     ],
     depende: [
       'Conferir a prévia no Instagram: o cabeçalho do app (com a etiqueta "Demonstração") fica nos primeiros 230 px; se o topo for coberto, repetir "Exemplo fictício" dentro da área livre.',
@@ -191,7 +191,7 @@ const PECAS = [
     conferencia: [
       { afirmacao: 'Mercado: R$ 1.400,00 usados de R$ 1.800,00, 77,8%, faltam R$ 400,00. Lazer: R$ 400,00 de R$ 300,00, R$ 100,00 acima.', situacao: 'Confirmado', nota: 'Tela da demonstração de outubro de 2026 (gravação P02).' },
       { afirmacao: 'Essa diferença precisa ser lida junto com despesas que ainda virão; não é saldo nem autorização para gastar.', situacao: 'Confirmado', nota: 'O orçamento mede o usado no mês, não o dinheiro disponível; o app nunca chama o que falta de "saldo".' },
-      { afirmacao: 'A Clarevo mostra essa comparação em Orçamento por categoria.', situacao: 'Confirmado', nota: 'Movimentos, Organizar, Orçamento por categoria.' },
+      { afirmacao: 'O Clarevo mostra essa comparação em Orçamento por categoria.', situacao: 'Confirmado', nota: 'Movimentos, Organizar, Orçamento por categoria.' },
     ],
   },
   // =============================================================================================================================
@@ -199,14 +199,14 @@ const PECAS = [
     id: 'P03',
     pasta: 'D07-P03-como-conhecer-a-clarevo',
     dia: 7,
-    nome: 'Como conhecer a Clarevo',
+    nome: 'Como conhecer o Clarevo',
     formato: 'carrossel',
     fixado: 3,
-    objetivo: 'Dizer o que é a Clarevo e levar ao link da bio, onde o site mostra o app tela por tela. Antes da abertura, o convite é só para conhecer (D-130).',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    objetivo: 'Dizer o que é o Clarevo e levar ao link da bio, onde o site mostra o app tela por tela. Antes da abertura, o convite é só para conhecer (D-130).',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Editorial educativa e demonstração real',
     paginas: [
-      { modelo: 'capaAzul', titulo: 'Quer conhecer a Clarevo *por dentro*?' },
+      { modelo: 'capaAzul', titulo: 'Quer conhecer o Clarevo *por dentro*?' },
       { modelo: 'texto', titulo: 'É um app para organizar *as contas, os cartões e os gastos* do mês.', corpo: 'Tudo em um lugar só.' },
       { modelo: 'texto', titulo: 'No link da bio, dá para ver o app *tela por tela*.', corpo: 'As telas e os vídeos usam dados fictícios.' },
       {
@@ -218,16 +218,16 @@ const PECAS = [
       { modelo: 'final', titulo: 'Dá uma olhada: o *link está na bio*.', corpo: 'Assinatura em breve, com 14 dias grátis, sem cartão.' },
     ],
     legenda:
-      'A Clarevo é um app para organizar as contas, os cartões e os gastos do mês. O site mostra o que o app faz, tela por tela, com dados fictícios. Assinatura em breve, com 14 dias grátis, sem cartão. Conheça a Clarevo pelo link da bio.',
+      'O Clarevo é um app para organizar as contas, os cartões e os gastos do mês. O site mostra o que o app faz, tela por tela, com dados fictícios. Assinatura em breve, com 14 dias grátis, sem cartão. Conheça o Clarevo pelo link da bio.',
     alt: [
-      'Capa do carrossel fixado, fundo azul: "Quer conhecer a Clarevo por dentro?"',
+      'Capa do carrossel fixado, fundo azul: "Quer conhecer o Clarevo por dentro?"',
       'Fundo claro com o texto "É um app para organizar as contas, os cartões e os gastos do mês. Tudo em um lugar só."',
       'Fundo claro com o texto "No link da bio, dá para ver o app tela por tela. As telas e os vídeos usam dados fictícios."',
-      'Tela Resumo da demonstração da Clarevo, com dados fictícios: Diferença do mês R$ 2.100,00, recebido menos pago até 07/10, "não é saldo", Recebido R$ 6.000,00 e Pago R$ 3.900,00. Texto: "Este é o Resumo: o que entrou e o que saiu no mês."',
+      'Tela Resumo da demonstração do Clarevo, com dados fictícios: Diferença do mês R$ 2.100,00, recebido menos pago até 07/10, "não é saldo", Recebido R$ 6.000,00 e Pago R$ 3.900,00. Texto: "Este é o Resumo: o que entrou e o que saiu no mês."',
       'Fundo azul com o texto "Dá uma olhada: o link está na bio. Assinatura em breve, com 14 dias grátis, sem cartão."',
     ],
     ajustes: [
-      'Tom mais solto nas páginas, depois do retorno da Elis de 27/11/2026; a legenda mantém "Conheça a Clarevo pelo link da bio.".',
+      'Tom mais solto nas páginas, depois do retorno da Elis de 27/11/2026; a legenda mantém "Conheça o Clarevo pelo link da bio.".',
       'Reescrita em 27/11/2026 (D-130): a versão anterior era a "com acesso em preparação" do Playbook e dizia "fase de testes" e "abre no piloto", que o site deixou de dizer (D-128).',
       'As páginas dizem o mesmo que a página Comece aqui do site, em tom mais solto (o app organiza as contas, os cartões e os gastos do mês; o site mostra o app tela por tela). A frase da assinatura vem com as palavras do site: "Assinatura em breve, com 14 dias grátis, sem cartão.". Sem preço: os planos têm peça própria.',
       'Na abertura, uma fixada nova ("O acesso abriu", a criar) entra no lugar desta, e o destaque Comece aqui é refeito.',
@@ -237,11 +237,11 @@ const PECAS = [
       'Se o texto do site sobre a assinatura mudar, refazer a página 5 e a legenda no mesmo dia.',
     ],
     conferencia: [
-      { afirmacao: 'A Clarevo é um app para organizar as contas, os cartões e os gastos do mês.', situacao: 'Confirmado', nota: 'Primeira frase da página Comece aqui do site (main de 27/11/2026, D-128).' },
+      { afirmacao: 'O Clarevo é um app para organizar as contas, os cartões e os gastos do mês.', situacao: 'Confirmado', nota: 'Primeira frase da página Comece aqui do site (main de 27/11/2026, D-128).' },
       { afirmacao: 'Tudo em um lugar só.', situacao: 'Confirmado', nota: 'O Resumo junta recebido, pago e o que ainda vence no mês; as contas, os cartões e os gastos ficam no mesmo app.' },
       { afirmacao: 'No link da bio, dá para ver o app tela por tela. As telas e os vídeos usam dados fictícios.', situacao: 'Confirmado', nota: 'comece.html tem "Conheça o app", que leva à página O app, com as telas e os vídeos da demonstração ("As telas e os vídeos usam dados fictícios."). Conferido no repositório; conferir no site publicado antes de publicar.' },
       { afirmacao: 'Este é o Resumo: o que entrou e o que saiu no mês.', situacao: 'Confirmado', nota: 'Captura do Resumo da demonstração: Diferença do mês, Recebido e Pago.' },
-      { afirmacao: 'Dá uma olhada: o link está na bio.', situacao: 'Confirmado', nota: 'O link da bio leva ao site (PERFIL.link); a frase "Conheça a Clarevo pelo link da bio." fica na legenda.' },
+      { afirmacao: 'Dá uma olhada: o link está na bio.', situacao: 'Confirmado', nota: 'O link da bio leva ao site (PERFIL.link); a frase "Conheça o Clarevo pelo link da bio." fica na legenda.' },
       { afirmacao: 'Assinatura em breve, com 14 dias grátis, sem cartão.', situacao: 'Confirmado', nota: 'Frase da capa do site e de Comece aqui (D-128); preço e 14 dias liberados por Enzo. Sempre com essas palavras.' },
       { afirmacao: 'Sem cadastro, lista de espera, data de abertura, preço nem plataforma; "grátis" só na frase do site.', situacao: ANTES_DA_ABERTURA, nota: 'Playbook: "não simular cadastro, lista de espera ou data de liberação que ainda não exista".' },
     ],
@@ -302,7 +302,7 @@ const PECAS = [
       'Página 2: nota "O saldo é o valor que você vê no seu banco", porque o app não mostra saldo de conta (D-022 e D-043).',
     ],
     depende: [
-      'Não mostrar tela do app como se fosse saldo. Se a equipe quiser citar o app: "Na Clarevo, as contas que ainda vão vencer ficam separadas, em Ainda a pagar neste mês" (captura `contas-a-pagar-1-ainda-a-pagar.png`, R$ 650,00 na demonstração).',
+      'Não mostrar tela do app como se fosse saldo. Se a equipe quiser citar o app: "No Clarevo, as contas que ainda vão vencer ficam separadas, em Ainda a pagar neste mês" (captura `contas-a-pagar-1-ainda-a-pagar.png`, R$ 650,00 na demonstração).',
       'Montar no Canva e publicar; registrar salvamentos por alcance na janela de 7 dias.',
     ],
     conferencia: [
@@ -319,7 +319,7 @@ const PECAS = [
     nome: 'Planejar uma categoria',
     formato: 'reel',
     objetivo: 'Mostrar o início de um orçamento na versão atual.',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Demonstração real',
     gravacao: 'p05',
     capa: { tag: 'Orçamento por categoria', titulo: 'Quanto você pretende gastar nesta categoria?', chip: 'Exemplo fictício' },
@@ -329,16 +329,16 @@ const PECAS = [
       { em: 8.7, tela: 'Escolhemos a categoria e o valor por mês', fala: 'Escolhemos a categoria e preenchemos o valor por mês. Ele vale a partir do mês escolhido.' },
       { em: 14.5, tela: 'Salvar: vale a partir de outubro', fala: 'Ao salvar, o app avisa que o orçamento vale a partir de outubro.' },
       { em: 18.8, tela: 'Transporte: R$ 0,00 de R$ 600,00. Total orçado: R$ 5.200,00', fala: 'A categoria entra com R$ 0,00 usados de R$ 600,00, e o total orçado passa de R$ 4.600,00 para R$ 5.200,00.' },
-      { em: 25.6, tela: 'Depois, confira os registros da categoria. Conheça a Clarevo pelo link da bio', fala: 'Depois, é preciso conferir os registros da categoria. Conheça a Clarevo pelo link da bio.' },
+      { em: 25.6, tela: 'Depois, confira os registros da categoria. Conheça o Clarevo pelo link da bio', fala: 'Depois, é preciso conferir os registros da categoria. Conheça o Clarevo pelo link da bio.' },
     ],
     legenda:
-      'Planejar uma categoria cria uma referência para acompanhar o mês. Os R$ 600,00 por mês de Transporte neste vídeo são um exemplo fictício, sem recomendação de valor para seu orçamento. Conheça a Clarevo pelo link da bio.',
-    alt: 'Gravação da tela da demonstração da Clarevo, com dados fictícios: a pessoa escolhe a categoria Transporte, preenche R$ 600,00 por mês, salva e vê o aviso de que o orçamento vale a partir de outubro e o novo card, com R$ 0,00 usados de R$ 600,00. Legendas na tela repetem a narração.',
+      'Planejar uma categoria cria uma referência para acompanhar o mês. Os R$ 600,00 por mês de Transporte neste vídeo são um exemplo fictício, sem recomendação de valor para seu orçamento. Conheça o Clarevo pelo link da bio.',
+    alt: 'Gravação da tela da demonstração do Clarevo, com dados fictícios: a pessoa escolhe a categoria Transporte, preenche R$ 600,00 por mês, salva e vê o aviso de que o orçamento vale a partir de outubro e o novo card, com R$ 0,00 usados de R$ 600,00. Legendas na tela repetem a narração.',
     altCapa: 'Capa do Reel com a pergunta "Quanto você pretende gastar nesta categoria?" e um trecho da tela de definição do orçamento de Transporte, com R$ 600 no campo Valor por mês (dados fictícios).',
     ajustes: [
       'Categoria: Transporte, uma das categorias do app (o Playbook cita "alimentação", que não existe como categoria).',
       'Não há campo de nome: a pessoa escolhe a categoria e preenche "Valor por mês". O texto diz "escolhemos a categoria e preenchemos o valor por mês".',
-      'A chamada final convida a conhecer a Clarevo pelo link da bio, e não a começar a usar nem a criar conta (D-130).',
+      'A chamada final convida a conhecer o Clarevo pelo link da bio, e não a começar a usar nem a criar conta (D-130).',
     ],
     depende: [
       'A sequência só pode ser publicada se terminar corretamente no teste da versão que for ao ar (a gravação atual termina com o aviso e o card novo).',
@@ -365,7 +365,7 @@ const PECAS = [
     roteiro: [
       {
         fala:
-          'Uma boa pergunta para começar é: o que já está comprometido neste mês? Separe as despesas que você já conhece e veja o que ainda precisa registrar. Esse primeiro levantamento ajuda a entender o mês antes de mudar o planejamento. Aqui no perfil, vamos mostrar como levar perguntas assim para tarefas da Clarevo. Qual etapa mais confunde você hoje: registrar, planejar ou revisar?',
+          'Uma boa pergunta para começar é: o que já está comprometido neste mês? Separe as despesas que você já conhece e veja o que ainda precisa registrar. Esse primeiro levantamento ajuda a entender o mês antes de mudar o planejamento. Aqui no perfil, vamos mostrar como levar perguntas assim para tarefas do Clarevo. Qual etapa mais confunde você hoje: registrar, planejar ou revisar?',
       },
     ],
     legenda:
@@ -378,7 +378,7 @@ const PECAS = [
       'Legendar e revisar no Edits; capa no Canva com o quadro real no lugar do marcador.',
     ],
     conferencia: [
-      { afirmacao: 'O que já está comprometido neste mês? ... levar perguntas assim para tarefas da Clarevo.', situacao: 'Confirmado', nota: 'Ainda a pagar neste mês e Renda comprometida existem (D-026); a renda comprometida precisa da renda de referência informada.' },
+      { afirmacao: 'O que já está comprometido neste mês? ... levar perguntas assim para tarefas do Clarevo.', situacao: 'Confirmado', nota: 'Ainda a pagar neste mês e Renda comprometida existem (D-026); a renda comprometida precisa da renda de referência informada.' },
       { afirmacao: 'Atuação e método da pessoa que fala.', situacao: 'A confirmar com a pessoa que fala', nota: 'Fora da ficha do app: conferido com a própria pessoa.' },
     ],
   },
@@ -443,7 +443,7 @@ const PECAS = [
     ],
     conferencia: [
       { afirmacao: 'R$ 200 viram R$ 150; R$ 50 por mês; R$ 50 × 12 = R$ 600; R$ 600 é metade de uma meta de R$ 1.200.', situacao: 'Exemplo fictício, conta conferida', nota: 'Sem rendimentos; a diferença só se acumula se for separada.' },
-      { afirmacao: 'Sem afirmação sobre o app.', situacao: 'Sem afirmação sobre o app', nota: 'Se a equipe citar o app: a Clarevo tem Assinaturas (D-046) e Metas "sem contar rendimentos"; guardar é registrar um aporte, não há transferência automática.' },
+      { afirmacao: 'Sem afirmação sobre o app.', situacao: 'Sem afirmação sobre o app', nota: 'Se a equipe citar o app: o Clarevo tem Assinaturas (D-046) e Metas "sem contar rendimentos"; guardar é registrar um aporte, não há transferência automática.' },
     ],
   },
   // =============================================================================================================================
@@ -507,7 +507,7 @@ const PECAS = [
     nome: 'Uma meta com próximo passo',
     formato: 'reel',
     objetivo: 'Mostrar como iniciar uma meta com informação concreta.',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Demonstração real',
     gravacao: 'p08',
     capa: { tag: 'Metas', titulo: 'Qual é o próximo passo da sua meta?', chip: 'Exemplo fictício' },
@@ -516,14 +516,14 @@ const PECAS = [
       { em: 4.3, tela: 'No exemplo fictício, criamos uma meta', fala: 'Neste exemplo fictício, vamos criar uma meta e registrar o que a tela pede.' },
       { em: 9.2, tela: 'Nome, valor, prazo, já guardado e quanto por mês', fala: 'Escolhemos um modelo de nome, o valor, o prazo, quanto já está guardado e quanto pretende guardar por mês.' },
       { em: 17.6, tela: 'R$ 600,00 guardados de R$ 3.000,00, 20%. Faltam R$ 2.400,00', fala: 'Depois de salvar, o app mostra R$ 600,00 guardados de R$ 3.000,00, 20%, e faltam R$ 2.400,00.' },
-      { em: 23.6, tela: 'Com R$ 300,00 por mês: maio de 2027, sem rendimentos', fala: 'Com R$ 300,00 por mês, a meta chega em maio de 2027, sem rendimentos. A Clarevo não guarda nem movimenta dinheiro.' },
-      { em: 31.0, tela: 'Conheça a Clarevo pelo link da bio', fala: 'Conheça a Clarevo pelo link da bio.' },
+      { em: 23.6, tela: 'Com R$ 300,00 por mês: maio de 2027, sem rendimentos', fala: 'Com R$ 300,00 por mês, a meta chega em maio de 2027, sem rendimentos. O Clarevo não guarda nem movimenta dinheiro.' },
+      { em: 31.0, tela: 'Conheça o Clarevo pelo link da bio', fala: 'Conheça o Clarevo pelo link da bio.' },
     ],
     legenda:
-      'Transforme o objetivo em um registro que possa acompanhar. A meta do vídeo usa dados fictícios. Conferir o progresso faz parte da revisão, e qualquer contribuição precisa caber no orçamento. Conheça a Clarevo pelo link da bio.',
-    alt: 'Gravação da tela da demonstração da Clarevo, com dados fictícios: a pessoa cria a meta Estudos, de R$ 3.000,00, com R$ 600,00 já guardados e R$ 300,00 por mês, e vê o progresso de 20%, faltam R$ 2.400,00, e a previsão de chegar em maio de 2027, sem rendimentos. Legendas na tela repetem a narração.',
+      'Transforme o objetivo em um registro que possa acompanhar. A meta do vídeo usa dados fictícios. Conferir o progresso faz parte da revisão, e qualquer contribuição precisa caber no orçamento. Conheça o Clarevo pelo link da bio.',
+    alt: 'Gravação da tela da demonstração do Clarevo, com dados fictícios: a pessoa cria a meta Estudos, de R$ 3.000,00, com R$ 600,00 já guardados e R$ 300,00 por mês, e vê o progresso de 20%, faltam R$ 2.400,00, e a previsão de chegar em maio de 2027, sem rendimentos. Legendas na tela repetem a narração.',
     altCapa: 'Capa do Reel com a pergunta "Qual é o próximo passo da sua meta?" e um trecho da tela da meta Estudos: R$ 600,00 de R$ 3.000,00, 20%, faltam R$ 2.400,00 (dados fictícios).',
-    ajustes: ['A narração diz o que o app faz de fato: a meta mostra só o que a pessoa registra, e "a Clarevo não guarda nem movimenta dinheiro" (D-027). Nada de contribuição automática, rendimento ou transferência.'],
+    ajustes: ['A narração diz o que o app faz de fato: a meta mostra só o que a pessoa registra, e "o Clarevo não guarda nem movimenta dinheiro" (D-027). Nada de contribuição automática, rendimento ou transferência.'],
     depende: [
       'Refazer o teste do fluxo na versão que for ao ar (criar a meta e ver o progresso).',
       'Edição final no Edits e capa no Canva; "Exemplo fictício" visível enquanto os valores aparecerem.',
@@ -531,7 +531,7 @@ const PECAS = [
     conferencia: [
       { afirmacao: 'Criar uma meta e registrar as informações que a tela pede.', situacao: 'Confirmado', nota: 'Tipo, modelo de nome, nome, valor, "Até quando?", "Quanto você já tem guardado" e "Quanto pretende guardar por mês" (gravação P08).' },
       { afirmacao: 'R$ 600,00 de R$ 3.000,00, 20%, faltam R$ 2.400,00; com R$ 300,00 por mês chega em maio de 2027, sem rendimentos.', situacao: 'Confirmado', nota: 'Lido da tela da gravação.' },
-      { afirmacao: 'A Clarevo não guarda nem movimenta dinheiro.', situacao: 'Confirmado', nota: 'Aporte é um registro feito à mão (D-027).' },
+      { afirmacao: 'O Clarevo não guarda nem movimenta dinheiro.', situacao: 'Confirmado', nota: 'Aporte é um registro feito à mão (D-027).' },
     ],
   },
   // =============================================================================================================================
@@ -549,12 +549,12 @@ const PECAS = [
     roteiro: [
       {
         fala:
-          'Antes de comprar, observe o contexto. Foi uma compra planejada? Você viu uma oferta e decidiu na hora? Que informação ainda falta para avaliar essa escolha? Essas perguntas podem ajudar a perceber padrões da rotina. No perfil da Clarevo, vamos relacionar esse olhar com o registro e a revisão do orçamento.',
+          'Antes de comprar, observe o contexto. Foi uma compra planejada? Você viu uma oferta e decidiu na hora? Que informação ainda falta para avaliar essa escolha? Essas perguntas podem ajudar a perceber padrões da rotina. No perfil do Clarevo, vamos relacionar esse olhar com o registro e a revisão do orçamento.',
       },
     ],
     legenda: 'Observar o contexto de uma compra pode ser um começo para entender seus hábitos. Escolha uma pergunta do vídeo para observar uma próxima decisão de compra.',
     alt: 'Capa de vídeo em fundo azul com a pergunta "O que acontece antes de uma compra?" e o quadro reservado à gravação com uma pessoa real da equipe (a escolher pela equipe).',
-    ajustes: ['A fala diz "No perfil da Clarevo", com a marca no feminino (D-068). A função profissional da pessoa só aparece se estiver confirmada.'],
+    ajustes: ['A fala diz "No perfil do Clarevo", com a marca no masculino (D-134). A função profissional da pessoa só aparece se estiver confirmada.'],
     depende: [
       'Gravação com a pessoa integrante da equipe (integrante real), função confirmada, autorização de imagem e de fala; a própria pessoa revisa o texto de acordo com a sua atuação.',
       'Manter a fala educativa: nada de rótulo de transtorno, culpa ou promessa de corrigir emoções pelo aplicativo.',
@@ -634,27 +634,27 @@ const PECAS = [
     nome: 'Primeiro registro de despesa',
     formato: 'reel',
     objetivo: 'Reduzir a dúvida de começo: mostrar a primeira tarefa até o resultado.',
-    acao: 'Concluir a primeira tarefa no app (só depois da abertura; antes dela, conhecer a Clarevo pelo link da bio).',
+    acao: 'Concluir a primeira tarefa no app (só depois da abertura; antes dela, conhecer o Clarevo pelo link da bio).',
     familia: 'Demonstração real',
     gravacao: 'p11',
-    capa: { tag: 'Primeira tarefa', titulo: 'Seu primeiro registro na Clarevo', chip: 'Exemplo fictício' },
+    capa: { tag: 'Primeira tarefa', titulo: 'Seu primeiro registro no Clarevo', chip: 'Exemplo fictício' },
     roteiro: [
-      { em: 0, tela: 'Seu primeiro registro na Clarevo', fala: 'Seu primeiro registro na Clarevo.' },
+      { em: 0, tela: 'Seu primeiro registro no Clarevo', fala: 'Seu primeiro registro no Clarevo.' },
       { em: 4.1, tela: 'Exemplo fictício: uma despesa de R$ 35,00', fala: 'Comece com uma despesa que você já conhece. No exemplo fictício, vamos registrar R$ 35,00.' },
       { em: 9.9, tela: 'Descrição, valor e categoria', fala: 'Confira os campos que esta versão pede: descrição, valor e categoria.' },
       { em: 15.7, tela: 'Salvar e conferir o registro', fala: 'Salve e veja se o registro aparece corretamente.' },
       { em: 19.4, tela: 'Pago: R$ 3.900,00 para R$ 3.935,00', fala: 'No Resumo, o Pago vai de R$ 3.900,00 para R$ 3.935,00, e a Diferença do mês, de R$ 2.100,00 para R$ 2.065,00.' },
-      { em: 26.4, tela: 'O gasto também aparece em Pagamentos do mês', fala: 'O gasto também aparece em Pagamentos do mês. Conheça a Clarevo pelo link da bio.' },
+      { em: 26.4, tela: 'O gasto também aparece em Pagamentos do mês', fala: 'O gasto também aparece em Pagamentos do mês. Conheça o Clarevo pelo link da bio.' },
       { em: 31.8, tela: 'Na sua conta, o primeiro registro começa do zero.', fala: 'Na sua conta, o primeiro registro começa do zero.' },
     ],
     legenda:
       'Uma tarefa pequena para começar: registrar uma despesa e conferir o resultado. O vídeo usa R$ 35 como exemplo fictício, na conta de demonstração, que já tem registros. Na sua conta, o primeiro registro começa do zero. Se precisar de orientação, veja o destaque Ajuda.',
-    alt: 'Gravação da tela da demonstração da Clarevo, com dados fictícios: a pessoa abre Anotar gasto, preenche Farmácia, R$ 35,00, categoria Saúde, salva, vê "Gasto salvo" e confere no Resumo que o Pago foi de R$ 3.900,00 para R$ 3.935,00. Legendas na tela repetem a narração, e a última avisa que, na conta da pessoa, o primeiro registro começa do zero.',
-    altCapa: 'Capa do Reel "Seu primeiro registro na Clarevo", com um trecho da tela "Gasto salvo": Farmácia, R$ 35,00 (dados fictícios).',
+    alt: 'Gravação da tela da demonstração do Clarevo, com dados fictícios: a pessoa abre Anotar gasto, preenche Farmácia, R$ 35,00, categoria Saúde, salva, vê "Gasto salvo" e confere no Resumo que o Pago foi de R$ 3.900,00 para R$ 3.935,00. Legendas na tela repetem a narração, e a última avisa que, na conta da pessoa, o primeiro registro começa do zero.',
+    altCapa: 'Capa do Reel "Seu primeiro registro no Clarevo", com um trecho da tela "Gasto salvo": Farmácia, R$ 35,00 (dados fictícios).',
     ajustes: [
       'A última frase da legenda não cita canal de ajuda: o Playbook manda "pelo canal informado no perfil", e o canal ainda está a definir. Quando existir, acrescentar.',
       'A gravação usa a conta de demonstração, que já tem registros. Numa conta nova, o primeiro gasto deixaria a Diferença do mês negativa (R$ 0,00 recebidos), e a peça teria de explicar isso. Por isso o roteiro (7 trechos), a legenda e o texto na tela do último trecho dizem "Na sua conta, o primeiro registro começa do zero."',
-      'A narração do fim troca "A orientação de acesso está no perfil" por "Conheça a Clarevo pelo link da bio" (como P02, P05 e P08) e perde "É o primeiro passo para acompanhar", para caber a frase nova no tempo da gravação (a última frase fica nos 3,8 s finais, sobre o Resumo parado).',
+      'A narração do fim troca "A orientação de acesso está no perfil" por "Conheça o Clarevo pelo link da bio" (como P02, P05 e P08) e perde "É o primeiro passo para acompanhar", para caber a frase nova no tempo da gravação (a última frase fica nos 3,8 s finais, sobre o Resumo parado).',
     ],
     depende: [
       'Só depois da abertura (D-130): a peça convida a fazer o primeiro registro na própria conta, e antes da abertura o convite é só para conhecer. No plano, fica em janeiro de 2027.',
@@ -684,7 +684,7 @@ const PECAS = [
       { modelo: 'texto', titulo: 'A proposta é oferecer apoio à *organização financeira* das pessoas da equipe.', corpo: 'A empresa nunca vê as finanças de ninguém, nem somadas.' },
       {
         modelo: 'listaFerramentas',
-        titulo: 'A Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões.',
+        titulo: 'O Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões.',
         itens: ['Resumo do mês', 'Contas a pagar', 'Orçamento por categoria', 'Metas', 'Calculadoras e simulador'],
       },
       {
@@ -695,11 +695,11 @@ const PECAS = [
       { modelo: 'final', titulo: 'Conheça a proposta para *sua empresa*.' },
     ],
     legenda:
-      'Bem-estar financeiro também faz parte do cuidado com a sua equipe. A Clarevo propõe apoio à organização financeira pessoal e familiar, integrado às iniciativas de bem-estar da empresa. A empresa nunca vê as finanças de ninguém, nem somadas. Esse benefício pode integrar o programa de bem-estar; a relação com ações da NR-1 depende de avaliação técnica e não substitui o gerenciamento de riscos. Para conhecer a proposta, use o canal comercial indicado no perfil.',
+      'Bem-estar financeiro também faz parte do cuidado com a sua equipe. O Clarevo propõe apoio à organização financeira pessoal e familiar, integrado às iniciativas de bem-estar da empresa. A empresa nunca vê as finanças de ninguém, nem somadas. Esse benefício pode integrar o programa de bem-estar; a relação com ações da NR-1 depende de avaliação técnica e não substitui o gerenciamento de riscos. Para conhecer a proposta, use o canal comercial indicado no perfil.',
     alt: [
       'Capa em fundo azul, com o rótulo "Para empresas": "Bem-estar financeiro também faz parte do cuidado com sua equipe."',
       'Fundo claro com o texto "A proposta é oferecer apoio à organização financeira das pessoas da equipe. A empresa nunca vê as finanças de ninguém, nem somadas."',
-      'Lista de ferramentas da Clarevo: Resumo do mês, Contas a pagar, Orçamento por categoria, Metas, Calculadoras e simulador. Texto: "A Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões."',
+      'Lista de ferramentas do Clarevo: Resumo do mês, Contas a pagar, Orçamento por categoria, Metas, Calculadoras e simulador. Texto: "O Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões."',
       'Texto "Esse benefício pode integrar o programa de bem-estar. A relação com ações da NR-1 depende de avaliação técnica e não substitui o gerenciamento de riscos."',
       'Fundo azul com o texto "Conheça a proposta para sua empresa."',
     ],
@@ -719,7 +719,7 @@ const PECAS = [
     conferencia: [
       { afirmacao: 'Apoio à organização financeira das pessoas da equipe.', situacao: 'Confirmado, com ajuste de texto', nota: 'Benefício por licença (D-056): a empresa convida, a pessoa aceita e vê, em Conta, a empresa, o plano e até quando vale.' },
       { afirmacao: 'A empresa nunca vê as finanças de ninguém, nem somadas.', situacao: 'Confirmado', nota: 'D-056 (painel de empresas, só na web): o RH vê vagas, convites, licenças (com o e-mail de cada uma) e só as contagens de licenças de `organization_usage`; nenhuma função nem visão da empresa lê finanças, Família, vínculos nem atividade. A frase fala de finanças, e não de "dados", porque o e-mail da licença o RH vê.' },
-      { afirmacao: 'A Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões.', situacao: 'Confirmado', nota: 'Resumo, Contas a pagar, Orçamento por categoria, Metas, simulador e as dez calculadoras.' },
+      { afirmacao: 'O Clarevo reúne ferramentas para acompanhar o mês e apoiar decisões.', situacao: 'Confirmado', nota: 'Resumo, Contas a pagar, Orçamento por categoria, Metas, simulador e as dez calculadoras.' },
       { afirmacao: 'A relação com ações da NR-1 depende de avaliação técnica e não substitui o gerenciamento de riscos.', situacao: 'Confirmado como limite; redação à espera do advogado', nota: 'O produto não tem laudo, PGR, painel de risco nem avaliação clínica; a empresa nunca lê finanças, nem somadas (D-056).' },
       { afirmacao: 'Conheça a proposta para sua empresa.', situacao: 'Bloqueada', nota: 'O canal comercial ainda é marcador.' },
     ],
@@ -732,7 +732,7 @@ const PECAS = [
     nome: 'A compra de mercado e o orçamento',
     formato: 'reel',
     objetivo: 'Mostrar, na tela real, o que uma compra de mercado muda no orçamento do mês (pedido da Elis de 09/11/2026, D-089 F).',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Demonstração real',
     gravacao: 'reels',
     capa: { titulo: 'A compra de mercado no orçamento', sub: 'O que uma compra muda no mês', chip: 'Exemplo fictício' },
@@ -742,16 +742,16 @@ const PECAS = [
       { em: 10.0, tela: 'Ao salvar, o aviso mostra o usado do orçamento', fala: 'Ao salvar, o aviso mostra quanto do orçamento de Mercado já foi usado no mês.' },
       { em: 15.1, tela: 'Mercado: R$ 1.438,90 de R$ 1.800,00 em outubro', fala: 'Neste exemplo, Mercado fica em R$ 1.438,90 de R$ 1.800,00 em outubro: 79% do orçamento.' },
       { em: 20.8, tela: 'O mesmo número em Orçamento por categoria. Faltam R$ 361,10', fala: 'O mesmo número aparece em Orçamento por categoria. O card de Mercado mostra R$ 1.438,90 de R$ 1.800,00, 79,9%. Faltam R$ 361,10.' },
-      { em: 29.2, tela: 'O orçamento não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio', fala: 'O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça a Clarevo pelo link da bio.' },
+      { em: 29.2, tela: 'O orçamento não é saldo nem autorização para gastar. Conheça o Clarevo pelo link da bio', fala: 'O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar. Conheça o Clarevo pelo link da bio.' },
     ],
     legenda:
-      'Uma compra de mercado entra no orçamento do mês quando você anota. No exemplo do vídeo, uma compra de R$ 38,90 na feira leva o usado de Mercado a R$ 1.438,90 de R$ 1.800,00: faltam R$ 361,10. O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar.\n\nOs números são fictícios, usados para demonstrar a tarefa. Conheça a Clarevo pelo link da bio.',
-    alt: 'Gravação da tela da demonstração da Clarevo, com dados fictícios: a pessoa anota um gasto de R$ 38,90 na feira, na categoria Mercado, salva e vê o aviso "Mercado: R$ 1.438,90 de R$ 1.800,00 em outubro (79%)"; depois abre Orçamento por categoria, em que o card de Mercado mostra R$ 1.438,90 de R$ 1.800,00, 79,9%, faltam R$ 361,10. Legendas na tela repetem a narração.',
+      'Uma compra de mercado entra no orçamento do mês quando você anota. No exemplo do vídeo, uma compra de R$ 38,90 na feira leva o usado de Mercado a R$ 1.438,90 de R$ 1.800,00: faltam R$ 361,10. O orçamento conta o usado no mês. Ele não é saldo nem autorização para gastar.\n\nOs números são fictícios, usados para demonstrar a tarefa. Conheça o Clarevo pelo link da bio.',
+    alt: 'Gravação da tela da demonstração do Clarevo, com dados fictícios: a pessoa anota um gasto de R$ 38,90 na feira, na categoria Mercado, salva e vê o aviso "Mercado: R$ 1.438,90 de R$ 1.800,00 em outubro (79%)"; depois abre Orçamento por categoria, em que o card de Mercado mostra R$ 1.438,90 de R$ 1.800,00, 79,9%, faltam R$ 361,10. Legendas na tela repetem a narração.',
     altCapa: 'Capa do Reels "A compra de mercado no orçamento", com o trecho da tela do gasto salvo e o aviso "Mercado: R$ 1.438,90 de R$ 1.800,00 em outubro (79%)" (dados fictícios).',
     ajustes: [
       'Peça que não está no Playbook: nasceu do pedido da Elis de 09/11/2026 (D-089 F). A gravação existe desde então em `scripts/gravar-redes.js` (`--so reels`); a pasta no gerador entrou em 27/11/2026.',
       'O aviso do app arredonda o percentual (79%) e o card mostra uma casa (79,9%): a narração lê os dois como a tela os mostra.',
-      'O fim convida a conhecer a Clarevo pelo link da bio, e não a usar nem a criar conta (D-130).',
+      'O fim convida a conhecer o Clarevo pelo link da bio, e não a usar nem a criar conta (D-130).',
     ],
     depende: [
       'A tela Anotar gasto mostra, por alguns segundos, o botão "Escanear nota fiscal". O vídeo não fala da leitura de nota, que está fora das peças até o teste com documentos reais (D-130): o Enzo decide se a tela pode aparecer assim ou se a gravação deve começar depois dela.',
@@ -769,26 +769,26 @@ const PECAS = [
     id: 'N01',
     pasta: 'D27-N01-os-planos-da-clarevo',
     dia: 27,
-    nome: 'Os planos da Clarevo',
+    nome: 'Os planos do Clarevo',
     formato: 'carrossel',
     objetivo: 'Dizer quais são os planos e quanto custam, com as palavras do site, antes da abertura (D-130): sem convite para assinar.',
-    acao: 'Conhecer a Clarevo pelo link da bio.',
+    acao: 'Conhecer o Clarevo pelo link da bio.',
     familia: 'Editorial',
     paginas: [
-      { modelo: 'capaAzul', titulo: 'Os *planos* da Clarevo', sub: 'Dois planos, com os mesmos recursos do app.' },
+      { modelo: 'capaAzul', titulo: 'Os *planos* do Clarevo', sub: 'Dois planos, com os mesmos recursos do app.' },
       { modelo: 'texto', rotulo: 'Individual', titulo: '*R$ 29,90* por mês ou R$ 269,90 por ano.', corpo: 'Para uma pessoa, com o seu espaço Pessoal, que só você vê.', chamada: 'Assinatura em breve, com 14 dias grátis, sem cartão.' },
       { modelo: 'texto', rotulo: 'Família', titulo: '*R$ 69,90* por mês ou R$ 629,90 por ano.', corpo: 'Uma assinatura só, para até 6 pessoas. Cada pessoa tem o próprio Pessoal, e a Família em comum mostra as contas da casa.', chamada: 'Assinatura em breve, com 14 dias grátis, sem cartão.' },
       { modelo: 'texto', titulo: 'Os dois planos têm *todos os recursos*.', corpo: 'O que muda é para quem é a assinatura.' },
-      { modelo: 'final', titulo: 'Conheça a Clarevo pelo link da bio.', corpo: 'Assinatura em breve, com 14 dias grátis, sem cartão.' },
+      { modelo: 'final', titulo: 'Conheça o Clarevo pelo link da bio.', corpo: 'Assinatura em breve, com 14 dias grátis, sem cartão.' },
     ],
     legenda:
-      'A Clarevo tem dois planos, com os mesmos recursos do app. Individual: R$ 29,90 por mês ou R$ 269,90 por ano, para uma pessoa. Família: R$ 69,90 por mês ou R$ 629,90 por ano, uma assinatura só para até 6 pessoas. O que muda é para quem é a assinatura. Assinatura em breve, com 14 dias grátis, sem cartão. Conheça a Clarevo pelo link da bio.',
+      'O Clarevo tem dois planos, com os mesmos recursos do app. Individual: R$ 29,90 por mês ou R$ 269,90 por ano, para uma pessoa. Família: R$ 69,90 por mês ou R$ 629,90 por ano, uma assinatura só para até 6 pessoas. O que muda é para quem é a assinatura. Assinatura em breve, com 14 dias grátis, sem cartão. Conheça o Clarevo pelo link da bio.',
     alt: [
-      'Capa do carrossel, fundo azul: "Os planos da Clarevo. Dois planos, com os mesmos recursos do app."',
+      'Capa do carrossel, fundo azul: "Os planos do Clarevo. Dois planos, com os mesmos recursos do app."',
       'Fundo claro, plano Individual: "R$ 29,90 por mês ou R$ 269,90 por ano. Para uma pessoa, com o seu espaço Pessoal, que só você vê. Assinatura em breve, com 14 dias grátis, sem cartão."',
       'Fundo claro, plano Família: "R$ 69,90 por mês ou R$ 629,90 por ano. Uma assinatura só, para até 6 pessoas. Cada pessoa tem o próprio Pessoal, e a Família em comum mostra as contas da casa. Assinatura em breve, com 14 dias grátis, sem cartão."',
       'Fundo claro com o texto "Os dois planos têm todos os recursos. O que muda é para quem é a assinatura."',
-      'Fundo azul com o texto "Conheça a Clarevo pelo link da bio. Assinatura em breve, com 14 dias grátis, sem cartão."',
+      'Fundo azul com o texto "Conheça o Clarevo pelo link da bio. Assinatura em breve, com 14 dias grátis, sem cartão."',
     ],
     ajustes: [
       'Peça nova de 27/11/2026 (D-130, item 4: os planos e os preços podem aparecer, com as palavras do site). Não está no Playbook.',
@@ -822,7 +822,7 @@ const PECAS = [
     roteiro: [
       {
         fala:
-          'Recebemos esta dúvida sobre a Clarevo: [pergunta real]. A orientação para esta versão é [resposta conferida]. Vou mostrar esse passo na tela. Se continuar com dificuldade, fale pelo canal de ajuda indicado no perfil. Não envie senha ou dados bancários.',
+          'Recebemos esta dúvida sobre o Clarevo: [pergunta real]. A orientação para esta versão é [resposta conferida]. Vou mostrar esse passo na tela. Se continuar com dificuldade, fale pelo canal de ajuda indicado no perfil. Não envie senha ou dados bancários.',
       },
     ],
     legenda: 'A dúvida de hoje é sobre o acesso. Confira o passo mostrado e a orientação atual no perfil. Para ajuda individual com o acesso, use o canal confirmado.',
@@ -850,7 +850,7 @@ const PECAS = [
       { situacao: 'Pergunta de acesso', resposta: 'A orientação atual está no destaque Comece aqui. Vou indicar o passo correto para o seu caso. (Confirmar antes o dispositivo e o destino.)' },
       { situacao: 'Pergunta de preço', resposta: 'Vou confirmar as condições atuais e enviar a orientação oficial. (Só com as palavras do site: os planos e a frase da assinatura, sem convidar a assinar.)' },
       { situacao: 'Falha de uso', resposta: 'Em qual etapa ocorreu a dificuldade? Não envie senha ou dados financeiros. Vamos encaminhar pelo canal de ajuda.' },
-      { situacao: 'Relato de dificuldade com dinheiro', resposta: 'Agradecemos por compartilhar. Podemos explicar o uso da Clarevo e os conteúdos do perfil. Para dúvidas sobre acesso, use o canal de ajuda indicado no perfil.' },
+      { situacao: 'Relato de dificuldade com dinheiro', resposta: 'Agradecemos por compartilhar. Podemos explicar o uso do Clarevo e os conteúdos do perfil. Para dúvidas sobre acesso, use o canal de ajuda indicado no perfil.' },
     ],
   },
   // =============================================================================================================================
@@ -920,20 +920,20 @@ const PECAS = [
     reserva: true,
     nome: 'Organizar as finanças com a câmera do celular',
     formato: 'carrossel',
-    objetivo: 'Mostrar que notas, comprovantes, boletos e holerites já trazem as informações, e que a Clarevo lê para a pessoa conferir.',
+    objetivo: 'Mostrar que notas, comprovantes, boletos e holerites já trazem as informações, e que o Clarevo lê para a pessoa conferir.',
     acao: 'Salvar o carrossel e conhecer o app pelo link do perfil.',
     familia: 'Demonstração real',
     paginas: [
       { modelo: 'capaAzul', rotulo: 'Sem digitar', titulo: 'Já pensou em organizar suas finanças com a *câmera do celular*?' },
       {
         modelo: 'tela',
-        titulo: 'Nota fiscal: o QR code do cupom ou o PDF da compra on-line. A Clarevo preenche o que a nota informa.',
+        titulo: 'Nota fiscal: o QR code do cupom ou o PDF da compra on-line. O Clarevo preenche o que a nota informa.',
         captura: { arquivo: 'capturas/leitura-1-nota.png', recorte: { x: 40, y: 175, w: 1000, h: 830 } },
         chip: 'Exemplo fictício · demonstração',
       },
       {
         modelo: 'tela',
-        titulo: 'Comprovante de Pix: um print basta. A Clarevo lê o valor, a data e quem recebeu ou enviou.',
+        titulo: 'Comprovante de Pix: um print basta. O Clarevo lê o valor, a data e quem recebeu ou enviou.',
         captura: { arquivo: 'capturas/leitura-2-comprovante.png', recorte: { x: 40, y: 175, w: 1000, h: 830 } },
         chip: 'Exemplo fictício · demonstração',
       },
@@ -949,17 +949,17 @@ const PECAS = [
         captura: { arquivo: 'capturas/leitura-4-holerite.png', recorte: { x: 40, y: 175, w: 1000, h: 830 } },
         chip: 'Exemplo fictício · demonstração',
       },
-      { modelo: 'final', titulo: 'Tudo é lido no seu *aparelho*.', corpo: 'A imagem não vai para nenhum servidor da Clarevo. Você confere e salva.' },
+      { modelo: 'final', titulo: 'Tudo é lido no seu *aparelho*.', corpo: 'A imagem não vai para nenhum servidor do Clarevo. Você confere e salva.' },
     ],
     legenda:
-      'As notas, os comprovantes, os boletos e os holerites já trazem as informações. A Clarevo lê para você, no seu aparelho, e você só confere antes de salvar. Menos digitação, mais tempo para o que importa. As telas do carrossel são da demonstração, com dados fictícios.',
+      'As notas, os comprovantes, os boletos e os holerites já trazem as informações. O Clarevo lê para você, no seu aparelho, e você só confere antes de salvar. Menos digitação, mais tempo para o que importa. As telas do carrossel são da demonstração, com dados fictícios.',
     alt: [
       'Capa em fundo azul, com o rótulo "Sem digitar": "Já pensou em organizar suas finanças com a câmera do celular?"',
-      'Tela da demonstração da Clarevo, em Anotar gasto: o bloco "Nota lida" com o nome da loja, o valor e a data de uma nota fictícia, e a descrição já preenchida. Texto: "Nota fiscal: o QR code do cupom ou o PDF da compra on-line. A Clarevo preenche o que a nota informa."',
-      'Tela da demonstração em Anotar gasto: o bloco "Comprovante lido" de um Pix fictício, com o valor, a data e quem recebeu, e o aviso de que o arquivo foi lido no aparelho e não é guardado. Texto: "Comprovante de Pix: um print basta. A Clarevo lê o valor, a data e quem recebeu ou enviou."',
+      'Tela da demonstração do Clarevo, em Anotar gasto: o bloco "Nota lida" com o nome da loja, o valor e a data de uma nota fictícia, e a descrição já preenchida. Texto: "Nota fiscal: o QR code do cupom ou o PDF da compra on-line. O Clarevo preenche o que a nota informa."',
+      'Tela da demonstração em Anotar gasto: o bloco "Comprovante lido" de um Pix fictício, com o valor, a data e quem recebeu, e o aviso de que o arquivo foi lido no aparelho e não é guardado. Texto: "Comprovante de Pix: um print basta. O Clarevo lê o valor, a data e quem recebeu ou enviou."',
       'Tela da demonstração em Anotar conta a pagar: o bloco "Boleto lido" com o valor e o vencimento de um boleto fictício. Texto: "Boleto: o código de barras, uma foto ou a linha digitável. A conta entra nas contas a pagar, com valor e vencimento."',
       'Tela da demonstração em Registrar recebimento: o bloco "Comprovante lido: Holerite" com o valor líquido e o aviso de escolher o dia em que o salário entrou. Texto: "Holerite: o valor líquido e o mês de competência vão direto para o seu recebimento."',
-      'Fundo azul com o texto "Tudo é lido no seu aparelho. A imagem não vai para nenhum servidor da Clarevo. Você confere e salva."',
+      'Fundo azul com o texto "Tudo é lido no seu aparelho. A imagem não vai para nenhum servidor do Clarevo. Você confere e salva."',
     ],
     ajustes: [
       'O rascunho da página 2 dizia que a nota preenche "a loja, o valor e a data". No celular, o QR code do cupom traz o valor e a data só em parte das notas (a leitura da página da Sefaz é do RJ); o PDF da compra on-line traz tudo. Por isso a página diz "o que a nota informa", e a captura é a do PDF.',
@@ -971,11 +971,11 @@ const PECAS = [
       'Montar no Canva e publicar; para o Reels da mesma pauta, ver a peça R03.',
     ],
     conferencia: [
-      { afirmacao: 'A nota fiscal é lida pelo QR code do cupom ou pelo PDF da compra on-line, e a Clarevo preenche o que a nota informa.', situacao: 'Confirmado', nota: 'Escanear nota fiscal: câmera, PDF da nota ou o link e a chave (D-038). Valor e data dependem do que a nota traz (D-039).' },
+      { afirmacao: 'A nota fiscal é lida pelo QR code do cupom ou pelo PDF da compra on-line, e o Clarevo preenche o que a nota informa.', situacao: 'Confirmado', nota: 'Escanear nota fiscal: câmera, PDF da nota ou o link e a chave (D-038). Valor e data dependem do que a nota traz (D-039).' },
       { afirmacao: 'Comprovante de Pix em print, foto ou PDF, com valor, data e quem recebeu ou enviou.', situacao: 'Confirmado', nota: '"Ler comprovante ou boleto" (D-051, D-078 B, D-088); captura leitura-2.' },
       { afirmacao: 'Boleto pelo código de barras, foto, PDF ou linha digitável, entrando nas contas a pagar com valor e vencimento.', situacao: 'Confirmado', nota: '"Ler boleto" em Anotar conta a pagar (D-078 G); captura leitura-3.' },
       { afirmacao: 'Holerite: valor líquido e mês de competência no recebimento.', situacao: 'Confirmado', nota: 'D-078; o dia do pagamento a pessoa escolhe; captura leitura-4.' },
-      { afirmacao: 'Tudo é lido no aparelho; a imagem não vai para nenhum servidor da Clarevo.', situacao: 'Confirmado', nota: 'Leitura local (D-078); a imagem e o PDF não vão a servidor da Clarevo. No Android, os componentes do Google podem enviar dados técnicos de uso (política, seção 8), não o documento.' },
+      { afirmacao: 'Tudo é lido no aparelho; a imagem não vai para nenhum servidor do Clarevo.', situacao: 'Confirmado', nota: 'Leitura local (D-078); a imagem e o PDF não vão a servidor do Clarevo. No Android, os componentes do Google podem enviar dados técnicos de uso (política, seção 8), não o documento.' },
     ],
   },
   {
@@ -989,18 +989,18 @@ const PECAS = [
     acao: 'Conhecer o app pelo link do perfil.',
     familia: 'Demonstração real',
     gravacao: 'camera',
-    capa: { tag: 'Sem digitar', titulo: 'Nota, comprovante e boleto lidos pela Clarevo', chip: 'Exemplo fictício' },
+    capa: { tag: 'Sem digitar', titulo: 'Nota, comprovante e boleto lidos pelo Clarevo', chip: 'Exemplo fictício' },
     roteiro: [
-      { em: 0, tela: 'Notas, comprovantes e boletos já trazem as informações', fala: 'Notas, comprovantes e boletos já trazem as informações. A Clarevo lê, e você só confere.' },
+      { em: 0, tela: 'Notas, comprovantes e boletos já trazem as informações', fala: 'Notas, comprovantes e boletos já trazem as informações. O Clarevo lê, e você só confere.' },
       { em: 5.8, tela: 'Nota fiscal em PDF: loja, valor e data', fala: 'Nota fiscal de uma compra on-line, em PDF: a loja, o valor e a data entram sozinhos.' },
       { em: 12.6, tela: 'Comprovante de Pix: um print basta', fala: 'Comprovante de Pix, em PDF ou print: o valor, a data e quem recebeu.' },
       { em: 18.7, tela: 'Boleto: vira conta a pagar', fala: 'Boleto: a linha digitável vira conta a pagar, com o valor e o vencimento.' },
       { em: 24.4, tela: 'Lido no aparelho, sem guardar o arquivo', fala: 'Comprovantes e boletos são lidos aqui no aparelho, e o arquivo não é guardado. Você confere e salva.' },
     ],
     legenda:
-      'Notas, comprovantes e boletos já trazem as informações. Na Clarevo, você escolhe o arquivo ou digita a linha do boleto, confere e salva. O vídeo usa a demonstração, com dados fictícios.',
-    alt: 'Gravação da tela da demonstração da Clarevo, com dados fictícios: a pessoa abre Anotar gasto e escolhe o PDF de uma nota, que preenche a loja, o valor e a data; depois lê um comprovante de Pix em PDF; por fim, em Anotar conta a pagar, digita a linha digitável de um boleto, que preenche o valor e o vencimento. Legendas na tela repetem a narração.',
-    altCapa: 'Capa do Reels "Nota, comprovante e boleto lidos pela Clarevo", com o trecho da tela "Nota lida" (dados fictícios).',
+      'Notas, comprovantes e boletos já trazem as informações. No Clarevo, você escolhe o arquivo ou digita a linha do boleto, confere e salva. O vídeo usa a demonstração, com dados fictícios.',
+    alt: 'Gravação da tela da demonstração do Clarevo, com dados fictícios: a pessoa abre Anotar gasto e escolhe o PDF de uma nota, que preenche a loja, o valor e a data; depois lê um comprovante de Pix em PDF; por fim, em Anotar conta a pagar, digita a linha digitável de um boleto, que preenche o valor e o vencimento. Legendas na tela repetem a narração.',
+    altCapa: 'Capa do Reels "Nota, comprovante e boleto lidos pelo Clarevo", com o trecho da tela "Nota lida" (dados fictícios).',
     ajustes: [
       'Na web da demonstração não há câmera: a nota e o comprovante são PDFs fictícios escolhidos no seletor de arquivos, e o boleto é uma linha digitável fictícia. Uma versão com a câmera do celular só pode ser gravada no aparelho, com o app das lojas.',
     ],
@@ -1042,7 +1042,7 @@ const PECAS = [
         chip: 'Exemplo fictício',
       },
       { modelo: 'chipsTexto', titulo: 'Critérios para comparar:', chips: ['Quais compromissos já existem?', 'Há taxas?', 'O dinheiro à vista comprometeria outro objetivo?'], grande: true },
-      { modelo: 'final', titulo: 'Compare custo e prazo com o contexto da sua vida. Na Clarevo, a calculadora *Parcelado ou à vista?* pode apoiar essa avaliação.' },
+      { modelo: 'final', titulo: 'Compare custo e prazo com o contexto da sua vida. No Clarevo, a calculadora *Parcelado ou à vista?* pode apoiar essa avaliação.' },
     ],
     legenda:
       'Duas condições de pagamento podem parecer semelhantes quando olhamos somente para a parcela.\n\nConsidere um produto anunciado por R$ 1.000 à vista ou em 10 pagamentos de R$ 120. O parcelamento soma R$ 1.200. A diferença nominal é de R$ 200, equivalente a 20% do preço à vista. Isso não corresponde, automaticamente, à taxa de juros mensal ou ao Custo Efetivo Total.\n\nA melhor escolha depende das condições da oferta e do que já está comprometido no seu orçamento. Pagar à vista pode reduzir o custo, mas também pode consumir uma reserva necessária. Parcelar distribui os pagamentos no tempo, mas cria compromissos futuros.\n\nO exemplo serve para comparar. A decisão deve considerar suas prioridades e os detalhes reais da proposta.',
@@ -1051,7 +1051,7 @@ const PECAS = [
       'Duas barras horizontais, a partir de zero e na mesma escala: à vista R$ 1.000; parcelado, 10 vezes de R$ 120, R$ 1.200. Exemplo fictício.',
       'Texto "Diferença nominal de R$ 200: 20% acima do preço à vista. Não é taxa de juros mensal nem CET."',
       'Três perguntas para comparar: quais compromissos já existem? Há taxas? O dinheiro à vista comprometeria outro objetivo?',
-      'Fundo azul: "Compare custo e prazo com o contexto da sua vida. Na Clarevo, a calculadora Parcelado ou à vista? pode apoiar essa avaliação."',
+      'Fundo azul: "Compare custo e prazo com o contexto da sua vida. No Clarevo, a calculadora Parcelado ou à vista? pode apoiar essa avaliação."',
     ],
     ajustes: ['Do Manual v2.2, exemplo B. A conclusão cita a calculadora "Parcelado ou à vista?", a do app e do site que compara pagar à vista e parcelado (e não "Antes de financiar", que é a conta da parcela, dos juros e do peso na renda de um financiamento).'],
     depende: [
@@ -1060,7 +1060,7 @@ const PECAS = [
     ],
     conferencia: [
       { afirmacao: '10 × R$ 120 = R$ 1.200; diferença nominal de R$ 200, 20% sobre o preço à vista.', situacao: 'Exemplo fictício, conta conferida', nota: 'Não afirmar CET ou juros mensais.' },
-      { afirmacao: 'Na Clarevo, a calculadora Parcelado ou à vista? pode apoiar essa avaliação.', situacao: 'Confirmado', nota: 'A calculadora "Parcelado ou à vista?" (grupo Compra do catálogo) existe no app e no site e compara o preço à vista com o parcelado.' },
+      { afirmacao: 'No Clarevo, a calculadora Parcelado ou à vista? pode apoiar essa avaliação.', situacao: 'Confirmado', nota: 'A calculadora "Parcelado ou à vista?" (grupo Compra do catálogo) existe no app e no site e compara o preço à vista com o parcelado.' },
     ],
   },
   {
@@ -1129,7 +1129,7 @@ const PECAS = [
     ajustes: ['Os passos do Playbook ("combinar um momento; reunir...") viraram imperativos, e "não supor que toda família divide renda do mesmo modo" virou a frase "Cada casa divide renda e responsabilidades do seu jeito". A legenda é nova.'],
     depende: [
       'Fora do calendário de dezembro: no plano, fica para janeiro de 2027. Capa só com texto, sem foto (decisão do Enzo de 27/11/2026).',
-      'Se a peça passar a citar a Família da Clarevo (D-055), conferir antes: a demonstração não tem Família de exemplo e não há gravação.',
+      'Se a peça passar a citar a Família do Clarevo (D-055), conferir antes: a demonstração não tem Família de exemplo e não há gravação.',
     ],
     conferencia: [{ afirmacao: 'Sem afirmação sobre o app.', situacao: 'Sem afirmação sobre o app', nota: 'Pauta educativa sobre conversa em casa; não cita a Família do app.' }],
   },
@@ -1140,33 +1140,33 @@ const PECAS = [
 // ---------------------------------------------------------------------------------------------------------------------------------
 /** tipos: preparo, carrossel, reel, integrante, trend, revisao, escuta, livre, decisao. */
 const CALENDARIO = [
-  { dia: 1, tipo: 'preparo', peca: 'Conta', formato: 'Configuração', objetivo: 'Perfil seguro e da Clarevo', acao: 'Criar a conta com o identificador @clarevo, contato de recuperação da equipe, autenticação em duas etapas e quem administra, publica e responde.', depende: 'Equipe: conta, acessos e responsáveis; guardar acessos em local restrito.' },
+  { dia: 1, tipo: 'preparo', peca: 'Conta', formato: 'Configuração', objetivo: 'Perfil seguro e do Clarevo', acao: 'Criar a conta com o identificador @clarevo, contato de recuperação da equipe, autenticação em duas etapas e quem administra, publica e responde.', depende: 'Equipe: conta, acessos e responsáveis; guardar acessos em local restrito.' },
   { dia: 2, tipo: 'preparo', peca: 'Perfil', formato: 'Configuração', objetivo: 'Primeira visita clara', acao: 'Subir avatar, nome, bio e link; criar os destaques; testar o link no navegador do Instagram.', depende: 'Equipe: publicar; conferir o limite do nome na conta e o link da bio.' },
   { dia: 3, tipo: 'preparo', peca: 'Produto', formato: 'Conferência', objetivo: 'Acesso e primeira tarefa conferidos', acao: 'Conferir a oferta (assinatura em breve, convite só para conhecer), a demonstração e a primeira tarefa; preencher a ficha de acesso.', depende: 'Produto: responsável a designar, versão e data do teste. Proprietária: oferta.' },
   { dia: 4, tipo: 'preparo', peca: 'P01 a P03', formato: 'Produção', objetivo: 'Três fixados prontos', acao: 'Montar P01, P02 e P03 no Canva e no Edits, com texto e telas conferidos; preparar Stories de apoio; conferir a leitura no celular.', depende: 'Marketing: Canva e Edits. Revisão da conferência.' },
   { dia: 5, tipo: 'carrossel', peca: 'P01', formato: 'Carrossel fixado, 6 páginas', objetivo: 'Compreensão do produto', acao: 'Ver o fixado Clarevo na prática (P02).', depende: 'Publicar e fixar; Stories de apoio levando à peça.' },
-  { dia: 6, tipo: 'reel', peca: 'P02', formato: 'Reel fixado', objetivo: 'Mostrar uma tarefa real', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Edição final no Edits; gravação refeita se a versão mudou; publicar e fixar.' },
-  { dia: 7, tipo: 'carrossel', peca: 'P03', formato: 'Carrossel fixado, 5 páginas', objetivo: 'Orientar a oferta atual', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Link da bio conferido no navegador do Instagram; publicar e fixar.' },
+  { dia: 6, tipo: 'reel', peca: 'P02', formato: 'Reel fixado', objetivo: 'Mostrar uma tarefa real', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Edição final no Edits; gravação refeita se a versão mudou; publicar e fixar.' },
+  { dia: 7, tipo: 'carrossel', peca: 'P03', formato: 'Carrossel fixado, 5 páginas', objetivo: 'Orientar a oferta atual', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Link da bio conferido no navegador do Instagram; publicar e fixar.' },
   { dia: 8, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories com a sequência de apoio (pergunta, explicação, ação) levando ao fixado.', depende: 'Marketing: Stories com recursos nativos (enquete e caixa de perguntas).' },
   { dia: 9, tipo: 'carrossel', peca: 'P04', formato: 'Carrossel, 5 páginas', objetivo: 'Entender a diferença', acao: 'Salvar a sequência de conferência.', depende: 'Montar no Canva; publicar; registrar salvamentos.' },
   { dia: 10, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories de apoio à P04; ler e responder perguntas em dia útil.', depende: 'Quem responde: rotina de leitura e horário real de atendimento.' },
-  { dia: 11, tipo: 'reel', peca: 'P05', formato: 'Reel', objetivo: 'Demonstrar orçamento', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Fluxo validado na versão atual; edição final; publicar.' },
+  { dia: 11, tipo: 'reel', peca: 'P05', formato: 'Reel', objetivo: 'Demonstrar orçamento', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Fluxo validado na versão atual; edição final; publicar.' },
   { dia: 12, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories de apoio à P05.', depende: 'Marketing.' },
   { dia: 13, tipo: 'carrossel', peca: 'R01', formato: 'Carrossel, 5 páginas', objetivo: 'Ler o mês com o calendário', acao: 'Usar as perguntas na próxima revisão.', depende: 'Montar no Canva; publicar; registrar salvamentos.' },
   { dia: 14, tipo: 'revisao', peca: 'Revisão D14', formato: 'Reunião curta', objetivo: 'Compreensão, visitas, acessos, cadastros e primeira tarefa', acao: 'Conferir os números do painel do Instagram e as contagens do app; anotar a pergunta externa mais frequente e o principal obstáculo.', depende: 'Equipe: relatório semanal; "não medido" onde não houver dado.' },
   { dia: 15, tipo: 'escuta', peca: 'Stories', formato: 'Stories e escuta', objetivo: 'Recolher dúvidas', acao: 'Caixa de perguntas nativa: qual parte você gostaria de entender melhor? Sem dados pessoais.', depende: 'Quem responde; a resposta padrão da equipe.' },
   { dia: 16, tipo: 'carrossel', peca: 'P07', formato: 'Carrossel, 5 páginas', objetivo: 'Comparar compromisso e preço', acao: 'Guardar o roteiro de perguntas.', depende: 'Montar no Canva; publicar; registrar salvamentos e compartilhamentos.' },
   { dia: 17, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories de apoio à P07.', depende: 'Marketing.' },
-  { dia: 18, tipo: 'reel', peca: 'P08', formato: 'Reel', objetivo: 'Demonstrar o fluxo de meta', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Fluxo validado; edição final; publicar.' },
+  { dia: 18, tipo: 'reel', peca: 'P08', formato: 'Reel', objetivo: 'Demonstrar o fluxo de meta', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Fluxo validado; edição final; publicar.' },
   { dia: 19, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories de apoio à P08.', depende: 'Marketing.' },
-  { dia: 20, tipo: 'reel', peca: 'N02', formato: 'Reel', objetivo: 'Mostrar a compra de mercado no orçamento', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Decisão do Enzo sobre o botão "Escanear nota fiscal" que aparece na tela; edição final no Edits e capa no Canva; conferir o `.srt`; publicar.' },
+  { dia: 20, tipo: 'reel', peca: 'N02', formato: 'Reel', objetivo: 'Mostrar a compra de mercado no orçamento', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Decisão do Enzo sobre o botão "Escanear nota fiscal" que aparece na tela; edição final no Edits e capa no Canva; conferir o `.srt`; publicar.' },
   { dia: 21, tipo: 'revisao', peca: 'Revisão D21', formato: 'Reunião curta', objetivo: 'Que explicação repetir e que atrito corrigir no acesso ou no app', acao: 'Decidir o que repetir e corrigir.', depende: 'Equipe; produto para o atrito encontrado.' },
   { dia: 22, tipo: 'escuta', peca: 'Stories', formato: 'Stories e escuta', objetivo: 'Recolher dúvidas', acao: 'Caixa de perguntas nativa; transformar dúvidas recorrentes em pauta.', depende: 'Quem responde.' },
   { dia: 23, tipo: 'carrossel', peca: 'P10', formato: 'Carrossel, 6 páginas', objetivo: 'Ensinar a revisar o orçamento', acao: 'Fazer a revisão com seus registros.', depende: 'Conferir período e campos da captura; montar no Canva; publicar.' },
   { dia: 24, tipo: 'livre', peca: 'Stories', formato: 'Stories de apoio', objetivo: 'Contexto e escuta', acao: 'Stories de apoio à P10.', depende: 'Marketing.' },
   { dia: 25, tipo: 'livre', peca: 'Sem publicação', formato: 'Pausa', objetivo: 'Véspera de Natal', acao: 'Sem publicação no feed. Responder perguntas em dia útil.', depende: 'Quem responde.' },
   { dia: 26, tipo: 'livre', peca: 'Sem publicação', formato: 'Pausa', objetivo: 'Natal', acao: 'Sem publicação no feed. Conferir os preços da N01 com a página Planos do site antes do D27.', depende: 'Conferência dos preços.' },
-  { dia: 27, tipo: 'carrossel', peca: 'N01', formato: 'Carrossel, 5 páginas', objetivo: 'Dizer os planos e os preços, com as palavras do site', acao: 'Conhecer a Clarevo pelo link da bio.', depende: 'Preços conferidos com o site no dia; sem convite para assinar; montar no Canva; publicar.' },
+  { dia: 27, tipo: 'carrossel', peca: 'N01', formato: 'Carrossel, 5 páginas', objetivo: 'Dizer os planos e os preços, com as palavras do site', acao: 'Conhecer o Clarevo pelo link da bio.', depende: 'Preços conferidos com o site no dia; sem convite para assinar; montar no Canva; publicar.' },
   { dia: 28, tipo: 'revisao', peca: 'Revisão D28', formato: 'Reunião curta', objetivo: 'O que trouxe perguntas externas, cadastros e primeira tarefa', acao: 'Comparar os números; separar equipe e pessoas de fora.', depende: 'Equipe; contagens do app lidas pela equipe no SQL Editor.' },
   { dia: 29, tipo: 'decisao', peca: 'Revisão D29', formato: 'Stories, escuta e decisão', objetivo: 'Há evidência para ampliar a distribuição? Quais temas repetir e quais peças refazer', acao: 'Recolher dúvidas, revisar as peças e decidir os temas a repetir e a cadência do próximo ciclo. Antes de ampliar: destino funcionando, mensagem compreendida por pessoas de fora e canal de ajuda pronto.', depende: 'Proprietária e equipe; relatório do ciclo, com "não medido" onde não houver dado.' },
   { dia: 30, tipo: 'carrossel', peca: 'F01', formato: 'Carrossel, 7 páginas', objetivo: 'Organizar o mês sem tentar resolver tudo de uma vez', acao: 'Escolher uma pergunta e começar por ela.', depende: 'Montar no Canva; publicar; registrar salvamentos.' },

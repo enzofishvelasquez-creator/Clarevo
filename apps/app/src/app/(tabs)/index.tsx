@@ -249,7 +249,7 @@ export default function ResumoScreen() {
           <FlashBanner message={notice} />
           {/*
             Fila dos avisos temporários (pedido do Enzo em 12/11/2026, `components/notice-queue.tsx`): um por vez, nesta ordem:
-            "Seus últimos meses", "Primeiros passos", a comemoração do nível, o mês dentro do orçamento e "Como você conheceu a
+            "Seus últimos meses", "Primeiros passos", a comemoração do nível, o mês dentro do orçamento e "Como você conheceu o
             Clarevo?". Os avisos da assinatura e dos termos e o lembrete de valor extra ficam fora da fila e aparecem sempre. A fila
             espera a faixa e os Primeiros passos carregarem.
           */}

@@ -286,7 +286,7 @@ function paginaDaCalculadora(info, { valores, estado = estadoEmVigor() }) {
 
   const sem = `<noscript>
 <div class="calc-sem-js">
-<p><strong>Esta calculadora precisa de JavaScript</strong> para fazer a conta no seu navegador, sem enviar nada. Sem ele, veja o exemplo mais abaixo e a lista do que ela pede${linkDoOutroApp ? `, ou use a ${linkDoOutroApp} da Clarevo` : ''}.</p>
+<p><strong>Esta calculadora precisa de JavaScript</strong> para fazer a conta no seu navegador, sem enviar nada. Sem ele, veja o exemplo mais abaixo e a lista do que ela pede${linkDoOutroApp ? `, ou use a ${linkDoOutroApp} do Clarevo` : ''}.</p>
 <h3>O que ela pede</h3>
 <ul>
 ${listaDeCampos(info.slug)}
@@ -323,7 +323,7 @@ ${temas.map((t) => cartaoDoTema(arquivo, t)).join('\n')}
     bloco(
       `<h2 id="calcular">Faça a conta</h2>
 ${NOTA_DO_NUMERO[info.slug] ? `${NOTA_DO_NUMERO[info.slug](u)}\n` : ''}<div class="calc" data-calculadora="${esc(info.slug)}">
-<p class="calc-carregando">Carregando a calculadora. Se ela não aparecer, o seu navegador pode estar bloqueando o JavaScript deste site.${linkDoOutroApp ? ` Você também pode usar a ${linkDoOutroApp} da Clarevo.` : ''}</p>
+<p class="calc-carregando">Carregando a calculadora. Se ela não aparecer, o seu navegador pode estar bloqueando o JavaScript deste site.${linkDoOutroApp ? ` Você também pode usar a ${linkDoOutroApp} do Clarevo.` : ''}</p>
 </div>
 ${sem}
 ${avisoDaConta(c, info.slug)}`,

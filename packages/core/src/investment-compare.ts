@@ -6,7 +6,7 @@ import { INVESTMENT_TAX_RULES, iofRate, regressiveRate } from './investment-tax'
  * Comparar rendimentos líquidos (D-099, `docs/49_ESTUDO_INVESTIMENTOS.md`, item 10): o mesmo valor e o mesmo prazo em até quatro opções
  * genéricas, com as taxas que a pessoa recebeu ou quer testar, e o líquido de cada uma (imposto pela tabela regressiva e IOF nos primeiros
  * 30 dias). Sem instituição, sem ranking e sem "melhor opção": as opções aparecem na ordem em que a pessoa as montou. O CDI e o IPCA são
- * hipóteses digitadas; a Clarevo não sugere taxa.
+ * hipóteses digitadas; o Clarevo não sugere taxa.
  */
 
 export type CompareOptionKind = 'cdi_tributado' | 'cdi_isento' | 'ipca_tributado' | 'prefixado_tributado' | 'prefixado_isento';

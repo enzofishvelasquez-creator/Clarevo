@@ -140,7 +140,7 @@ export function asksGoalOnMovement(kind: InvestmentMovement['kind'], editing: bo
 
 export const MOVEMENT_GOAL_TEXT = {
   label: 'Somar a uma meta? (opcional)',
-  hint: 'Se este dinheiro foi para uma meta, a Clarevo registra nela um aporte com o mesmo valor e a mesma data. Nada vem marcado; toque de novo para desmarcar.',
+  hint: 'Se este dinheiro foi para uma meta, o Clarevo registra nela um aporte com o mesmo valor e a mesma data. Nada vem marcado; toque de novo para desmarcar.',
   /** Observação do aporte na meta (até 80 caracteres: o nome do investimento tem até 40). */
   note: (kind: 'rendimento' | 'resgate', investmentName: string) => (kind === 'rendimento' ? `Rendimento de ${investmentName}` : `Resgate de ${investmentName}`),
   /** "Rendimento registrado. Aporte de R$ 12,50 registrado na meta Viagem de férias." */

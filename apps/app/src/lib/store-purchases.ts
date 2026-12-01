@@ -2,7 +2,7 @@
  * Compra da assinatura pelas lojas (D-090), no iPhone e no Android, pelo SDK do RevenueCat (`react-native-purchases`). A versão web
  * (`store-purchases.web.ts`) não tem nada disso: na web a assinatura é pelo Asaas (D-084), e o pacote nativo fica fora do site.
  *
- * O SDK é configurado, já com o identificador da conta da Clarevo (o mesmo `persons.id`, um código aleatório; nunca nome nem e-mail),
+ * O SDK é configurado, já com o identificador da conta do Clarevo (o mesmo `persons.id`, um código aleatório; nunca nome nem e-mail),
  * quando a pessoa toca em assinar, mudar de plano ou "Restaurar compras" e, depois disso, a cada abertura do app (`warmUpStore`): a
  * compra que termina fora da tela (pagamento pendente que a loja confirma depois, assinatura refeita pela própria loja, envio que
  * falhou) só chega ao RevenueCat, e no Google só é confirmada antes de a loja devolver o dinheiro, com o SDK configurado. Quem só olha
@@ -192,7 +192,7 @@ export async function buyPlan(personId: string, choice: StoreChoice, current: St
 }
 
 /**
- * "Restaurar compras": liga à conta da Clarevo a assinatura que a conta da loja já tem (em outro aparelho ou antes de reinstalar), mensal
+ * "Restaurar compras": liga à conta do Clarevo a assinatura que a conta da loja já tem (em outro aparelho ou antes de reinstalar), mensal
  * ou anual.
  */
 export async function restorePurchases(personId: string): Promise<StoreRestoreResult> {

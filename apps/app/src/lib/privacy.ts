@@ -40,7 +40,7 @@ export const PRIVACY_TEXT = {
     'Ao abrir o app, o aparelho pede a digital, o rosto ou a senha do aparelho antes de mostrar os seus dados. Você pode mudar quando quiser em Conta, Privacidade neste aparelho.',
   offerAccept: 'Pedir biometria',
   offerDecline: 'Agora não',
-  lockTitle: 'Desbloquear o app da Clarevo',
+  lockTitle: 'Desbloquear o app do Clarevo',
   lockBody: 'Use a biometria ou a senha do aparelho para ver seus dados.',
   unlock: 'Desbloquear',
   unlockFailed: 'Não foi possível confirmar agora. Tente de novo.',

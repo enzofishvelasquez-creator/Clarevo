@@ -45,14 +45,14 @@ export const COMPROVANTE_TEXT = {
   chooseGallery: 'Escolher um print ou foto da galeria',
   chooseCamera: 'Tirar uma foto',
   /** Na folha de Anotar gasto, abaixo da frase de privacidade da nota. */
-  sheetPrivacy: 'Comprovante em PDF ou imagem: lido aqui no aparelho e não guardado. A Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.',
+  sheetPrivacy: 'Comprovante em PDF ou imagem: lido aqui no aparelho e não guardado. O Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.',
   working: 'Lendo o comprovante aqui no aparelho…',
   readTitle: 'Comprovante lido',
   readAnnounce: 'Comprovante lido',
   readAgain: 'Ler outro comprovante',
   undoRead: 'Desfazer leitura',
-  filled: 'A Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.',
-  privacy: 'O arquivo foi lido aqui no aparelho e não é guardado. A Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.',
+  filled: 'O Clarevo preencheu o que o comprovante informa. Confira e toque em Salvar.',
+  privacy: 'O arquivo foi lido aqui no aparelho e não é guardado. O Clarevo não guarda CPF, CNPJ, chave Pix, conta nem códigos do comprovante.',
   messageLabel: 'Mensagem do comprovante',
   lastTimeLegend: 'Como da última vez com este nome',
   nameLegend: 'Nome lido do comprovante',
@@ -77,7 +77,7 @@ export const COMPROVANTE_TEXT = {
   /** Nota de serviço (NFS-e, D-079): a tela decide de que lado a pessoa está. */
   note: {
     readTitle: 'Nota de serviço lida',
-    filled: 'A Clarevo preencheu o que a nota informa. Confira e toque em Salvar.',
+    filled: 'O Clarevo preencheu o que a nota informa. Confira e toque em Salvar.',
     legend: 'Número e nome lidos da nota',
     /** Descrição quando a nota não traz número nem nome. */
     fallback: 'Nota fiscal de serviço',
@@ -87,7 +87,7 @@ export const COMPROVANTE_TEXT = {
     missingAmount: 'O valor não apareceu na nota. Digite o valor.',
     missingDay: 'A data de emissão não apareceu na nota. Escolha o dia.',
     futureDay: 'A data da nota ainda não chegou. Escolha o dia.',
-    privacy: 'A nota foi lida aqui no aparelho e não é guardada. A Clarevo não guarda CPF, CNPJ, endereço nem a chave da nota.',
+    privacy: 'A nota foi lida aqui no aparelho e não é guardada. O Clarevo não guarda CPF, CNPJ, endereço nem a chave da nota.',
   },
   /** Tipo trocado: o comprovante é do outro lado. */
   switchToIncome: 'É um recebimento',
@@ -95,8 +95,8 @@ export const COMPROVANTE_TEXT = {
   /** Erros da leitura do PDF, um por causa. */
   errors: {
     texto_vazio: 'Este PDF não tem texto para ler. Ele pode ser uma foto do comprovante. Digite os dados à mão.',
-    nota_fiscal: 'Esta é uma nota fiscal de produto. Para anotar uma compra com nota, use Escanear nota fiscal em Anotar gasto. Aqui a Clarevo lê comprovantes, holerites e notas de serviço.',
-    nao_e_comprovante: 'A Clarevo não reconheceu um comprovante neste PDF. Confira se é o comprovante de um Pix, de uma TED, de um boleto ou de um pagamento.',
+    nota_fiscal: 'Esta é uma nota fiscal de produto. Para anotar uma compra com nota, use Escanear nota fiscal em Anotar gasto. Aqui o Clarevo lê comprovantes, holerites e notas de serviço.',
+    nao_e_comprovante: 'O Clarevo não reconheceu um comprovante neste PDF. Confira se é o comprovante de um Pix, de uma TED, de um boleto ou de um pagamento.',
   } satisfies Record<ComprovanteErrorCode, string>,
   pdf: {
     tooBig: 'Este PDF é grande demais para ler aqui. Digite os dados à mão.',

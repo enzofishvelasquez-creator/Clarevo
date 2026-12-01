@@ -7,7 +7,7 @@
  * do app (`packages/core/src/business.ts`, `business-receivables.ts` e `mei-reminders.ts`).
  *
  * Nada do Clarevo Plus aparece (D-113 item 7, D-116, D-123 e D-124): nem negócio compartilhado, nem sócios, ajudantes, papéis, vários
- * negócios ou o acesso de quem cuida da contabilidade. A Clarevo não calcula imposto, não diz o que declarar e não faz contabilidade (a
+ * negócios ou o acesso de quem cuida da contabilidade. O Clarevo não calcula imposto, não diz o que declarar e não faz contabilidade (a
  * frase do app). O limite do MEI aparece sem o valor: o número e a data da regra ficam no app, que é quem os mantém.
  */
 const { esc } = require('../texto');
@@ -39,7 +39,7 @@ const LEVE_E_SO_SEU = [
   'Incluído na assinatura, no plano Individual e no Família: um negócio por pessoa, sem custo a mais.',
   'Só quem criou o negócio vê o negócio. A Família não vê o negócio, e o negócio não vê a Família.',
   'Metas e Investir ficam no Pessoal. Pelo Telegram, comece a mensagem com a palavra negócio para anotar no negócio, como negócio material 120.',
-  'A Clarevo não faz contabilidade, não calcula imposto e não diz o que declarar: os valores são os que você anota.',
+  'O Clarevo não faz contabilidade, não calcula imposto e não diz o que declarar: os valores são os que você anota.',
 ];
 
 const lista = (itens) => `<ul class="como-funciona lista-marcada">\n${itens.map((i) => `<li>${esc(i)}</li>`).join('\n')}\n</ul>`;
@@ -101,7 +101,7 @@ ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
   return montarPagina({
     arquivo: ARQUIVO,
     titulo: 'App para MEI e quem trabalha por conta',
-    descricao: 'O Espaço Negócio da Clarevo separa o dinheiro do negócio do da casa: categorias do negócio, retirada para o Pessoal, a receber e o limite do MEI.',
+    descricao: 'O Espaço Negócio do Clarevo separa o dinheiro do negócio do da casa: categorias do negócio, retirada para o Pessoal, a receber e o limite do MEI.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,

@@ -433,13 +433,13 @@ export const BUSINESS_INVITE_TEXT = {
   copy: 'Copiar link',
   copied: 'Link copiado.',
   shareFailed: 'Não foi possível abrir o compartilhamento. Copie o link e envie como preferir.',
-  shareMessage: (businessName: string, link: string): string => `Convite para o negócio ${businessName} na Clarevo: ${link}`,
+  shareMessage: (businessName: string, link: string): string => `Convite para o negócio ${businessName} no Clarevo: ${link}`,
   shareTitle: 'Convite para o negócio',
   done: 'Concluir',
   /** Aceitar. */
   title: 'Convite para um negócio',
   signedOut:
-    'Você recebeu um convite para um negócio na Clarevo. Entre ou crie sua conta para ver quem convidou e aceitar. Depois você volta para este convite.',
+    'Você recebeu um convite para um negócio no Clarevo. Entre ou crie sua conta para ver quem convidou e aceitar. Depois você volta para este convite.',
   enter: 'Entrar',
   createAccount: 'Criar conta',
   loading: 'Conferindo o convite…',
@@ -458,7 +458,7 @@ export const BUSINESS_INVITE_TEXT = {
     'Acompanhar como Contabilidade não conta na regra de um negócio por vez: você pode acompanhar vários negócios e ter o seu. O negócio fica em Conta, em "Negócios que você acompanha", fora dos seus espaços.',
   /** Em "Convidar para o negócio", com a opção "Contabilidade". */
   accountantInviteNote:
-    'Para o escritório ou a pessoa que cuida da contabilidade do negócio. Não conta nas 6 pessoas: são até 3 acessos de Contabilidade. A Clarevo não faz contabilidade: ela só mostra o que foi anotado.',
+    'Para o escritório ou a pessoa que cuida da contabilidade do negócio. Não conta nas 6 pessoas: são até 3 acessos de Contabilidade. O Clarevo não faz contabilidade: ele só mostra o que foi anotado.',
   accept: 'Aceitar convite',
   accepting: 'Aceitando…',
   notNow: 'Agora não',
@@ -582,13 +582,13 @@ export const ACCOUNTING_TEXT = {
   goBack: 'Voltar para Conta',
   yearTitle: 'Resumo do ano',
   readOnly: 'Só leitura: você vê e exporta, sem anotar nem mudar nada.',
-  notAdvice: 'Os valores são os que as pessoas do negócio anotaram. A Clarevo não faz contabilidade nem cálculo de impostos.',
+  notAdvice: 'Os valores são os que as pessoas do negócio anotaram. O Clarevo não faz contabilidade nem cálculo de impostos.',
   meiNote: 'Pela data de cada entrada. Os valores são os que as pessoas do negócio anotaram e não são uma declaração pronta.',
   export: 'Exportar os lançamentos',
-  exportHint: 'A exportação que já existe na Clarevo, com este negócio: planilha ou PDF, montados neste aparelho.',
+  exportHint: 'A exportação que já existe no Clarevo, com este negócio: planilha ou PDF, montados neste aparelho.',
   /** A tela de exportar aberta pela Contabilidade: o título e a introdução (o resto é a exportação de sempre, com este negócio). */
   exportIntro:
-    'Leve os lançamentos deste negócio para uma planilha ou guarde um resumo em PDF. O arquivo é montado neste aparelho, com os registros que o app já lê. A Clarevo não guarda cópia dele.',
+    'Leve os lançamentos deste negócio para uma planilha ou guarde um resumo em PDF. O arquivo é montado neste aparelho, com os registros que o app já lê. O Clarevo não guarda cópia dele.',
   leave: 'Deixar de acompanhar',
   leaveTitle: (name: string): string => `Deixar de acompanhar ${name}?`,
   leaveBody: 'Você deixa de ver este negócio na hora. Nada muda nos lançamentos do negócio, e quem administra pode convidar você de novo.',

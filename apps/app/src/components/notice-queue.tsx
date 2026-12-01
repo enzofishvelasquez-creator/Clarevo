@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 /**
  * A fila dos avisos temporários do Resumo (pedido do Enzo em 12/11/2026: "definir uma ordem e um limite para não poluir"). Cada aviso
  * diz se quer aparecer (`useNotice`) e a fila deixa aparecer só os primeiros, na ordem combinada, até o limite: hoje, um por vez, como
- * já era a regra de "Seus últimos meses", "Primeiros passos" e "Como você conheceu a Clarevo?". O aviso que espera aparece quando o da
+ * já era a regra de "Seus últimos meses", "Primeiros passos" e "Como você conheceu o Clarevo?". O aviso que espera aparece quando o da
  * frente some (concluído, dispensado ou fechado). Ficam fora da fila e aparecem sempre: os avisos da assinatura e dos termos e o lembrete
  * de valor extra, que a própria pessoa pediu. Enquanto a faixa e os Primeiros passos ainda carregam (`hold`), nenhum aviso da fila
  * aparece, para nada surgir e sumir logo depois.

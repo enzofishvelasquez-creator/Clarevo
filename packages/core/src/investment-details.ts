@@ -5,11 +5,11 @@ import type { InvestmentKind } from './investments';
 
 /**
  * Ficha ampliada do investimento (D-099, `docs/49_ESTUDO_INVESTIMENTOS.md`, item 0): campos opcionais que dizem o que é cada
- * investimento. A partir deles a Clarevo deduz a regra de imposto e a garantia, divide a carteira, lista vencimentos e estima o valor
+ * investimento. A partir deles o Clarevo deduz a regra de imposto e a garantia, divide a carteira, lista vencimentos e estima o valor
  * pela taxa contratada. Tudo é o que a pessoa registrou: nada aqui recomenda produto, classe, instituição nem momento.
  *
  * Os títulos públicos usam os nomes oficiais do Tesouro Nacional (decisão do Enzo, 13/11/2026). O nome da instituição é digitado pela
- * pessoa; a Clarevo nunca oferece lista de instituições. Regras repetidas no banco (migração 0035, `clarevo_validate_investment_details`).
+ * pessoa; o Clarevo nunca oferece lista de instituições. Regras repetidas no banco (migração 0035, `clarevo_validate_investment_details`).
  */
 
 export type InvestmentSubkind =
@@ -163,7 +163,7 @@ export interface InvestmentDetails {
   liquidityDays: number | null;
   /**
    * Quantidade de títulos ou de cotas em milionésimos (D-099, itens 19 e 20): 530000 = 0,53 título; 1234567890 = 1.234,56789 cotas. Só em
-   * títulos públicos e fundos; com ela, a Clarevo mostra o valor pelo preço público do título ou pela cota do fundo.
+   * títulos públicos e fundos; com ela, o Clarevo mostra o valor pelo preço público do título ou pela cota do fundo.
    */
   quantityMicro: number | null;
   /** CNPJ do fundo, só os 14 caracteres (números, ou letras e números no CNPJ alfanumérico), para buscar a cota no Informe Diário da CVM. */
@@ -341,7 +341,7 @@ export function hasRateStep(d: Pick<InvestmentDetails, 'rateUntil' | 'rateAfterB
  * - come_cotas: fundos com come-cotas em maio e novembro (renda fixa e multimercado);
  * - venda: imposto sobre o ganho na venda (ações, BDR, ETF, FII, Fiagro e fundo de ações no resgate);
  * - previdencia: depende do regime escolhido no contrato;
- * - cripto: regra própria, sem cálculo na Clarevo.
+ * - cripto: regra própria, sem cálculo no Clarevo.
  */
 export type TaxRegime = 'isento' | 'regressiva' | 'come_cotas' | 'venda' | 'previdencia' | 'cripto';
 
@@ -701,7 +701,7 @@ export function liquiditySummary(d: Pick<InvestmentDetails, 'liquidity' | 'liqui
 
 export const DETAILS_TEXT = {
   sectionTitle: 'Mais detalhes (opcional)',
-  sectionHint: 'Com estes dados, a Clarevo mostra vencimentos, a garantia do FGC, o imposto estimado e o valor pela taxa que você contratou.',
+  sectionHint: 'Com estes dados, o Clarevo mostra vencimentos, a garantia do FGC, o imposto estimado e o valor pela taxa que você contratou.',
   subkindLabel: 'Qual é o investimento?',
   subkindNone: 'Prefiro não dizer',
   institutionLabel: 'Onde está',
@@ -724,8 +724,8 @@ export const DETAILS_TEXT = {
   quantityLabel: (kind: InvestmentKind) => (kind === 'fundos' ? 'Quantidade de cotas (opcional)' : 'Quantidade de títulos (opcional)'),
   quantityHint: (kind: InvestmentKind) =>
     kind === 'fundos'
-      ? 'Como está no extrato, por exemplo 1.234,567891. Com o CNPJ, a Clarevo mostra o valor pela cota publicada pela CVM.'
-      : 'Como está no extrato, por exemplo 0,53. Com o vencimento, a Clarevo mostra o valor pelo preço publicado pelo Tesouro Nacional.',
+      ? 'Como está no extrato, por exemplo 1.234,567891. Com o CNPJ, o Clarevo mostra o valor pela cota publicada pela CVM.'
+      : 'Como está no extrato, por exemplo 0,53. Com o vencimento, o Clarevo mostra o valor pelo preço publicado pelo Tesouro Nacional.',
   fundCnpjLabel: 'CNPJ do fundo (opcional)',
   fundCnpjHint: 'Está na lâmina do fundo ou no extrato da corretora, como 00.000.000/0001-00.',
   /** Taxa com data de fim e condição (D-104, item 13). */

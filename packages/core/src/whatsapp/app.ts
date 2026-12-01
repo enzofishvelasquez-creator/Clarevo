@@ -2,7 +2,7 @@ import { formatWhatsAppCode } from './mensagem';
 import { WHATSAPP_CODE_MINUTES } from './respostas';
 
 /**
- * Número da Clarevo no WhatsApp (D-076): só algarismos, com o país. Null: a tela só explica. No piloto fechado, é o número de teste que a
+ * Número do Clarevo no WhatsApp (D-076): só algarismos, com o país. Null: a tela só explica. No piloto fechado, é o número de teste que a
  * Meta dá (atende só os até 5 números cadastrados no app da Meta); o número próprio entra quando abrir a todos (docs/32, seção 5).
  */
 export const WHATSAPP_NUMBER: string | null = '15552087378';
@@ -47,7 +47,7 @@ export function whatsappActivationText(code: string): string {
   return `Ativar ${formatWhatsAppCode(code)}`;
 }
 
-/** Link que abre a conversa com a Clarevo já com o texto de ativar (wa.me, o link oficial do WhatsApp). */
+/** Link que abre a conversa com o Clarevo já com o texto de ativar (wa.me, o link oficial do WhatsApp). */
 export function whatsappChatLink(number: string, code: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(whatsappActivationText(code))}`;
 }
@@ -75,7 +75,7 @@ export interface ChatScreenText {
   codeTitle: string;
   codeHelp: string;
   openChat: string;
-  /** Onde achar a Clarevo no canal: o número do WhatsApp ou o @ do bot do Telegram. */
+  /** Onde achar o Clarevo no canal: o número do WhatsApp ou o @ do bot do Telegram. */
   targetLabel: (target: string) => string;
   codeLost: string;
   checkLinked: string;
@@ -110,20 +110,20 @@ export interface ChatScreenText {
 /** Textos da tela Conta > WhatsApp. */
 export const WHATSAPP_TEXT = {
   cardTitle: 'WhatsApp',
-  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para a Clarevo.',
+  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para o Clarevo.',
   cardOpen: 'Anotar pelo WhatsApp',
   cardLinked: (space: string) => `Ligado ao espaço ${space}.`,
   title: 'WhatsApp',
   intro:
-    'Mande uma mensagem como "mercado 52,30" para a Clarevo e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',
+    'Mande uma mensagem como "mercado 52,30" para o Clarevo e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',
   textOnly: 'Por enquanto, só mensagens escritas. O microfone do teclado do celular transforma a sua fala em texto antes de enviar.',
   spaceLabel: 'Anotar no espaço',
   generate: 'Gerar código',
   generating: 'Gerando…',
   codeTitle: 'Seu código',
-  codeHelp: `Mande "Ativar" e o código para a Clarevo no WhatsApp, do número que você vai usar. O código vale por ${WHATSAPP_CODE_MINUTES} minutos e serve uma vez.`,
+  codeHelp: `Mande "Ativar" e o código para o Clarevo no WhatsApp, do número que você vai usar. O código vale por ${WHATSAPP_CODE_MINUTES} minutos e serve uma vez.`,
   openChat: 'Abrir o WhatsApp com a mensagem pronta',
-  targetLabel: (n: string) => `Número da Clarevo: ${formatWhatsAppNumber(n)}`,
+  targetLabel: (n: string) => `Número do Clarevo: ${formatWhatsAppNumber(n)}`,
   codeLost: 'O código já foi mostrado. Gere outro.',
   checkLinked: 'Já mandei a mensagem',
   linkedTitle: 'WhatsApp ligado',
@@ -150,10 +150,10 @@ export const WHATSAPP_TEXT = {
   unlinked: 'WhatsApp desligado.',
   privacyTitle: 'Privacidade',
   privacy:
-    'As mensagens passam pelos servidores da Meta, empresa dona do WhatsApp. A Clarevo guarda só o que você anotou, como qualquer registro do app. O texto das mensagens e o seu número não ficam guardados: do número, só um resumo feito com uma chave secreta, para reconhecer quem escreve.',
+    'As mensagens passam pelos servidores da Meta, empresa dona do WhatsApp. O Clarevo guarda só o que você anotou, como qualquer registro do app. O texto das mensagens e o seu número não ficam guardados: do número, só um resumo feito com uma chave secreta, para reconhecer quem escreve.',
   error: 'Não foi possível concluir agora. Tente de novo.',
   demo: 'Na demonstração, o WhatsApp não é ligado.',
-  notReady: 'O número da Clarevo no WhatsApp ainda está sendo preparado.',
+  notReady: 'O número do Clarevo no WhatsApp ainda está sendo preparado.',
   openFailed: 'Não foi possível abrir o WhatsApp neste aparelho. Mande a mensagem com o código para o número acima.',
   linkedNow: 'Pronto, o WhatsApp está ligado.',
   notYet: 'Ainda não chegou a mensagem com o código. Confira se mandou do número que vai usar e tente de novo em alguns segundos.',

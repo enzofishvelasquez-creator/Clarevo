@@ -23,7 +23,7 @@ function paginaEmpresas({ valores, img }) {
   const u = (d) => rel(ARQUIVO, d);
 
   const capa = `<h1>Bem-estar financeiro também faz parte do cuidado com sua equipe.</h1>
-<p class="lead">Conheça a proposta da Clarevo para apoiar a organização financeira das pessoas da equipe e integrar esse cuidado ao programa de bem-estar da empresa.</p>
+<p class="lead">Conheça a proposta do Clarevo para apoiar a organização financeira das pessoas da equipe e integrar esse cuidado ao programa de bem-estar da empresa.</p>
 <div class="acoes">
 <a class="botao botao-principal" href="#apresentacao">Solicitar apresentação</a>
 <a class="botao botao-suave" href="#o-que-ve">O que a empresa vê</a>
@@ -32,8 +32,8 @@ function paginaEmpresas({ valores, img }) {
   const brutas = [
     bloco(
       `<h2 id="bem-estar">O cuidado financeiro dentro do programa de bem-estar</h2>
-<p class="lead-bloco">A empresa oferece a Clarevo a quem trabalha com ela e acompanha só as vagas, os convites e as licenças. Cada pessoa usa o app para organizar o mês e acompanhar decisões financeiras pessoais e familiares, e mantém a privacidade das próprias finanças.</p>
-<p class="texto-bloco"><strong>O que a proposta inclui hoje:</strong> uma licença da Clarevo para cada pessoa convidada, o painel de convites e licenças e o relatório de adesão, só com contagens. Escopo, implantação, privacidade e condições comerciais são combinados na apresentação.</p>`,
+<p class="lead-bloco">A empresa oferece o Clarevo a quem trabalha com ela e acompanha só as vagas, os convites e as licenças. Cada pessoa usa o app para organizar o mês e acompanhar decisões financeiras pessoais e familiares, e mantém a privacidade das próprias finanças.</p>
+<p class="texto-bloco"><strong>O que a proposta inclui hoje:</strong> uma licença do Clarevo para cada pessoa convidada, o painel de convites e licenças e o relatório de adesão, só com contagens. Escopo, implantação, privacidade e condições comerciais são combinados na apresentação.</p>`,
       { rotulo: 'bem-estar' },
     ),
     bloco(
@@ -68,13 +68,13 @@ function paginaEmpresas({ valores, img }) {
       `<h2 id="como-funciona">Como funciona</h2>
 <p class="lead-bloco">Em cinco passos, do contrato ao acompanhamento.</p>
 <ol class="passos">
-<li><h3>Contrato</h3><p>A equipe da Clarevo cadastra a empresa, o contrato (plano, vagas, início e fim) e a primeira pessoa administradora. Não há cadastro aberto.</p></li>
+<li><h3>Contrato</h3><p>A equipe do Clarevo cadastra a empresa, o contrato (plano, vagas, início e fim) e a primeira pessoa administradora. Não há cadastro aberto.</p></li>
 <li><h3>Vagas</h3><p>Cada pessoa que recebe o benefício ocupa uma vaga, também no plano familiar. Convites pendentes e licenças ativas ocupam vagas, e nunca passam do número contratado.</p></li>
-<li><h3>Convite por link</h3><p>Quem administra cola os e-mails, de 1 a 500 por vez, e o painel gera um link de uso único para cada e-mail. A empresa envia o link pelo canal interno dela: a Clarevo não envia e-mail de convite.</p></li>
-<li><h3>A pessoa aceita</h3><p>Para aceitar, a pessoa precisa ter conta na Clarevo com o mesmo e-mail do convite, já confirmado. Quem ativa a licença é a pessoa, ao aceitar. A empresa não escolhe quem aceita.</p></li>
+<li><h3>Convite por link</h3><p>Quem administra cola os e-mails, de 1 a 500 por vez, e o painel gera um link de uso único para cada e-mail. A empresa envia o link pelo canal interno dela: o Clarevo não envia e-mail de convite.</p></li>
+<li><h3>A pessoa aceita</h3><p>Para aceitar, a pessoa precisa ter conta no Clarevo com o mesmo e-mail do convite, já confirmado. Quem ativa a licença é a pessoa, ao aceitar. A empresa não escolhe quem aceita.</p></li>
 <li><h3>Acompanhamento</h3><p>No painel, a empresa vê as vagas, os convites e as licenças. Pode reenviar ou cancelar um convite pendente (o link anterior deixa de valer) e encerrar uma licença.</p></li>
 </ol>
-<p class="nota nota-ressalvas"><strong>O que fica de fora.</strong> Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que a Clarevo oferece hoje. Se um deles entrar em uma proposta, só será anunciado com escopo e contratação confirmados. A Clarevo não promete redução de absenteísmo, de estresse nem de adoecimento, e não oferece à empresa acesso a transações, dívidas ou relatos individuais. ${esc(AVISO_DE_SAUDE)}</p>`,
+<p class="nota nota-ressalvas"><strong>O que fica de fora.</strong> Atendimento psicológico, mentoria, palestras, laudos, PGR e relatórios de risco não fazem parte do que o Clarevo oferece hoje. Se um deles entrar em uma proposta, só será anunciado com escopo e contratação confirmados. O Clarevo não promete redução de absenteísmo, de estresse nem de adoecimento, e não oferece à empresa acesso a transações, dívidas ou relatos individuais. ${esc(AVISO_DE_SAUDE)}</p>`,
       { rotulo: 'como-funciona' },
     ),
     // Análise geral de 26/11/2026 (lista "Depois"): a página tinha cerca de 12 telas de celular em 390 px. O painel, a NR-1 e o fim do
@@ -122,18 +122,18 @@ ${duvida('fim', 'Quando o benefício acaba', `<p>Nada é apagado por causa do fi
 ${duvida('nr-1', 'Bem-estar financeiro e a NR-1', `<p>A NR-1 trata dos fatores de risco psicossociais relacionados ao trabalho, dentro do gerenciamento de riscos ocupacionais. Veja como a proposta se relaciona com a norma.</p>
 <ul>
 <li>A NR-1 não exige a contratação de um aplicativo financeiro.</li>
-<li>A proposta da Clarevo pode ser considerada como ação complementar, conforme a avaliação técnica da empresa.</li>
-<li>Contratar a Clarevo, sozinha, não comprova atendimento à norma.</li>
-<li>A Clarevo não substitui as ações sobre a organização do trabalho, como sobrecarga e assédio, nem o gerenciamento de riscos da empresa.</li>
+<li>A proposta do Clarevo pode ser considerada como ação complementar, conforme a avaliação técnica da empresa.</li>
+<li>Contratar o Clarevo, sozinho, não comprova atendimento à norma.</li>
+<li>O Clarevo não substitui as ações sobre a organização do trabalho, como sobrecarga e assédio, nem o gerenciamento de riscos da empresa.</li>
 <li>O endividamento pessoal não deve ser classificado automaticamente como risco ocupacional: a avaliação considera as condições e a organização do trabalho e não equivale a uma avaliação clínica individual.</li>
 </ul>
-<p class="nota">A Clarevo não se apresenta como aplicativo certificado, não promete adequação da empresa à norma e não oferece laudos, PGR nem painéis de risco. Prazos, fiscalização e sanções mudam: confira a página oficial antes de decidir. Fonte: <a href="${esc(URL_NR1)}" rel="noopener noreferrer">Ministério do Trabalho e Emprego, NR-1</a> (capítulo 1.5, na redação da Portaria MTE nº 1.419/2024), consultada em 24/10/2026.</p>`)}
+<p class="nota">O Clarevo não se apresenta como aplicativo certificado, não promete adequação da empresa à norma e não oferece laudos, PGR nem painéis de risco. Prazos, fiscalização e sanções mudam: confira a página oficial antes de decidir. Fonte: <a href="${esc(URL_NR1)}" rel="noopener noreferrer">Ministério do Trabalho e Emprego, NR-1</a> (capítulo 1.5, na redação da Portaria MTE nº 1.419/2024), consultada em 24/10/2026.</p>`)}
 </div>`,
       { variante: 'alt', rotulo: 'detalhes' },
     ),
     bloco(
       `<h2 id="apresentacao">Solicitar apresentação</h2>
-<p>Para solicitar uma apresentação da proposta, escreva para [E-MAIL DE CONTATO]. Para agilizar, conte o nome da empresa, quantas pessoas poderiam receber o benefício, como é o programa de bem-estar hoje e quem seria a pessoa administradora, que precisa ter conta na Clarevo com o e-mail confirmado.</p>
+<p>Para solicitar uma apresentação da proposta, escreva para [E-MAIL DE CONTATO]. Para agilizar, conte o nome da empresa, quantas pessoas poderiam receber o benefício, como é o programa de bem-estar hoje e quem seria a pessoa administradora, que precisa ter conta no Clarevo com o e-mail confirmado.</p>
 <p>Na apresentação, combinamos o escopo, a implantação, a privacidade e as condições comerciais, com o número de vagas e o prazo. Ainda não há tabela de preços.</p>
 ${blocoDeContato(valores, ARQUIVO)}
 <p class="nota">Não envie dados financeiros nem de pessoas que trabalham na empresa: para convidar, o painel pede só o e-mail de cada pessoa. Dúvidas de quem recebe o convite estão na <a href="${u('ajuda/beneficio.html')}">Ajuda</a>.</p>`,
@@ -143,7 +143,7 @@ ${blocoDeContato(valores, ARQUIVO)}
   return montarPagina({
     arquivo: ARQUIVO,
     titulo: 'Para empresas',
-    descricao: 'Bem-estar financeiro também faz parte do cuidado com sua equipe. A Clarevo entra no programa de bem-estar, e a empresa nunca vê as finanças das pessoas.',
+    descricao: 'Bem-estar financeiro também faz parte do cuidado com sua equipe. O Clarevo entra no programa de bem-estar, e a empresa nunca vê as finanças das pessoas.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,

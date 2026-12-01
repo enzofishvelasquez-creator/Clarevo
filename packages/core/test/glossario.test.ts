@@ -28,7 +28,7 @@ const APOSENTADOS: readonly { nome: RegExp; usar: string; exceto?: RegExp }[] = 
   { nome: new RegExp(`${DENTRO}[Ee]sconder${FORA}`, 'u'), usar: 'Ocultar' },
 ];
 
-/** Rótulos que o leitor de comprovante procura no PDF do banco: são texto do banco, não da Clarevo. */
+/** Rótulos que o leitor de comprovante procura no PDF do banco: são texto do banco, não do Clarevo. */
 const PERMITIDOS = [/packages\/core\/src\/comprovante\//];
 
 function arquivos(dir: string, saida: string[] = []): string[] {

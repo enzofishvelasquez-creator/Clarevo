@@ -45,7 +45,7 @@ function widePlace(windowWidth: number, bar: number): { paddingRight: number; ca
  * abrir, o título e a posição ("1 de 5") ficam no próprio cartão, e a troca de cartão é anunciada numa região viva educada (no iOS,
  * pelo anúncio do sistema). Esc e o voltar do sistema fecham. O foco fica preso na janela e volta ao que estava antes (RN Web Modal).
  * Desde o estudo de 25/11/2026 (Onda 1, item 8), o tour não abre sozinho na primeira entrada: a ajuda vem quando a pessoa pede, em Aprender ›
- * Como usar o app da Clarevo › "Ver o tour do app", e nas próprias telas (o botão ? e os Primeiros passos do Resumo).
+ * Como usar o app do Clarevo › "Ver o tour do app", e nas próprias telas (o botão ? e os Primeiros passos do Resumo).
  */
 export function TourDialog({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(0);

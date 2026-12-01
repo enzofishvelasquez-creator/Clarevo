@@ -15,7 +15,7 @@
  *   8. a chamada final.
  * O que saiu em 25/11/2026 foi para as páginas próprias: "Seus dados" e "A empresa nunca vê suas finanças" estão em Segurança e privacidade
  * e em Para empresas; "Indicadores de hoje" é o painel de `indicadores/index.html`; "Bem-estar financeiro, com apoio prático" virou "Por que
- * a Clarevo existe", em Sobre; "O que o app faz" está em O app.
+ * o Clarevo existe", em Sobre; "O que o app faz" está em O app.
  */
 const { esc } = require('../texto');
 const { rel } = require('../util');
@@ -124,10 +124,10 @@ function perguntasDoInicio() {
   const { PLANOS } = catalogo();
   return [
     { id: 'cancelar', pergunta: 'Posso cancelar quando quiser?', resposta: 'Sim. A assinatura no cartão feita na web se cancela na tela Assinatura do app, e a das lojas, na App Store ou no Google Play. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.' },
-    { id: 'quem-ve', pergunta: 'Quem vê os meus dados?', resposta: 'O seu Pessoal é só seu: ninguém mais no app vê, nem as pessoas da sua Família. Se a sua empresa oferece a Clarevo como benefício, ela vê convites, licenças, datas e contagens, nunca os seus valores, categorias ou metas.' },
-    { id: 'banco', pergunta: 'A Clarevo se conecta ao meu banco?', resposta: 'Não. A Clarevo não se conecta a bancos e não pede senha bancária. Você decide o que entra: anota no app, importa o extrato ou a fatura (arquivo ou print) ou manda por mensagem.' },
+    { id: 'quem-ve', pergunta: 'Quem vê os meus dados?', resposta: 'O seu Pessoal é só seu: ninguém mais no app vê, nem as pessoas da sua Família. Se a sua empresa oferece o Clarevo como benefício, ela vê convites, licenças, datas e contagens, nunca os seus valores, categorias ou metas.' },
+    { id: 'banco', pergunta: 'O Clarevo se conecta ao meu banco?', resposta: 'Não. O Clarevo não se conecta a bancos e não pede senha bancária. Você decide o que entra: anota no app, importa o extrato ou a fatura (arquivo ou print) ou manda por mensagem.' },
     { id: 'familia', pergunta: 'Como funciona o plano Família?', resposta: `Até ${pessoasNaFamilia()} pessoas na mesma assinatura, paga pela pessoa titular. A Família tem as contas da casa em comum, e o Pessoal de cada pessoa continua só dela.` },
-    { id: 'mei', pergunta: 'Tenho MEI ou trabalho por conta. Serve para mim?', resposta: 'Sim. O Espaço Negócio vem nos dois planos, sem custo a mais: o dinheiro do negócio fica separado do Pessoal, com a retirada para o Pessoal, o A receber e o limite do MEI. A Clarevo não calcula imposto nem faz contabilidade.' },
+    { id: 'mei', pergunta: 'Tenho MEI ou trabalho por conta. Serve para mim?', resposta: 'Sim. O Espaço Negócio vem nos dois planos, sem custo a mais: o dinheiro do negócio fica separado do Pessoal, com a retirada para o Pessoal, o A receber e o limite do MEI. O Clarevo não calcula imposto nem faz contabilidade.' },
     { id: 'depois', pergunta: `O que acontece depois dos ${PLANOS.diasDeTeste} dias grátis?`, resposta: 'Sem assinatura, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê e exporta tudo e pode excluir a conta, mas não anota nem muda nada. Nada é cobrado sem você assinar.' },
   ];
 }
@@ -176,7 +176,7 @@ ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
   const portas = [
     { icone: 'pessoas', titulo: 'Pessoas e famílias', texto: `O seu Pessoal e, se quiser, uma Família de até ${pessoasNaFamilia()} pessoas, com as contas da casa em comum e o Pessoal de cada pessoa só dela.`, href: PAGINA_DO_PLANO.familiar, link: 'Ver o plano Família' },
     { icone: 'negocio', titulo: 'Quem trabalha por conta e MEI', texto: 'O dinheiro do negócio separado do da casa, com o fiado, a retirada para o Pessoal e o limite do MEI. Incluído na assinatura.', href: 'mei.html', link: 'Ver o Espaço Negócio' },
-    { icone: 'empresa', titulo: 'Empresas', texto: 'A Clarevo como benefício para a equipe. A empresa acompanha convites e licenças e nunca vê as finanças de ninguém.', href: 'empresas/index.html', link: 'Ver a Clarevo para empresas' },
+    { icone: 'empresa', titulo: 'Empresas', texto: 'O Clarevo como benefício para a equipe. A empresa acompanha convites e licenças e nunca vê as finanças de ninguém.', href: 'empresas/index.html', link: 'Ver o Clarevo para empresas' },
   ];
 
   const passos = [
@@ -188,7 +188,7 @@ ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
   const brutas = [
     secao(
       `<h2 id="para-quem">Para quem é</h2>
-<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem a Clarevo à equipe.</p>
+<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem o Clarevo à equipe.</p>
 <ul class="portas" role="list">
 ${portas.map((p) => porta(u, p)).join('\n')}
 </ul>`,
@@ -207,11 +207,11 @@ ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
     ),
     secao(
       `<h2 id="voce-decide">Você decide o que entra</h2>
-<p class="lead-bloco">Só aparece no app o que você anota, importa ou manda por mensagem. A Clarevo não movimenta dinheiro e não guarda os dados completos do cartão.</p>
+<p class="lead-bloco">Só aparece no app o que você anota, importa ou manda por mensagem. O Clarevo não movimenta dinheiro e não guarda os dados completos do cartão.</p>
 <div class="grade grade-3">
 <article class="cartao">
-<h3>A Clarevo ganha com a assinatura</h3>
-<p>Sem anúncios, sem venda de dados e sem indicar produto financeiro. Quem sustenta a Clarevo é a assinatura de quem usa e o benefício que empresas oferecem.</p>
+<h3>O Clarevo ganha com a assinatura</h3>
+<p>Sem anúncios, sem venda de dados e sem indicar produto financeiro. Quem sustenta o Clarevo é a assinatura de quem usa e o benefício que empresas oferecem.</p>
 </article>
 <article class="cartao">
 <h3>O seu Pessoal é só seu</h3>
@@ -219,10 +219,10 @@ ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
 </article>
 <article class="cartao">
 <h3>A empresa nunca vê as suas finanças</h3>
-<p>Se a sua empresa oferece a Clarevo, ela vê convites, licenças, datas e contagens. Nunca valores, categorias, metas nem números somados.</p>
+<p>Se a sua empresa oferece o Clarevo, ela vê convites, licenças, datas e contagens. Nunca valores, categorias, metas nem números somados.</p>
 </article>
 </div>
-<p class="nota"><a href="${u('seguranca.html')}">Segurança e privacidade</a> · <a href="${u('privacidade.html')}">Política de privacidade</a> · <a href="${u('sobre.html')}">Sobre a Clarevo</a></p>`,
+<p class="nota"><a href="${u('seguranca.html')}">Segurança e privacidade</a> · <a href="${u('privacidade.html')}">Política de privacidade</a> · <a href="${u('sobre.html')}">Sobre o Clarevo</a></p>`,
       'voce-decide',
     ),
     secao(conteudoPlanos(PLANOS, u, estado), 'planos'),

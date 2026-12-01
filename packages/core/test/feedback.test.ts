@@ -168,7 +168,7 @@ describe('telas de erro', () => {
     expect(loadErrorText(null)).toBe(ERROR_TEXT.carregar_falhou);
   });
 
-  it('os textos pedidos, e as regras de texto: português, sem travessão, sem a expressão vetada, a marca no feminino', () => {
+  it('os textos pedidos, e as regras de texto: português, sem travessão, sem a expressão vetada, a marca no masculino', () => {
     expect(SCREEN_ERROR_TEXT.title).toBe('Algo deu errado nesta tela.');
     expect(SCREEN_ERROR_TEXT.retry).toBe('Tentar de novo');
     expect(SCREEN_ERROR_TEXT.home).toBe('Voltar ao Resumo');
@@ -187,7 +187,7 @@ describe('telas de erro', () => {
     for (const texto of textos) {
       expect(texto, texto).not.toMatch(/[–—]/);
       expect(texto, texto).not.toMatch(/faz(er|endo)?\s+sentido/i);
-      expect(texto, texto).not.toMatch(/(?<![\p{L}])(o|do|no|ao|pelo)\s+Clarevo/u);
+      expect(texto, texto).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
       expect(texto, texto).not.toMatch(/\b(usuári[oa]|obrigad[oa]|bem-vind[oa])\b/i);
     }
   });

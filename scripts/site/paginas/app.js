@@ -145,7 +145,7 @@ const RECURSOS = [
       'Categorias próprias do negócio, como "Vendas", "Serviços", "Material e mercadoria", "Taxas e maquininha" e "Impostos e DAS".',
       'Numa tela própria do negócio, quanto entrou, quanto saiu e quanto sobrou no mês e nos últimos 6 meses, e as maiores saídas.',
       'A Retirada para o Pessoal leva dinheiro do negócio para casa: sai do negócio e entra no Pessoal como recebimento, sem contar duas vezes.',
-      'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: a Clarevo não faz contabilidade nem cálculo de impostos.',
+      'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.',
     ],
   },
   {
@@ -170,7 +170,7 @@ const MAIS = [
   { id: 'lembretes', titulo: 'Lembretes', lista: 'lembretes', guia: 'lembretes', imagem: null, texto: 'Um aviso no dia anterior ao vencimento de cada conta, no app para celular. Na tela bloqueada, o aviso não mostra valor nem descrição.' },
   { id: 'quem-ve', titulo: 'Quem vê estes dados', lista: 'a tela Quem vê estes dados', guia: 'quem-ve', imagem: 'quem-ve', texto: 'Uma tela no próprio app mostra quem tem acesso aos registros: no Pessoal, só você, entre as pessoas do app.' },
   { id: 'beneficio', titulo: 'Benefício pela empresa', lista: 'benefício pela empresa', guia: 'beneficio-da-empresa', imagem: 'beneficio', texto: 'Quem recebe o convite da empresa aceita pelo link. O app mostra a empresa, o plano e desde quando vale.' },
-  { id: 'tema', titulo: 'Tema claro ou escuro', lista: 'tema claro ou escuro', ajuda: 'ajuda/conta.html#p-tema', video: 'tema-escuro-claro', texto: 'Por padrão, a Clarevo segue o tema do aparelho. Em Conta, no card Tema, dá para escolher Claro ou Escuro, e a escolha vale só para aquele aparelho.' },
+  { id: 'tema', titulo: 'Tema claro ou escuro', lista: 'tema claro ou escuro', ajuda: 'ajuda/conta.html#p-tema', video: 'tema-escuro-claro', texto: 'Por padrão, o Clarevo segue o tema do aparelho. Em Conta, no card Tema, dá para escolher Claro ou Escuro, e a escolha vale só para aquele aparelho.' },
 ];
 
 /**
@@ -187,9 +187,9 @@ const A_VISTA = ['resumo', 'anotar', 'contas'];
  */
 const SEUS_DADOS = [
   ['O seu Pessoal é só seu', 'Ninguém mais no app vê o seu Pessoal, nem as pessoas da sua Família. Na Família, cada pessoa vê o que o papel permite, e a tela Quem vê estes dados mostra quem tem acesso.'],
-  ['Você decide o que entra', 'A Clarevo não se conecta ao banco e não pede senha bancária. Só aparece no app o que você anota, importa ou manda por mensagem.'],
+  ['Você decide o que entra', 'O Clarevo não se conecta ao banco e não pede senha bancária. Só aparece no app o que você anota, importa ou manda por mensagem.'],
   ['Do cartão, só o apelido', 'O app guarda o apelido do cartão e, se você quiser, os 4 últimos dígitos: nunca o número completo, o código de segurança nem a validade. Da nota fiscal, nenhuma foto e nunca o CPF.'],
-  ['Sem anúncios e sem venda de dados', 'A Clarevo ganha com a assinatura e com o benefício que empresas oferecem. Você exporta os seus gastos e recebimentos quando quiser e pode excluir a conta no próprio app.'],
+  ['Sem anúncios e sem venda de dados', 'O Clarevo ganha com a assinatura e com o benefício que empresas oferecem. Você exporta os seus gastos e recebimentos quando quiser e pode excluir a conta no próprio app.'],
 ];
 
 function paginaApp({ valores, img, videos, estado }) {
@@ -251,7 +251,7 @@ ${figura}
   // breve"; depois, para criar conta) e "Use no navegador" (D-128); a demonstração, só como link de texto; as lojas "em breve" antes do
   // lançamento e, depois, os selos de cada loja com endereço. Desde a análise de 26/11/2026, o lead diz o que o app faz (antes, "Um passeio
   // pelos recursos do app", um texto sobre a própria página).
-  const capa = `<h1>A Clarevo por dentro</h1>
+  const capa = `<h1>O Clarevo por dentro</h1>
 <p class="lead">${esc(BENEFICIO_DO_INICIO)} As telas e os vídeos usam dados fictícios, e uma conta nova começa vazia.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
 ${linkDaDemonstracao()}
@@ -306,7 +306,7 @@ ${SEUS_DADOS.map(([titulo, texto]) => `<article class="cartao">\n<h3>${esc(titul
 <div class="grade">
 <article class="cartao">
 <h3>Na web</h3>
-<p>A versão web da Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="${u('web.html')}">Use a Clarevo no navegador</a>. ${linkDaVersaoWeb(estado)}</p>
+<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="${u('web.html')}">Use o Clarevo no navegador</a>. ${linkDaVersaoWeb(estado)}</p>
 </article>
 ${noCelular}
 <article class="cartao">
@@ -331,7 +331,7 @@ ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
   return montarPagina({
     arquivo: ARQUIVO,
     titulo: 'O app por dentro: contas, cartões e controle de gastos',
-    descricao: 'Um passeio pelas cinco abas da Clarevo: Resumo, Movimentos, Metas, Investir e Aprender, com contas a pagar, cartões e Família, em telas da demonstração.',
+    descricao: 'Um passeio pelas cinco abas do Clarevo: Resumo, Movimentos, Metas, Investir e Aprender, com contas a pagar, cartões e Família, em telas da demonstração.',
     capa,
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,

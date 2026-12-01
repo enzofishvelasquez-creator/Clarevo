@@ -5,7 +5,7 @@ import type { LearnSource } from './types';
 const minutes = (n: number) => (n === 1 ? '1 minuto' : `${n} minutos`);
 
 /** A fonte interna das explicações, sem os códigos das decisões. */
-const INTERNAL_SOURCE = 'Como o app da Clarevo funciona';
+const INTERNAL_SOURCE = 'Como o app do Clarevo funciona';
 
 /**
  * Textos da aba Aprender e da explicação (spec3 §3.8, com spec5_notes §2), cobertos pelo teste de textos.
@@ -34,7 +34,7 @@ export const LEARN_UI_TEXT = {
   rowA11y: (title: string, subtitle: string | null, n: number) =>
     `${title}${/[?!.]$/.test(title) ? '' : '.'}${subtitle ? ` ${subtitle}.` : ''} Leitura de ${minutes(n)}.`,
   faqReadMore: 'Ler resposta completa',
-  footer: 'Conteúdo educativo e geral, com exemplos fictícios. A Clarevo não oferece crédito nem indica investimentos.',
+  footer: 'Conteúdo educativo e geral, com exemplos fictícios. O Clarevo não oferece crédito nem indica investimentos.',
 
   /** Explicação (/explicacao/[tema]). */
   backHeader: 'Aprender',
@@ -44,7 +44,7 @@ export const LEARN_UI_TEXT = {
   example: 'Exemplo',
   showCalculation: 'Ver a conta',
   hypotheses: 'Hipóteses do exemplo',
-  inClarevo: 'Na Clarevo',
+  inClarevo: 'No Clarevo',
   calculatorAction: 'Fazer a conta com os seus números',
   related: 'Temas relacionados',
   sources: 'Fontes',

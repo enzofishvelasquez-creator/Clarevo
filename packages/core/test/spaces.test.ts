@@ -227,7 +227,7 @@ describe('seletor de espaço sempre à vista (D-113b)', () => {
       expect(t, t).not.toMatch(FORBIDDEN);
       expect(t, t).not.toMatch(PRESSURE);
       expect(t, t).not.toMatch(/\bplus\b/i);
-      expect(t, t).not.toMatch(/\bo Clarevo\b/);
+      expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
   });
 
@@ -451,7 +451,7 @@ describe('no app (lido como código-fonte)', () => {
     expect(pp).toContain('const noBusiness = business.isSuccess && business.data === null;');
     expect(pp).toContain("router.push('/negocio/novo')");
     // Os quatro passos continuam quatro; os dois jeitos rápidos (importar e o Telegram) vêm antes deles, sem contar como passo.
-    expect(FIRST_STEPS_TEXT.intro).toBe('Quatro passos para a Clarevo mostrar o seu mês de verdade.');
+    expect(FIRST_STEPS_TEXT.intro).toBe('Quatro passos para o Clarevo mostrar o seu mês de verdade.');
     expect(pp).toContain('{FIRST_STEPS_TEXT.intro}');
     expect(pp).toContain("router.push('/importar')");
     expect(pp).toContain("router.push('/conta/telegram')");

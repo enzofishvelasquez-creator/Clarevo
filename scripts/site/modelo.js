@@ -218,9 +218,9 @@ const ICONES_DA_CONFIANCA = {
 
 /**
  * A faixa de confiança da capa (pedido do Enzo, 18/11/2026, D-115): três frases curtas com um ícone pequeno cada, no lugar das seções "O
- * que a Clarevo não é" (página inicial) e "O que o app não faz" (O app), que eram caixas largas empilhadas. A faixa inteira é um link só
+ * que o Clarevo não é" (página inicial) e "O que o app não faz" (O app), que eram caixas largas empilhadas. A faixa inteira é um link só
  * para a página Segurança e privacidade, com o convite visível "Segurança e privacidade" sublinhado no fim (desde 19/11/2026: antes era
- * "Ver o que a Clarevo não faz", com link para o bloco desse nome, que ficou recolhido no fim de Segurança); as vírgulas e o "Mais em"
+ * "Ver o que o Clarevo não faz", com link para o bloco desse nome, que ficou recolhido no fim de Segurança); as vírgulas e o "Mais em"
  * escondidos da tela fazem o nome do link ser uma frase para quem usa leitor de tela.
  *
  * Desde 25/11/2026 (D-125), a primeira frase é "Você decide o que entra" (era "Sem conexão com o seu banco"): continua verdadeira hoje (só

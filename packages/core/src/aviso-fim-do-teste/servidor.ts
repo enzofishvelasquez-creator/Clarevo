@@ -141,7 +141,7 @@ export function retryableStatus(status: number): boolean {
   return status === 401 || status === 403 || status === 408 || status === 409 || status === 429 || status >= 500;
 }
 
-/** O corpo do pedido ao Resend: remetente da Clarevo, resposta para o suporte, assunto, texto puro e HTML, sem rastreio. */
+/** O corpo do pedido ao Resend: remetente do Clarevo, resposta para o suporte, assunto, texto puro e HTML, sem rastreio. */
 export function resendRequest(notice: ClaimedNotice, appUrl: string): Record<string, unknown> {
   if (!notice.email || !EMAIL.test(notice.email)) throw new Error('sem e-mail');
   const msg = trialEndingEmail(notice.trialEndsOn, appUrl);

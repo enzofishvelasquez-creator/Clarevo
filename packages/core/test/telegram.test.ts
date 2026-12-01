@@ -132,7 +132,7 @@ describe('Telegram: resposta a cada mensagem', () => {
     expect(calls[4]!.args).not.toHaveProperty('p_kind');
   });
 
-  it('Iniciar, ajuda, mídia e mensagem que a Clarevo não entendeu passam pelo banco (telegram_note) e recebem as respostas do Telegram', async () => {
+  it('Iniciar, ajuda, mídia e mensagem que o Clarevo não entendeu passam pelo banco (telegram_note) e recebem as respostas do Telegram', async () => {
     const { calls, rpc } = fakeRpc();
     expect(await handleTelegramMessage(inbound('/start'), rpc, KEY)).toBe(TELEGRAM_REPLY.ajuda);
     expect(await handleTelegramMessage(inbound('oi'), rpc, KEY)).toBe(TELEGRAM_REPLY.ajuda);
@@ -148,15 +148,15 @@ describe('Telegram: resposta a cada mensagem', () => {
     const space = { kind: 'pessoal' as const, name: 'Pessoal' };
     const ask = (o: WhatsAppOutcome, t = 'café 5') => handleTelegramMessage(inbound(t), fakeRpc(() => o).rpc, KEY);
     expect(await ask({ result: 'nao_ligado' })).toBe(TELEGRAM_REPLY.nao_ligado);
-    expect(await ask({ result: 'ligado', space }, '/start ABCD2345')).toContain('Pronto, este Telegram está ligado à Clarevo, no espaço Pessoal.');
+    expect(await ask({ result: 'ligado', space }, '/start ABCD2345')).toContain('Pronto, este Telegram está ligado ao Clarevo, no espaço Pessoal.');
     expect(await ask({ result: 'ligado', space, name: 'Ana Exemplo' }, '/start ABCD2345')).toContain(
-      'Pronto, este Telegram está ligado à conta de Ana Exemplo na Clarevo, no espaço Pessoal.',
+      'Pronto, este Telegram está ligado à conta de Ana Exemplo no Clarevo, no espaço Pessoal.',
     );
     expect(await ask({ result: 'ja_ligado' }, '/start ABCD2345')).toBe(TELEGRAM_REPLY.ja_ligado);
     expect(await ask({ result: 'desligado' }, '/desligar')).toBe(TELEGRAM_REPLY.desligado);
     // Assinatura paga (D-083): depois do teste grátis, sem assinatura, a conta fica só para ver e exportar.
     expect(await ask({ result: 'sem_assinatura' })).toBe(
-      'A sua conta da Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
+      'A sua conta do Clarevo está só para ver e exportar: o teste grátis acabou ou a assinatura não está ativa. Para voltar a anotar, abra Conta no app e toque em Assinatura.',
     );
     expect(await ask({ result: 'sem_permissao', space })).toBe('Você não anota mais no espaço Pessoal. No app, abra Conta, toque em Telegram e ligue de novo, escolhendo o espaço.');
     expect(await ask({ result: 'repetida' })).toBeNull();
@@ -176,9 +176,9 @@ describe('Telegram: resposta a cada mensagem', () => {
     expect(TELEGRAM_REPLY.midia).toBe(WHATSAPP_REPLY.midia);
     expect(TELEGRAM_REPLY.erro).toBe(WHATSAPP_REPLY.erro);
     // Aberto a todas as pessoas (D-081): as respostas mandam abrir Conta. O WhatsApp, em piloto fechado, aponta o endereço da tela.
-    expect(TELEGRAM_REPLY.nao_ligado).toBe('Este Telegram ainda não está ligado a uma conta da Clarevo. No app da Clarevo, abra Conta, toque em Telegram e siga os passos.');
+    expect(TELEGRAM_REPLY.nao_ligado).toBe('Este Telegram ainda não está ligado a uma conta do Clarevo. No app do Clarevo, abra Conta, toque em Telegram e siga os passos.');
     expect(TELEGRAM_REPLY.codigo_invalido).toBe('Este código não vale mais ou não existe. No app, abra Conta, toque em Telegram e gere outro. Cada código vale por 15 minutos.');
-    expect(TELEGRAM_REPLY.ja_ligado).toBe('Este Telegram já está ligado a outra conta da Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.');
+    expect(TELEGRAM_REPLY.ja_ligado).toBe('Este Telegram já está ligado a outra conta do Clarevo. Se for seu, mande DESLIGAR e depois mande o código de novo.');
     expect(WHATSAPP_REPLY.nao_ligado).toContain('app.clarevo.app.br/conta/whatsapp');
     const texts = [
       ...Object.values(TELEGRAM_REPLY),
@@ -190,7 +190,7 @@ describe('Telegram: resposta a cada mensagem', () => {
       expect(t, t).not.toMatch(/whatsapp|\bmeta\b|número/i);
       expect(t, t).not.toMatch(/—|–/);
       expect(t, t).not.toMatch(/contexto|fazer sentido|inteligência artificial|\bIA\b|obrigad[oa]|bem-vind[oa]/i);
-      expect(t, t).not.toMatch(/\bo Clarevo\b/);
+      expect(t, t).not.toMatch(/(?<![\p{L}])(a|da|na|à|pela)\s+Clarevo(?![\p{L}])/u);
     }
   });
 });
@@ -323,7 +323,7 @@ describe('Telegram: a função do servidor', () => {
     expect(bad.status).toBe(401);
   });
 
-  it('nenhum envio por iniciativa da Clarevo: o código do Telegram não chama a API do Telegram nem tem o token do bot', () => {
+  it('nenhum envio por iniciativa do Clarevo: o código do Telegram não chama a API do Telegram nem tem o token do bot', () => {
     const dir = join(__dirname, '../src/telegram');
     const files = [...readdirSync(dir).map((f) => join(dir, f)), join(__dirname, '../../../supabase/functions/telegram/index.ts')];
     for (const f of files) {

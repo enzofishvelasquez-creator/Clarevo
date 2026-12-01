@@ -170,7 +170,7 @@ export interface FgcGroup {
   label: string;
   cents: Cents;
   names: string[];
-  /** Passa de R$ 250.000,00 (só informação; a Clarevo não diz o que fazer). */
+  /** Passa de R$ 250.000,00 (só informação; o Clarevo não diz o que fazer). */
   overCents: Cents;
 }
 
@@ -208,7 +208,7 @@ export const FGC_TEXT = {
   group: (g: FgcGroup) => `${g.label}: ${formatBRL(g.cents)} em produtos com garantia do FGC.`,
   over: (g: FgcGroup) => `${g.label}: ${formatBRL(g.cents)} em produtos com garantia do FGC. A garantia vai até ${formatBRL(FGC_LIMIT_CENTS)} por pessoa em cada instituição ou conglomerado.`,
   without: (names: readonly string[]) => `Sem a instituição informada: ${joinNamesBR(names)}. Informe onde está em Editar para somar por instituição.`,
-  rules: `A garantia vai até ${formatBRL(FGC_LIMIT_CENTS)} por pessoa em cada instituição ou conglomerado, e até ${formatBRL(FGC_TOTAL_LIMIT_CENTS)} a cada 4 anos. Instituições do mesmo conglomerado somam juntas, e a Clarevo não sabe quais são do mesmo grupo.`,
+  rules: `A garantia vai até ${formatBRL(FGC_LIMIT_CENTS)} por pessoa em cada instituição ou conglomerado, e até ${formatBRL(FGC_TOTAL_LIMIT_CENTS)} a cada 4 anos. Instituições do mesmo conglomerado somam juntas, e o Clarevo não sabe quais são do mesmo grupo.`,
   estimate: 'Estimativa pelo valor que você registrou. A lista do que tem garantia e das instituições associadas fica no site do FGC.',
 } as const;
 
@@ -725,7 +725,7 @@ export interface FiscalEvent {
 /**
  * Datas de referência do ano para quem investe, nos próximos `horizonDays` dias: o come-cotas (último dia útil de maio e de novembro, só
  * com fundo que tem come-cotas), o prazo dos informes de rendimentos (último dia útil de fevereiro), a declaração (de março a maio; a
- * Receita divulga as datas de cada ano) e o valor de 31/12. Regras com revisão anual; nada aqui é prazo dito pela Clarevo.
+ * Receita divulga as datas de cada ano) e o valor de 31/12. Regras com revisão anual; nada aqui é prazo dito pelo Clarevo.
  */
 export function fiscalCalendar(today: IsoDate, opts: { hasComeCotas: boolean }, horizonDays = 365): FiscalEvent[] {
   const year = Number(today.slice(0, 4));
