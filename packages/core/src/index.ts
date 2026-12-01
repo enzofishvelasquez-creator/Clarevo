@@ -57,6 +57,7 @@ export * from './signup-source';
 export * from './simulate';
 export * from './cards';
 export * from './cards-month';
+export * from './invoice-categories';
 export * from './nota';
 export * from './danfe';
 export * from './sha256';

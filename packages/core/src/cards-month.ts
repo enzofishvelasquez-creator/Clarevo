@@ -1,9 +1,10 @@
-import type { IsoMonth } from './dates';
+import type { IsoDate, IsoMonth } from './dates';
 import { addMonths, formatMonthName } from './dates';
 import type { Cents } from './money';
 import { formatBRL } from './money';
-import type { IncomeReference } from './records';
+import type { Card, IncomeReference } from './records';
 import type { Invoice } from './cards';
+import { dueTextOf, invoiceMonthLabel, invoiceSituationLabel } from './cards';
 import { committedPermille, formatPermille, referenceFor } from './committed';
 
 /**
@@ -91,6 +92,50 @@ export function cardMonthUpcomingBars(data: Pick<CardInvoicesMonth, 'month' | 'u
   });
 }
 
+/** Uma fatura de uma barra de "Próximas faturas" (D-135): o cartão e o valor que entra na soma do mês. */
+export interface CardMonthInvoice {
+  cardId: string;
+  cardName: string;
+  archived: boolean;
+  /** O que entra na barra: a fatura paga pelo valor pago, as outras pelo total (`invoiceCommittedCents`). */
+  cents: Cents;
+  invoice: Invoice;
+}
+
+/**
+ * As faturas que formam a barra de um mês em "Próximas faturas" (D-135, item 1 do estudo de 01/12/2026: tocar na barra abre a fatura,
+ * quando há um cartão só, ou a lista das faturas do mês, quando há mais de um). Uma por cartão, só as que entram na soma (valor maior
+ * que zero), na ordem da lista de Cartões: os ativos e depois os arquivados, cada grupo na ordem recebida, nunca pelo valor. A soma de
+ * `cents` é o valor da barra do mês (`cardInvoicesMonth(...).upcoming`), porque a regra é a mesma de `monthCents`.
+ */
+export function cardMonthInvoices(
+  cards: readonly { card: Pick<Card, 'id' | 'name' | 'status'>; invoices: readonly Invoice[] }[],
+  month: IsoMonth,
+): CardMonthInvoice[] {
+  const ordered = [...cards.filter((c) => c.card.status !== 'arquivado'), ...cards.filter((c) => c.card.status === 'arquivado')];
+  return ordered.flatMap(({ card, invoices }) =>
+    invoices
+      .filter((i) => i.month === month && invoiceCommittedCents(i) > 0)
+      .map((invoice) => ({ cardId: card.id, cardName: card.name, archived: card.status === 'arquivado', cents: invoiceCommittedCents(invoice), invoice })),
+  );
+}
+
+/**
+ * Os textos de uma fatura na lista do mês: a legenda "Aberta · valor estimado · Vence em 10/11" (com "Arquivado" na frente, se for o
+ * caso) e o nome acessível "Cartão Exemplo: R$ 550,00. Fatura de novembro, aberta, valor estimado. Vence em 10/11." (o app mascara o
+ * valor com "Ocultar valores").
+ */
+export function cardMonthInvoiceTexts(item: CardMonthInvoice, today: IsoDate): { caption: string; a11y: string } {
+  const situation = item.invoice.isFuture && item.invoice.situation === 'aberta' ? CARD_MONTH_TEXT.notStarted : invoiceSituationLabel(item.invoice);
+  const estimated = item.invoice.estimated && item.invoice.paidCents === null ? CARD_MONTH_TEXT.estimated : null;
+  const due = dueTextOf(item.invoice.dueOn, today);
+  const archived = item.archived ? CARD_MONTH_TEXT.archived : null;
+  return {
+    caption: [archived, situation, estimated, due].filter(Boolean).join(' · '),
+    a11y: `${item.cardName}${archived ? `, ${archived.toLowerCase()}` : ''}: ${formatBRL(item.cents)}. ${CARD_MONTH_TEXT.invoiceOf(item.invoice.month, today)}, ${[situation, estimated].filter(Boolean).join(', ').toLowerCase()}. ${due}.`,
+  };
+}
+
 function monthCents(invoices: readonly Invoice[], month: IsoMonth): Cents {
   return invoices.filter((i) => i.month === month).reduce((acc, i) => acc + invoiceCommittedCents(i), 0);
 }
@@ -150,4 +195,18 @@ export const CARD_MONTH_TEXT = {
   barLabel: (month: string): string => `${month.charAt(0).toUpperCase()}${month.slice(1)}`,
   /** "Novembro: R$ 550,00, previsto" */
   barA11y: (label: string, valueText: string): string => `${label}: ${valueText}, previsto`,
+  /** D-135: o toque na barra. Com um cartão só, a fatura; com mais de um, a lista das faturas do mês. */
+  barHintOne: 'Abre a fatura deste mês',
+  barHintMany: 'Abre a lista das faturas deste mês, uma por cartão',
+  /** A lista das faturas do mês (folha aberta pela barra): "Faturas de novembro"; em outro ano que o de hoje, "Faturas de janeiro de 2027". */
+  listTitle: (month: IsoMonth, today: IsoDate): string => `Faturas de ${invoiceMonthLabel(month, today)}`,
+  listIntro: 'A barra soma as faturas destes cartões. Toque em uma para abrir.',
+  /** "Total previsto: R$ 900,00" */
+  listTotal: (cents: Cents): string => `Total previsto: ${formatBRL(cents)}`,
+  listClose: 'Fechar',
+  rowHint: 'Abre a fatura',
+  invoiceOf: (month: IsoMonth, today: IsoDate): string => `Fatura de ${invoiceMonthLabel(month, today)}`,
+  notStarted: 'Ainda não começou',
+  estimated: 'valor estimado',
+  archived: 'Arquivado',
 } as const;
