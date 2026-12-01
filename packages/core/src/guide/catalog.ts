@@ -181,7 +181,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `Ou digite a descrição e o ${q('Valor em reais')}, e escolha a data (${q('Hoje')}, ${q('Ontem')} ou outra) e a categoria.`,
       `Se pagou no cartão de crédito, escolha o cartão em ${q(CARDS_TEXT.screens.payHow)}. Com mais de um banco ou carteira cadastrado, escolha de onde o dinheiro saiu em ${q(ACCOUNTS_TEXT.out)}.`,
       `Confira e toque em ${q('Salvar gasto')} (ou ${q('Salvar recebimento')}). O valor entra no total do mês na hora.`,
-      `Se o gasto aparece todo mês com valores parecidos, o detalhe dele pergunta se você quer anotar como gasto fixo, com ${q(RECURRING_ASK_TEXT.accept)} e ${q(RECURRING_ASK_TEXT.dismiss)}.`,
+      `Se o gasto aparece uma vez por mês, com valores parecidos, como uma mensalidade, o detalhe dele pergunta se você quer anotar como gasto fixo, com ${q(RECURRING_ASK_TEXT.accept)} e ${q(RECURRING_ASK_TEXT.dismiss)}.`,
     ],
     screenName: 'Anotar gasto',
     href: '/registro/novo?tipo=despesa',
@@ -383,7 +383,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Cadastra uma vez o que se repete todo mês, como aluguel e escola, ou o que você paga em parcelas. Cada mês vira uma conta a pagar.',
     where: organizar(ORGANIZE_TEXT.series.title),
     steps: [
-      `Toque em ${q('Novo gasto fixo ou parcelamento')}. Depois de anotar um gasto que se repete todo mês, o detalhe dele também oferece ${q(RECURRING_ASK_TEXT.accept)}, já preenchido; ${q(RECURRING_ASK_TEXT.dismiss)} esconde a sugestão neste aparelho.`,
+      `Toque em ${q('Novo gasto fixo ou parcelamento')}. Depois de anotar um gasto que aparece uma vez por mês, com valores parecidos, o detalhe dele também oferece ${q(RECURRING_ASK_TEXT.accept)}, já preenchido; ${q(RECURRING_ASK_TEXT.dismiss)} esconde a sugestão neste aparelho.`,
       `Em ${q('Com que frequência?')}, escolha ${q('Todo mês')} para um gasto fixo ou ${q('Parcelado')} para parcelas.`,
       'Informe a descrição, o valor e o dia do vencimento. Se o valor muda de um mês para outro, como luz e água, marque que ele muda: o valor do cadastro vira estimativa.',
       `Toque em ${q('Salvar gasto fixo')} ou ${q('Salvar parcelamento')}.`,

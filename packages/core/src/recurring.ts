@@ -10,12 +10,16 @@ import type { FinancialRecord } from './records';
  * salvar, os gastos já anotados no mesmo espaço. Regras simples, sem IA, no aparelho; nada é gravado: a sugestão abre o cadastro do gasto
  * fixo preenchido, e a pessoa confere e salva.
  *
- * A regra: a mesma chave (`recurringKey`) em 2 meses diferentes ou mais, com valores parecidos (o maior até 30% acima do menor), e nenhum
- * gasto fixo com descrição parecida no espaço (`similarRecurringKey`, a chave de um contida na do outro).
+ * A regra: a mesma chave (`recurringKey`) em 2 meses diferentes ou mais, uma vez só em cada mês, com valores parecidos (o maior até 30%
+ * acima do menor), e nenhum gasto fixo com descrição parecida no espaço (`similarRecurringKey`, a chave de um contida na do outro). A
+ * vez só por mês (pedido de 01/12/2026) separa a conta do mês ("Plano de saúde", "Escola") do gasto que se repete várias vezes no mês
+ * ("Mercado", "Padaria"), que muda de valor e não é gasto fixo.
  */
 
 /** Em quantos meses diferentes a descrição precisa aparecer. */
 export const RECURRING_MIN_MONTHS = 2;
+/** Quantas vezes a descrição pode aparecer num mesmo mês: uma (mais do que isso é gasto do dia a dia, não conta do mês). */
+export const RECURRING_MAX_PER_MONTH = 1;
 /** O maior valor até 30% acima do menor. */
 export const RECURRING_SPREAD = 1.3;
 
@@ -56,13 +60,16 @@ export interface RecurringOccurrence {
 }
 
 /**
- * As ocorrências de uma mesma chave parecem um gasto de todo mês: em 2 meses diferentes ou mais e com valores parecidos (o maior até 30%
- * acima do menor). Devolve em quantos meses apareceu, ou null quando não se repete.
+ * As ocorrências de uma mesma chave parecem uma conta de todo mês: em 2 meses diferentes ou mais, uma vez só em cada mês, e com valores
+ * parecidos (o maior até 30% acima do menor). Devolve em quantos meses apareceu, ou null quando não se repete assim.
  */
 export function repeatsMonthly(occurrences: readonly RecurringOccurrence[]): { months: number } | null {
   const amounts = occurrences.map((o) => o.amountCents).filter((c) => c > 0);
   if (amounts.length !== occurrences.length || amounts.length === 0) return null;
-  const months = new Set(occurrences.map((o) => monthOf(o.date))).size;
+  const perMonth = new Map<IsoMonth, number>();
+  for (const o of occurrences) perMonth.set(monthOf(o.date), (perMonth.get(monthOf(o.date)) ?? 0) + 1);
+  if ([...perMonth.values()].some((n) => n > RECURRING_MAX_PER_MONTH)) return null;
+  const months = perMonth.size;
   if (months < RECURRING_MIN_MONTHS) return null;
   if (Math.max(...amounts) > Math.min(...amounts) * RECURRING_SPREAD) return null;
   return { months };
@@ -120,7 +127,8 @@ export interface TypedRecurringSuggestion {
  * - o gasto não conta (recebimento, pagamento de conta a pagar ou de fatura, retirada do negócio);
  * - a descrição não tem chave, ou a pessoa pediu "Não sugerir de novo" para ela neste espaço (`dismissed`);
  * - já existe um gasto fixo com descrição parecida no espaço (`seriesDescriptions`);
- * - a mesma chave não aparece em 2 meses ou mais com valores parecidos (`repeatsMonthly`, a regra da importação).
+ * - a mesma chave não aparece em 2 meses ou mais, uma vez só em cada mês, com valores parecidos (`repeatsMonthly`, a regra da
+ *   importação). O próprio gasto conta no mês dele: um segundo gasto igual no mesmo mês já não é conta do mês.
  * A compra no cartão não chega aqui: ela vai para a fatura e não abre o detalhe do gasto.
  */
 export function typedRecurringSuggestion(
@@ -147,7 +155,9 @@ export function typedRecurringSuggestion(
 export const RECURRING_ASK_TEXT = {
   body: 'Parece que se repete todo mês. Quer anotar como gasto fixo?',
   /** "Mercado aparece em 2 meses, com valores parecidos." */
-  basis: (description: string, months: number) => `${description.trim()} aparece em ${months} meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.`,
+  /** "Plano de saúde aparece uma vez por mês, em 2 meses, com valores parecidos. ..." */
+  basis: (description: string, months: number) =>
+    `${description.trim()} aparece uma vez por mês, em ${months} meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.`,
   accept: 'Anotar como gasto fixo',
   acceptA11y: (description: string) => `Anotar ${description.trim()} como gasto fixo`,
   dismiss: 'Não sugerir de novo',

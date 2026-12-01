@@ -34,6 +34,20 @@ describe('contas que se repetem → gasto fixo', () => {
     expect(importSuggestions(lines, NONE).recurring).toEqual([]);
   });
 
+  it('uma vez só em cada mês (D-135): o mercado de 3 vezes por mês não vira gasto fixo, e a conta de uma vez por mês, sim', () => {
+    const lines = [
+      ...['2026-09-02', '2026-09-15', '2026-09-28', '2026-10-01', '2026-10-14', '2026-10-27'].map((d) => line(d, 'SUPERMERCADO EXEMPLO', 32_000, 'despesa', 'Mercado')),
+      line('2026-09-10', 'PAG BOLETO ESCOLA EXEMPLO 0910', 98_000, 'despesa', 'Educação'),
+      line('2026-10-10', 'PAG BOLETO ESCOLA EXEMPLO 1010', 98_000, 'despesa', 'Educação'),
+    ];
+    expect(importSuggestions(lines, NONE).recurring).toEqual([
+      { description: 'PAG BOLETO ESCOLA EXEMPLO 1010', amountCents: 98_000, day: 10, months: 2, category: 'Educação' },
+    ]);
+    // Uma conta paga duas vezes num dos meses também fica de fora.
+    const twice = [line('2026-09-05', 'CONDOMINIO', 50_000), line('2026-10-05', 'CONDOMINIO', 50_000), line('2026-10-25', 'CONDOMINIO', 50_000)];
+    expect(importSuggestions(twice, NONE).recurring).toEqual([]);
+  });
+
   it('o que já tem gasto fixo com descrição parecida fica de fora; no máximo 5, os de maior valor', () => {
     const many = ['ALUGUEL', 'CONDOMINIO', 'INTERNET', 'CELULAR', 'ESCOLA', 'SEGURO CARRO', 'ACADEMIA'].flatMap((d, i) => [
       line('2026-09-10', d, 10_000 * (i + 1)),

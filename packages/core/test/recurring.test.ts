@@ -34,7 +34,7 @@ const rec = (occurredOn: string, description: string, amountCents: number, extra
 const NONE = { seriesDescriptions: [], dismissed: [] };
 
 describe('a regra (a mesma da importação)', () => {
-  it('2 meses ou mais, com o maior até 30% acima do menor', () => {
+  it('2 meses ou mais, uma vez só em cada mês, com o maior até 30% acima do menor', () => {
     expect(repeatsMonthly([{ date: '2026-09-12', amountCents: 12_500 }, { date: '2026-10-06', amountCents: 14_000 }])).toEqual({ months: 2 });
     expect(repeatsMonthly([{ date: '2026-09-12', amountCents: 10_000 }, { date: '2026-10-06', amountCents: 13_000 }])).toEqual({ months: 2 });
     expect(repeatsMonthly([{ date: '2026-09-12', amountCents: 10_000 }, { date: '2026-10-06', amountCents: 13_001 }])).toBeNull();
@@ -42,6 +42,26 @@ describe('a regra (a mesma da importação)', () => {
     expect(repeatsMonthly([{ date: '2026-10-01', amountCents: 9_900 }, { date: '2026-10-20', amountCents: 9_900 }])).toBeNull();
     expect(repeatsMonthly([])).toBeNull();
     expect(repeatsMonthly([{ date: '2026-08-05', amountCents: 9_900 }, { date: '2026-09-05', amountCents: 9_900 }, { date: '2026-10-05', amountCents: 9_900 }])).toEqual({ months: 3 });
+    // Duas vezes num dos meses contados: gasto do dia a dia, não conta do mês (mesmo com 2 meses e valores parecidos).
+    expect(repeatsMonthly([{ date: '2026-09-05', amountCents: 9_900 }, { date: '2026-10-05', amountCents: 9_900 }, { date: '2026-10-25', amountCents: 9_900 }])).toBeNull();
+  });
+
+  it('o mercado de 3 vezes por mês não vira sugestão; a conta de uma vez por mês, sim (importação e gasto anotado)', () => {
+    const market = ['2026-09-03', '2026-09-14', '2026-09-26', '2026-10-02', '2026-10-13', '2026-10-24'].map((date, i) => ({
+      date,
+      description: 'Mercado',
+      amountCents: 30_000 + i * 1_000,
+      kind: 'despesa' as const,
+      category: 'Mercado',
+    }));
+    const health = ['2026-09-10', '2026-10-10'].map((date) => ({ date, description: 'Plano de saúde', amountCents: 45_000, kind: 'despesa' as const, category: 'Saúde' }));
+    const lines = [...market, ...health];
+    expect(importSuggestions(lines, { seriesDescriptions: [], budgetCategories: [] }).recurring.map((s) => s.description)).toEqual(['Plano de saúde']);
+    const records = lines.map((l) => rec(l.date, l.description, l.amountCents));
+    const marketSaved = records.find((r) => r.occurredOn === '2026-10-24')!;
+    const healthSaved = records.find((r) => r.occurredOn === '2026-10-10')!;
+    expect(typedRecurringSuggestion(marketSaved, records, NONE)).toBeNull();
+    expect(typedRecurringSuggestion(healthSaved, records, NONE)).toEqual({ key: 'plano saude', months: 2 });
   });
 
   it('a descrição parecida de um gasto fixo: iguais ou uma contida na outra, pela chave', () => {
@@ -54,28 +74,39 @@ describe('a regra (a mesma da importação)', () => {
 
   it('a importação usa a mesma regra: a sugestão do arquivo e a do gasto anotado combinam', () => {
     const lines = [
-      { date: '2026-09-12', description: 'Mercado', amountCents: 125_000, kind: 'despesa' as const, category: 'Mercado' },
-      { date: '2026-10-06', description: 'Mercado', amountCents: 140_000, kind: 'despesa' as const, category: 'Mercado' },
+      { date: '2026-09-12', description: 'Escola', amountCents: 125_000, kind: 'despesa' as const, category: 'Educação' },
+      { date: '2026-10-06', description: 'Escola', amountCents: 140_000, kind: 'despesa' as const, category: 'Educação' },
       { date: '2026-09-05', description: 'Academia', amountCents: 9_900, kind: 'despesa' as const, category: null },
       { date: '2026-10-05', description: 'Academia', amountCents: 19_900, kind: 'despesa' as const, category: null },
+      { date: '2026-09-08', description: 'Padaria', amountCents: 2_000, kind: 'despesa' as const, category: 'Mercado' },
+      { date: '2026-10-08', description: 'Padaria', amountCents: 2_100, kind: 'despesa' as const, category: 'Mercado' },
+      { date: '2026-10-20', description: 'Padaria', amountCents: 1_900, kind: 'despesa' as const, category: 'Mercado' },
     ];
     const fromImport = importSuggestions(lines, { seriesDescriptions: [], budgetCategories: [] }).recurring.map((s) => s.description);
     const records = lines.map((l) => rec(l.date, l.description, l.amountCents));
     const typed = records.filter((r) => typedRecurringSuggestion(r, records, NONE) !== null).map((r) => r.description);
-    expect(fromImport).toEqual(['Mercado']);
+    expect(fromImport).toEqual(['Escola']);
     expect([...new Set(typed)]).toEqual(fromImport);
   });
 });
 
 describe('depois de salvar um gasto anotado à mão', () => {
-  it('a mesma chave em 2 meses dos últimos 3, com valores parecidos, vira a sugestão', () => {
-    const history = [rec('2026-09-12', 'Mercado', 125_000), rec('2026-10-06', 'Mercado', 140_000)];
-    const saved = rec('2026-10-07', 'mercado', 130_000);
-    expect(typedRecurringSuggestion(saved, [...history, saved], NONE)).toEqual({ key: 'mercado', months: 2 });
+  it('a mesma chave em 2 meses dos últimos 3, uma vez por mês, com valores parecidos, vira a sugestão', () => {
+    const history = [rec('2026-08-10', 'Plano de saúde', 45_000), rec('2026-09-10', 'Plano de saúde', 47_000)];
+    const saved = rec('2026-10-07', 'plano de saude', 48_000);
+    expect(typedRecurringSuggestion(saved, [...history, saved], NONE)).toEqual({ key: 'plano saude', months: 3 });
     // O próprio gasto conta mesmo se a leitura do mês ainda não o trouxe.
-    expect(typedRecurringSuggestion(saved, history, NONE)).toEqual({ key: 'mercado', months: 2 });
+    expect(typedRecurringSuggestion(saved, history, NONE)).toEqual({ key: 'plano saude', months: 3 });
     // Os números e o meio de pagamento não mudam a chave.
-    expect(typedRecurringSuggestion(rec('2026-10-07', 'Pix enviado Mercado 0710', 130_000), history, NONE)).toEqual({ key: 'mercado', months: 2 });
+    expect(typedRecurringSuggestion(rec('2026-10-07', 'Pix enviado Plano de Saúde 0710', 48_000), history, NONE)).toEqual({ key: 'plano saude', months: 3 });
+  });
+
+  it('o gasto que já apareceu no mesmo mês não vira sugestão: o Mercado da demonstração (setembro uma vez, outubro duas)', () => {
+    const history = [rec('2026-09-12', 'Mercado', 125_000), rec('2026-10-06', 'Mercado', 140_000)];
+    expect(typedRecurringSuggestion(rec('2026-10-07', 'mercado', 130_000), history, NONE)).toBeNull();
+    // Um segundo gasto igual no mesmo mês também tira a sugestão de uma conta de todo mês.
+    const bill = [rec('2026-09-10', 'Plano de saúde', 45_000), rec('2026-10-01', 'Plano de saúde', 45_000)];
+    expect(typedRecurringSuggestion(rec('2026-10-10', 'Plano de saúde', 45_000), bill, NONE)).toBeNull();
   });
 
   it('o mês dele e os 2 anteriores: o que veio antes disso não conta', () => {
@@ -144,7 +175,7 @@ describe('"Não sugerir de novo", guardado no aparelho', () => {
     expect(RECURRING_ASK_TEXT.body).toBe('Parece que se repete todo mês. Quer anotar como gasto fixo?');
     expect(RECURRING_ASK_TEXT.accept).toBe('Anotar como gasto fixo');
     expect(RECURRING_ASK_TEXT.dismiss).toBe('Não sugerir de novo');
-    expect(RECURRING_ASK_TEXT.basis('Mercado', 2)).toBe('Mercado aparece em 2 meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.');
+    expect(RECURRING_ASK_TEXT.basis('Plano de saúde', 2)).toBe('Plano de saúde aparece uma vez por mês, em 2 meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.');
     for (const text of [RECURRING_ASK_TEXT.body, RECURRING_ASK_TEXT.basis('Mercado', 3), RECURRING_ASK_TEXT.acceptA11y('Mercado'), RECURRING_ASK_TEXT.dismissA11y('Mercado')]) {
       expect(text).not.toMatch(/[–—]|fazer sentido/);
     }

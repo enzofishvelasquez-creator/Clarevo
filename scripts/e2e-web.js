@@ -961,52 +961,66 @@ setInterval(async () => {
     await btn('Cancelar').click(); await p.waitForTimeout(300);
     if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
     await goResumo();
-    // Item 9: Mercado já tem R$ 1.250,00 em setembro e R$ 1.400,00 em outubro; R$ 1.300,00 hoje fica dentro dos 30%.
-    await btn('Anotar gasto').click(); await waitText('Será salvo em');
-    await fillW('mercado 1.300,00');
-    await btn('Salvar gasto').click(); await waitText('Gasto salvo'); await p.waitForTimeout(800);
-    await waitText('Parece que se repete todo mês. Quer anotar como gasto fixo?').catch(() => {});
-    t = await body();
-    const rTops = await p.evaluate(() => {
-      const top = (sel, text) => [...document.querySelectorAll(sel)].find((e) => (e.getAttribute('aria-label') || e.textContent) === text && e.getBoundingClientRect().width > 0)?.getBoundingClientRect().top ?? null;
-      return { outro: top('[role=button]', 'Anotar outro gasto'), sugestao: top('[role=heading]', 'Parece que se repete todo mês. Quer anotar como gasto fixo?'), card: top('[role=heading]', 'Mercado') };
-    });
-    ok('D-135 D: depois de salvar Mercado R$ 1.300,00, "Parece que se repete todo mês. Quer anotar como gasto fixo?" logo depois de "Anotar outro gasto", com a linha do orçamento no aviso',
-      t.includes('Mercado aparece em 2 meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.') && rTops.outro !== null && rTops.sugestao > rTops.outro &&
-        (rTops.card === null || rTops.card > rTops.sugestao) && t.includes('Mercado passou do orçamento de outubro') && (await visibleCount('button', 'Anotar Mercado como gasto fixo')) === 1 && (await visibleCount('button', 'Não sugerir de novo Mercado como gasto fixo')) === 1, JSON.stringify(rTops));
-    await shot('986_parece_que_se_repete');
-    await btn('Anotar Mercado como gasto fixo').click(); await waitText('Baseado no gasto de 07/10/2026'); await p.waitForTimeout(400);
-    ok('D-135 D: "Anotar como gasto fixo" abre o cadastro com Mercado, R$ 1.300,00, dia 7, a categoria Mercado e o espaço Pessoal, sem salvar',
-      (await h1Name()) === 'Novo gasto fixo' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor por mês').inputValue()) === '1.300,00' &&
-        (await field('Dia do vencimento').inputValue()) === '7' && (await checked('Mercado')) && (await body()).includes('Pessoal'), await h1Name());
-    // Voltar do cadastro sem salvar: o detalhe fica sem o aviso de salvo, e a sugestão sai junto com ele (como "Anotar outro gasto").
-    await btn('Cancelar').click(); await p.waitForTimeout(300);
-    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
-    await waitText('Tornar gasto fixo');
-    ok('D-135 D: voltando do cadastro sem salvar, o gasto continua e nenhum gasto fixo foi criado', (await h1Name()) === 'Gasto' && !(await body()).includes('Parece que se repete todo mês.') && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    // Item 9: só a conta de uma vez por mês. O Mercado da demonstração já tem 12/09 e 06/10: um segundo Mercado em outubro aparece mais de
+    // uma vez no mês e não é conta do mês. O Plano de saúde (fora dos gastos fixos da demonstração), uma vez em setembro e uma em outubro, é.
+    const ASK = 'Parece que se repete todo mês. Quer anotar como gasto fixo?';
     const deleteExpense = async () => {
       await btn('Excluir gasto').click(); await waitText('Excluir gasto?');
       await p.getByRole('dialog').or(p.getByRole('alert')).getByRole('button', { name: 'Excluir gasto' }).last().click(); await waitText('Gasto excluído');
       await goResumo();
     };
-    const saveMercado = async () => {
+    const saveWritten = async (text) => {
       await btn('Anotar gasto').click(); await waitText('Será salvo em');
-      await fillW('mercado 1.300,00');
+      await fillW(text);
       await btn('Salvar gasto').click(); await waitText('Gasto salvo'); await p.waitForTimeout(1200);
     };
+    await saveWritten('mercado 1.300,00');
+    t = await body();
+    ok('D-135 D: um segundo Mercado em outubro (o gasto do dia a dia, mais de uma vez no mês) não pergunta "Parece que se repete", e a linha do orçamento continua no aviso',
+      !t.includes(ASK) && t.includes('Mercado passou do orçamento de outubro') && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
     await deleteExpense();
-    await saveMercado();
-    ok('D-135 D: sem dispensar, o próximo Mercado parecido pergunta de novo', (await body()).includes('Parece que se repete todo mês. Quer anotar como gasto fixo?'));
-    await btn('Não sugerir de novo Mercado como gasto fixo').click(); await p.waitForTimeout(400);
-    ok('D-135 D: "Não sugerir de novo" tira a sugestão, e "Tornar gasto fixo" continua', !(await body()).includes('Parece que se repete todo mês.') && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    await saveWritten('plano de saúde 450 10/09');
+    ok('D-135 D: Plano de saúde num mês só (setembro): sem a sugestão', !(await body()).includes(ASK) && (await body()).includes('10/09/2026'));
+    await goResumo();
+    await saveWritten('plano de saúde 450');
+    await waitText(ASK).catch(() => {});
+    t = await body();
+    const rTops = await p.evaluate((ask) => {
+      const top = (sel, text) => [...document.querySelectorAll(sel)].find((e) => (e.getAttribute('aria-label') || e.textContent) === text && e.getBoundingClientRect().width > 0)?.getBoundingClientRect().top ?? null;
+      return { outro: top('[role=button]', 'Anotar outro gasto'), sugestao: top('[role=heading]', ask), card: top('[role=heading]', 'Plano de saúde') };
+    }, ASK);
+    ok('D-135 D: Plano de saúde de novo em outubro (uma vez por mês, em 2 meses, mesmo valor): "Parece que se repete todo mês. Quer anotar como gasto fixo?" logo depois de "Anotar outro gasto" e antes do card do gasto',
+      t.includes('Plano de saúde aparece uma vez por mês, em 2 meses, com valores parecidos. Como gasto fixo, cada mês vira uma conta a pagar.') && rTops.outro !== null && rTops.sugestao > rTops.outro &&
+        rTops.card !== null && rTops.card > rTops.sugestao && (await visibleCount('button', 'Anotar Plano de saúde como gasto fixo')) === 1 && (await visibleCount('button', 'Não sugerir de novo Plano de saúde como gasto fixo')) === 1, JSON.stringify(rTops));
+    await shot('986_parece_que_se_repete');
+    await btn('Anotar Plano de saúde como gasto fixo').click(); await waitText('Baseado no gasto de 07/10/2026'); await p.waitForTimeout(400);
+    ok('D-135 D: "Anotar como gasto fixo" abre o cadastro com Plano de saúde, R$ 450,00, dia 7, a categoria Saúde e o espaço Pessoal, sem salvar',
+      (await h1Name()) === 'Novo gasto fixo' && (await field('Descrição').inputValue()) === 'Plano de saúde' && (await field('Valor por mês').inputValue()) === '450,00' &&
+        (await field('Dia do vencimento').inputValue()) === '7' && (await checked('Saúde')) && (await body()).includes('Pessoal'), await h1Name());
+    // Voltar do cadastro sem salvar: o detalhe fica sem o aviso de salvo, e a sugestão sai junto com ele (como "Anotar outro gasto").
+    await btn('Cancelar').click(); await p.waitForTimeout(300);
+    if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
+    await waitText('Tornar gasto fixo');
+    ok('D-135 D: voltando do cadastro sem salvar, o gasto continua e nenhum gasto fixo foi criado', (await h1Name()) === 'Gasto' && !(await body()).includes(ASK) && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
+    await deleteExpense();
+    await saveWritten('plano de saúde 450');
+    ok('D-135 D: sem dispensar, o próximo Plano de saúde de outubro pergunta de novo', (await body()).includes(ASK));
+    await btn('Não sugerir de novo Plano de saúde como gasto fixo').click(); await p.waitForTimeout(400);
+    ok('D-135 D: "Não sugerir de novo" tira a sugestão, e "Tornar gasto fixo" continua', !(await body()).includes(ASK) && (await visibleCount('button', 'Tornar gasto fixo')) === 1);
     await btn('Editar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(300);
     ok('D-135 D: Editar gasto não tem "Escreva como no Telegram" (só num registro novo)', (await visibleCount('textbox', W)) === 0);
     await btn('Voltar').click(); await waitText('Tornar gasto fixo');
     await deleteExpense();
-    // A dispensa vale para o mesmo espaço e a mesma descrição, só neste aparelho: o próximo Mercado parecido não pergunta de novo.
-    await saveMercado();
-    ok('D-135 D: depois de "Não sugerir de novo", o mesmo gasto parecido não volta a perguntar', !(await body()).includes('Parece que se repete todo mês.'));
+    // A dispensa vale para o mesmo espaço e a mesma descrição, só neste aparelho: o próximo Plano de saúde não pergunta de novo.
+    await saveWritten('plano de saúde 450');
+    ok('D-135 D: depois de "Não sugerir de novo", o mesmo gasto não volta a perguntar', !(await body()).includes(ASK));
     await deleteExpense();
+    // O Plano de saúde de setembro sai também (como outro aparelho faria), e os totais de outubro voltam aos de antes.
+    await otherDevice(async (repo, ctx) => {
+      for (const r of (await repo.listRecords(ctx, '2026-09')).filter((x) => x.description === 'Plano de saúde')) await repo.deleteRecord(`e2e-d135-${r.id}`, r.id, r.version);
+    });
+    const leftover = await otherDevice(async (repo, ctx) => (await repo.listRecords(ctx, '2026-09')).filter((x) => x.description === 'Plano de saúde').length);
+    ok('D-135 D: o Plano de saúde de setembro saiu', leftover === 0, String(leftover));
     await expectTotals('D-135 D: os gastos salvos no bloco saíram → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
   }
 

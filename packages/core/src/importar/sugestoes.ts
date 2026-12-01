@@ -13,8 +13,9 @@ import type { ReviewLine } from './revisao';
  * abre o cadastro já preenchido, e a pessoa confere e salva.
  *
  * 1. Conta que se repete → gasto fixo: gastos da conta (não compras no cartão, que já entram na fatura) com a mesma descrição, sem
- *    os números e as palavras do meio de pagamento ("pagamento de boleto", "pix enviado"), em 2 meses ou mais, e valores parecidos (o maior
- *    até 30% acima do menor). Fica de fora o que já tem um gasto fixo com descrição parecida. A regra mora em `recurring.ts` e é a mesma da
+ *    os números e as palavras do meio de pagamento ("pagamento de boleto", "pix enviado"), em 2 meses ou mais, uma vez só em cada mês (o
+ *    mercado de várias vezes no mês não é conta do mês), e valores parecidos (o maior até 30% acima do menor). Fica de fora o que já tem
+ *    um gasto fixo com descrição parecida. A regra mora em `recurring.ts` e é a mesma da
  *    sugestão depois de anotar um gasto à mão (D-135): as duas não se separam. Até 5, os de maior valor. Valor e dia: os da ocorrência mais
  *    recente.
  * 2. Média por categoria → orçamento: gastos e compras no cartão de cada categoria, somados e divididos pelos meses do período dos
