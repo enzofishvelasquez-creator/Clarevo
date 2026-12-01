@@ -27,7 +27,8 @@ import { GOALS_REVIEW_TEXT } from '../goals-review';
 import { INVESTMENT_TEXT } from '../investments';
 import { INVESTMENT_PLAN_TEXT } from '../investment-plan';
 import { DETAILS_TEXT } from '../investment-details';
-import { ESTIMATE_TEXT } from '../investment-insights';
+import { ESTIMATE_TEXT, PORTFOLIO_EVOLUTION_TEXT } from '../investment-insights';
+import { MAIN_VALUE_TEXT } from '../investment-tab';
 import { INVESTING_MARK_KEYS, LEVEL_IDLE_STEP_DAYS, LEVEL_INVESTING_THRESHOLD, LEVEL_NAME, LEVEL_TEXT, LEVEL_THRESHOLD, LEVEL_WARNING_DAYS } from '../levels';
 import { MONTH_CHECK_TEXT } from '../month-check';
 import { IMPORT_SUGGESTION_TEXT } from '../importar/sugestoes';
@@ -558,8 +559,8 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q(INVESTMENT_TEXT.newInvestment)}, dê um nome, escolha o tipo e informe quanto você aplicou até hoje e, se souber, quanto vale hoje. Se quiser, diga para que é o dinheiro: uma meta ou a reserva, só como informação.`,
       `Quando colocar ou tirar dinheiro, abra o investimento e use ${q(INVESTMENT_TEXT.detail.addDeposit)} ou ${q(INVESTMENT_TEXT.detail.addWithdrawal)}. O que caiu na sua conta, como dividendos, entra em ${q(INVESTMENT_TEXT.detail.addIncome)}.`,
-      `De tempos em tempos, use ${q(INVESTMENT_TEXT.detail.updateValue)} com o valor do extrato. É com ele que o Clarevo calcula quanto rendeu.`,
-      `Em ${q(DETAILS_TEXT.sectionTitle)}, conte qual é o investimento, onde está, como rende, a taxa, o vencimento e quando pode resgatar. Aparecem os próximos vencimentos, a divisão da carteira, a garantia do FGC e o imposto estimado.`,
+      `De tempos em tempos, use ${q(INVESTMENT_TEXT.detail.updateValue)} com o valor do extrato: é com ele que o Clarevo calcula quanto rendeu, também mês a mês, em ${q(PORTFOLIO_EVOLUTION_TEXT.title)}. Em ${q(MAIN_VALUE_TEXT.label)}, escolha ${q(MAIN_VALUE_TEXT.option.extrato)} ou ${q(MAIN_VALUE_TEXT.option.liquido)}, o valor menos o IR e o IOF estimados. A escolha fica neste aparelho.`,
+      `Em ${q(DETAILS_TEXT.sectionTitle)}, conte qual é o investimento, onde está, como rende, a taxa, o vencimento e quando pode resgatar. Aparecem os próximos vencimentos, a divisão da carteira com o ganho de cada grupo, a garantia do FGC e o imposto estimado. Cada termo leva ao tema de Aprender que o explica.`,
       `Com a taxa preenchida, o investimento mostra o valor pela taxa contratada, e ${q(ESTIMATE_TEXT.use)} registra esse valor só quando você toca. ${q(INVESTMENT_PLAN_TEXT.cardTitle)} mostra o aportado do mês ao lado do que você planejou, e ${q('Resumo para a declaração')} junta os valores em 31/12 e os rendimentos do ano.`,
       `No card ${q(PERFORMANCE_TEXT.title)}, logo abaixo do total, a rentabilidade compara os meses fechados com o CDI e o IPCA do mesmo período, com os dados públicos do Banco Central. Não é recomendação de investimento. Aportes e resgates não entram em Pago nem em Recebido, e os investimentos ficam só no seu Pessoal.`,
     ],
@@ -590,6 +591,8 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       'cota do fundo',
       'quantidade de títulos',
       'cnpj do fundo',
+      'líquido estimado',
+      'rendeu no mês',
     ],
     routes: [
       '/investimentos',

@@ -16,7 +16,7 @@ import {
   type InvestmentSubkind,
 } from './investment-details';
 import type { Investment, InvestmentKind, InvestmentMovement, MarketIndices } from './investments';
-import { INVESTMENT_KIND_LABEL, investmentValueOn, joinNamesBR } from './investments';
+import { INVESTMENT_KIND_LABEL, investmentGain, investmentValueOn, joinNamesBR } from './investments';
 import type { Cents } from './money';
 import { formatBRL } from './money';
 
@@ -52,10 +52,17 @@ export interface AllocationSlice {
   /** Fração do total (0 a 1). */
   share: number;
   count: number;
+  /**
+   * Ganho desde o início dos investimentos da fatia (D-135, item 3): a soma de `investmentGain` de cada um (valor + resgatado + rendimentos
+   * recebidos − aportado). Só informação: a ordem das fatias continua pelo valor, nunca pelo ganho.
+   */
+  gainCents: Cents;
 }
 
 type Item = Pick<Investment, 'id' | 'name' | 'kind' | 'status' | 'valueCents'> &
   Pick<Investment, 'subkind' | 'institution' | 'indexKind' | 'rateBp' | 'maturityOn' | 'liquidity' | 'liquidityOn' | 'liquidityDays'>;
+/** A divisão também soma o ganho de cada fatia (D-135, item 3). */
+type AllocationItem = Item & Pick<Investment, 'depositsCents' | 'withdrawalsCents' | 'incomeCents'>;
 
 function sliceOf(i: Item, dim: AllocationDimension, today: IsoDate): { key: string; label: string } {
   switch (dim) {
@@ -78,17 +85,18 @@ function sliceOf(i: Item, dim: AllocationDimension, today: IsoDate): { key: stri
   }
 }
 
-/** Fatias dos ativos com valor, da maior para a menor, e "Sem informação" por último. */
-export function investmentAllocation(items: readonly Item[], dim: AllocationDimension, today: IsoDate): AllocationSlice[] {
+/** Fatias dos ativos com valor, da maior para a menor (pelo valor, nunca pelo ganho), e "Sem informação" por último. */
+export function investmentAllocation(items: readonly AllocationItem[], dim: AllocationDimension, today: IsoDate): AllocationSlice[] {
   const live = items.filter((i) => i.status === 'ativo' && i.valueCents > 0);
   const total = live.reduce((a, i) => a + i.valueCents, 0);
   if (total <= 0) return [];
   const map = new Map<string, AllocationSlice>();
   for (const i of live) {
     const { key, label } = sliceOf(i, dim, today);
-    const s = map.get(key) ?? { key, label, cents: 0, share: 0, count: 0 };
+    const s = map.get(key) ?? { key, label, cents: 0, share: 0, count: 0, gainCents: 0 };
     s.cents += i.valueCents;
     s.count += 1;
+    s.gainCents += investmentGain(i);
     map.set(key, s);
   }
   return [...map.values()]
@@ -100,6 +108,12 @@ export function investmentAllocation(items: readonly Item[], dim: AllocationDime
 export function allocationUseful(slices: readonly AllocationSlice[]): boolean {
   return slices.length > 1 && slices.some((s) => s.key !== NO_INFO_KEY);
 }
+
+export const ALLOCATION_TEXT = {
+  /** O ganho de cada fatia (D-135, item 3), com as palavras do card azul ("Ganho: R$ 375,00" ou "Perda: R$ 12,00"), sem cor. */
+  gain: (s: Pick<AllocationSlice, 'gainCents'>) => (s.gainCents < 0 ? `Perda: ${formatBRL(-s.gainCents)}` : `Ganho: ${formatBRL(s.gainCents)}`),
+  note: 'Pelo valor de hoje dos investimentos ativos, como você registrou. O ganho de cada grupo é desde o primeiro aporte, e a ordem é sempre pelo valor. O Clarevo não indica como dividir.',
+} as const;
 
 // ---------------------------------------------------------------------------
 // 2. Vencimentos e liberações
@@ -661,11 +675,47 @@ export interface PortfolioPoint {
   /** Aportes menos resgates acumulados até o fim do mês. */
   investedCents: Cents;
   partial: boolean;
+  /** Aportes e resgates feitos no próprio mês (D-135, item 2: "você aportou"). */
+  monthDepositsCents: Cents;
+  monthWithdrawalsCents: Cents;
+  /**
+   * Quanto rendeu no mês (D-135, item 2), pelos valores que a pessoa anotou: a mudança do valor, menos os aportes, mais os resgates e os
+   * rendimentos recebidos no mês, pela regra de `monthlyReturns` (investments.ts). Null ("sem atualização") quando algum investimento do mês
+   * não tem o valor conhecido nas duas pontas, para o ganho de vários meses sem atualização nunca cair num mês só.
+   */
+  earnedCents: Cents | null;
+}
+
+const sumOf = (list: readonly MovementLike[], kind: MovementLike['kind']) => list.filter((m) => m.kind === kind).reduce((a, m) => a + m.amountCents, 0);
+
+/**
+ * O que um investimento rendeu no mês `[start, end]`, ou null sem o valor conhecido nas duas pontas. A mesma regra de `monthlyReturns`
+ * (revisão independente de 11/11/2026), aqui com o valor em reais em vez da taxa:
+ * - no começo: o investimento já existia e teve uma atualização de valor no mês anterior, ou começou no próprio mês;
+ * - no fim: teve uma atualização de valor no mês (até hoje, no mês em andamento).
+ * Começou no mês com uma atualização de valor no primeiro dia (o cadastro com "Quanto vale hoje"): conta a partir do valor informado nesse
+ * dia, então o ganho de antes do cadastro não entra no mês. Rendimento recebido conta como rendimento do mês.
+ */
+function earnedInMonth(movements: readonly MovementLike[], start: IsoDate, end: IsoDate): Cents | null {
+  const first = movements.reduce((a, m) => (m.occurredOn < a ? m.occurredOn : a), movements[0]!.occurredOn);
+  const inMonth = movements.filter((m) => m.occurredOn >= start && m.occurredOn <= end);
+  if (!inMonth.some((m) => m.kind === 'valor')) return null;
+  const v1 = investmentValueOn(movements, end);
+  const income = sumOf(inMonth, 'rendimento');
+  const net = (list: readonly MovementLike[]) => sumOf(list, 'aporte') - sumOf(list, 'resgate');
+  if (first < start) {
+    const prevStart = `${addMonths(monthOf(start), -1)}-01` as IsoDate;
+    if (!movements.some((m) => m.kind === 'valor' && m.occurredOn >= prevStart && m.occurredOn < start)) return null;
+    return v1 - investmentValueOn(movements, addDays(start, -1)) - net(inMonth) + income;
+  }
+  if (inMonth.some((m) => m.kind === 'valor' && m.occurredOn === first)) return v1 - investmentValueOn(movements, first) - net(inMonth.filter((m) => m.occurredOn > first)) + income;
+  return v1 - net(inMonth) + income;
 }
 
 /**
  * Os últimos `months` meses da carteira: o valor no fim de cada mês e os aportes menos os resgates acumulados. Um investimento encerrado
  * conta até o mês do último movimento dele (revisão de 13/11/2026: encerrar não reescreve os meses passados); depois sai das duas contas.
+ * D-135 (item 2): em cada mês, também os aportes e os resgates do mês e quanto rendeu (`earnedCents`, null sem atualização).
  */
 export function portfolioEvolution(groups: readonly { movements: readonly MovementLike[]; active: boolean }[], today: IsoDate, months = 6): PortfolioPoint[] {
   const live = groups.map((g) => ({ movements: g.movements.filter((m) => m.occurredOn <= today), active: g.active })).filter((g) => g.movements.length > 0);
@@ -678,19 +728,43 @@ export function portfolioEvolution(groups: readonly { movements: readonly Moveme
   const out: PortfolioPoint[] = [];
   for (let m = start; monthsBetween(m, last) >= 0; m = addMonths(m, 1)) {
     const partial = m === last;
+    const monthStart = `${m}-01` as IsoDate;
     const end = partial ? today : addDays(`${addMonths(m, 1)}-01` as IsoDate, -1);
     let value = 0;
     let invested = 0;
+    let deposits = 0;
+    let withdrawals = 0;
+    let earned: number | null = 0;
     for (const g of live) {
       const lastMonth = monthOf(g.movements.reduce((a, x) => (x.occurredOn > a ? x.occurredOn : a), g.movements[0]!.occurredOn));
       if (!g.active && monthsBetween(lastMonth, m) > 0) continue;
       value += investmentValueOn(g.movements, end);
       invested += g.movements.filter((x) => x.occurredOn <= end).reduce((a, x) => a + (x.kind === 'aporte' ? x.amountCents : x.kind === 'resgate' ? -x.amountCents : 0), 0);
+      // Quem ainda não tinha começado no mês fica fora do "você aportou" e do "rendeu".
+      if (g.movements.every((x) => x.occurredOn > end)) continue;
+      const inMonth = g.movements.filter((x) => x.occurredOn >= monthStart && x.occurredOn <= end);
+      deposits += sumOf(inMonth, 'aporte');
+      withdrawals += sumOf(inMonth, 'resgate');
+      const e: Cents | null = earned === null ? null : earnedInMonth(g.movements, monthStart, end);
+      earned = e === null || earned === null ? null : earned + e;
     }
-    out.push({ month: m, valueCents: value, investedCents: invested, partial });
+    out.push({ month: m, valueCents: value, investedCents: invested, partial, monthDepositsCents: deposits, monthWithdrawalsCents: withdrawals, earnedCents: earned });
   }
   return out;
 }
+
+/** "Você aportou R$ 500,00 e resgatou R$ 200,00." (D-135, item 2): os dois, sem somar, para a conta do "rendeu" ficar clara. */
+const monthFlowText = (p: Pick<PortfolioPoint, 'monthDepositsCents' | 'monthWithdrawalsCents'>) => {
+  const d = p.monthDepositsCents;
+  const w = p.monthWithdrawalsCents;
+  if (d > 0 && w > 0) return `Você aportou ${formatBRL(d)} e resgatou ${formatBRL(w)}.`;
+  if (d > 0) return `Você aportou ${formatBRL(d)}.`;
+  if (w > 0) return `Você resgatou ${formatBRL(w)}.`;
+  return 'Sem aportes nem resgates.';
+};
+
+/** "Rendeu: R$ 95,00.", "Perda: R$ 12,00." (a palavra do card azul, sem cor) ou "Rendeu: sem atualização.". */
+const monthEarnedText = (earned: Cents | null) => (earned === null ? 'Rendeu: sem atualização.' : earned < 0 ? `Perda: ${formatBRL(-earned)}.` : `Rendeu: ${formatBRL(earned)}.`);
 
 export const PORTFOLIO_EVOLUTION_TEXT = {
   title: 'Evolução da carteira',
@@ -698,7 +772,12 @@ export const PORTFOLIO_EVOLUTION_TEXT = {
   /** Aportes menos resgates; quando os resgates passaram dos aportes, diz isso sem sinal de menos. */
   invested: (p: PortfolioPoint) =>
     p.investedCents >= 0 ? `Aportes menos resgates até aqui: ${formatBRL(p.investedCents)}` : `Os resgates já passaram dos aportes em ${formatBRL(-p.investedCents)}.`,
+  /** D-135 (item 2): "Você aportou R$ 500,00. Rendeu: R$ 15,00." */
+  month: (p: Pick<PortfolioPoint, 'monthDepositsCents' | 'monthWithdrawalsCents' | 'earnedCents'>) => `${monthFlowText(p)} ${monthEarnedText(p.earnedCents)}`,
   note: 'O valor de cada mês é o último que você registrou até o fim dele, mais os aportes e resgates depois. Meses sem atualização repetem o valor anterior.',
+  /** D-135 (item 2): de onde vem o "rendeu" e quando o mês fica "sem atualização". */
+  monthNote:
+    'O que rendeu em cada mês é calculado pelos valores que você anotou: a mudança do valor no mês, sem contar os aportes e os resgates, mais os rendimentos recebidos. Para medir um mês, cada investimento precisa de um valor atualizado no mês anterior e outro no próprio mês. Sem isso, o mês aparece como "sem atualização", e o ganho de vários meses não cai num mês só.',
 } as const;
 
 // ---------------------------------------------------------------------------

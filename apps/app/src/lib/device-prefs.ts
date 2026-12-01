@@ -1,6 +1,9 @@
 import {
   BUDGET_NOTICE_KEEP,
   DEFAULT_CATEGORY_VIEW,
+  DEFAULT_INVESTMENT_MAIN_VALUE,
+  isInvestmentMainValue,
+  type InvestmentMainValue,
   DEFAULT_REMINDER_HOUR,
   DEFAULT_DEPOSIT_REMINDER_DAY,
   DEFAULT_ROUTINE_REMINDER_HOUR,
@@ -135,6 +138,11 @@ export interface DevicePrefs {
    * vezes. Só neste aparelho, como a memória das categorias; não é dado financeiro e nada vai para o servidor.
    */
   subcategories: SubcategoryMemory;
+  /**
+   * O número principal da aba Investir (D-135, item 12): "Como no extrato" (o padrão: para quem não escolhe, nada muda) ou "Líquido
+   * estimado, se resgatar hoje". Só neste aparelho; não é dado financeiro e nada vai para o servidor. Valor desconhecido volta ao padrão.
+   */
+  investmentMainValue: InvestmentMainValue;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -164,6 +172,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   goalsReviewNextOn: null,
   investmentReminderHolds: {},
   subcategories: {},
+  investmentMainValue: DEFAULT_INVESTMENT_MAIN_VALUE,
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -209,6 +218,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       goalsReviewNextOn: typeof v.goalsReviewNextOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.goalsReviewNextOn) ? v.goalsReviewNextOn : null,
       investmentReminderHolds: parseInvestmentReminderHolds(v.investmentReminderHolds),
       subcategories: parseSubcategoryMemory(v.subcategories),
+      investmentMainValue: isInvestmentMainValue(v.investmentMainValue) ? v.investmentMainValue : DEFAULT_INVESTMENT_MAIN_VALUE,
     };
   } catch {
     return DEFAULT_PREFS;

@@ -17353,6 +17353,192 @@ setInterval(async () => {
     await leaveForm();
   }
 
+  // D-135 A: estudo do Nubank (01/12/2026), itens 2, 3, 4, 6 e 12, todos na aba Investir. (12) "Mostrar o total", logo abaixo do card:
+  // "Como no extrato" de início (nada muda) ou "Líquido estimado", com o selo "Estimado", o líquido dos investimentos da tabela regressiva
+  // e dos isentos (o CDB da demonstração, no vencimento, como no detalhe), o extrato em segundo plano, quantos entram por ele, o ganho pelo
+  // líquido, a lista com o rótulo de cada linha, "Como a conta é feita" e "Ocultar valores". (3) O ganho de cada grupo na divisão, na ordem
+  // do valor e numa cor só. (2) Na evolução da carteira, "Você aportou" e "Rendeu" em cada mês, e "sem atualização" quando falta o valor
+  // nas duas pontas. (4) A frase do preço do título abaixo do aplicado (só sem pagamento no caminho). (6) A ficha leva aos cinco temas
+  // curtos (tabela regressiva, IOF no resgate, come-cotas, IPCA+ e marcação a mercado). Os títulos, a letra e o fundo são de exemplo,
+  // criados na memória da demonstração. Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const naWrites0 = writes.length;
+    const naInto = async (text) => { await p.getByText(text, { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200); };
+    const naToInvest = async () => { await tabByName('Investir').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(400); };
+    const naOpen = async (re) => { await p.getByRole('button', { name: re }).filter({ visible: true }).first().click(); await waitText('Sobre este investimento'); await p.waitForTimeout(600); };
+    const naBadge = () => p.getByLabel('Estimado: o imposto é uma estimativa pela regra em vigor, não o valor do resgate', { exact: true }).filter({ visible: true }).count();
+    const naLearn = () => p.getByRole('button').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.textContent).filter((n) => /^Saber mais sobre/.test(n)));
+    await demoHome();
+    await naToInvest();
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Mostrar o total: "Como no extrato" marcado de início, e o card e a lista como sempre, sem o selo "Estimado"',
+      (await radio('Como no extrato').getAttribute('aria-checked')) === 'true' && (await radio('Líquido estimado').getAttribute('aria-checked')) === 'false' &&
+        t.includes('Mostrar o total') && t.includes('Líquido estimado: o valor menos o IR e o IOF estimados, se resgatasse hoje. A escolha fica só neste aparelho.') &&
+        t.includes('R$ 15.955,00') && t.includes('Ganho: R$ 455,00') && t.includes('+2,94% sobre o investido') && !t.includes('No extrato:') && (await naBadge()) === 0 &&
+        (await visibleCount('button', 'Aplicação do banco, CDB ou RDB · Banco Exemplo: R$ 10.875,00. Ganho: R$ 375,00.')) === 1, t.slice(0, 1500));
+    const naOrder = await p.evaluate(() => {
+      const top = (sel, re) => { const e = [...document.querySelectorAll(sel)].find((x) => re.test(x.getAttribute('aria-label') || x.textContent || '') && x.getBoundingClientRect().width > 0); return e ? Math.round(e.getBoundingClientRect().top) : null; };
+      return { total: top('[role=button]', /Ver desempenho$/), choice: top('[role=radiogroup]', /^Mostrar o total$/), card: top('[role=link]', /^Desempenho: comparar com CDI/) };
+    });
+    ok('D-135 A Mostrar o total: logo abaixo do card azul, antes do card "Desempenho"', naOrder.total !== null && naOrder.choice !== null && naOrder.card !== null && naOrder.total < naOrder.choice && naOrder.choice < naOrder.card, JSON.stringify(naOrder));
+    await radio('Líquido estimado').click(); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado: o selo "Estimado", R$ 15.889,08 como número principal, o extrato em segundo plano, quantos entram por ele e o ganho e a porcentagem pelo líquido',
+      (await radio('Líquido estimado').getAttribute('aria-checked')) === 'true' && (await naBadge()) === 1 && t.includes('R$ 15.889,08') &&
+        t.includes('Líquido estimado, se resgatasse hoje. Nos que só podem ser resgatados no vencimento, a estimativa é para o vencimento.') && t.includes('No extrato: R$ 15.955,00') &&
+        t.includes('1 investimento entra pelo valor do extrato.') && t.includes('Ganho líquido estimado: R$ 389,08') && t.includes('+2,51% sobre o investido, líquido estimado') &&
+        !t.includes('Ganho: R$ 455,00') && !/imposto devido/i.test(t), t.slice(0, 1500));
+    ok('D-135 A Líquido estimado: o nome acessível do card diz o selo, o líquido, o extrato, quantos entram por ele e o ganho estimado',
+      (await visibleCount('button', /^Estimado\. Líquido estimado: R\$ 15\.889,08\. Líquido estimado, se resgatasse hoje\..*No extrato: R\$ 15\.955,00\. 1 investimento entra pelo valor do extrato\. Ganho líquido estimado: R\$ 389,08, \+2,51% sobre o investido, líquido estimado\. Ver desempenho$/)) === 1);
+    ok('D-135 A Líquido estimado: a lista segue a escolha, cada linha com o rótulo (o CDB pelo líquido no vencimento, com o extrato; a previdência pelo extrato)',
+      (await visibleCount('button', 'Aplicação do banco, CDB ou RDB · Banco Exemplo: R$ 10.809,08. Líquido estimado no vencimento. No extrato: R$ 10.875,00. Ganho líquido estimado: R$ 309,08.')) === 1 &&
+        (await visibleCount('button', 'Previdência, VGBL: R$ 5.080,00. Pelo valor do extrato, sem estimativa de imposto. Ganho: R$ 80,00.')) === 1 &&
+        t.includes('Líquido estimado no vencimento. No extrato: R$ 10.875,00.') && t.includes('Pelo valor do extrato, sem estimativa de imposto.'));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Investir líquido estimado ${w}px`); if (w === 390) await shot('900a_investir_liquido_estimado'); });
+    await btn('Como a conta é feita').click(); await waitText('Como no extrato ou líquido estimado'); await p.waitForTimeout(300);
+    const naHow = await dialogText(); investTexts.push(naHow);
+    ok('D-135 A Como a conta é feita: o líquido estimado com o imposto estimado somado, quem entra pelo extrato, o ganho pelo líquido e a explicação da escolha',
+      naHow.includes('Líquido estimado: R$ 15.889,08') && naHow.includes('menos o IR e o IOF estimados, se resgatasse hoje: R$ 65,92 no total.') &&
+        naHow.includes('1 investimento entra pelo valor do extrato: o Clarevo só estima o imposto da tabela regressiva e dos isentos') && naHow.includes('No extrato: R$ 15.955,00') &&
+        naHow.includes('R$ 15.889,08 + R$ 0,00 + R$ 0,00 − R$ 15.500,00. Resultado: ganho de R$ 389,08, estimado.') && naHow.includes('Em "Mostrar o total", você escolhe o número principal do card e da lista.') &&
+        !/\bnós\b|calculamos|imposto devido/i.test(naHow), naHow.slice(0, 1500));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    // O mesmo número do detalhe: o CDB só resgata no vencimento, e o card "No vencimento" diz o mesmo líquido.
+    await naOpen(/^Aplicação do banco, CDB ou RDB · Banco Exemplo:/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado: o número da linha é o do detalhe ("Cerca de R$ 10.809,08 líquidos.", no vencimento)', t.includes('No vencimento, em 01/06/2027 (estimativa)') && t.includes('Cerca de R$ 10.809,08 líquidos.'));
+    // (6) A linha das alíquotas leva à tabela regressiva; os temas de antes continuam.
+    ok('D-135 A Ficha: a linha das alíquotas leva à tabela regressiva, e os temas de antes continuam um de cada',
+      t.includes('Alíquotas de 17,5% a 20%, pelo tempo de cada aporte.') && (await visibleCount('button', 'Saber mais sobre a tabela regressiva')) === 1 &&
+        (await visibleCount('button', 'Saber mais sobre o imposto nos investimentos')) === 1 && (await visibleCount('button', 'Saber mais sobre liquidez')) === 1 && (await visibleCount('button', 'Saber mais sobre o FGC')) === 1 &&
+        (await visibleCount('button', 'Saber mais sobre o IOF no resgate')) === 0 && (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 0, JSON.stringify(await naLearn()));
+    await btn('Saber mais sobre a tabela regressiva').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre a tabela regressiva" abre o tema de Aprender', urlPath() === '/explicacao/ir-regressivo', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(400);
+    ok('D-135 A Líquido estimado: a escolha continua ao voltar para a aba (fica no aparelho)', (await radio('Líquido estimado').getAttribute('aria-checked')) === 'true' && (await body()).includes('R$ 15.889,08'));
+    // "Ocultar valores": nenhum valor em reais à vista com o líquido estimado, no card, na lista e na folha.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await hiddenShows('Investir com o líquido estimado (D-135 A)');
+    await btn('Como a conta é feita').click(); await waitText('Como no extrato ou líquido estimado'); await p.waitForTimeout(300);
+    ok('D-135 A valores ocultos: "Como a conta é feita" com o líquido estimado, sem nenhum valor em reais', (await moneyLeaks()).length === 0 && (await dialogText()).includes('R$ ••••'), (await moneyLeaks()).slice(0, 3).join(' | '));
+    await btn('Fechar').click(); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    await radio('Como no extrato').click(); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-135 A Como no extrato: de volta, o total, o ganho e a lista do extrato, sem o selo', t.includes('R$ 15.955,00') && t.includes('Ganho: R$ 455,00') && !t.includes('No extrato:') && !t.includes('R$ 15.889,08') && (await naBadge()) === 0);
+    // (3) O ganho de cada grupo na divisão, na ordem do valor, na cor do texto.
+    const naDiv = t.slice(t.indexOf('Como está dividido'));
+    ok('D-135 A Como está dividido: o ganho de cada grupo desde o início, na ordem do valor, com o nome acessível',
+      /Renda fixa\s+R\$ 10\.875,00\s+68%\s+Ganho: R\$ 375,00/.test(naDiv) && /Previdência\s+R\$ 5\.080,00\s+32%\s+Ganho: R\$ 80,00/.test(naDiv) && naDiv.indexOf('Renda fixa') < naDiv.indexOf('Previdência') &&
+        naDiv.includes('O ganho de cada grupo é desde o primeiro aporte, e a ordem é sempre pelo valor. O Clarevo não indica como dividir.') &&
+        (await p.getByLabel('Renda fixa: R$ 10.875,00, 68% do total. Ganho: R$ 375,00', { exact: true }).filter({ visible: true }).count()) === 1, naDiv.slice(0, 600));
+    const naDivColors = await p.evaluate(() => [...new Set([...document.querySelectorAll('div[dir="auto"], span')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().width > 0 && /^(Ganho|Perda): R\$/.test((e.textContent || '').replace(/ /g, ' ')) && e.closest('[aria-label*="do total"]')).map((e) => getComputedStyle(e).color))]);
+    ok('D-135 A Como está dividido: o ganho e a perda dos grupos numa cor só, sem verde nem vermelho', naDivColors.length === 1, JSON.stringify(naDivColors));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Divisão com o ganho ${w}px`); if (w === 390) { await naInto('Como está dividido'); await shot('901a_investir_divisao_ganho'); } });
+    // (2) Na evolução da carteira, "Você aportou" e "Rendeu" em cada mês (a soma do que rendeu é o ganho de R$ 455,00).
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    const naEv = t.slice(t.indexOf('Evolução da carteira'));
+    ok('D-135 A Evolução da carteira: em cada mês, "Você aportou" e "Rendeu", pelos valores que você anotou',
+      /Junho de 2026: R\$ 10\.085,00\s+Você aportou R\$ 10\.000,00\. Rendeu: R\$ 85,00\./.test(naEv) && /Julho de 2026: R\$ 10\.180,00\s+Sem aportes nem resgates\. Rendeu: R\$ 95,00\./.test(naEv) &&
+        /Agosto de 2026: R\$ 15\.310,00\s+Você aportou R\$ 5\.000,00\. Rendeu: R\$ 130,00\./.test(naEv) && /Setembro de 2026: R\$ 15\.440,00\s+Sem aportes nem resgates\. Rendeu: R\$ 130,00\./.test(naEv) &&
+        /Outubro de 2026 \(até hoje\): R\$ 15\.955,00\s+Você aportou R\$ 500,00\. Rendeu: R\$ 15,00\./.test(naEv) && naEv.includes('Aportes menos resgates até aqui: R$ 15.500,00') &&
+        naEv.includes('O que rendeu em cada mês é calculado pelos valores que você anotou') && naEv.includes('"sem atualização"'), naEv.slice(0, 1500));
+    ok('D-135 A Evolução da carteira: o nome acessível de cada mês diz o valor, o que você aportou e quanto rendeu',
+      (await p.getByLabel('Outubro de 2026 (até hoje): R$ 15.955,00. Você aportou R$ 500,00. Rendeu: R$ 15,00. Aportes menos resgates até aqui: R$ 15.500,00', { exact: true }).filter({ visible: true }).count()) === 1);
+    const naEvColors = await p.evaluate(() => [...new Set([...document.querySelectorAll('div[dir="auto"], span')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().width > 0 && /^(Você aportou|Você resgatou|Sem aportes)/.test(e.textContent || '')).map((e) => getComputedStyle(e).color))]);
+    ok('D-135 A Evolução da carteira: o que rendeu em cada mês numa cor só', naEvColors.length === 1, JSON.stringify(naEvColors));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Evolução com o rendeu ${w}px`); if (w === 390) { await naInto('Evolução da carteira'); await shot('902a_evolucao_rendeu_no_mes'); } });
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // "Ocultar valores" (o olho do cabeçalho da aba) vale também no desempenho, com o que rendeu em cada mês.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    await naInto('Evolução da carteira');
+    await hiddenShows('Desempenho com o rendeu de cada mês (D-135 A)');
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    // Exemplos na memória da demonstração: um título IPCA+ (sem pagamento no caminho) e um com juros semestrais, os dois abaixo do aplicado
+    // pelo preço de exemplo; uma letra isenta com aporte de 9 dias (IOF) e um fundo de renda fixa (come-cotas).
+    await otherDevice(async (repo, ctx) => {
+      const k = () => `e2e-d135a-${Math.random()}`;
+      const base = { institution: null, rateBp: null, liquidity: null, liquidityOn: null, liquidityDays: null, quantityMicro: null, fundCnpj: null, rateUntil: null, rateAfterBp: null, rateCondition: null, description: null };
+      await repo.createInvestment(k(), ctx, { name: 'Título de inflação', kind: 'titulos_publicos', investedCents: 400_000, startOn: '2026-03-02', currentCents: null, details: { ...base, subkind: 'tesouro_ipca', indexKind: 'ipca', rateBp: 750, maturityOn: '2029-05-15', quantityMicro: 1_000_000 } });
+      await repo.createInvestment(k(), ctx, { name: 'Título com cupom', kind: 'titulos_publicos', investedCents: 500_000, startOn: '2026-03-02', currentCents: null, details: { ...base, subkind: 'tesouro_ipca_juros', indexKind: 'ipca', rateBp: 750, maturityOn: '2035-05-15', quantityMicro: 1_000_000 } });
+      const lci = await repo.createInvestment(k(), ctx, { name: 'Letra recente', kind: 'renda_fixa', investedCents: 200_000, startOn: '2026-09-28', currentCents: null, details: { ...base, subkind: 'lci', indexKind: 'cdi', rateBp: 9000, liquidity: 'diaria', maturityOn: '2028-09-28' } });
+      await repo.addInvestmentMovement(k(), lci.investment.id, 'valor', { amountCents: 201_000, occurredOn: '2026-10-06', note: null });
+      await repo.createInvestment(k(), ctx, { name: 'Fundo do banco', kind: 'fundos', investedCents: 300_000, startOn: '2026-01-05', currentCents: 312_000, details: { ...base, subkind: 'fundo_renda_fixa' } });
+    });
+    await naToInvest();
+    await radio('Líquido estimado').click(); await p.waitForTimeout(500);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Líquido estimado com seis investimentos: a previdência e o fundo de renda fixa (come-cotas) entram pelo extrato, os títulos e a letra pelo líquido',
+      t.includes('2 investimentos entram pelo valor do extrato.') && t.includes('No extrato: R$ 30.085,00') &&
+        (await visibleCount('button', /^Fundo do banco, Fundo de renda fixa: R\$ 3\.120,00\. Pelo valor do extrato, sem estimativa de imposto\./)) === 1 &&
+        (await visibleCount('button', /^Letra recente, LCI: R\$ 2\.003,00\. Líquido estimado\. No extrato: R\$ 2\.010,00\./)) === 1, t.slice(0, 1200));
+    await radio('Como no extrato').click(); await p.waitForTimeout(300);
+    // (2) Os títulos novos não têm atualização de valor: a carteira fica "sem atualização" nos meses da evolução (nunca tudo num mês só).
+    await p.getByRole('button', { name: /\. Ver desempenho$/ }).filter({ visible: true }).first().click(); await waitText('Evolução da carteira'); await p.waitForTimeout(500);
+    const naEv2 = (await body()).slice((await body()).indexOf('Evolução da carteira'));
+    ok('D-135 A Evolução da carteira: com investimentos sem atualização, os meses ficam "sem atualização", sem número no lugar',
+      naEv2.split('Rendeu: sem atualização.').length - 1 === 6 && !/Rendeu: R\$/.test(naEv2) && naEv2.includes('Você aportou R$ 10.000,00. Rendeu: sem atualização.'), naEv2.slice(0, 1500));
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // (4) O título IPCA+ abaixo do aplicado: a frase neutra e o tema de marcação a mercado. (6) A ficha: IPCA+ em "Como rende" e marcação a mercado no vencimento.
+    await naOpen(/^Título de inflação,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    t = await body(); investTexts.push(t);
+    const naPrice = t.slice(t.indexOf('Valor pelo preço publicado'));
+    ok('D-135 A Preço publicado abaixo do aplicado (IPCA+, sem pagamento no caminho): a frase neutra logo depois da conta, com o tema de marcação a mercado',
+      naPrice.includes('Valor estimado: R$ 3.982,95') &&
+        /1 título × R\$ 3\.982,95 \(preço de resgate de 06\/10\/2026\)\.\s+Antes do vencimento, o título vale o preço do dia, que sobe e desce\. Por isso o valor pode ficar abaixo do que você aplicou\. No vencimento, vale a taxa contratada\.\s+Saber mais sobre marcação a mercado/.test(naPrice),
+      naPrice.slice(0, 700));
+    ok('D-135 A Ficha do título: IPCA+ em "Como rende" e a marcação a mercado no vencimento',
+      t.includes('IPCA mais uma taxa: rende a inflação medida pelo IPCA, que muda todo mês, mais a taxa fixada na contratação.') && (await visibleCount('button', 'Saber mais sobre IPCA+')) === 1 &&
+        t.includes('Antes do vencimento, o preço do título muda com os juros do mercado: quem vende antes recebe o preço do dia. No vencimento, vale a taxa contratada.') &&
+        (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 2, JSON.stringify(await naLearn()));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Título abaixo do aplicado ${w}px`); if (w === 390) { await naInto('Valor pelo preço publicado'); await shot('903a_titulo_abaixo_do_aplicado'); } });
+    await btn('Saber mais sobre IPCA+').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre IPCA+" abre o tema de Aprender', urlPath() === '/explicacao/ipca-mais', urlPath());
+    await p.goBack(); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(500);
+    await p.getByRole('button', { name: 'Saber mais sobre marcação a mercado', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre marcação a mercado" abre o tema de Aprender', urlPath() === '/explicacao/marcacao-a-mercado', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // "Ocultar valores" no título com a frase: nenhum valor em reais à vista.
+    await btn('Ocultar valores').click(); await p.waitForTimeout(400);
+    await naOpen(/^Título de inflação,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    await naInto('Valor pelo preço publicado');
+    await hiddenShows('Título abaixo do aplicado (D-135 A)');
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    await btn('Mostrar valores').click(); await p.waitForTimeout(300);
+    // Com juros semestrais, a frase não aparece (o valor também cai pelos pagamentos já feitos); a marcação a mercado da ficha continua.
+    await naOpen(/^Título com cupom,/); await waitText('Valor pelo preço publicado'); await p.waitForTimeout(600);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Preço publicado com juros semestrais: abaixo do aplicado, mas sem a frase; a ficha continua com a marcação a mercado',
+      t.includes('Valor estimado: R$ 4.403,10') && !t.includes('Antes do vencimento, o título vale o preço do dia') && (await visibleCount('button', 'Saber mais sobre marcação a mercado')) === 1, t.slice(0, 900));
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // A letra com aporte de 9 dias: a estimativa tem IOF, e o IOF leva ao tema dele.
+    await naOpen(/^Letra recente,/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Ficha da letra: com IOF na estimativa, a frase do IOF no resgate logo depois das três linhas, com o tema',
+      /IOF estimado \(isento de IR\)\s+−R\$ 7,00\s+Rendimento líquido estimado\s+R\$ 3,00\s+Num resgate nos primeiros 30 dias de cada aporte, o IOF fica com uma parte do rendimento, e essa parte diminui a cada dia\.\s+Saber mais sobre o IOF no resgate/.test(t) &&
+        (await visibleCount('button', 'Saber mais sobre a tabela regressiva')) === 0, t.slice(t.indexOf('Se resgatasse hoje'), t.indexOf('Se resgatasse hoje') + 700));
+    await atWidths(async (w) => { await layoutChecks(`D-135 A Letra com IOF ${w}px`); if (w === 390) { await naInto('Rendimento bruto'); await shot('904a_ficha_iof_no_resgate'); } });
+    await btn('Saber mais sobre o IOF no resgate').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre o IOF no resgate" abre o tema de Aprender', urlPath() === '/explicacao/iof-resgate', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    // O fundo de renda fixa: a explicação do come-cotas leva ao tema dele.
+    await naOpen(/^Fundo do banco,/);
+    t = await body(); investTexts.push(t);
+    ok('D-135 A Ficha do fundo: a explicação do come-cotas leva ao tema', t.includes('O valor do extrato já desconta o come-cotas de maio e novembro.') && (await visibleCount('button', 'Saber mais sobre o come-cotas')) === 1);
+    await btn('Saber mais sobre o come-cotas').click(); await p.waitForTimeout(900);
+    ok('D-135 A "Saber mais sobre o come-cotas" abre o tema de Aprender', urlPath() === '/explicacao/come-cotas', urlPath());
+    await p.goBack(); await waitText('Sobre este investimento'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Seus investimentos hoje'); await p.waitForTimeout(300);
+    ok('D-135 A: nada vai à rede na demonstração', writes.length === naWrites0, writes.slice(naWrites0).join(' | '));
+  }
+
   // ==================================================================================================================
   // D-078 F: "Guardar quando entrar um valor extra" se salva sozinho (sem valor de reserva) e liga o lembrete no Resumo, que aparece
   // quando o mês tem dinheiro a mais (aqui, R$ 800,00 em Renda extra numa conta nova). "Agora não" esconde até o mês seguinte.

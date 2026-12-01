@@ -5,7 +5,9 @@ import {
   PERFORMANCE_TEXT,
   TAB_VALUE_DATE_TEXT,
   howCalculatedLines,
+  type InvestmentMainValue,
   type InvestmentTemplate,
+  type PortfolioNetTotals,
   type PortfolioTotals,
 } from '@clarevo/core';
 import { router } from 'expo-router';
@@ -19,12 +21,21 @@ import { colors, fonts, radius, space } from '@/theme/tokens';
 
 /**
  * "Como a conta é feita" (D-103, item 2): a folha que explica cada número do card azul da aba Investir com a conta feita com os números
- * da pessoa. Os valores em reais passam por MoneyTxt (com "Ocultar valores", R$ ••••). Nada é gravado.
+ * da pessoa. Os valores em reais passam por MoneyTxt (com "Ocultar valores", R$ ••••). Nada é gravado. D-135 (item 12): explica a escolha
+ * do número principal e, com "Líquido estimado", o líquido e o ganho estimados.
  */
-export function HowCalculatedSheet({ totals, onClose }: { totals: PortfolioTotals; onClose: () => void }) {
+export function HowCalculatedSheet({
+  totals,
+  view,
+  onClose,
+}: {
+  totals: PortfolioTotals;
+  view: { mode: InvestmentMainValue; net: PortfolioNetTotals | null };
+  onClose: () => void;
+}) {
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
-  const lines = howCalculatedLines(totals);
+  const lines = howCalculatedLines(totals, view);
   return (
     <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={onClose} {...({ 'aria-label': HOW_CALC_TEXT.title } as object)}>
       <View style={styles.backdrop}>
@@ -116,12 +127,23 @@ export function StaleValuesNotice({ partial, onRetry }: { partial: boolean; onRe
   );
 }
 
-/** Selo "Estimativa" (D-103, item 8), na cor da marca (sem cor de alerta). */
-export function EstimateBadge() {
+/**
+ * Selo "Estimativa" (D-103, item 8), na cor da marca (sem cor de alerta). D-135 (item 12): o mesmo selo com outro texto ("Estimado") e, no
+ * card azul, nas cores sobre o azul.
+ */
+export function EstimateBadge({
+  label = PERFORMANCE_TEXT.estimate,
+  a11y = PERFORMANCE_TEXT.estimateA11y,
+  onBrand = false,
+}: {
+  label?: string;
+  a11y?: string;
+  onBrand?: boolean;
+}) {
   return (
-    <View style={styles.badge} accessible accessibilityLabel={PERFORMANCE_TEXT.estimateA11y}>
-      <Txt variant="caption" color={colors.brandText} style={{ fontFamily: fonts.bold }}>
-        {PERFORMANCE_TEXT.estimate}
+    <View style={[styles.badge, onBrand && { backgroundColor: colors.onBrandSoft }]} accessible accessibilityLabel={a11y}>
+      <Txt variant="caption" color={onBrand ? colors.brand : colors.brandText} style={{ fontFamily: fonts.bold }}>
+        {label}
       </Txt>
     </View>
   );

@@ -1,5 +1,6 @@
 import {
   ALLOCATION_DIMENSION_LABEL,
+  ALLOCATION_TEXT,
   PERFORMANCE_TEXT,
   FGC_TEXT,
   INSTITUTION_FGC_TEXT,
@@ -87,6 +88,9 @@ export function UpcomingDatesCard({ items }: { items: readonly Investment[] }) {
  * D-103 (item 9): "Por instituição" fica logo depois de "Por tipo" e aparece mesmo com uma instituição só; nela, cada instituição mostra
  * a soma dos produtos com garantia do FGC e o limite vem escrito para comparar, só como informação (a soma da garantia saiu do card
  * separado "Garantia do FGC" e mora aqui).
+ *
+ * D-135 (item 3): cada fatia mostra também o ganho desde o início ("Ganho: R$ 375,00" ou "Perda: R$ 12,00"), na cor do texto, sem verde
+ * nem vermelho; a ordem continua pelo valor, nunca pelo ganho.
  */
 export function AllocationCard({ items }: { items: readonly Investment[] }) {
   const { today } = useSession();
@@ -113,8 +117,13 @@ export function AllocationCard({ items }: { items: readonly Investment[] }) {
         {slices.map((s) => {
           const guaranteed = fgc?.byKey.get(s.key) ?? 0;
           const fgcLine = guaranteed > 0 ? INSTITUTION_FGC_TEXT.slice(guaranteed) : null;
+          const gainLine = ALLOCATION_TEXT.gain(s);
           return (
-            <View key={s.key} style={{ gap: space[1] }} accessible accessibilityLabel={maskLabel(`${s.label}: ${formatBRL(s.cents)}, ${pct(s.share)} do total${fgcLine ? `. ${fgcLine}` : ''}`)}>
+            <View
+              key={s.key}
+              style={{ gap: space[1] }}
+              accessible
+              accessibilityLabel={maskLabel(`${s.label}: ${formatBRL(s.cents)}, ${pct(s.share)} do total. ${gainLine}${fgcLine ? `. ${fgcLine}` : ''}`)}>
               <View style={styles.sliceHead}>
                 <Txt variant="label" style={{ flex: 1, minWidth: 0 }}>
                   {s.label}
@@ -129,6 +138,9 @@ export function AllocationCard({ items }: { items: readonly Investment[] }) {
               <View style={styles.track} aria-hidden>
                 <View style={[styles.bar, { width: `${Math.max(2, Math.round(s.share * 100))}%` }]} />
               </View>
+              <MoneyTxt variant="caption" color={colors.text}>
+                {gainLine}
+              </MoneyTxt>
               {fgcLine ? (
                 <MoneyTxt variant="caption" color={colors.textSecondary}>
                   {fgcLine}
@@ -157,7 +169,7 @@ export function AllocationCard({ items }: { items: readonly Investment[] }) {
         </>
       ) : null}
       <Txt variant="caption" color={colors.textSecondary}>
-        Pelo valor de hoje dos investimentos ativos, como você registrou. O Clarevo não indica como dividir.
+        {ALLOCATION_TEXT.note}
       </Txt>
     </Card>
   );
@@ -206,7 +218,8 @@ export function IncomeCard({ movements }: { movements: readonly InvestmentMoveme
 
 /**
  * "Evolução da carteira" (D-099, item 14): o valor no fim de cada um dos últimos 6 meses, em barras da mesma cor, com o aportado
- * acumulado embaixo. Some com menos de dois meses.
+ * acumulado embaixo. Some com menos de dois meses. D-135 (item 2): em cada mês, "Você aportou" e "Rendeu" (ou "sem atualização"), pelos
+ * valores que a pessoa anotou, na cor do texto (sem verde nem vermelho).
  */
 export function EvolutionCard({ items, movements }: { items: readonly Investment[]; movements: readonly InvestmentMovement[] }) {
   const { today } = useSession();
@@ -222,16 +235,26 @@ export function EvolutionCard({ items, movements }: { items: readonly Investment
         {PORTFOLIO_EVOLUTION_TEXT.title}
       </Txt>
       {points.map((p) => (
-        <View key={p.month} style={{ gap: space[1] }} accessible accessibilityLabel={maskLabel(`${PORTFOLIO_EVOLUTION_TEXT.row(p)}. ${PORTFOLIO_EVOLUTION_TEXT.invested(p)}`)}>
+        <View
+          key={p.month}
+          style={{ gap: space[1] }}
+          accessible
+          accessibilityLabel={maskLabel(`${PORTFOLIO_EVOLUTION_TEXT.row(p)}. ${PORTFOLIO_EVOLUTION_TEXT.month(p)} ${PORTFOLIO_EVOLUTION_TEXT.invested(p)}`)}>
           <MoneyTxt variant="label">{PORTFOLIO_EVOLUTION_TEXT.row(p)}</MoneyTxt>
           <View style={styles.track} aria-hidden>
             <View style={[styles.bar, { width: `${Math.max(2, Math.round((p.valueCents / max) * 100))}%` }]} />
           </View>
+          <MoneyTxt variant="caption" color={colors.text}>
+            {PORTFOLIO_EVOLUTION_TEXT.month(p)}
+          </MoneyTxt>
           <MoneyTxt variant="caption" color={colors.textSecondary}>
             {PORTFOLIO_EVOLUTION_TEXT.invested(p)}
           </MoneyTxt>
         </View>
       ))}
+      <Txt variant="caption" color={colors.textSecondary}>
+        {PORTFOLIO_EVOLUTION_TEXT.monthNote}
+      </Txt>
       <Txt variant="caption" color={colors.textSecondary}>
         {PORTFOLIO_EVOLUTION_TEXT.note}
       </Txt>
