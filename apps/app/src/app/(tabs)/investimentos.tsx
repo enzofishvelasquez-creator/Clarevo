@@ -1,18 +1,24 @@
 import {
   BUSINESS_TEXT,
+  DEFAULT_INVESTMENT_MAIN_VALUE,
   ERROR_TEXT,
   HOW_CALC_TEXT,
+  INVESTMENT_MAIN_VALUES,
   INVESTMENT_TEXT,
+  MAIN_VALUE_TEXT,
   PERFORMANCE_TEXT,
   TAB_VALUE_DATE_TEXT,
   formatBRL,
   gainOverInvested,
   investmentGain,
   investmentValueStamp,
+  portfolioNetTotals,
   portfolioTotals,
   portfolioValueDates,
   type Investment,
+  type InvestmentMainValue,
   type InvestmentMovement,
+  type PortfolioNetTotals,
 } from '@clarevo/core';
 import { router } from 'expo-router';
 import { ChevronRight, CircleQuestionMark, Plus, ShieldCheck } from 'lucide-react-native';
@@ -25,17 +31,20 @@ import { AppHeader } from '@/components/header';
 import { investmentCaption } from '@/components/investment-ficha';
 import { InvestmentTotalsLines } from '@/components/investment-parts';
 import { AllocationCard, FiscalCalendarCard, IncomeCard, InvestmentLinks, InvestmentPlanCard, PerformanceCard, UpcomingDatesCard } from '@/components/investment-portfolio';
-import { HowCalculatedSheet, InvestmentTemplates, StaleValuesNotice } from '@/components/investment-tab-parts';
+import { EstimateBadge, HowCalculatedSheet, InvestmentTemplates, StaleValuesNotice } from '@/components/investment-tab-parts';
 import { MoneyTxt, useMoneyLabelMask } from '@/components/money-text';
+import { ChoiceGroup } from '@/components/series-parts';
 import { useSpaceChoices } from '@/components/space-sheet';
 import { EmptyState, ErrorState } from '@/components/states';
-import { Body, Button, Card, Screen, Skeleton, Txt, styles as ui } from '@/components/ui';
+import { Body, Button, Card, Chip, Screen, Skeleton, Txt, styles as ui } from '@/components/ui';
+import { updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
 import { useWideLayout } from '@/lib/layout';
 import { useContextInvestmentMovements, useInvestmentPlan, useInvestments, useSpace, useView, useWorkOf } from '@/state/data';
 import { useSession } from '@/state/session';
 import { colors, fonts, radius, space, tabular } from '@/theme/tokens';
 
 const T = INVESTMENT_TEXT;
+const MV = MAIN_VALUE_TEXT;
 
 /**
  * Investimentos (D-093, aba nova, só no Pessoal): o total de hoje, o aportado e o ganho, "Novo investimento", a lista dos investimentos e
@@ -48,6 +57,10 @@ const T = INVESTMENT_TEXT;
  * comparação com CDI, IPCA e poupança, em investimento/desempenho), que tirou do card a porcentagem única da carteira; a tela vazia traz
  * modelos de registro; a divisão tem "Por instituição" com a soma da garantia do FGC. Numa falha ao recarregar, a aba continua com o
  * último valor conhecido de cada investimento, com a data, e um aviso; nunca zero.
+ *
+ * D-135 (item 12): "Mostrar o total", logo abaixo do card, escolhe o número principal do card e da lista: "Como no extrato" (o padrão) ou
+ * "Líquido estimado" (o valor menos o IR e o IOF estimados, só da tabela regressiva e dos isentos; os outros pelo extrato). A escolha fica
+ * só neste aparelho (lib/device-prefs.ts).
  */
 export default function InvestimentosScreen() {
   const space_ = useSpace();
@@ -60,6 +73,8 @@ export default function InvestimentosScreen() {
   const plan = useInvestmentPlan(contextId);
   const [notice] = useFlash();
   const [howOpen, setHowOpen] = useState(false);
+  const { today, user, auth } = useSession();
+  const prefs = useDevicePrefs(user?.id);
   const wide = useWideLayout();
   const multiSpace = useSpaceChoices().spaces.length > 1;
   const canWrite = personal.data?.canWrite ?? true;
@@ -67,6 +82,12 @@ export default function InvestimentosScreen() {
   const active = all.filter((i) => i.status === 'ativo');
   const closed = all.filter((i) => i.status !== 'ativo');
   const moves = movements.data ?? null;
+  // D-135 (item 12): enquanto as preferências do aparelho não chegam, "Como no extrato" (o padrão). Sem os movimentos, sem estimativa.
+  const mode: InvestmentMainValue = prefs?.investmentMainValue ?? DEFAULT_INVESTMENT_MAIN_VALUE;
+  const net = mode === 'liquido' && moves ? portfolioNetTotals(active, moves, today) : null;
+  const setMode = (m: InvestmentMainValue) => {
+    if (user) updatePrefs(user.id, { investmentMainValue: m }, auth.mode !== 'demo');
+  };
   const retry = () => {
     space_.refetch();
     list.refetch();
@@ -113,7 +134,12 @@ export default function InvestimentosScreen() {
             <>
               {list.isError || movements.isError ? <StaleValuesNotice partial={!list.isError} onRetry={retry} /> : null}
               {/* A carteira é só dos ativos: os encerrados saem do total (docs/45, seção 3.2). */}
-              {wide ? <SummaryWide active={active} onHow={() => setHowOpen(true)} /> : <Summary active={active} onHow={() => setHowOpen(true)} />}
+              {wide ? (
+                <SummaryWide active={active} mode={mode} net={net} onHow={() => setHowOpen(true)} />
+              ) : (
+                <Summary active={active} mode={mode} net={net} onHow={() => setHowOpen(true)} />
+              )}
+              {active.length > 0 ? <MainValueChoice mode={mode} onChange={setMode} /> : null}
               {/* Desempenho (auditoria de 18/11/2026): card próprio logo abaixo do total, com CDI, IPCA e poupança no nome. */}
               <PerformanceCard />
               {/* Revisão das telas (16/11/2026): "Novo investimento" logo abaixo do total, não depois da lista. */}
@@ -125,7 +151,7 @@ export default function InvestimentosScreen() {
                   Seus investimentos
                 </Txt>
                 {active.map((i) => (
-                  <InvestmentCard key={i.id} investment={i} movements={moves} />
+                  <InvestmentCard key={i.id} investment={i} movements={moves} net={net} />
                 ))}
               </View>
               <AllocationCard items={active} />
@@ -138,7 +164,7 @@ export default function InvestimentosScreen() {
                     {T.closedTitle}
                   </Txt>
                   {closed.map((i) => (
-                    <InvestmentCard key={i.id} investment={i} movements={moves} />
+                    <InvestmentCard key={i.id} investment={i} movements={moves} net={null} />
                   ))}
                 </View>
               ) : null}
@@ -161,7 +187,43 @@ export default function InvestimentosScreen() {
           </View>
         </Body>
       </Screen>
-      {howOpen ? <HowCalculatedSheet totals={portfolioTotals(active)} onClose={() => setHowOpen(false)} /> : null}
+      {howOpen ? <HowCalculatedSheet totals={portfolioTotals(active)} view={{ mode, net }} onClose={() => setHowOpen(false)} /> : null}
+    </View>
+  );
+}
+
+/**
+ * O número principal do card (D-135, item 12): com "Líquido estimado" (e os movimentos carregados), o líquido estimado, o ganho e a
+ * porcentagem pelo líquido e o nome acessível com o selo, o total do extrato e quantos entram por ele; senão, como sempre.
+ */
+function summaryNumbers(active: readonly Investment[], net: PortfolioNetTotals | null) {
+  const t = portfolioTotals(active);
+  const gain = net ? net.gainCents : t.gainCents;
+  const share = gainOverInvested(gain, t.depositsCents);
+  const shareText = share !== null ? (net ? MV.onInvested(share) : HOW_CALC_TEXT.onInvested(share)) : null;
+  const gainText = net ? MV.gain(gain) : T.gain(gain);
+  const lead = net
+    ? `${MV.badge}. ${MV.netTotal(net.netCents)}. ${MV.basis(net)} ${MV.statement(t.valueCents)}.${net.statementCount > 0 ? ` ${MV.statementCount(net.statementCount)}` : ''}`
+    : `${formatBRL(t.valueCents)}.`;
+  return { t, main: net ? net.netCents : t.valueCents, gainText, shareText, a11y: `${lead} ${gainText}${shareText ? `, ${shareText}` : ''}. ${PERFORMANCE_TEXT.open}` };
+}
+
+/** Embaixo do número principal com "Líquido estimado": a base da conta, o total do extrato e quantos entram por ele (D-135, item 12). */
+function NetLines({ net, statementCents, onBrand }: { net: PortfolioNetTotals; statementCents: number; onBrand: boolean }) {
+  const soft = onBrand ? colors.textOnBrandSoft : colors.textSecondary;
+  return (
+    <View style={{ gap: 2 }}>
+      <Txt variant="caption" color={soft}>
+        {MV.basis(net)}
+      </Txt>
+      <MoneyTxt variant="label" color={onBrand ? colors.textOnBrand : colors.text}>
+        {MV.statement(statementCents)}
+      </MoneyTxt>
+      {net.statementCount > 0 ? (
+        <Txt variant="caption" color={soft}>
+          {MV.statementCount(net.statementCount)}
+        </Txt>
+      ) : null}
     </View>
   );
 }
@@ -170,33 +232,41 @@ export default function InvestimentosScreen() {
  * Card azul (D-103): o total, de quando são os valores (a data mais antiga e a mais recente), o aportado, o ganho em reais e, logo depois,
  * a porcentagem sobre o investido. Tocar no total abre o desempenho. Quem não tem atualização no mês aparece pelo nome, e "Como a conta é
  * feita" abre a folha que explica cada número. Tudo vem da lista (os totais de cada investimento), então o card continua mesmo se os
- * movimentos não carregarem.
+ * movimentos não carregarem. D-135 (item 12): com "Líquido estimado", o selo "Estimado" ao lado do título, o líquido estimado como número
+ * principal, o total do extrato logo abaixo e o ganho pelo líquido.
  */
-function Summary({ active, onHow }: { active: readonly Investment[]; onHow: () => void }) {
+function Summary({ active, mode, net, onHow }: { active: readonly Investment[]; mode: InvestmentMainValue; net: PortfolioNetTotals | null; onHow: () => void }) {
   const { today } = useSession();
   const maskLabel = useMoneyLabelMask();
-  const t = portfolioTotals(active);
-  const share = gainOverInvested(t.gainCents, t.depositsCents);
+  const { t, main, gainText, shareText, a11y } = summaryNumbers(active, net);
   const dates = portfolioValueDates(active, today);
-  const shareText = share !== null ? HOW_CALC_TEXT.onInvested(share) : null;
   return (
     <View style={styles.blue}>
-      <Txt variant="title" color={colors.textOnBrand} accessibilityRole="header" aria-level={2}>
-        {T.totalTitle}
-      </Txt>
+      <View style={styles.titleRow}>
+        <Txt variant="title" color={colors.textOnBrand} accessibilityRole="header" aria-level={2} style={{ flexShrink: 1 }}>
+          {T.totalTitle}
+        </Txt>
+        {net ? <EstimateBadge label={MV.badge} a11y={MV.badgeA11y} onBrand /> : null}
+      </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={maskLabel(`${formatBRL(t.valueCents)}. ${T.gain(t.gainCents)}${shareText ? `, ${shareText}` : ''}. ${PERFORMANCE_TEXT.open}`)}
+        accessibilityLabel={maskLabel(a11y)}
         accessibilityHint={PERFORMANCE_TEXT.openHint}
         onPress={() => router.push('/investimento/desempenho')}
         style={(st) => [{ gap: space[2] }, st.pressed && { opacity: 0.85 }, (st as { focused?: boolean }).focused && ui.focusRingOnBrand]}>
         <MoneyTxt fit color={colors.textOnBrand} style={[tabular, styles.big]}>
-          {formatBRL(t.valueCents)}
+          {formatBRL(main)}
         </MoneyTxt>
+        {net ? <NetLines net={net} statementCents={t.valueCents} onBrand /> : null}
+        {mode === 'liquido' && !net ? (
+          <Txt variant="caption" color={colors.textOnBrandSoft}>
+            {MV.unavailable}
+          </Txt>
+        ) : null}
         <Txt variant="caption" color={colors.textOnBrandSoft}>
           {TAB_VALUE_DATE_TEXT.card(dates)}
         </Txt>
-        <InvestmentTotalsLines depositsCents={t.depositsCents} withdrawalsCents={t.withdrawalsCents} incomeCents={t.incomeCents} gainCents={t.gainCents} onBrand />
+        <InvestmentTotalsLines depositsCents={t.depositsCents} withdrawalsCents={t.withdrawalsCents} incomeCents={t.incomeCents} gainCents={t.gainCents} gainText={gainText} onBrand />
         {shareText ? (
           <Txt variant="label" color={colors.textOnBrand}>
             {shareText}
@@ -225,26 +295,33 @@ function Summary({ active, onHow }: { active: readonly Investment[]; onHow: () =
  * nos 300 px da esquerda): um cartão branco, como os de baixo, com o total e as datas à esquerda e o aportado, o ganho e a porcentagem
  * num bloco claro à direita. Os mesmos textos, os mesmos nomes acessíveis e o mesmo "Como a conta é feita".
  */
-function SummaryWide({ active, onHow }: { active: readonly Investment[]; onHow: () => void }) {
+function SummaryWide({ active, mode, net, onHow }: { active: readonly Investment[]; mode: InvestmentMainValue; net: PortfolioNetTotals | null; onHow: () => void }) {
   const { today } = useSession();
   const maskLabel = useMoneyLabelMask();
-  const t = portfolioTotals(active);
-  const share = gainOverInvested(t.gainCents, t.depositsCents);
+  const { t, main, gainText, shareText, a11y } = summaryNumbers(active, net);
   const dates = portfolioValueDates(active, today);
-  const shareText = share !== null ? HOW_CALC_TEXT.onInvested(share) : null;
   return (
     <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {T.totalTitle}
-      </Txt>
+      <View style={styles.titleRow}>
+        <Txt variant="title" accessibilityRole="header" aria-level={2} style={{ flexShrink: 1 }}>
+          {T.totalTitle}
+        </Txt>
+        {net ? <EstimateBadge label={MV.badge} a11y={MV.badgeA11y} /> : null}
+      </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={maskLabel(`${formatBRL(t.valueCents)}. ${T.gain(t.gainCents)}${shareText ? `, ${shareText}` : ''}. ${PERFORMANCE_TEXT.open}`)}
+        accessibilityLabel={maskLabel(a11y)}
         accessibilityHint={PERFORMANCE_TEXT.openHint}
         onPress={() => router.push('/investimento/desempenho')}
         style={(st) => [styles.wideRow, st.pressed && { opacity: 0.85 }, (st as { focused?: boolean }).focused && ui.focusRing]}>
         <View style={styles.wideMain}>
-          <MoneyTxt fit style={[tabular, styles.big]}>{formatBRL(t.valueCents)}</MoneyTxt>
+          <MoneyTxt fit style={[tabular, styles.big]}>{formatBRL(main)}</MoneyTxt>
+          {net ? <NetLines net={net} statementCents={t.valueCents} onBrand={false} /> : null}
+          {mode === 'liquido' && !net ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {MV.unavailable}
+            </Txt>
+          ) : null}
           <Txt variant="caption" color={colors.textSecondary}>
             {TAB_VALUE_DATE_TEXT.card(dates)}
           </Txt>
@@ -256,7 +333,7 @@ function SummaryWide({ active, onHow }: { active: readonly Investment[]; onHow: 
           </View>
         </View>
         <View style={styles.wideTile}>
-          <InvestmentTotalsLines depositsCents={t.depositsCents} withdrawalsCents={t.withdrawalsCents} incomeCents={t.incomeCents} gainCents={t.gainCents} />
+          <InvestmentTotalsLines depositsCents={t.depositsCents} withdrawalsCents={t.withdrawalsCents} incomeCents={t.incomeCents} gainCents={t.gainCents} gainText={gainText} />
           {shareText ? <Txt variant="label">{shareText}</Txt> : null}
         </View>
       </Pressable>
@@ -272,11 +349,32 @@ function SummaryWide({ active, onHow }: { active: readonly Investment[]; onHow: 
   );
 }
 
-/** Uma linha da lista: nome, tipo, valor, ganho e de quando é o valor (D-103, item 1). */
-function InvestmentCard({ investment: i, movements }: { investment: Investment; movements: readonly InvestmentMovement[] | null }) {
+/**
+ * "Mostrar o total" (D-135, item 12): a escolha do número principal do card e da lista, logo abaixo do card. "Como no extrato" é o padrão;
+ * a escolha fica só neste aparelho.
+ */
+function MainValueChoice({ mode, onChange }: { mode: InvestmentMainValue; onChange: (m: InvestmentMainValue) => void }) {
+  return (
+    <ChoiceGroup label={MV.label} hint={MV.hint}>
+      {INVESTMENT_MAIN_VALUES.map((m) => (
+        <Chip key={m} compact label={MV.option[m]} selected={mode === m} onPress={() => onChange(m)} />
+      ))}
+    </ChoiceGroup>
+  );
+}
+
+/**
+ * Uma linha da lista: nome, tipo, valor, ganho e de quando é o valor (D-103, item 1). D-135 (item 12): com "Líquido estimado" (`net`), o
+ * valor e o ganho pelo líquido nos que têm a estimativa, cada linha dizendo se é o líquido estimado (com o valor do extrato) ou o extrato.
+ */
+function InvestmentCard({ investment: i, movements, net }: { investment: Investment; movements: readonly InvestmentMovement[] | null; net: PortfolioNetTotals | null }) {
   const maskLabel = useMoneyLabelMask();
   const { today } = useSession();
-  const gain = investmentGain(i);
+  const estimate = net?.byId.get(i.id) ?? null;
+  const gain = investmentGain(i) - (estimate?.taxCents ?? 0);
+  const main = estimate ? estimate.netCents : i.valueCents;
+  const gainText = estimate ? MV.gain(gain) : T.gain(gain);
+  const viewLine = net ? (estimate ? MV.rowNet(estimate, i.valueCents) : MV.rowStatement) : null;
   // Com os movimentos, a origem e o que veio depois da atualização; sem eles (falha ao carregar), só a data que vem na lista.
   const stamp = movements
     ? investmentValueStamp(
@@ -287,7 +385,7 @@ function InvestmentCard({ investment: i, movements }: { investment: Investment; 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={maskLabel(`${i.name}, ${investmentCaption(i)}: ${formatBRL(i.valueCents)}. ${T.gain(gain)}.`)}
+      accessibilityLabel={maskLabel(`${i.name}, ${investmentCaption(i)}: ${formatBRL(main)}. ${viewLine ? `${viewLine} ` : ''}${gainText}.`)}
       accessibilityHint="Abre o investimento"
       onPress={() => router.push({ pathname: '/investimento/[id]', params: { id: i.id } })}
       style={(st) => [ui.card, { gap: space[1] }, st.pressed && { opacity: 0.85 }, (st as { focused?: boolean }).focused && ui.focusRing]}>
@@ -301,12 +399,17 @@ function InvestmentCard({ investment: i, movements }: { investment: Investment; 
           </Txt>
         </View>
         <MoneyTxt fit variant="label" style={[tabular, { fontFamily: fonts.extrabold }]}>
-          {formatBRL(i.valueCents)}
+          {formatBRL(main)}
         </MoneyTxt>
         <ChevronRight size={20} color={colors.textSecondary} aria-hidden />
       </View>
+      {viewLine ? (
+        <MoneyTxt variant="caption" color={colors.textSecondary}>
+          {viewLine}
+        </MoneyTxt>
+      ) : null}
       <MoneyTxt variant="caption" color={colors.text}>
-        {T.gain(gain)}
+        {gainText}
       </MoneyTxt>
       <Txt variant="caption" color={colors.textSecondary}>
         {TAB_VALUE_DATE_TEXT.row(stamp)}
@@ -317,6 +420,7 @@ function InvestmentCard({ investment: i, movements }: { investment: Investment; 
 
 const styles = StyleSheet.create({
   blue: { backgroundColor: colors.brand, borderRadius: radius.lg, padding: space[5], gap: space[2] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2] },
   big: { fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 36 },
   sep: { height: 1, backgroundColor: colors.onBrandLine, marginVertical: space[1] },
   sepLight: { height: 1, backgroundColor: colors.border },

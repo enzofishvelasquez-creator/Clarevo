@@ -1,4 +1,5 @@
 import {
+  PRICE_BELOW_APPLIED,
   PUBLIC_PRICE_TEXT,
   VALUE_DATE_TEXT,
   VALUE_SOURCE_NOTE,
@@ -9,6 +10,7 @@ import {
   investmentErrorText,
   isRepoError,
   newOperationKey,
+  priceBelowApplied,
   treasuryValue,
   type Investment,
   type InvestmentMovement,
@@ -16,6 +18,7 @@ import {
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Explain } from '@/components/investment-ficha';
 import { MoneyTxt } from '@/components/money-text';
 import { maskMoneyText, useValuesHidden } from '@/lib/privacy';
 import { Button, Card, Skeleton, Txt } from '@/components/ui';
@@ -32,6 +35,8 @@ const T = PUBLIC_PRICE_TEXT;
  * D-104, item 1: a data do preço ou da cota logo embaixo do valor; "Usar este valor" grava a observação com a data ("Pela cota do fundo de
  * 05/10/2026"); numa falha ao buscar de novo, o último preço conhecido com a data; sem nenhum, o valor registrado com a data (nunca zero).
  * Item 7: com "Ocultar valores", a cota (com mais de duas casas) também some.
+ * D-135 (item 4): nos títulos sem pagamento no caminho, quando o valor pelo preço publicado fica abaixo do aplicado (aportes menos resgates),
+ * a frase neutra de que o preço do dia sobe e desce antes do vencimento, com o tema de marcação a mercado (`priceBelowApplied`).
  */
 export function InvestmentPublicPriceCard({ investment: i, movements, onNotice }: { investment: Investment; movements: readonly InvestmentMovement[]; onNotice: (m: string | null) => void }) {
   const repo = useRepo();
@@ -126,6 +131,7 @@ export function InvestmentPublicPriceCard({ investment: i, movements, onNotice }
     sourceNote = VALUE_SOURCE_NOTE.fund(v.on);
   }
   const differs = valueCents !== i.valueCents || i.lastValueOn !== today;
+  const below = isTreasury && priceBelowApplied(i, valueCents, today);
 
   async function use() {
     if (busy) return;
@@ -160,6 +166,7 @@ export function InvestmentPublicPriceCard({ investment: i, movements, onNotice }
       <MoneyTxt variant="caption" color={colors.textSecondary}>
         {line}
       </MoneyTxt>
+      {below ? <Explain e={PRICE_BELOW_APPLIED} /> : null}
       {data.example ? (
         <Txt variant="caption" color={colors.textSecondary}>
           {T.demo}
