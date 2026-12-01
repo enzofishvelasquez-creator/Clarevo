@@ -107,6 +107,11 @@ function examples(where: { space: ContextKind; businessAllowed: boolean }): stri
   return `Escreva o que foi e o valor, como mercado 52,30, farmácia 38 ontem ou recebi 1500 salário. Com a palavra cartão, vira compra no cartão: farmácia 41 cartão.${business}`;
 }
 
+/** O texto começa pela palavra "negócio" (a mesma regra do Telegram, `businessMessageRest`). */
+export function writtenAsksBusiness(text: string): boolean {
+  return businessMessageRest(text.trim()) !== null;
+}
+
 /** Textos do campo "Escreva como no Telegram". */
 export const WRITTEN_NOTE_TEXT = {
   label: 'Escreva como no Telegram',
@@ -123,6 +128,11 @@ export const WRITTEN_NOTE_TEXT = {
   filledAnnounce: 'Formulário preenchido. Confira os campos antes de salvar.',
   /** A pílula não troca enquanto uma tentativa de salvar não foi conferida (D-133): o texto do negócio espera. */
   spaceLocked: 'Para anotar no negócio, confira antes o último salvamento: toque em Tentar de novo. Depois, preencha outra vez.',
+  /** A troca para o negócio, pedida pelo texto, falhou (revisão da D-135): "Não foi possível abrir o negócio agora. O formulário
+   * continua em Pessoal. Confira os campos antes de salvar." */
+  spaceFailed: (name: string) => `Não foi possível abrir o negócio agora. O formulário continua em ${name}. Confira os campos antes de salvar.`,
+  /** O texto começa por "negócio", mas o negócio da pessoa ainda está carregando: nada é preenchido ainda. */
+  businessLoading: 'O seu negócio ainda está abrindo. Toque em Preencher de novo em instantes.',
   /** A dica para o que o texto não preencheu. */
   hintFor: (hint: WrittenNoteHint, where: { space: ContextKind; businessAllowed: boolean }): string => {
     switch (hint) {

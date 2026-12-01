@@ -133,6 +133,7 @@ import {
   contextName as spaceName,
   formSpaceFor,
   readWrittenNote,
+  writtenAsksBusiness,
   type ContextKind,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
@@ -552,6 +553,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const writtenPending = useRef<{ space: ContextKind; category: string | null; setCategory: boolean; cardHint: string | null | undefined } | null>(null);
   /** A categoria que o último "Preencher" deixou (undefined: nenhum ainda), para o texto seguinte sem categoria não apagar a da pessoa. */
   const writtenCategory = useRef<string | null | undefined>(undefined);
+  /** A forma de pagamento veio de um "Preencher" (D-135): só essa um texto sem "cartão" volta para dinheiro. A do cartão de onde a
+   * pessoa veio (`?cartao=`) e a que ela escolheu ficam (revisão independente da D-135). */
+  const writtenPay = useRef(false);
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(initial) ||
     (dayMode && dayText !== initialDay) ||
@@ -1194,13 +1198,21 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   // sem "Salvar". O campo sai depois da leitura de uma nota ou de um comprovante (que têm o próprio "Desfazer leitura") e fica parado
   // enquanto salva ou lê.
   // ---------------------------------------------------------------------------------------------------------------------------
-  const ownBusiness = useBusiness().data;
+  const businessQuery = useBusiness();
+  const ownBusiness = businessQuery.data;
+  const businessLoading = businessQuery.isLoading;
   /** A pessoa tem o negócio e anota nele, e a pílula troca o espaço (D-133): só então a palavra "negócio" passa o formulário para ele. */
   const businessAllowed = Boolean(pillControl?.canWrite) && formSpaceFor('negocio', null, ownBusiness ?? null) === 'negocio';
   const writtenShown = writtenMode && note === null && proof === null;
 
   const fillWritten = () => {
     if (busy || readingRef.current) return;
+    // O texto pede o negócio, mas o negócio da pessoa ainda está carregando: espera, em vez de anotar no espaço de agora (revisão da D-135).
+    if (businessLoading && personal.contextKind !== 'negocio' && writtenAsksBusiness(written)) {
+      setWrittenResult({ type: 'dica', text: WRITTEN_NOTE_TEXT.businessLoading });
+      announceOnIOS(WRITTEN_NOTE_TEXT.businessLoading, { delay: 250 });
+      return;
+    }
     const where = { space: personal.contextKind, businessAllowed };
     const r = readWrittenNote(written, today, where);
     if (r.type === 'dica') {
@@ -1253,8 +1265,13 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     setDraft(next);
     setErrors((e) => ({ ...e, description: undefined, amountText: undefined, dateText: undefined }));
     // Como você pagou? (D-089 C): "cartão" no texto é compra no cartão; sem a palavra, gasto já pago, como no Telegram.
-    if (cardMode) {
+    // A compra aberta de um cartão (`?cartao=`) ou com o cartão escolhido pela pessoa continua no cartão: só o que um "Preencher"
+    // anterior pôs volta para dinheiro (revisão independente da D-135).
+    const keepCard =
+      !r.card && payRef.current.payWith === 'cartao' && (typeof params.cartao === 'string' || (payPickedRef.current && !writtenPay.current));
+    if (cardMode && !keepCard) {
       const payNext = r.card ? 'cartao' : 'dinheiro';
+      writtenPay.current = true;
       paymentTouched.current = true;
       payPickedRef.current = true;
       setPayPicked(true);
@@ -1288,8 +1305,15 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   };
   // A troca de espaço terminou (ou os cartões chegaram): o que esperava entra. A troca que falhou esquece o que esperava.
   useEffect(() => {
-    if (pillControl?.failed) writtenPending.current = null;
-    else applyWrittenPending();
+    if (pillControl?.failed) {
+      // A troca pedida pelo texto falhou: o aviso "agora salva em ..." sai, e a dica diz onde o formulário ficou (revisão da D-135).
+      if (writtenPending.current && writtenPending.current.space !== personal.contextKind) {
+        const text = WRITTEN_NOTE_TEXT.spaceFailed(spaceName(personal.contextKind, ownBusiness?.name));
+        setWrittenResult({ type: 'dica', text });
+        announceOnIOS(text, { delay: 250 });
+      }
+      writtenPending.current = null;
+    } else applyWrittenPending();
   }, [personal.contextId, activeIds, cards.isSuccess, pillControl?.failed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const installmentsFromNote = () => {
@@ -2060,6 +2084,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const noteSaysCredit = note !== null && paymentChoiceFor(note.reading.draft.payments) === 'cartao';
 
   const choosePayment = (next: 'dinheiro' | 'cartao') => {
+    writtenPay.current = false;
     paymentTouched.current = true;
     payPickedRef.current = true;
     setPayPicked(true);

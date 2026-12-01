@@ -84,7 +84,8 @@ export default function InvestimentosScreen() {
   const moves = movements.data ?? null;
   // D-135 (item 12): enquanto as preferências do aparelho não chegam, "Como no extrato" (o padrão). Sem os movimentos, sem estimativa.
   const mode: InvestmentMainValue = prefs?.investmentMainValue ?? DEFAULT_INVESTMENT_MAIN_VALUE;
-  const net = mode === 'liquido' && moves ? portfolioNetTotals(active, moves, today) : null;
+  // Sem investimento ativo, a escolha "Mostrar o total" some, e o card volta a ser o do extrato (revisão independente da D-135).
+  const net = mode === 'liquido' && moves && active.length > 0 ? portfolioNetTotals(active, moves, today) : null;
   const setMode = (m: InvestmentMainValue) => {
     if (user) updatePrefs(user.id, { investmentMainValue: m }, auth.mode !== 'demo');
   };
@@ -258,7 +259,7 @@ function Summary({ active, mode, net, onHow }: { active: readonly Investment[]; 
           {formatBRL(main)}
         </MoneyTxt>
         {net ? <NetLines net={net} statementCents={t.valueCents} onBrand /> : null}
-        {mode === 'liquido' && !net ? (
+        {mode === 'liquido' && !net && active.length > 0 ? (
           <Txt variant="caption" color={colors.textOnBrandSoft}>
             {MV.unavailable}
           </Txt>
@@ -317,7 +318,7 @@ function SummaryWide({ active, mode, net, onHow }: { active: readonly Investment
         <View style={styles.wideMain}>
           <MoneyTxt fit style={[tabular, styles.big]}>{formatBRL(main)}</MoneyTxt>
           {net ? <NetLines net={net} statementCents={t.valueCents} onBrand={false} /> : null}
-          {mode === 'liquido' && !net ? (
+          {mode === 'liquido' && !net && active.length > 0 ? (
             <Txt variant="caption" color={colors.textSecondary}>
               {MV.unavailable}
             </Txt>

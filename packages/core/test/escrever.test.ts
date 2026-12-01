@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WRITTEN_NOTE_TEXT, cardForHint, readWrittenNote, readWhatsAppMessage, type ContextKind, type WrittenNoteHint } from '../src';
+import { WRITTEN_NOTE_TEXT, cardForHint, readWrittenNote, readWhatsAppMessage, writtenAsksBusiness, type ContextKind, type WrittenNoteHint } from '../src';
 
 /** "Escreva como no Telegram" (D-135, item 8): o mesmo leitor do Telegram preenche o formulário. Textos fictícios. */
 const TODAY = '2026-10-07';
@@ -159,5 +159,18 @@ describe('o cartão pelo nome escrito (a regra do Telegram)', () => {
     expect(cardForHint(cards, 'antigo')).toBeNull();
     expect(cardForHint([{ id: 'x', name: 'Azul pessoal', status: 'ativo' }, { id: 'y', name: 'Azul casa', status: 'ativo' }], 'azul')).toBeNull();
     expect(cardForHint([], 'azul')).toBeNull();
+  });
+});
+
+describe('revisão independente da D-135: o texto que pede o negócio e a troca que falhou', () => {
+  it('writtenAsksBusiness segue a regra do Telegram (a palavra no começo, com ":", "," ou "." depois; "negócios" e "negociação" não contam)', () => {
+    for (const t of ['negócio material 120', '  Negocio: gás 45', 'NEGÓCIO, recebi 300 conserto', 'Negócio. Material 120']) expect(writtenAsksBusiness(t), t).toBe(true);
+    for (const t of ['material 120', 'negócios 50', 'negociação 50', 'mercado do negócio 30', '']) expect(writtenAsksBusiness(t), t).toBe(false);
+  });
+
+  it('os textos novos dizem onde o formulário ficou, sem culpa, sem travessão e com o Clarevo no masculino', () => {
+    expect(WRITTEN_NOTE_TEXT.spaceFailed('Pessoal')).toBe('Não foi possível abrir o negócio agora. O formulário continua em Pessoal. Confira os campos antes de salvar.');
+    expect(WRITTEN_NOTE_TEXT.businessLoading).toBe('O seu negócio ainda está abrindo. Toque em Preencher de novo em instantes.');
+    for (const t of [WRITTEN_NOTE_TEXT.spaceFailed('Família'), WRITTEN_NOTE_TEXT.businessLoading]) expect(t).not.toMatch(/[\u2013\u2014]|fazer sentido|culpa|erro seu/i);
   });
 });

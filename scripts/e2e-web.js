@@ -958,6 +958,11 @@ setInterval(async () => {
     await shot('985_escreva_recebimento');
     await fillW('livro 80 cartão'); await waitText('Será salvo em'); await p.waitForTimeout(700);
     ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão', (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo'));
+    // Revisão independente da D-135: com o cartão escolhido pela pessoa, um texto sem a palavra cartão não troca a forma de pagamento.
+    await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
+    await fillW('pão 9');
+    ok('D-135 D: com o cartão escolhido pela pessoa, "pão 9" (sem a palavra cartão) preenche e a compra continua no cartão',
+      (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Pão' && (await field('Valor em reais').inputValue()) === '9,00');
     await btn('Cancelar').click(); await p.waitForTimeout(300);
     if (await visibleCount('button', 'Descartar alterações')) { await btn('Descartar alterações').click(); await p.waitForTimeout(300); }
     await goResumo();
