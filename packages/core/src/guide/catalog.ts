@@ -10,6 +10,8 @@ import { ANTES_FIELDS, ANTES_TEXT } from '../calculators/antes-de-financiar';
 import { CALCULATORS, CALC_GROUPS, CALC_UI_TEXT } from '../calculators/catalog';
 import { PLANO_FIELDS, PLANO_TEXT } from '../calculators/plano-dividas';
 import { CARDS_TEXT } from '../cards';
+import { CARD_MONTH_TEXT } from '../cards-month';
+import { INVOICE_CATEGORY_TEXT } from '../invoice-categories';
 import { QUICK_PAY_TEXT } from '../commitments';
 import { COMMITTED_TEXT } from '../committed';
 import { BOLETO_TEXT } from '../boleto';
@@ -41,7 +43,7 @@ import { INCOME_AVERAGE_TEXT } from '../renda-media';
 import { REMINDER_TEXT } from '../reminders';
 import { ROUTINE_REMINDER_TEXT } from '../routine-reminders';
 import { RETURN_TEXT } from '../retorno';
-import { ANALYSES_ENTRY_TEXT, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
+import { ANALYSES_ENTRY_TEXT, ORGANIZE_SHORTCUTS_TEXT, SUMMARY_SHORTCUTS_MAX, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
 import { EXTRA_SAVINGS_TEXT, SAVINGS_TEXT } from '../savings';
 import { SEARCH_TEXT } from '../search';
 import { SEU_MES_TEXT } from '../seu-mes';
@@ -93,13 +95,14 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `No topo, ${q('Diferença do mês')} é o que você recebeu menos o que já pagou até hoje, e a legenda lembra que não é saldo. Toque em ${q('Recebido')} ou ${q('Pago')} para ver os registros de cada total.`,
       'Use as setas ao lado do nome do mês para ver outros meses.',
       `Em ${q('Ainda a pagar neste mês')} fica o que ainda vai vencer. Toque em ${q(SUMMARY_NAV_TEXT.viewPayables)} para abrir Contas a pagar.`,
-      `${q('Pagamentos do mês')} lista os últimos gastos, e ${q('Ver todos')} abre a lista completa, com a divisão por categoria.`,
+      // D-135: o cartão de atalhos e "Organizar atalhos".
+      `${q('Pagamentos do mês')} lista os últimos gastos, e ${q('Ver todos')} abre a lista completa, com a divisão por categoria. Logo abaixo, o cartão de atalhos leva a ${q(SUMMARY_SHORTCUTS_TEXT.analysesTitle)}, ${q(SUMMARY_SHORTCUTS_TEXT.calendarTitle)} e, no Pessoal, ${q(SUMMARY_SHORTCUTS_TEXT.investTitle)}. Em ${q(ORGANIZE_SHORTCUTS_TEXT.entry)}, escolha até ${SUMMARY_SHORTCUTS_MAX} atalhos e a ordem deles, só neste aparelho.`,
       `Logo abaixo do cabeçalho fica o botão ${q('Anotar gasto')}. No computador, ele fica no topo da barra lateral, à vista em todas as telas.`,
       `Em conta nova, o card ${q('Primeiros passos')} leva aos primeiros cadastros.`,
     ],
     screenName: TAB.resumo,
     href: '/',
-    keywords: ['resumo', 'mês', 'diferença', 'recebido', 'pago', 'ainda a pagar', 'início', 'tela inicial', 'totais', 'primeiros passos'],
+    keywords: ['resumo', 'mês', 'diferença', 'recebido', 'pago', 'ainda a pagar', 'início', 'tela inicial', 'totais', 'primeiros passos', 'atalhos', 'organizar atalhos'],
     routes: ['/', '/composicao'],
     screenshot: '06_resumo_demo.png',
   },
@@ -442,14 +445,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q(CARDS_TEXT.newCard)} (com algum cartão, ${q(CARDS_TEXT.addAnotherCard)}, depois da lista). Informe o apelido, os 4 últimos dígitos (opcional) e os dias de fechamento e de vencimento. Nunca digite o número completo, o código de segurança nem a validade.`,
       `Para anotar uma compra, abra ${q('Anotar gasto')}, escolha ${q(CARDS_TEXT.expense.credit)} em ${q(CARDS_TEXT.screens.payHow)} e depois o cartão.`,
-      `Toque no cartão para ver a ${q(CARDS_TEXT.currentInvoice)}, as anteriores e as próximas.`,
-      `Na fatura, use ${q(CARDS_TEXT.invoice.addCharges)} para juros, multa ou tarifa que o banco cobrou, e ${q(CARDS_TEXT.invoice.addRefund)} para uma devolução. ${CARDS_TEXT.refundBudget.editInstead}`,
+      // D-135: as barras de "Próximas faturas" abrem as faturas, e a fatura com compras mostra "Por categoria".
+      `Toque no cartão para ver a ${q(CARDS_TEXT.currentInvoice)}, as anteriores e as próximas. No topo, cada barra de ${q(CARD_MONTH_TEXT.upcomingTitle)} abre a fatura do mês ou, com mais de um cartão, a lista das faturas do mês.`,
+      `Na fatura, ${q(INVOICE_CATEGORY_TEXT.title)} soma as compras de cada categoria. Use ${q(CARDS_TEXT.invoice.addCharges)} para juros, multa ou tarifa que o banco cobrou, e ${q(CARDS_TEXT.invoice.addRefund)} para uma devolução. ${CARDS_TEXT.refundBudget.editInstead}`,
       `Depois do fechamento, toque em ${q(CARDS_TEXT.invoice.payInvoice)} e informe o valor e a data. O pagamento vira um gasto só, na data em que você pagou.`,
       `Para desfazer um pagamento, use ${q(CARDS_TEXT.invoice.undoPayment)}.`,
     ],
     screenName: CARDS_TEXT.title,
     href: '/cartoes',
-    keywords: ['cartão', 'cartões', 'cartao', 'fatura', 'crédito', 'limite', 'compra no cartão', 'pagar fatura', 'estorno', 'encargos'],
+    keywords: ['cartão', 'cartões', 'cartao', 'fatura', 'crédito', 'limite', 'compra no cartão', 'pagar fatura', 'estorno', 'encargos', 'fatura por categoria', 'próximas faturas'],
     routes: [
       '/cartoes',
       '/cartoes/novo',

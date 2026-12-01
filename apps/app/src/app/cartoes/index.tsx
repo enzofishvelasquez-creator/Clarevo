@@ -47,6 +47,8 @@ export default function CartoesScreen() {
         {monthTotal && list.length > 0 ? (
           <CardMonthSummary
             data={monthTotal}
+            cards={list}
+            today={today}
             incomeKnown={refs.isSuccess}
             committed={personal?.contextKind !== 'negocio'}
             onSeeCommitted={() => router.push({ pathname: '/renda-comprometida', params: { mes: month } })}

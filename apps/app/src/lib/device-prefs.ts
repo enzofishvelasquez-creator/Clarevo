@@ -18,6 +18,7 @@ import {
   parseRoutineReminderChoices,
   parseInvestmentReminderHolds,
   parseSubcategoryMemory,
+  parseSummaryShortcutChoices,
   type CategoryView,
   type InvestmentReminderHolds,
   type ImportMemory,
@@ -26,6 +27,7 @@ import {
   type RoutineReminderHour,
   type DepositReminderDay,
   type SubcategoryMemory,
+  type SummaryShortcutChoices,
 } from '@clarevo/core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
@@ -135,6 +137,12 @@ export interface DevicePrefs {
    * vezes. Só neste aparelho, como a memória das categorias; não é dado financeiro e nada vai para o servidor.
    */
   subcategories: SubcategoryMemory;
+  /**
+   * "Organizar atalhos" do Resumo (D-135): os atalhos do cartão e a ordem deles, um por espaço (Pessoal, Família e Negócio). Sem a
+   * chave do espaço, vale o cartão de sempre (Análises do mês, Calendário do mês e, no Pessoal, Investir). Só neste aparelho; não é dado
+   * financeiro e nada vai para o servidor.
+   */
+  summaryShortcuts: SummaryShortcutChoices;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -164,6 +172,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   goalsReviewNextOn: null,
   investmentReminderHolds: {},
   subcategories: {},
+  summaryShortcuts: {},
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -209,6 +218,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       goalsReviewNextOn: typeof v.goalsReviewNextOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.goalsReviewNextOn) ? v.goalsReviewNextOn : null,
       investmentReminderHolds: parseInvestmentReminderHolds(v.investmentReminderHolds),
       subcategories: parseSubcategoryMemory(v.subcategories),
+      summaryShortcuts: parseSummaryShortcutChoices(v.summaryShortcuts),
     };
   } catch {
     return DEFAULT_PREFS;

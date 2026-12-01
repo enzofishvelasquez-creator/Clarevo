@@ -303,8 +303,9 @@ export default function ResumoScreen() {
                 )}
               </Card>
               {/* Atalhos (D-105): as Análises e o calendário do mês e, no Pessoal, Investir em um toque. Sem título: os blocos aprovados seguem
-                  na ordem. No computador, o cartão abre a coluna da direita, à vista sem rolar. */}
-              {wide ? null : <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} personal={kind === 'pessoal'} />}
+                  na ordem. No computador, o cartão abre a coluna da direita, à vista sem rolar. D-135: "Organizar atalhos", no fim do cartão,
+                  escolhe e ordena os atalhos (só o cartão muda). */}
+              {wide ? null : <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} spaceKind={kind} canWrite={canWrite} />}
               {/* O orçamento do mês, em todo espaço (D-133, 30/11/2026, retorno da Elis: "Tá muito difícil achar os orçamentos"). No
                   celular, depois dos cartões de sempre e dos atalhos, antes do cartão lima. No computador, na coluna principal, abaixo de
                   "Pagamentos do mês" (auditoria de 18/11/2026: a coluna da esquerda acabava em Pagamentos e deixava um bloco vazio grande). */}
@@ -313,7 +314,7 @@ export default function ResumoScreen() {
 
           </View>
           <View style={wide ? styles.sideCol : styles.stack}>
-          {wide ? <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} personal={kind === 'pessoal'} /> : null}
+          {wide ? <SummaryShortcuts contextId={contextId} month={month} currentMonth={currentMonth} spaceKind={kind} canWrite={canWrite} /> : null}
           {wide && kind === 'negocio' && contextId ? <BusinessSummaryCard contextId={contextId} month={month} records={records.data} canWrite={canWrite} /> : null}
           {wide && kind !== 'negocio' ? <GoalsPanel contextId={contextId} /> : null}
           {wide ? null : <SummaryEnd />}
