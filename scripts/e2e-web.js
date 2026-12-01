@@ -18113,6 +18113,24 @@ setInterval(async () => {
   // ==================================================================================================================
   {
     const nbWrites0 = writes.length;
+    // Os ajudantes de Cartões ficam dentro do bloco do Ciclo E; o bloco da D-135 B, mais abaixo, tem os seus (a mesma definição).
+    const goTab = async (name) => {
+      const tab = () => p.getByRole('tab', { name }).filter({ visible: true });
+      // A barra de abas pode demorar um instante (depois de criar a conta, por exemplo): espera antes de voltar telas.
+      for (let i = 0; i < 8; i++) { await tab().first().waitFor({ timeout: 1500 }).catch(() => {}); if ((await tab().count()) > 0) break; await btn('Voltar').click(); await p.waitForTimeout(400); }
+      await tab().first().click(); await p.waitForTimeout(500);
+    };
+    const cardTile = () => p.getByRole('button', { name: /^Cartão Exemplo · final 1234\./ }).filter({ visible: true }).first();
+    const openCardsList = async () => {
+      await goTab('Movimentos'); await waitText('Registrar recebimento');
+      await p.getByRole('button', { name: /^Cartões, / }).filter({ visible: true }).first().click(); await waitCardsList(); await p.waitForTimeout(500);
+    };
+    const openCardPage = async () => { await openCardsList(); await cardTile().click(); await waitText('Fatura atual'); await p.waitForTimeout(400); };
+    const openInvoice = async (month = 'novembro') => {
+      await p.getByRole('button', { name: new RegExp(`^Fatura de ${month}, `) }).filter({ visible: true }).first().click(); await waitText('Lançamentos'); await p.waitForTimeout(500);
+    };
+    const waitInvoice = async (hero) => { await waitText('Lançamentos'); await waitText(hero); await p.waitForTimeout(500); };
+    const cardIdOf = (name) => otherDevice(async (repo, ctx, n) => (await repo.listCards(ctx)).find((c) => c.name === n)?.id ?? null, name);
     const nbKeep = async () => { const x = await body(); screenTexts.push(x); return x; };
     const NB_AN = 'Análises do mês, Categorias, evolução, orçamento e o mês em 30 segundos';
     const NB_CAL = 'Calendário do mês, Contas, faturas e datas de outubro de 2026';
