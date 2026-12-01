@@ -1,7 +1,7 @@
-import { fold } from '../comprovante/texto';
 import { daysBetween } from '../dates';
 import { formatBRL, MAX_RECORD_CENTS, type Cents } from '../money';
 import { CATEGORIES } from '../records';
+import { hasSimilarSeries, recurringKey, repeatsMonthly } from '../recurring';
 import { DESCRIPTION_MAX } from '../validation';
 import { installmentMark } from './dedupe';
 import type { ReviewLine } from './revisao';
@@ -13,8 +13,10 @@ import type { ReviewLine } from './revisao';
  * abre o cadastro já preenchido, e a pessoa confere e salva.
  *
  * 1. Conta que se repete → gasto fixo: gastos da conta (não compras no cartão, que já entram na fatura) com a mesma descrição, sem
- *    os números e as palavras do meio de pagamento ("pagamento de boleto", "pix enviado"), em 2 meses ou mais, e valores parecidos (o maior até 30% acima do menor). Fica de fora o que já tem um gasto fixo
- *    com descrição parecida. Até 5, os de maior valor. Valor e dia: os da ocorrência mais recente.
+ *    os números e as palavras do meio de pagamento ("pagamento de boleto", "pix enviado"), em 2 meses ou mais, e valores parecidos (o maior
+ *    até 30% acima do menor). Fica de fora o que já tem um gasto fixo com descrição parecida. A regra mora em `recurring.ts` e é a mesma da
+ *    sugestão depois de anotar um gasto à mão (D-135): as duas não se separam. Até 5, os de maior valor. Valor e dia: os da ocorrência mais
+ *    recente.
  * 2. Média por categoria → orçamento: gastos e compras no cartão de cada categoria, somados e divididos pelos meses do período dos
  *    gastos (da primeira à última data, 30 dias por mês, sem as parcelas), arredondados para cima em R$ 10,00. Só categorias de gasto sem orçamento, a partir de R$ 50,00 por mês. Até 3, as maiores.
  */
@@ -44,38 +46,11 @@ type Line = Pick<ReviewLine, 'date' | 'description' | 'amountCents' | 'kind' | '
 export const RECURRING_MAX = 5;
 export const BUDGET_SUGGESTION_MAX = 3;
 export const BUDGET_SUGGESTION_MIN_CENTS = 5_000;
-const RECURRING_SPREAD = 1.3;
-
-/** Palavras que só dizem o meio de pagamento ("pagamento de boleto", "pix enviado", "débito automático"): saem da chave. */
-const PAYMENT_WORDS = new Set([
-  'pag', 'pagto', 'pagamento', 'pgto', 'boleto', 'bol', 'pix', 'enviado', 'enviada', 'env', 'ted', 'doc', 'transferencia', 'transf',
-  'deb', 'debito', 'automatico', 'aut', 'compra', 'cartao', 'de', 'do', 'da', 'dos', 'das', 'para', 'em', 'no', 'na', 'via', 'conta',
-]);
-
-/**
- * Descrição sem números, acentos, sinais e as palavras do meio de pagamento: "PAG*BOLETO ENEL 0412" e "PAG BOLETO ENEL 0511" ficam
- * iguais ("enel"), e "PAGAMENTO DE BOLETO NET" e "PAGAMENTO DE BOLETO CONDOMINIO" ficam diferentes. Sem nada além dessas palavras,
- * fica a descrição inteira sem números.
- */
-export function recurringKey(description: string): string {
-  const words = fold(description)
-    .replace(/[^a-z\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length >= 2);
-  const named = words.filter((w) => !PAYMENT_WORDS.has(w));
-  return (named.length > 0 ? named : words).join(' ');
-}
-
-function similar(a: string, b: string): boolean {
-  return a !== '' && b !== '' && (a === b || a.includes(b) || b.includes(a));
-}
 
 export function importSuggestions(
   lines: readonly Line[],
   existing: { seriesDescriptions: readonly string[]; budgetCategories: readonly string[] },
 ): ImportSuggestions {
-  const seriesKeys = existing.seriesDescriptions.map(recurringKey).filter(Boolean);
-
   // 1. Contas que se repetem.
   const groups = new Map<string, Line[]>();
   for (const l of lines) {
@@ -88,18 +63,16 @@ export function importSuggestions(
   }
   const recurring: RecurringSuggestion[] = [];
   for (const [key, list] of groups) {
-    const months = new Set(list.map((l) => l.date.slice(0, 7)));
-    if (months.size < 2) continue;
-    const amounts = list.map((l) => l.amountCents);
-    if (Math.max(...amounts) > Math.min(...amounts) * RECURRING_SPREAD) continue;
-    if (seriesKeys.some((s) => similar(s, key))) continue;
+    const repeats = repeatsMonthly(list.map((l) => ({ date: l.date, amountCents: l.amountCents })));
+    if (!repeats) continue;
+    if (hasSimilarSeries(key, existing.seriesDescriptions)) continue;
     const latest = [...list].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0]!;
     if (latest.amountCents > MAX_RECORD_CENTS) continue;
     recurring.push({
       description: latest.description.trim().slice(0, DESCRIPTION_MAX),
       amountCents: latest.amountCents,
       day: Number(latest.date.slice(8, 10)),
-      months: months.size,
+      months: repeats.months,
       category: latest.category,
     });
   }
