@@ -16,7 +16,7 @@ import { REMINDER_ID_PREFIX } from './reminders';
  * - "mapa": no dia 15 de cada mês, para olhar o mapa de gastos do mês até agora;
  * - "ausencia": um aviso quando a última anotação completa 7 dias;
  * - "aporte" (D-093): no dia escolhido de cada mês, para guardar para as metas, quando há meta ativa com plano por mês e o mês
- *   ainda não tem aporte registrado.
+ *   ainda não tem aporte registrado; desde a D-135 (item 5), o toque abre a tela do lembrete, com adiar e pausar (goal-reminders.ts).
  * - "aporte_investimentos" (D-099, item 12): no mesmo dia escolhido, quando há plano de aportes nos investimentos e o mês ainda não
  *   tem aporte registrado em nenhum investimento.
  *
@@ -57,7 +57,8 @@ export const ROUTINE_REMINDER_ROUTE: Readonly<Record<RoutineReminderKind, string
   recebimentos: '/registro/novo?tipo=receita',
   mapa: '/analises',
   ausencia: '/',
-  aporte: '/metas',
+  // Adiar e pausar também no lembrete das metas (D-135, item 5): o toque abre a tela do lembrete, como nos investimentos.
+  aporte: '/meta/lembrete',
   // Os três dos investimentos abrem o lembrete com o fato, os atalhos, adiar e pausar (D-104, item 6).
   vencimentos: '/investimento/lembrete?tipo=vencimentos',
   atualizar: '/investimento/lembrete?tipo=atualizar',
@@ -99,7 +100,7 @@ export const ROUTINE_REMINDER_TEXT = {
     },
     aporte: {
       toggle: 'Guardar para as metas',
-      caption: 'No dia escolhido de cada mês, se você tem meta com plano por mês e o mês ainda não tem aporte registrado.',
+      caption: 'No dia escolhido de cada mês, se você tem meta com plano por mês e o mês ainda não tem aporte registrado. Ao abrir, dá para adiar ou pausar.',
       title: 'Metas',
       body: 'Dia de guardar para as suas metas. Quando guardar, registre o aporte.',
     },

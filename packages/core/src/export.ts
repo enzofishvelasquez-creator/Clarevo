@@ -659,8 +659,16 @@ export function exportReportHtml(report: ExportReport, options: { logoSvg?: stri
 
 export type ExportFileId = 'lancamentos' | 'compras' | 'investimentos' | 'resumo';
 
-/** O que a entrega do arquivo precisa (CSV baixado ou HTML da página de impressão): o relatório do RH (D-062) usa o mesmo caminho. */
-export type ExportDeliverable = Pick<ExportFile, 'fileName' | 'mime' | 'kind' | 'content'>;
+/**
+ * O que a entrega do arquivo precisa (CSV baixado ou HTML da página de impressão): o relatório do RH (D-062) usa o mesmo caminho, e o arquivo
+ * de calendário de "Adicionar ao calendário" (D-135, item 11, `kind: 'ics'`) também, baixado na web e compartilhado no celular como o CSV.
+ */
+export interface ExportDeliverable {
+  fileName: string;
+  mime: string;
+  kind: ExportFormat | 'ics';
+  content: string;
+}
 
 export interface ExportFile {
   id: ExportFileId;

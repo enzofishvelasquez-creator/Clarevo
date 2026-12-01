@@ -39,6 +39,7 @@ import Animated, { FadeOut, LinearTransition, ReduceMotion } from 'react-native-
 import { AccountPicker } from '@/components/account-picker';
 import { ChoiceDialog } from '@/components/choice-dialog';
 import { useMoneyMask } from '@/components/committed-parts';
+import { CalendarFileCard } from '@/components/calendar-file';
 import { AnnualGroupRow, CommitmentRow, type RowAction } from '@/components/commitment-row';
 import { FlashBanner, useFlash } from '@/components/flash';
 import { ContextPill, SubHeader } from '@/components/header';
@@ -428,6 +429,8 @@ export default function ContasAPagarScreen() {
             para o primeiro "Já paguei" ficar acima da barra em 360 × 640 e em 320 px (D-039, A8). */}
         {isCurrent && s ? <PaymentsForecastNote contextId={ctx} month={month} /> : null}
         <RemindersLink />
+        {/* "Adicionar ao calendário" (D-135, item 11): as contas em aberto num arquivo de calendário, só com o título "Conta a pagar". */}
+        {s?.hasAny ? <CalendarFileCard contextId={ctx} /> : null}
         {/* O critério do total fica aqui embaixo, para o primeiro "Já paguei" caber na primeira tela (D-039, A8). */}
         <Txt variant="label" color={colors.textSecondary}>
           {isCurrent

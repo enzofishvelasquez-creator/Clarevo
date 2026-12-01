@@ -14,6 +14,7 @@ import { BookOpen, CalendarClock, ChevronRight, CreditCard, PiggyBank, Repeat, T
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CalendarFileCard } from '@/components/calendar-file';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
 import { MonthStepper } from '@/components/month-stepper';
@@ -192,6 +193,8 @@ export default function CalendarioScreen() {
                 </Txt>
               ) : null}
             </View>
+            {/* "Adicionar ao calendário" (D-135, item 11): as contas em aberto dos próximos meses no calendário do celular ou do computador. */}
+            <CalendarFileCard contextId={contextId} />
           </>
         )}
       </Screen>

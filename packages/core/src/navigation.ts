@@ -217,7 +217,7 @@ export const PAYABLES_NAV_TEXT = {
   /** Lembretes de vencimento: o interruptor e o horário ficam em Conta. */
   reminders: {
     title: 'Lembretes de vencimento',
-    caption: 'Um aviso no dia anterior ao vencimento. Ligar em Conta.',
+    caption: 'Um aviso no dia, 1 dia antes ou 3 dias antes do vencimento. Ligar em Conta.',
   },
 } as const;
 
@@ -414,9 +414,9 @@ export const APP_SCREENS: readonly AppScreen[] = [
   {
     id: 'lembretes',
     title: 'Lembretes de vencimento',
-    caption: 'Um aviso no dia anterior, ligado em Conta (no app para celular)',
+    caption: 'Um aviso no dia, 1 ou 3 dias antes, ligado em Conta (no app para celular)',
     href: '/conta',
-    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'alerta', 'um dia antes', 'horário do aviso'],
+    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'alerta', 'um dia antes', 'no dia', '3 dias antes', 'quando avisar', 'horário do aviso'],
   },
   {
     id: 'ocultar-valores',

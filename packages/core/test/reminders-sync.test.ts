@@ -127,6 +127,66 @@ describe('lib/reminders.ts: os dois planos numa só passada', () => {
     expect((only[0]!.date as Date).getHours()).toBe(20);
   });
 
+  const times = (items: Record<string, unknown>[]) => items.map((i) => (i.date as Date).getTime());
+
+  it('D-135 (item 7): "No dia", "1 dia antes" e "3 dias antes" das contas na mesma passada, até 30, na ordem em que saem; sem a escolha, o de antes', async () => {
+    const t = await setup();
+    t.mod.queueReminders({ enabled: true, repo: t.repo, contextId: t.contextId, due: 9, routine: null });
+    await settle();
+    const beforeItems = t.synced.at(-1)!;
+    const before = beforeItems.map((i) => i.id as string);
+    t.mod.queueReminders({ enabled: true, repo: t.repo, contextId: t.contextId, due: 9, dueOffsets: [1], routine: null });
+    await settle();
+    expect(t.synced.at(-1)!.map((i) => i.id)).toEqual(before);
+    t.mod.queueReminders({ enabled: true, repo: t.repo, contextId: t.contextId, due: 9, dueOffsets: [0, 1, 3], routine: null });
+    await settle();
+    const items = t.synced.at(-1)!;
+    // Com três opções, os 30 avisos cobrem menos dias à frente.
+    expect(items).toHaveLength(core.REMINDER_LIMIT);
+    expect(times(items).at(-1)!).toBeLessThan(times(beforeItems).at(-1)!);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+    expect(times(items)).toEqual([...times(items)].sort((a, b) => a - b));
+    const ids = items.map((i) => i.id as string);
+    expect(ids.some((id) => id.endsWith('-no-dia'))).toBe(true);
+    expect(ids.some((id) => id.endsWith('-3-dias'))).toBe(true);
+    // O de 1 dia antes mantém o identificador de antes: um aviso já agendado continua o mesmo (até onde os 30 alcançam).
+    const last = times(items).at(-1)!;
+    for (const i of beforeItems) if ((i.date as Date).getTime() <= last) expect(ids).toContain(i.id);
+    for (const i of items) {
+      expect(i).toMatchObject({ route: REMINDER_ROUTE, channel: 'contas', title: 'Contas a pagar' });
+      expect((i.date as Date).getHours()).toBe(9);
+    }
+    expect(JSON.stringify(items.map((i) => [i.title, i.body]))).not.toMatch(/\d,\d{2}|exemplo|Internet|Condomínio/);
+  });
+
+  it('D-135 (item 5): adiar e pausar o lembrete das metas, com o aviso adiado só se o mês continua sem aporte', async () => {
+    const t = await setup();
+    const demo = await createDemoRepository();
+    const goals = await demo.listGoals((await demo.getSpace())!.personalContextId);
+    const listGoals = vi.fn(async () => goals);
+    let movements: unknown[] = [];
+    const listGoalMovementsInMonth = vi.fn(async () => movements);
+    const repo = { ...(t.repo as object), listGoals, listGoalMovementsInMonth, listInvestments: async () => [] } as unknown as RecordsRepository;
+    const routine = (goalHolds: Record<string, unknown>) => ({ hour: 20, choices: { ...NO_ROUTINE_REMINDERS, aporte: true }, depositDay: 5, goalHolds });
+    // Hoje é 07/10: o aviso do dia 5 já passou; adiado até 09/10, volta um só nesse dia, e o de novembro continua.
+    t.mod.queueReminders({ enabled: true, repo, contextId: t.contextId, due: null, routine: routine({ aporte: { snoozedUntil: '2026-10-09', pausedUntil: null } }) });
+    await settle();
+    let items = t.synced.at(-1)!;
+    expect(items.map((i) => i.id)).toEqual(['clarevo-lembrete-rotina-aporte-adiado-2026-10-09', 'clarevo-lembrete-rotina-aporte-2026-11']);
+    expect(items[0]).toMatchObject({ route: '/meta/lembrete', channel: 'rotina', title: 'Metas', body: core.GOAL_SNOOZED_BODY });
+    expect((items[0]!.date as Date).getHours()).toBe(20);
+    // Com um aporte registrado no mês, o aviso adiado não sai.
+    movements = [{ kind: 'aporte', goalId: goals[0]!.id, occurredOn: '2026-10-06', amountCents: 100 }];
+    t.mod.queueReminders({ enabled: true, repo, contextId: t.contextId, due: null, routine: routine({ aporte: { snoozedUntil: '2026-10-09', pausedUntil: null } }) });
+    await settle();
+    expect(t.synced.at(-1)!.map((i) => i.id)).toEqual(['clarevo-lembrete-rotina-aporte-2026-11']);
+    // Pausado até 06/11: nem o de novembro.
+    t.mod.queueReminders({ enabled: true, repo, contextId: t.contextId, due: null, routine: routine({ aporte: { snoozedUntil: null, pausedUntil: '2026-11-06' } }) });
+    await settle();
+    items = t.synced.at(-1)!;
+    expect(items.filter((i) => (i.id as string).includes('aporte'))).toEqual([]);
+  });
+
   it('tudo desligado, ou ligado sem permissão do aparelho: tira todos os avisos do Clarevo, sem ler nada', async () => {
     const t = await setup();
     t.mod.queueReminders({ enabled: true, repo: t.repo, contextId: t.contextId, due: null, routine: { hour: 20, choices: { ...NO_ROUTINE_REMINDERS } } });

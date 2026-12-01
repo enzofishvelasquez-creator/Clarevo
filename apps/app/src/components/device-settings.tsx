@@ -1,5 +1,6 @@
 import {
   REMINDER_HOURS,
+  REMINDER_OFFSETS,
   REMINDER_TEXT,
   DEPOSIT_REMINDER_DAYS,
   ROUTINE_REMINDER_HOURS,
@@ -8,19 +9,27 @@ import {
   WIDGET_TEXT,
   INVESTMENT_REMINDER_TEXT,
   anyRoutineReminder,
+  holdState,
+  isGoalReminderKind,
   isInvestmentReminderKind,
   reminderHoldState,
+  reminderCaption,
   reminderHourA11y,
   reminderHourLabel,
+  reminderOffsetLabel,
+  resumeHold,
   resumeReminder,
+  toggleReminderOffset,
+  type ReminderOffset,
 } from '@clarevo/core';
 import { BellOff, Settings } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 
-import { ChoiceGroup } from '@/components/series-parts';
+import { CheckOption, ChoiceGroup } from '@/components/series-parts';
 import { SettingSwitch } from '@/components/setting-switch';
 import { Banner, Button, Card, Chip, Txt } from '@/components/ui';
+import { announceOnIOS } from '@/lib/a11y';
 import { authenticate, biometricsAvailable, DEVICE_FEATURES, openDeviceSettings, type NotificationPermission } from '@/lib/device';
 import { loadPrefs, updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
 import { PRIVACY_TEXT, setValuesHidden } from '@/lib/privacy';
@@ -58,6 +67,8 @@ export function RemindersCard() {
   const { today } = useSession();
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Pelo menos uma opção fica marcada.": depois do toque na única opção marcada de "Quando avisar".
+  const [offsetNote, setOffsetNote] = useState(false);
 
   // Conferida ao abrir Conta e ao voltar das configurações do aparelho.
   useEffect(() => {
@@ -90,13 +101,27 @@ export function RemindersCard() {
   };
 
   const routineOn = prefs ? anyRoutineReminder(prefs.routineReminders) : false;
+  const toggleOffset = (offset: ReminderOffset) => {
+    if (!userId || !prefs) return;
+    const next = toggleReminderOffset(prefs.reminderOffsets, offset);
+    const kept = next.length === prefs.reminderOffsets.length && next.every((o, i) => o === prefs.reminderOffsets[i]);
+    setOffsetNote(kept);
+    if (kept) announceOnIOS(REMINDER_TEXT.offsetsMinimum);
+    else updatePrefs(userId, { reminderOffsets: next }, persist);
+  };
   const body = !DEVICE_FEATURES ? (
     <Txt color={colors.textSecondary}>{REMINDER_TEXT.web}</Txt>
   ) : demo ? (
     <Txt color={colors.textSecondary}>{REMINDER_TEXT.demo}</Txt>
   ) : !prefs || !permission || !userId ? null : (
     <>
-      <SettingSwitch label={REMINDER_TEXT.toggle} caption={REMINDER_TEXT.caption} value={prefs.reminders} disabled={busy} onChange={(v) => toggle('contas', v)} />
+      <SettingSwitch
+        label={REMINDER_TEXT.toggle}
+        caption={reminderCaption(prefs.reminderOffsets)}
+        value={prefs.reminders}
+        disabled={busy}
+        onChange={(v) => toggle('contas', v)}
+      />
       {prefs.reminders ? (
         <ChoiceGroup label={REMINDER_TEXT.hourLabel}>
           {REMINDER_HOURS.map((h) => (
@@ -110,6 +135,25 @@ export function RemindersCard() {
           ))}
         </ChoiceGroup>
       ) : null}
+      {prefs.reminders ? (
+        // D-135 (item 7): quando o aviso chega, uma ou mais opções; a última marcada não sai.
+        <View style={{ gap: space[1] }}>
+          <Txt variant="label" style={{ fontFamily: fonts.bold }}>
+            {REMINDER_TEXT.offsetsLabel}
+          </Txt>
+          <Txt variant="caption" color={colors.textSecondary}>
+            {REMINDER_TEXT.offsetsHint}
+          </Txt>
+          {REMINDER_OFFSETS.map((o) => (
+            <CheckOption key={o} label={reminderOffsetLabel(o)} checked={prefs.reminderOffsets.includes(o)} onPress={() => toggleOffset(o)} />
+          ))}
+          {offsetNote ? (
+            <Txt variant="caption" color={colors.textSecondary} accessibilityLiveRegion="polite" aria-live="polite">
+              {REMINDER_TEXT.offsetsMinimum}
+            </Txt>
+          ) : null}
+        </View>
+      ) : null}
       <View style={{ gap: space[1] }}>
         <Txt variant="label" accessibilityRole="header" aria-level={3}>
           {ROUTINE_REMINDER_TEXT.section}
@@ -117,9 +161,21 @@ export function RemindersCard() {
         <Txt color={colors.textSecondary}>{ROUTINE_REMINDER_TEXT.intro}</Txt>
       </View>
       {ROUTINE_REMINDER_KINDS.map((k) => {
-        // Investimentos (D-104, item 6): adiado ou pausado pela tela do lembrete, com o caminho para retomar.
-        const hold = isInvestmentReminderKind(k) && prefs.routineReminders[k] ? reminderHoldState(prefs.investmentReminderHolds, k, today) : null;
+        // Investimentos (D-104, item 6) e metas (D-135, item 5): adiado ou pausado pela tela do lembrete, com o caminho para retomar.
+        const hold = !prefs.routineReminders[k]
+          ? null
+          : isInvestmentReminderKind(k)
+            ? reminderHoldState(prefs.investmentReminderHolds, k, today)
+            : isGoalReminderKind(k)
+              ? holdState(prefs.goalReminderHolds, k, today)
+              : null;
         const holdLine = hold ? INVESTMENT_REMINDER_TEXT.settingsState(hold) : null;
+        const resume = () =>
+          isInvestmentReminderKind(k)
+            ? updatePrefs(userId, { investmentReminderHolds: resumeReminder(prefs.investmentReminderHolds, k) }, persist)
+            : isGoalReminderKind(k)
+              ? updatePrefs(userId, { goalReminderHolds: resumeHold(prefs.goalReminderHolds, k) }, persist)
+              : undefined;
         return (
           <View key={k} style={{ gap: space[1] }}>
             <SettingSwitch
@@ -129,17 +185,12 @@ export function RemindersCard() {
               disabled={busy}
               onChange={(v) => toggle(k, v)}
             />
-            {holdLine && isInvestmentReminderKind(k) ? (
+            {holdLine ? (
               <View style={{ gap: space[1] }}>
                 <Txt variant="caption" color={colors.textSecondary}>
                   {holdLine}
                 </Txt>
-                <Button
-                  label={INVESTMENT_REMINDER_TEXT.resume}
-                  tone="ghost"
-                  compact
-                  onPress={() => updatePrefs(userId, { investmentReminderHolds: resumeReminder(prefs.investmentReminderHolds, k) }, persist)}
-                />
+                <Button label={INVESTMENT_REMINDER_TEXT.resume} tone="ghost" compact onPress={resume} />
               </View>
             ) : null}
           </View>

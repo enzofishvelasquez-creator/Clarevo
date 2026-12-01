@@ -14,6 +14,7 @@ import { QUICK_PAY_TEXT } from '../commitments';
 import { COMMITTED_TEXT } from '../committed';
 import { BOLETO_TEXT } from '../boleto';
 import { CALENDAR_TEXT } from '../calendar';
+import { CALENDAR_FILE_EVENT_TITLE, CALENDAR_FILE_TEXT } from '../calendar-file';
 import { BENEFIT_TEXT, COMPANY_TEXT, ENTRY_INVITE_TEXT } from '../company';
 import { COMPANY_REPORT_TEXT } from '../company-report';
 import { COMPROVANTE_TEXT } from '../comprovante/fluxo';
@@ -25,6 +26,8 @@ import { GOAL_IMAGE_TEXT } from '../goal-images';
 import { GOALS_TEXT } from '../goals';
 import { GOALS_REVIEW_TEXT } from '../goals-review';
 import { INVESTMENT_TEXT } from '../investments';
+import { INVESTMENT_REMINDER_TEXT } from '../investment-reminders';
+import { GOAL_REMINDER_TEXT } from '../goal-reminders';
 import { INVESTMENT_PLAN_TEXT } from '../investment-plan';
 import { DETAILS_TEXT } from '../investment-details';
 import { ESTIMATE_TEXT } from '../investment-insights';
@@ -38,7 +41,7 @@ import { GOALS_NAV_TEXT, REMINDERS_SETTINGS_HREF, SUMMARY_NAV_TEXT } from '../na
 import { NOTA_TEXT } from '../nota';
 import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, planPeriodPrice, planPrice } from '../plano';
 import { INCOME_AVERAGE_TEXT } from '../renda-media';
-import { REMINDER_TEXT } from '../reminders';
+import { REMINDER_OFFSETS, REMINDER_TEXT, reminderOffsetLabel } from '../reminders';
 import { ROUTINE_REMINDER_TEXT } from '../routine-reminders';
 import { RETURN_TEXT } from '../retorno';
 import { ANALYSES_ENTRY_TEXT, SUMMARY_SHORTCUTS_TEXT } from '../resumo-atalhos';
@@ -324,14 +327,14 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Toque em ${q('Anotar conta a pagar')} e preencha a descrição, o valor e o vencimento.`,
       `A lista separa ${list(['Vencidas', 'A vencer', 'Próximos meses'], 'e')}, com o total em ${q('Ainda a pagar neste mês')}.`,
-      `Quando pagar, toque em ${q(QUICK_PAY_TEXT.button)} na linha da conta e confirme com ${q(QUICK_PAY_TEXT.confirm)}.`,
-      `Para mudar o valor ou a data do pagamento, escolha ${q(QUICK_PAY_TEXT.change)}.`,
-      `A conta paga passa a contar em ${q('Pago')}, no mês da data do pagamento.`,
+      `Quando pagar, toque em ${q(QUICK_PAY_TEXT.button)} na linha da conta e confirme com ${q(QUICK_PAY_TEXT.confirm)}. Para mudar o valor ou a data do pagamento, escolha ${q(QUICK_PAY_TEXT.change)}. A conta paga passa a contar em ${q('Pago')}, no mês da data do pagamento.`,
       `Use as setas ao lado do nome do mês para ver as contas de outros meses. Para ver as datas do mês num lugar só (contas, faturas, aportes planejados e o Imposto de Renda), abra ${q(CALENDAR_TEXT.rowTitle)}, em ${q(ORGANIZE_TEXT.title)} ou no Resumo.`,
+      `Para ver os vencimentos no calendário do celular ou do computador, toque em ${q(CALENDAR_FILE_TEXT.button)}, no fim da lista ou no ${q(CALENDAR_TEXT.rowTitle)}. Cada conta em aberto dos próximos meses vira um evento só com o título ${q(CALENDAR_FILE_EVENT_TITLE)}, sem valor e sem descrição.`,
+      'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo. Também funciona na versão para navegador.',
     ],
     screenName: ORGANIZE_TEXT.payables.title,
     href: '/a-pagar',
-    keywords: ['conta', 'pagar', 'boleto', 'vencimento', 'vencer', 'vencida', 'já paguei', 'marcar como paga', 'ainda a pagar', 'internet', 'condomínio', 'calendário'],
+    keywords: ['conta', 'pagar', 'boleto', 'vencimento', 'vencer', 'vencida', 'já paguei', 'marcar como paga', 'ainda a pagar', 'internet', 'condomínio', 'calendário', 'adicionar ao calendário', 'agenda', 'ics'],
     routes: ['/a-pagar', '/a-pagar/nova', '/a-pagar/[id]', '/a-pagar/[id]/editar', '/a-pagar/[id]/pagar', '/calendario'],
     screenshot: '175_contas_a_pagar_outubro.png',
   },
@@ -538,15 +541,15 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Em ${q(GOALS_TEXT.reserveTitle)}, toque em ${q(GOALS_TEXT.reserveCalculate)} para ver quantos meses de gastos essenciais você quer cobrir.`,
       `Toque em ${q(GOALS_TEXT.newGoal)}, dê um nome e informe o valor e, se quiser, o prazo. A cada três meses, se quiser, ${q(GOALS_REVIEW_TEXT.cardTitle)} leva a ${q(GOALS_REVIEW_TEXT.screenTitle)}, com o guardado, o prazo e o plano de cada meta; ${q(GOALS_REVIEW_TEXT.later)} esconde o convite.`,
-      `Quando guardar dinheiro, abra a meta e use ${q(GOALS_TEXT.detail.addDeposit)}. O valor guardado só anda com o que você registrar.`,
+      `Quando guardar dinheiro, abra a meta e use ${q(GOALS_TEXT.detail.addDeposit)}. O valor guardado só anda com o que você registrar. No celular, o lembrete ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)} abre ${q(GOAL_REMINDER_TEXT.screenTitle)}, com o atalho do aporte, ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
       `Para usar o dinheiro, use ${q(GOALS_TEXT.detail.addWithdrawal)}. Aportes e resgates não entram em Pago nem em Recebido: o dinheiro continua seu, só mudou de lugar.`,
       `Cada meta mostra uma imagem sugerida pelo nome. Para trocar, abra a meta, toque em "Mais ações" e em ${q(GOAL_IMAGE_TEXT.change)}: escolha outra sugestão ou uma foto sua.`,
       `Quando a meta chegar ao valor, use ${q(GOALS_TEXT.detail.conclude)}. No fim da tela, ${q(SEASONAL_TEXT.title)} traz os temas de Aprender do mês.`,
     ],
     screenName: TAB.metas,
     href: '/metas',
-    keywords: ['meta', 'metas', 'guardar', 'poupar', 'economizar', 'reserva', 'imprevistos', 'emergência', 'objetivo', 'aporte', 'resgate', 'imagem', 'foto', 'investimentos ligados'],
-    routes: ['/metas', '/meta/nova', '/meta/ordenar', '/meta/rever', '/meta/[id]', '/meta/[id]/editar', '/meta/[id]/movimento', '/meta/[id]/imagem', '/reserva'],
+    keywords: ['meta', 'metas', 'guardar', 'poupar', 'economizar', 'reserva', 'imprevistos', 'emergência', 'objetivo', 'aporte', 'resgate', 'imagem', 'foto', 'investimentos ligados', 'lembrete das metas', 'adiar', 'pausar'],
+    routes: ['/metas', '/meta/nova', '/meta/ordenar', '/meta/rever', '/meta/lembrete', '/meta/[id]', '/meta/[id]/editar', '/meta/[id]/movimento', '/meta/[id]/imagem', '/reserva'],
     screenshot: '16_metas.png',
   },
   {
@@ -766,19 +769,19 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     id: 'lembretes',
     group: 'conta-e-privacidade',
     title: 'Lembretes de vencimento',
-    purpose: 'Um aviso no dia anterior ao vencimento de cada conta a pagar e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
+    purpose: 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
     where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
     steps: [
       `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
-      `Escolha o ${q(REMINDER_TEXT.hourLabel)}.`,
-      `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)}, com o horário deles.`,
-      'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura, para as próximas duas semanas; o que você anota pelo Telegram só conta na próxima abertura.',
+      `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
+      `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
+      'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
       `Se o aparelho bloquear os avisos, use ${q(REMINDER_TEXT.openSettings)}.`,
-      'Na versão para navegador, os lembretes não existem.',
+      `Na versão para navegador, os lembretes não existem. Para ter os vencimentos no calendário, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
     ],
     screenName: ACCOUNT_SCREEN,
     href: REMINDERS_SETTINGS_HREF,
-    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar'],
+    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'no dia', 'três dias antes', '3 dias antes', 'quando avisar', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar', 'adiar', 'pausar'],
     routes: ['/conta'],
     screenshot: '329_conta_privacidade.png',
   },
