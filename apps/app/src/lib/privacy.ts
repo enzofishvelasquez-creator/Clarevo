@@ -64,7 +64,7 @@ const APP_HOST = 'app.clarevo.app.br';
 
 /** Na web, abaixo do interruptor: a chave de acesso que o aparelho pode oferecer salvar, para o endereço em que o app está aberto. */
 export function webLockKeyNote(host: string): string {
-  return `Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para ${host || APP_HOST}. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.`;
+  return `Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso (no iPhone, chave-senha) para ${host || APP_HOST}. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.`;
 }
 
 let hidden = false;

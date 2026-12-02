@@ -135,7 +135,7 @@ describe('os textos da trava na web (PRIVACY_TEXT)', () => {
     expect(PRIVACY_TEXT.lockCaptionWeb).toContain('o celular ou o computador pede a digital, o rosto ou o bloqueio de tela');
     expect(PRIVACY_TEXT.lockCaptionWeb).toContain('Sair da conta nunca depende');
     expect(webLockKeyNote('app.clarevo.app.br')).toBe(
-      'Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para app.clarevo.app.br. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.',
+      'Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso (no iPhone, chave-senha) para app.clarevo.app.br. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.',
     );
     // Sem o endereço (nunca na web de verdade), o do app publicado.
     expect(webLockKeyNote('')).toContain('para app.clarevo.app.br.');

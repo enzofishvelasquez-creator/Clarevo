@@ -1,5 +1,7 @@
 # Lançamento (D-082): web, iPhone e Android juntos
 
+> **Caminho A (D-136, 02/12/2026):** o lançamento é só pela web, no computador e no celular (com o app web na tela inicial), e toda assinatura é na web. O iPhone e o Android nas lojas ficam para uma decisão futura: os passos das lojas deste documento, de `docs/16` e de `docs/42` continuam valendo para quando elas voltarem, mas não bloqueiam o lançamento.
+
 Decisões do Enzo em 03/11/2026: **lançar os três juntos** (app na web, iPhone e Android), mesmo que passe de 30/11; **contas das lojas em nome da empresa**, com o CNPJ da Clarevo; meta: **até 30/11/2026**. Este documento junta as pontas soltas, com quem faz cada uma e a semana. O passo a passo das lojas continua em `docs/16_PUBLICACAO_LOJAS.md`; aqui fica a ordem.
 
 Regra de sempre: contas, senhas, códigos, pagamentos e verificações são feitos **só pelo Enzo, à mão, no próprio navegador**. O Claude Chrome não cria contas em loja nenhuma (o bloqueio da Meta veio de um portfólio criado por automação, `docs/32`, seção 5c). A equipe manda o roteiro e lê os prints.

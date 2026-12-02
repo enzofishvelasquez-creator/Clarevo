@@ -3540,7 +3540,7 @@ setInterval(async () => {
   t = await body();
   ok('A2 antes de ocultar: o Resumo mostra os valores (R$ 6.000,00, R$ 3.900,00, R$ 2.100,00)', t.includes('R$ 6.000,00') && t.includes('R$ 3.900,00') && t.includes('R$ 2.100,00') && !t.includes('R$ ••••'));
   await openConta();
-  ok('A2 Conta: "Ocultar valores ao abrir" desligado, sem biometria na web', (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
+  ok('A2 Conta: "Ocultar valores ao abrir" desligado, sem autenticador no navegador do roteiro', (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
   await hideSwitch().click(); await p.waitForTimeout(300);
   ok('A2 Conta: ligar "Ocultar valores ao abrir" marca o interruptor', (await hideSwitch().getAttribute('aria-checked')) === 'true');
   ok('A2 Conta com valores ocultos: nenhum valor em reais à vista', (await moneyLeaks()).length === 0, (await moneyLeaks()).slice(0, 3).join(' | '));
@@ -3655,7 +3655,7 @@ setInterval(async () => {
       ok('D-136 W1 Conta na web com o autenticador: "Pedir biometria ao abrir" desligado, com o que o celular ou o computador pede e a chave de acesso para o endereço do app',
         (await wlSwitch().count()) === 1 && (await wlSwitch().getAttribute('aria-checked')) === 'false' &&
         t.includes('Ao abrir o app, o celular ou o computador pede a digital, o rosto ou o bloqueio de tela. Sair da conta nunca depende dessa confirmação.') &&
-        t.includes('Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para localhost. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.'), t.slice(t.indexOf('Privacidade neste aparelho'), t.indexOf('Privacidade neste aparelho') + 500));
+        t.includes('Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso (no iPhone, chave-senha) para localhost. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.'), t.slice(t.indexOf('Privacidade neste aparelho'), t.indexOf('Privacidade neste aparelho') + 500));
       // 3. Ligar cria a chave no autenticador do aparelho: para o endereço atual, sem chave descoberta, com um identificador aleatório e um nome sem dado da pessoa.
       await wlSwitch().click(); await p.waitForTimeout(800);
       const wlMade = await wlCreds();

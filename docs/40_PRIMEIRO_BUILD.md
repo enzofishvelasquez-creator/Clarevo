@@ -1,5 +1,7 @@
 # Primeiro build das lojas: lista
 
+> **Desde a D-136 (02/12/2026):** o lançamento é só pela web. No build de teste, Conta > Assinatura mostra "A assinatura é feita na versão web do Clarevo, em app.clarevo.app.br: abra Conta e toque em Assinatura.", sem botão de assinar nem "Restaurar compras" (nem com `STORE_TEST`).
+
 05/11/2026. O que precisa estar pronto antes do primeiro build do app (Android para teste pelo link do Expo e iPhone pelo TestFlight), o que a equipe já conferiu sem as contas e o que conferir no aparelho. O passo a passo completo continua em `docs/16_PUBLICACAO_LOJAS.md`; a ordem e o teste no celular, em `docs/37_LANCAMENTO.md` (seções 5 e 6).
 
 Regra de sempre: contas, senhas, códigos, chaves de assinatura, pagamentos e verificações são feitos só pelo Enzo, à mão. O Claude Chrome não cria conta em loja nenhuma nem no Expo. Nenhum identificador de conta vai ao repositório antes de o Enzo mandar (só o `owner` e o Project ID do Expo, que não são segredo).

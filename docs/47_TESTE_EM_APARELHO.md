@@ -194,6 +194,24 @@ Conta de teste. Os gastos de teste do item 87 são apagados no fim.
 | 96 | Movimentos > Contas a pagar > "Adicionar ao calendário" (fim da tela) > escolher o calendário | Eventos só com o título "Conta a pagar", sem valor; apagar no calendário depois, se quiser |
 | 97 | Quando chegar o aviso "Guardar para as metas": tocar nele | Abre "Lembrete das metas", com "Registrar aporte" e as opções de adiar e pausar; em Conta, Lembretes, "Retomar este lembrete" |
 
+
+### N. Caminho A: o Clarevo web no celular (D-136, 02/12/2026)
+
+No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.app.br, com a conta de teste. Desde a D-136, o lançamento é só pela web.
+
+| # | O que fazer | O esperado |
+| --- | --- | --- |
+| 98 | Conta > "Pôr o Clarevo na tela inicial" > "Ver como fazer"; no iPhone, seguir os passos; no Android, "Instalar o Clarevo" (ou os passos) | O ícone do Clarevo aparece na tela inicial; aberto por ele, o Clarevo abre numa janela própria e o card some de Conta. Os nomes dos menus batem com os do aparelho (se não baterem, mandar print) |
+| 99 | Aberto pelo ícone: Conta > "Pedir biometria ao abrir" > ligar | O aparelho pede a digital, o rosto ou o bloqueio de tela e pode oferecer salvar uma chave de acesso (no iPhone, chave-senha); o interruptor fica ligado |
+| 100 | Sair do Clarevo por mais de 1 minuto e voltar; depois, por menos de 1 minuto | Mais de 1 minuto: a tela de trava, sem valores à vista; "Desbloquear" pede a confirmação e mostra os dados. Menos de 1 minuto: não trava |
+| 101 | Na trava, "Desbloquear" e cancelar a confirmação | Continua travado, com "Tente de novo" e "A chave de acesso foi apagada?"; "Sair da conta" funciona |
+| 102 | Conta > desligar "Pedir biometria ao abrir" | Desliga sem pedir a confirmação; ao voltar, não trava |
+| 103 | Conta > Assinatura | "A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.", sem App Store nem Google Play |
+| 104 | Conta > Lembretes | "Na versão web, não há lembretes..." e o caminho de "Adicionar ao calendário", em Contas a pagar |
+| 105 | No iPhone: Anotar gasto > "Escanear nota fiscal" > usar a câmera com o QR de um cupom | A câmera abre e lê o QR (o leitor vem do próprio endereço do Clarevo) |
+| 106 | No site, clarevo.com.br > "O app" | O cartão "No celular" fala da versão web na tela inicial, sem "em breve" nas lojas |
+| 107 | No computador, Conta | O card "Pôr o Clarevo na tela inicial" não aparece; "Instalar no computador" continua; "Pedir biometria ao abrir" aparece se o computador tiver digital, rosto ou bloqueio de tela |
+
 ## 2. Só no iPhone (quando houver TestFlight)
 
 | # | O que fazer | O esperado |
