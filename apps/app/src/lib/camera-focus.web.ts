@@ -7,8 +7,6 @@
  * lanterna como está na tela. Pedir de novo substitui o pedido anterior inteiro, então a lanterna vai junto sempre que muda.
  * Nada sai do aparelho: são só ajustes da câmera.
  */
-import { prepareZXingModule } from 'barcode-detector';
-
 /**
  * Leitor de QR do navegador servido pelo próprio Clarevo (D-136, 02/12/2026). Onde o navegador não tem o leitor de códigos próprio (o
  * Safari do iPhone, por exemplo), o expo-camera usa o `barcode-detector`, que por padrão baixa o leitor em WebAssembly de um CDN de
@@ -17,12 +15,18 @@ import { prepareZXingModule } from 'barcode-detector';
  * aparelho. Os outros arquivos, se houver, seguem o caminho de sempre.
  */
 export const LOCAL_QR_WASM = '/ocr/zxing_reader.wasm';
+// O import é sob demanda, como o do próprio expo-camera: o leitor fica fora do JavaScript principal (o limite de tamanho do pacote) e o
+// ajuste entra assim que esta parte da câmera é carregada, bem antes da primeira leitura (que espera a câmera abrir).
 if (typeof window !== 'undefined') {
-  prepareZXingModule({
-    overrides: {
-      locateFile: (file: string, prefix: string) => (file.endsWith('.wasm') ? new URL(LOCAL_QR_WASM, window.location.origin).href : prefix + file),
-    },
-  });
+  void import('barcode-detector')
+    .then(({ prepareZXingModule }) =>
+      prepareZXingModule({
+        overrides: {
+          locateFile: (file: string, prefix: string) => (file.endsWith('.wasm') ? new URL(LOCAL_QR_WASM, window.location.origin).href : prefix + file),
+        },
+      }),
+    )
+    .catch(() => undefined);
 }
 
 type FocusCapabilities = MediaTrackCapabilities & { focusMode?: string[]; torch?: boolean };
