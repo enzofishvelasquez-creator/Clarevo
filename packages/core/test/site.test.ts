@@ -1477,7 +1477,7 @@ describe('site público: as páginas geradas', () => {
     expect([...h.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1])).toEqual(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']);
     // Use como app no celular (jornada de compra de 27/11/2026, S5): os passos do Safari e do Chrome, sem link para a tela inicial do app web.
     const comoApp = /<section class="bloco[^"]*" aria-labelledby="como-app">[\s\S]*?<\/section>/.exec(h)![0];
-    for (const t of ['No iPhone, pelo Safari', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha Adicionar à Tela de Início e confirme.', 'No Android, pelo Chrome', 'Toque no menu, os três pontos no canto de cima.', 'Escolha Instalar app ou Adicionar à tela inicial e confirme.', 'Os nomes dos menus podem mudar um pouco']) expect(comoApp, t).toContain(t);
+    for (const t of ['No iPhone, pelo Safari', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha Adicionar à Tela de Início e confirme.', 'No Android, pelo Chrome', 'Toque no menu, os três pontos ao lado da barra de endereço.', 'Escolha Instalar app ou Adicionar à tela inicial e confirme.', 'Os nomes dos menus podem mudar um pouco']) expect(comoApp, t).toContain(t);
     // D-136: os passos e o que a versão web não faz vêm do núcleo (os mesmos da folha de Conta, no app), sem mandar ao app das lojas.
     for (const id of ['iphone', 'android'] as const) for (const passo of HOME_SCREEN_STEPS[id].steps) expect(comoApp, passo).toContain(esc(passo));
     for (const t of HOME_SCREEN_TEXT.limits) expect(comoApp, t).toContain(esc(t));

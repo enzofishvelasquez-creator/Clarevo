@@ -182,6 +182,37 @@ describe('lib/web-lock.web.ts: desligar, a página escondida e o app por trás d
     expect(root.inert).toBe(false);
     expect(root.attrs.has('inert')).toBe(false);
   });
+
+  it('revisão independente da D-136: com a trava na página, a raiz e uma janela aberta por trás saem do leitor de tela; a trava, não', () => {
+    const b = browser();
+    type El = { tagName: string; inert: boolean; attrs: Set<string>; children: El[]; parentElement: El | null; setAttribute(n: string): void; removeAttribute(n: string): void; hasAttribute(n: string): boolean; contains(x: El): boolean };
+    const el = (tagName: string, children: El[] = []): El => {
+      const e: El = {
+        tagName, inert: false, attrs: new Set<string>(), children, parentElement: null,
+        setAttribute(n) { this.attrs.add(n); }, removeAttribute(n) { this.attrs.delete(n); }, hasAttribute(n) { return this.attrs.has(n); },
+        contains(x) { return x === this || this.children.some((c) => c.contains(x)); },
+      };
+      for (const c of children) c.parentElement = e;
+      return e;
+    };
+    const lock = el('DIV');
+    const root = el('DIV');
+    const openDialog = el('DIV');
+    const script = el('SCRIPT');
+    const portal = el('DIV', [lock]);
+    const body = el('BODY', [root, openDialog, script, portal]);
+    vi.stubGlobal('document', { body, getElementById: (idName: string) => (idName === b.mod.LOCK_SCREEN_ID ? lock : idName === 'root' ? root : null) });
+    b.mod.hideAppBehindLock(true);
+    expect(root.inert).toBe(true);
+    expect(openDialog.inert).toBe(true);
+    expect(script.inert).toBe(false);
+    expect(portal.inert).toBe(false);
+    expect(lock.inert).toBe(false);
+    b.mod.hideAppBehindLock(false);
+    expect(root.inert).toBe(false);
+    expect(openDialog.inert).toBe(false);
+    expect(openDialog.attrs.has('inert')).toBe(false);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------

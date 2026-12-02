@@ -37,7 +37,7 @@ const PARA_MEI = [
  * D-136 ("caminho A", 02/12/2026): sem loja com endereço, o segundo item diz com calma que os lembretes do MEI não chegam na versão web, no
  * lugar de oferecer o app para celular, que não está nas lojas.
  */
-const LEMBRETES_DO_MEI_SEM_LOJAS = 'Os lembretes opcionais do DAS do mês e da declaração anual são do app para celular: na versão web, eles não chegam.';
+const LEMBRETES_DO_MEI_SEM_LOJAS = 'Os lembretes opcionais do DAS do mês e da declaração anual ainda não chegam na versão web.';
 const paraMei = (estado) => (lojasPublicadas(estado).length ? PARA_MEI : PARA_MEI.map((i, n) => (n === 1 ? LEMBRETES_DO_MEI_SEM_LOJAS : i)));
 
 /** O que vale para todo negócio, conferido em `docs/52`, seção 1 (quem vê, o que fica no Pessoal) e no plano (D-113 e D-116). */

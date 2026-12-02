@@ -6,6 +6,7 @@ import { Banner, Button, Txt } from '@/components/ui';
 import { signOutIntent } from '@/lib/nav';
 import { PRIVACY_TEXT } from '@/lib/privacy';
 import { useSession } from '@/state/session';
+import { LOCK_SCREEN_ID } from '@/lib/web-lock';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 
 /**
@@ -30,6 +31,7 @@ export function LockScreen({
   return (
     <Modal visible animationType="none" onRequestClose={() => BackHandler.exitApp()} statusBarTranslucent>
       <ScrollView
+        nativeID={LOCK_SCREEN_ID}
         style={styles.lockScroll}
         contentContainerStyle={[styles.lock, { paddingTop: insets.top + space[10], paddingBottom: insets.bottom + space[6] }]}
         accessibilityViewIsModal>

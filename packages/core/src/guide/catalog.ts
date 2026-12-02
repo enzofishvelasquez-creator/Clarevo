@@ -61,6 +61,7 @@ import { TELEGRAM_DOWNLOAD_TEXT, TELEGRAM_TEXT } from '../telegram/app';
 import { WIDGET_TEXT } from '../widget';
 import { GUIDE_GROUPS, GUIDE_TEXT, HELP_TEXT } from './text';
 import type { GuideEntry, GuideGroup, GuideGroupId, GuideLine, HelpScreen } from './types';
+import { STORE_APPS } from '../apps-lojas';
 
 /** Nome de botão, aba ou seção entre aspas, como a pessoa lê na tela. */
 const q = (label: string): string => `"${label}"`;
@@ -229,7 +230,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     alsoWhere: [[TAB.resumo, 'Anotar gasto', NOTA_TEXT.scanButton, COMPROVANTE_TEXT.optionExpense]],
     steps: [
       `Em ${q('Registrar recebimento')}, toque em ${q(COMPROVANTE_TEXT.option)}, a primeira linha. Em ${q('Anotar gasto')}, a opção é ${q(COMPROVANTE_TEXT.optionExpense)}, em ${q(NOTA_TEXT.scanButton)}: ela lê também um boleto ou uma conta de consumo, com o valor e o vencimento da linha digitável e o nome de quem recebe.`,
-      `Escolha o PDF do comprovante, do holerite ou da nota de serviço, ou uma imagem: um print do app do banco ou uma foto. No app de celular, escolha ${list([COMPROVANTE_TEXT.chooseGallery, COMPROVANTE_TEXT.chooseCamera, COMPROVANTE_TEXT.choosePdf], 'ou')}.`,
+      `Escolha o PDF do comprovante, do holerite ou da nota de serviço, ou uma imagem: um print do app do banco ou uma foto.${STORE_APPS ? ` No app de celular, escolha ${list([COMPROVANTE_TEXT.chooseGallery, COMPROVANTE_TEXT.chooseCamera, COMPROVANTE_TEXT.choosePdf], 'ou')}.` : ''}`,
       `O Clarevo preenche o valor, a data e a descrição com o nome de quem enviou ou recebeu. Se o comprovante for do outro lado, como um Pix enviado em Registrar recebimento, aparece ${q(COMPROVANTE_TEXT.switchToExpense)}.`,
       'No holerite, entram o valor líquido e a descrição com o mês de competência, como Salário de setembro de 2026, na categoria Salário. Escolha o dia em que o salário entrou.',
       'Na nota de serviço que você emitiu, entram o valor líquido, a data de emissão e a descrição com o número da nota e o nome de quem contratou, como Nota fiscal 35 para Empresa Exemplo. Se o pagamento entrou em outro dia, troque a data. Em Anotar gasto, a nota de um serviço que você contratou entra com o nome de quem prestou.',
@@ -782,10 +783,13 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     id: 'lembretes',
     group: 'conta-e-privacidade',
     title: 'Lembretes de vencimento',
-    purpose: 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
+    purpose: STORE_APPS
+      ? 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.'
+      : `Na versão web, os lembretes não chegam. Para ter os vencimentos no calendário do celular ou do computador, com um aviso no dia anterior, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
     where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
     steps: [
-      `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
+      // D-136: sem os apps das lojas, os passos do app para celular saem e ficam os da versão web (Adicionar ao calendário).
+      ...(STORE_APPS ? [`No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`] : [`Em Contas a pagar, no fim da tela, toque em ${q(CALENDAR_FILE_TEXT.button)}: as contas em aberto e as faturas dos próximos meses vão para o calendário, só com o título ${q('Conta a pagar')}, sem valor. O arquivo não se atualiza: se uma conta mudar, adicione de novo.`]),
       `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
       `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
       'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
@@ -804,14 +808,14 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     title: 'Ocultar valores e biometria',
     purpose: 'Esconde os valores em reais da tela e pede a biometria ou o bloqueio de tela ao abrir o app, no celular e no navegador. As escolhas valem só para este aparelho.',
     where: [ACCOUNT_SCREEN, PRIVACY_SECTION],
-    alsoWhere: [[ACCOUNT_SCREEN, WIDGET_TEXT.section]],
+    alsoWhere: STORE_APPS ? [[ACCOUNT_SCREEN, WIDGET_TEXT.section]] : [],
     steps: [
       `Toque no olho, no cabeçalho, para ${q('Ocultar valores')} ou ${q('Mostrar valores')} na hora (no computador, o botão com o texto fica no bloco azul e na barra lateral). Os valores aparecem como R$ ••••.`,
       `Em telas estreitas, o olho não aparece. Ligue ${q('Ocultar valores ao abrir')}, em Conta: os valores ficam ocultos agora e sempre que você abrir o app.`,
-      `Ligue ${q('Pedir biometria ao abrir')}: ao abrir o app, o aparelho pede a digital, o rosto ou o bloqueio de tela. Vale no app para celular e no navegador, no celular e no computador, quando o aparelho tem como confirmar. Sair da conta nunca depende dessa confirmação.`,
+      `Ligue ${q('Pedir biometria ao abrir')}: ao abrir o app, o aparelho pede a digital, o rosto ou o bloqueio de tela. ${STORE_APPS ? 'Vale no app para celular e no navegador, no celular e no computador' : 'Vale no navegador, no celular e no computador'}, quando o aparelho tem como confirmar. Sair da conta nunca depende dessa confirmação.`,
       'No navegador, na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para app.clarevo.app.br. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta. Se ela for apagada, saia da conta e entre de novo.',
       `O arquivo de ${q(EXPORT_TEXT.entry)} mostra os valores, mesmo com a ocultação ligada.`,
-      `Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; o card diz como pôr na tela inicial.`,
+      ...(STORE_APPS ? [`Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; o card diz como pôr na tela inicial.`] : []),
     ],
     screenName: ACCOUNT_SCREEN,
     href: '/conta',
@@ -830,7 +834,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `No navegador do celular, abra Conta e, em ${q(DEVICE_SECTION)}, toque em ${q(HOME_SCREEN_TEXT.cardOpen)}.`,
       // Os nomes dos menus são os de HOME_SCREEN_STEPS (a folha e o site); o teste confere.
-      `No Android, quando o Chrome oferece, toque em ${q(HOME_SCREEN_TEXT.install)} e confirme. Sem esse botão, toque no menu do Chrome, os três pontos no canto de cima, e escolha Instalar app ou Adicionar à tela inicial.`,
+      `No Android, quando o Chrome oferece, toque em ${q(HOME_SCREEN_TEXT.install)} e confirme. Sem esse botão, toque no menu do Chrome, os três pontos ao lado da barra de endereço, e escolha Instalar app ou Adicionar à tela inicial.`,
       'No iPhone, no Safari, toque em Compartilhar, o quadrado com a seta para cima (se ele não estiver à vista, toque antes nos três pontos), e escolha Adicionar à Tela de Início.',
       `No computador, quando o navegador oferece, use ${q('Instalar no computador')}, na barra lateral.`,
       HOME_SCREEN_TEXT.limits[0],

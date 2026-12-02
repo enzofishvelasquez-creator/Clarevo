@@ -27,6 +27,7 @@ import {
   type GuideEntry,
   type HelpScreen,
 } from '../src';
+import { STORE_APPS } from '../src/apps-lojas';
 
 const APP_DIR = fileURLToPath(new URL('../../../apps/app/src/app/', import.meta.url));
 const APP_SRC = fileURLToPath(new URL('../../../apps/app/src/', import.meta.url));
@@ -238,8 +239,11 @@ describe('catálogo do guia (D-049)', () => {
     // A palavra "cartão" continua levando só a Cartões e faturas: o guia do mês não a usa como palavra de busca.
     expect(searchGuide('cartão').map((e) => e.id)).toEqual(['cartoes']);
     // A entrada de Ocultar valores cita o widget de Conta (D-052).
-    expect(guideEntry('ocultar-valores')!.alsoWhere?.map(guideWhere)).toContain('Conta › Widget na tela inicial');
-    expect(guideEntry('ocultar-valores')!.steps.join(' ')).toContain('"Mostrar valores no widget"');
+    // Sem os apps das lojas (D-136), o widget, que só existe no app nativo, sai do caminho alternativo.
+    if (STORE_APPS) expect(guideEntry('ocultar-valores')!.alsoWhere?.map(guideWhere)).toContain('Conta › Widget na tela inicial');
+    else expect(guideEntry('ocultar-valores')!.alsoWhere?.map(guideWhere) ?? []).not.toContain('Conta › Widget na tela inicial');
+    if (STORE_APPS) expect(guideEntry('ocultar-valores')!.steps.join(' ')).toContain('"Mostrar valores no widget"');
+    else expect(guideEntry('ocultar-valores')!.steps.join(' ')).not.toContain('widget');
   });
 
   it('"Evolução" (D-057) tem entrada em Dia a dia, logo depois de "Seu mês em 30 segundos", com o caminho e os botões reais, e a busca acha por "evolução", "mediana" e "gráfico"', () => {
@@ -554,7 +558,8 @@ describe('tour do app (D-049(2)), sob pedido desde o estudo de 25/11/2026', () =
     // Revisão das telas (16/11/2026): Movimentos e Investir aparecem, o aviso de vencimento não promete o que o app não faz sozinho
     // (no celular, a pessoa liga o aviso) e o último cartão diz onde mandar uma sugestão ou um problema.
     expect(TOUR_CARDS[2]!.lines.join(' ')).toContain('Em Movimentos ficam a lista do mês, as contas a pagar e os cartões.');
-    expect(TOUR_CARDS[2]!.lines.join(' ')).toContain('você pode ligar um aviso no dia anterior ao vencimento');
+    // Sem os apps das lojas (D-136), o cartão aponta para Adicionar ao calendário, que a versão web tem.
+    expect(TOUR_CARDS[2]!.lines.join(' ')).toContain(STORE_APPS ? 'você pode ligar um aviso no dia anterior ao vencimento' : 'Use Adicionar ao calendário, em Contas a pagar');
     expect(TOUR_CARDS[3]!.lines.join(' ')).toContain('Em Investir');
     expect(TOUR_CARDS[4]!.lines).toContain('Algo deu errado ou teve uma ideia? Em Conta, Enviar sugestão ou problema.');
   });

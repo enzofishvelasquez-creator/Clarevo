@@ -48,11 +48,14 @@ describe('D-136: pôr o Clarevo na tela inicial', () => {
   });
 
   it('o card só na versão web, em tela estreita e fora do modo instalado; no computador e no app nativo, nunca', () => {
-    expect(homeScreenCardShown({ web: true, wide: false, standalone: false })).toBe(true);
-    expect(homeScreenCardShown({ web: true, wide: true, standalone: false })).toBe(false);
-    expect(homeScreenCardShown({ web: true, wide: false, standalone: true })).toBe(false);
-    expect(homeScreenCardShown({ web: false, wide: false, standalone: false })).toBe(false);
-    expect(homeScreenCardShown({ web: false, wide: true, standalone: true })).toBe(false);
+    expect(homeScreenCardShown({ web: true, wide: false, standalone: false, platform: 'iphone' })).toBe(true);
+    expect(homeScreenCardShown({ web: true, wide: false, standalone: false, platform: 'android' })).toBe(true);
+    // Revisão independente da D-136: uma janela estreita do computador (aparelho desconhecido) não mostra o card.
+    expect(homeScreenCardShown({ web: true, wide: false, standalone: false, platform: 'outro' })).toBe(false);
+    expect(homeScreenCardShown({ web: true, wide: true, standalone: false, platform: 'iphone' })).toBe(false);
+    expect(homeScreenCardShown({ web: true, wide: false, standalone: true, platform: 'iphone' })).toBe(false);
+    expect(homeScreenCardShown({ web: false, wide: false, standalone: false, platform: 'iphone' })).toBe(false);
+    expect(homeScreenCardShown({ web: false, wide: true, standalone: true, platform: 'iphone' })).toBe(false);
   });
 
   it('a folha: o botão do navegador só com a oferta de instalar e fora do iPhone; senão, os passos (o aparelho da pessoa ou os dois)', () => {

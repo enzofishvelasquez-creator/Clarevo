@@ -82,7 +82,7 @@ function HomeScreenSheet({ onClose }: { onClose: () => void }) {
                 </Txt>
               </View>
             ) : null}
-            {mode === 'passos' ? (
+            {mode === 'passos' && result !== 'aceito' ? (
               <>
                 {homeScreenStepsOrder(platform).map((which) => (
                   <Steps key={which} which={which} />
@@ -118,7 +118,8 @@ export function HomeScreenCard() {
   const wide = useWideLayout();
   const standalone = useStandalone();
   const [open, setOpen] = useState(false);
-  if (!homeScreenCardShown({ web: Platform.OS === 'web', wide, standalone })) return null;
+  const [platform] = useState(devicePlatform);
+  if (!homeScreenCardShown({ web: Platform.OS === 'web', wide, standalone, platform })) return null;
   return (
     <Card style={{ gap: space[3] }}>
       <Txt variant="title" accessibilityRole="header" aria-level={2}>

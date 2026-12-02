@@ -1,5 +1,6 @@
 import { addMonths, formatDayMonth, formatMonthBR, isValidIsoMonth, monthOf, type IsoDate, type IsoMonth } from './dates';
 import { searchWords } from './learn/search';
+import { STORE_APPS } from './apps-lojas';
 
 /**
  * Navegação (D-039): regras puras que o app usa para mostrar a barra inferior, abrir Contas a pagar no mês certo e achar
@@ -414,7 +415,7 @@ export const APP_SCREENS: readonly AppScreen[] = [
   {
     id: 'lembretes',
     title: 'Lembretes de vencimento',
-    caption: 'Um aviso no dia, 1 ou 3 dias antes, ligado em Conta (no app para celular)',
+    caption: STORE_APPS ? 'Um aviso no dia, 1 ou 3 dias antes, ligado em Conta (no app para celular)' : 'Na versão web, os vencimentos vão para o calendário por Adicionar ao calendário, em Contas a pagar',
     href: '/conta',
     keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'alerta', 'um dia antes', 'no dia', '3 dias antes', 'quando avisar', 'horário do aviso'],
   },

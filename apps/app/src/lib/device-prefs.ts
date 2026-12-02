@@ -326,8 +326,25 @@ export function getPrefs(userId: string): DevicePrefs | undefined {
   return memory.get(userId);
 }
 
+/**
+ * Na web, o que outra aba já gravou: duas abas abertas não podem desfazer a escolha uma da outra (revisão independente da D-136: a aba
+ * aberta antes de ligar a trava gravava o objeto inteiro de quando abriu e desligava a trava sem aviso). Sem nada gravado, a memória.
+ */
+function storedOnWeb(userId: string): DevicePrefs | null {
+  const raw = webStorage()?.getItem(PREFIX + userId);
+  return raw ? parse(raw) : null;
+}
+
 export function updatePrefs(userId: string, patch: Partial<DevicePrefs>, persist: boolean): DevicePrefs {
-  const next = { ...(memory.get(userId) ?? DEFAULT_PREFS), ...patch };
+  let base = memory.get(userId) ?? DEFAULT_PREFS;
+  if (persist && Platform.OS === 'web') {
+    try {
+      base = storedOnWeb(userId) ?? base;
+    } catch {
+      // Sem armazenamento: vale a memória.
+    }
+  }
+  const next = { ...base, ...patch };
   memory.set(userId, next);
   emit();
   if (persist) {
@@ -355,6 +372,20 @@ export function forgetPrefs(userId: string): void {
   } catch {
     // Sem armazenamento: nada a apagar.
   }
+}
+
+/**
+ * Na web, a escolha feita em outra aba chega a esta (o evento `storage` só dispara nas outras abas): a memória acompanha, e a trava, os
+ * lembretes e o resto leem o mesmo que foi gravado. Apagado em outra aba (sair ou excluir a conta), volta ao padrão.
+ */
+if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (!e.key || !e.key.startsWith(PREFIX)) return;
+    const userId = e.key.slice(PREFIX.length);
+    if (!memory.has(userId)) return;
+    memory.set(userId, e.newValue ? parse(e.newValue) : DEFAULT_PREFS);
+    emit();
+  });
 }
 
 function subscribe(listener: () => void) {

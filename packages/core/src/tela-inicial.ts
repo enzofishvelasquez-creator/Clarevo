@@ -30,8 +30,19 @@ export function homeScreenPlatform(userAgent: string, maxTouchPoints = 0): HomeS
  * instalado (`standalone`: `display-mode: standalone` ou, no iPhone, `navigator.standalone`). Na demonstração também, para quem conhece o
  * app pelo celular.
  */
-export function homeScreenCardShown({ web, wide, standalone }: { web: boolean; wide: boolean; standalone: boolean }): boolean {
-  return web && !wide && !standalone;
+export function homeScreenCardShown({
+  web,
+  wide,
+  standalone,
+  platform,
+}: {
+  web: boolean;
+  wide: boolean;
+  standalone: boolean;
+  /** Só no iPhone e no Android (revisão independente da D-136): no computador, uma janela estreita não é um celular. */
+  platform: HomeScreenPlatform;
+}): boolean {
+  return web && !wide && !standalone && platform !== 'outro';
 }
 
 /** O que a folha mostra: o botão do navegador (Android com a oferta de instalar) ou os passos de cada aparelho. */
@@ -53,7 +64,7 @@ export const HOME_SCREEN_STEPS = {
     title: 'No Android, pelo Chrome',
     steps: [
       'Abra a versão web do Clarevo no Chrome.',
-      'Toque no menu, os três pontos no canto de cima.',
+      'Toque no menu, os três pontos ao lado da barra de endereço.',
       'Escolha Instalar app ou Adicionar à tela inicial e confirme.',
     ],
   },

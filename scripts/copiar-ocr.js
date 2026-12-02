@@ -18,13 +18,25 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'apps/app/public/ocr');
 const from = (pkg, file) => path.join(path.dirname(require.resolve(`${pkg}/package.json`, { paths: [path.join(ROOT, 'apps/app'), ROOT] })), file);
 
+// O leitor de QR: resolvido a partir do `barcode-detector` (é a versão do zxing-wasm que ele usa, mesmo que outra seja instalada noutro
+// lugar) e conferido pelo resumo SHA-256 que o próprio pacote publica: um arquivo de outra versão não casaria com o código e a câmera do
+// iPhone deixaria de ler sem aviso (revisão independente da D-136).
+const BARCODE_DIR = path.dirname(require.resolve('barcode-detector', { paths: [path.join(ROOT, 'apps/app'), ROOT] }));
+const QR_WASM = require.resolve('zxing-wasm/reader/zxing_reader.wasm', { paths: [BARCODE_DIR] });
+{
+  const { ZXING_WASM_SHA256 } = require(require.resolve('zxing-wasm/reader', { paths: [BARCODE_DIR] }));
+  const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(QR_WASM)).digest('hex');
+  if (ZXING_WASM_SHA256 && sha !== ZXING_WASM_SHA256) {
+    throw new Error(`zxing_reader.wasm (${sha}) não é o que o barcode-detector espera (${ZXING_WASM_SHA256}): confira as versões instaladas`);
+  }
+}
+
 const FILES = [
   [from('tesseract.js', 'dist/worker.min.js'), 'worker.min.js'],
   [from('tesseract.js-core', 'tesseract-core-lstm.wasm.js'), 'tesseract-core-lstm.wasm.js'],
   [from('tesseract.js-core', 'tesseract-core-simd-lstm.wasm.js'), 'tesseract-core-simd-lstm.wasm.js'],
   [from('tesseract.js-core', 'tesseract-core-relaxedsimd-lstm.wasm.js'), 'tesseract-core-relaxedsimd-lstm.wasm.js'],
-  // O zxing-wasm não exporta o package.json; o arquivo é resolvido pelo caminho que ele exporta.
-  [require.resolve('zxing-wasm/reader/zxing_reader.wasm', { paths: [path.join(ROOT, 'apps/app'), ROOT] }), 'zxing_reader.wasm'],
+  [QR_WASM, 'zxing_reader.wasm'],
 ];
 const LANG = from('@tesseract.js-data/por', '4.0.0_best_int/por.traineddata.gz');
 

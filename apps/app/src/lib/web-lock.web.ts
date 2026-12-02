@@ -12,6 +12,9 @@
 import { assertionUserVerified, base64urlFromBytes, bytesFromBase64url, parseWebLockCredential, webLockAvailable as availableIn, webLockFailure } from '@clarevo/core';
 
 import type { UnlockResult } from './device';
+
+/** O identificador da tela de trava na página (o `id` do elemento): o que fica fora do `inert` (`hideAppBehindLock`). */
+export const LOCK_SCREEN_ID = 'clarevo-trava';
 import { PRIVACY_TEXT } from './privacy';
 
 export type { UnlockResult };
@@ -81,6 +84,31 @@ export async function webLockAvailable(): Promise<boolean> {
 const errorName = (e: unknown): unknown => (e as { name?: unknown } | null)?.name;
 
 /**
+ * O identificador da "pessoa" da chave: aleatório, nunca o da conta, e o mesmo neste navegador (revisão independente da D-136). Com ele
+ * fixo, ligar a trava de novo substitui a chave anterior no gerenciador de senhas, em vez de juntar várias "Trava do Clarevo neste
+ * aparelho". Fica fora das preferências da pessoa (sair da conta apaga as preferências, não este número). Sem armazenamento, um novo.
+ */
+const BROWSER_USER_KEY = 'clarevo.trava.usuario.v1';
+function browserUserId(): Uint8Array<ArrayBuffer> {
+  try {
+    const stored = globalThis.localStorage?.getItem(BROWSER_USER_KEY);
+    if (stored && /^[A-Za-z0-9_-]{22}$/.test(stored)) {
+      const bin = atob(stored.replace(/-/g, '+').replace(/_/g, '/') + '==');
+      const out = new Uint8Array(new ArrayBuffer(bin.length));
+      for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+      if (out.length === 16) return out;
+    }
+    const fresh = new Uint8Array(new ArrayBuffer(16));
+    globalThis.crypto.getRandomValues(fresh);
+    const b64 = btoa(String.fromCharCode(...fresh)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    globalThis.localStorage?.setItem(BROWSER_USER_KEY, b64);
+    return fresh;
+  } catch {
+    return random(16);
+  }
+}
+
+/**
  * Ligar a trava: cria a chave de acesso no autenticador do aparelho, com o endereço atual, a conferência de quem usa obrigatória, sem
  * chave "descoberta" (a chave só serve para este app neste aparelho) e sem atestado. Devolve o identificador para guardar.
  */
@@ -93,7 +121,7 @@ export async function createWebLock(): Promise<{ result: UnlockResult; credentia
       publicKey: {
         rp: { id: host(), name: 'Clarevo' },
         // Identificador aleatório, nunca o da conta; o nome só diz o que é a chave (privacidade).
-        user: { id: random(16), name: PRIVACY_TEXT.webKeyName, displayName: PRIVACY_TEXT.webKeyName },
+        user: { id: browserUserId(), name: PRIVACY_TEXT.webKeyName, displayName: PRIVACY_TEXT.webKeyName },
         challenge: random(32),
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 },
@@ -178,17 +206,64 @@ export function onPageVisibility(listener: (visible: boolean) => void): () => vo
 }
 
 /**
- * Com a tela de trava na frente, o app por trás sai do leitor de tela, do teclado e da busca da página (`inert` na raiz). A tela de trava
- * fica fora da raiz (o Modal da web abre no fim da página).
+ * Com a tela de trava na frente, todo o resto da página sai do leitor de tela, do teclado e da busca da página (`inert`): a raiz do app e
+ * também uma janela que já estava aberta, que o Modal da web põe fora da raiz (revisão independente da D-136: a busca da página achava os
+ * valores de uma janela aberta por trás da trava). Do elemento da trava até o corpo da página, cada irmão do caminho recebe o `inert`; a
+ * trava, não. A tela de trava pode entrar na página um quadro depois, então o ajuste é refeito logo em seguida. Ao destravar, só o que foi
+ * marcado aqui volta.
  */
-export function hideAppBehindLock(hidden: boolean): void {
-  const root = globalThis.document?.getElementById('root') as (HTMLElement & { inert?: boolean }) | null | undefined;
-  if (!root) return;
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE']);
+let inerted: HTMLElement[] = [];
+
+function setInert(el: HTMLElement, on: boolean): void {
   try {
-    root.inert = hidden;
-    if (hidden) root.setAttribute('inert', '');
-    else root.removeAttribute('inert');
+    (el as HTMLElement & { inert?: boolean }).inert = on;
+    if (on) el.setAttribute('inert', '');
+    else el.removeAttribute('inert');
   } catch {
     // Navegador sem `inert`: o Modal já marca a janela como modal (aria-modal).
   }
+}
+
+function restoreInert(): void {
+  for (const el of inerted) setInert(el, false);
+  inerted = [];
+}
+
+function inertOutsideLock(doc: Document): void {
+  restoreInert();
+  const body = doc.body;
+  const lock = doc.getElementById(LOCK_SCREEN_ID);
+  const mark = (el: Element) => {
+    if (SKIP_TAGS.has(el.tagName) || (typeof el.hasAttribute === 'function' && el.hasAttribute('inert'))) return;
+    setInert(el as HTMLElement, true);
+    inerted.push(el as HTMLElement);
+  };
+  if (!body || !lock || !body.contains(lock)) {
+    // A trava ainda não entrou na página: a raiz do app sai já; o resto, no próximo ajuste.
+    const root = doc.getElementById('root');
+    if (root) mark(root);
+    return;
+  }
+  let node: Element = lock;
+  while (node !== body && node.parentElement) {
+    const parent: Element = node.parentElement;
+    for (const sib of Array.from(parent.children)) if (sib !== node) mark(sib);
+    node = parent;
+  }
+}
+
+export function hideAppBehindLock(hidden: boolean): void {
+  const doc = globalThis.document;
+  if (!doc) return;
+  if (!hidden) {
+    restoreInert();
+    return;
+  }
+  inertOutsideLock(doc);
+  const again = () => {
+    if (inerted.length || doc.getElementById(LOCK_SCREEN_ID)) inertOutsideLock(doc);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(again);
+  setTimeout(again, 120);
 }
