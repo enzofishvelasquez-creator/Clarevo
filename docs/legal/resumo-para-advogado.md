@@ -356,7 +356,7 @@ Os textos jurídicos citam as lojas nestes trechos:
 
 76. **Os textos com as lojas, num lançamento só pela web.**
     - (a) Os trechos podem ficar como estão, porque descrevem formas de pagamento que podem voltar, ou é melhor tirá-los até as lojas existirem? Proposta: deixar a web como a forma de pagamento em vigor e as lojas e o RevenueCat como "quando o app estiver nas lojas", para não precisar de nova versão quando elas voltarem.
-    - (b) A Política precisa citar a autenticação do navegador (chave de acesso guardada no aparelho, usada só para destravar o Clarevo nele)? Proposta: uma frase na seção do que fica no aparelho: o Clarevo guarda só o identificador da chave, e a biometria nunca sai do aparelho.
+    - (b) A Política precisa citar a autenticação do navegador (chave de acesso guardada no aparelho, usada só para destravar o Clarevo nele)? Proposta: uma frase na seção do que fica no aparelho: o Clarevo guarda só o identificador da chave, e a biometria nunca sai do aparelho. O gerenciador de senhas da pessoa (iCloud, Google) pode sincronizar a chave para os outros aparelhos dela, pelas regras dele; o Clarevo não recebe a chave.
     - (c) Algum cuidado novo no "Como pagar" e no "Direito de arrependimento", agora que toda venda é pela internet? Proposta: nenhum, porque a regra da web (arrependimento em 7 dias, D-132) já vale para todas.
 
 | Pergunta | Assunto | O que ela bloqueia |
