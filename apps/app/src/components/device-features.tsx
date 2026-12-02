@@ -1,34 +1,31 @@
-import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, legalAcceptanceNeeded, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, reminderOfferTitle, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
+import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, legalAcceptanceNeeded, lockOnReturn, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, reminderOfferTitle, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, usePathname, type Href } from 'expo-router';
-import { LockKeyhole } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppState } from 'react-native';
 
 import { ConfirmDialog } from '@/components/dialog';
 import { useLegalAcceptance } from '@/components/legal-gate';
-import { Banner, Button, Txt } from '@/components/ui';
+import { LockScreen } from '@/components/lock-screen';
+import { Banner, Txt } from '@/components/ui';
+import { WebLock } from '@/components/web-lock';
 import { signInMark } from '@/lib/auth';
 import { authenticate, biometricsAvailable, DEVICE_FEATURES, listenToReminders, openDeviceSettings } from '@/lib/device';
 import { deviceLock } from '@/lib/device-lock';
 import { loadPrefs, updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
 import { externalScreenOpen } from '@/lib/external-screen';
-import { firstStepTarget, signOutIntent } from '@/lib/nav';
+import { firstStepTarget } from '@/lib/nav';
 import { PRIVACY_TEXT, setValuesHidden } from '@/lib/privacy';
 import { enableReminders, queueReminders } from '@/lib/reminders';
+import { WEB_LOCK } from '@/lib/web-lock';
 import { queueWidget } from '@/lib/widget-sync';
 import { useView } from '@/state/data';
 import { useSession } from '@/state/session';
 import { useSpaceStatus } from '@/state/space-status';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 /** Espera depois de uma escrita ou da volta ao app antes de reagendar (várias escritas seguidas viram uma leitura). */
 const RESCHEDULE_DELAY_MS = 800;
-/** Fora do app por pelo menos 1 minuto: ao voltar, pede a biometria de novo (se ligada). */
-const LOCK_AFTER_MS = 60_000;
-/** Numa tela aberta pelo próprio app (câmera, arquivos, compartilhar, configurações), a trava vem depois de 10 minutos fora. */
-const LOCK_AFTER_EXTERNAL_MS = 10 * 60_000;
 
 /**
  * Recursos do Ciclo A2 montados no layout (fora de state/data.ts):
@@ -38,8 +35,9 @@ const LOCK_AFTER_EXTERNAL_MS = 10 * 60_000;
  * - widget da tela inicial (só no aparelho, só em build com o widget nativo; D-063 item 3): grava o resumo para o widget nos mesmos
  *   momentos dos lembretes, e ao mudar "Mostrar valores no widget" ou entrar e sair da conta (lib/widget-sync.ts);
  * - oferta de lembretes depois do primeiro gasto fixo salvo no Pessoal (só no aparelho);
- * - biometria ao abrir (só no aparelho), que nunca impede de sair da conta, e a oferta de ligá-la logo depois de entrar na conta, uma vez
- *   por pessoa e aparelho, como na maioria dos apps (pedido do Enzo, 16/11/2026).
+ * - biometria ao abrir, que nunca impede de sair da conta, e a oferta de ligá-la logo depois de entrar na conta, uma vez por pessoa e
+ *   aparelho, como na maioria dos apps (pedido do Enzo, 16/11/2026); na web, com a digital, o rosto ou o bloqueio de tela do aparelho, por
+ *   uma chave de acesso (D-136, components/web-lock.tsx).
  * Sem conexão ao abrir, a sessão guardada no aparelho continua (lib/supabase.ts): nada de lembretes cancelados nem de widget "sem sessão",
  * e a biometria é pedida do mesmo jeito.
  */
@@ -63,7 +61,7 @@ export function DeviceFeatures() {
     };
   }, [userId, persist]);
 
-  return DEVICE_FEATURES ? <NativeFeatures /> : null;
+  return DEVICE_FEATURES ? <NativeFeatures /> : WEB_LOCK ? <WebLock /> : null;
 }
 
 function NativeFeatures() {
@@ -266,7 +264,8 @@ function NativeFeatures() {
         const external = externalSince === null ? 0 : Date.now() - externalSince;
         awaySince = null;
         externalSince = null;
-        const lock = away >= LOCK_AFTER_MS || external >= LOCK_AFTER_EXTERNAL_MS;
+        // Fora por 1 minuto, ou por 10 numa tela aberta pelo app (`lockOnReturn`, no núcleo, a mesma regra da web).
+        const lock = lockOnReturn(away, external);
         if (lock && lockState.current.enabled && lockState.current.userId && !authenticating.current) setLocked(true);
       }
     });
@@ -412,56 +411,3 @@ function NativeFeatures() {
     </>
   );
 }
-
-/**
- * Tela de desbloqueio: cobre o app inteiro; "Sair da conta" funciona sem a biometria. O voltar do Android sai do app (a trava continua lá
- * na volta), e com letra grande em tela pequena o conteúdo rola.
- */
-function LockScreen({ message, onUnlock }: { message: string | null; onUnlock: () => void }) {
-  const { signOut } = useSession();
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible animationType="none" onRequestClose={() => BackHandler.exitApp()} statusBarTranslucent>
-      <ScrollView
-        style={styles.lockScroll}
-        contentContainerStyle={[styles.lock, { paddingTop: insets.top + space[10], paddingBottom: insets.bottom + space[6] }]}
-        accessibilityViewIsModal>
-        <View style={styles.box}>
-          <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <LockKeyhole size={32} color={colors.brandText} />
-          </View>
-          <Txt variant="title" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 22, lineHeight: 30 }}>
-            {PRIVACY_TEXT.lockTitle}
-          </Txt>
-          <Txt color={colors.textSecondary} style={{ textAlign: 'center' }}>
-            {PRIVACY_TEXT.lockBody}
-          </Txt>
-          {message ? (
-            <Banner tone="info">
-              <Txt variant="label">{message}</Txt>
-            </Banner>
-          ) : null}
-          <Button label={PRIVACY_TEXT.unlock} icon={LockKeyhole} onPress={onUnlock} />
-          <Button
-            label={PRIVACY_TEXT.signOut}
-            tone="soft"
-            onPress={() => {
-              signOutIntent.mark();
-              signOut();
-            }}
-          />
-          <Txt variant="caption" color={colors.textSecondary} style={{ textAlign: 'center' }}>
-            {PRIVACY_TEXT.signOutCaption}
-          </Txt>
-        </View>
-      </ScrollView>
-    </Modal>
-  );
-}
-
-const styles = StyleSheet.create({
-  lockScroll: { flex: 1, backgroundColor: colors.background },
-  lock: { flexGrow: 1, paddingHorizontal: space[6], alignItems: 'center' },
-  box: { width: '100%', maxWidth: 420, gap: space[4] },
-  icon: { alignSelf: 'center', width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.brandTint, alignItems: 'center', justifyContent: 'center' },
-});

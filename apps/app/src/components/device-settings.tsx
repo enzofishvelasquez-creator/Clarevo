@@ -1,4 +1,7 @@
 import {
+  DEMO_EMAIL,
+  lockSwitchShown,
+  webLockOn,
   REMINDER_HOURS,
   REMINDER_OFFSETS,
   REMINDER_TEXT,
@@ -32,8 +35,9 @@ import { Banner, Button, Card, Chip, Txt } from '@/components/ui';
 import { announceOnIOS } from '@/lib/a11y';
 import { authenticate, biometricsAvailable, DEVICE_FEATURES, openDeviceSettings, type NotificationPermission } from '@/lib/device';
 import { loadPrefs, updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
-import { PRIVACY_TEXT, setValuesHidden } from '@/lib/privacy';
+import { PRIVACY_TEXT, setValuesHidden, webLockKeyNote } from '@/lib/privacy';
 import { disableReminders, enableReminders, getNotificationPermission, type ReminderSwitch } from '@/lib/reminders';
+import { createWebLock, forgetWebLock, WEB_LOCK, webLockAvailable, webLockHost } from '@/lib/web-lock';
 import { widgetAvailable } from '@/lib/widget-bridge';
 import { useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
@@ -241,44 +245,62 @@ export function RemindersCard() {
 }
 
 /**
- * Conta › Privacidade neste aparelho: "Ocultar valores ao abrir" (também na web) e "Pedir biometria ao abrir" (só no
- * aparelho com biometria cadastrada; desligado por padrão). Ligar a biometria pede uma confirmação antes.
+ * Conta › Privacidade neste aparelho: "Ocultar valores ao abrir" e "Pedir biometria ao abrir" (desligado por padrão). No celular, a
+ * biometria aparece com biometria cadastrada e ligar pede uma confirmação antes. Na web (D-136), aparece quando o navegador tem um
+ * autenticador do próprio aparelho (digital, rosto ou bloqueio de tela), e ligar cria a chave de acesso (lib/web-lock.web.ts); nunca na
+ * demonstração com dados fictícios. Desligar nunca pede confirmação, nem quando a chave de acesso já não existe.
  */
 export function PrivacyCard() {
-  const { userId, persist, prefs } = useDeviceSettings();
+  const { userId, persist, prefs, demo } = useDeviceSettings();
+  const { user } = useSession();
+  const seededDemo = demo && user?.email === DEMO_EMAIL;
   const [biometrics, setBiometrics] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!DEVICE_FEATURES) return;
+    if (!DEVICE_FEATURES && (!WEB_LOCK || seededDemo)) return;
     let alive = true;
-    biometricsAvailable().then((ok) => {
+    (DEVICE_FEATURES ? biometricsAvailable() : webLockAvailable()).then((ok) => {
       if (alive) setBiometrics(ok);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [seededDemo]);
 
   if (!prefs || !userId) return null;
 
+  const lockOn = DEVICE_FEATURES ? prefs.biometricLock : webLockOn(prefs.biometricLock, prefs.webLockCredential);
   const toggleLock = async (next: boolean) => {
     if (busy) return;
     setMsg(null);
     if (!next) {
-      updatePrefs(userId, { biometricLock: false }, persist);
+      if (DEVICE_FEATURES) updatePrefs(userId, { biometricLock: false }, persist);
+      else {
+        // Sem pedir a confirmação: a chave pode nem existir mais. O gerenciador de senhas fica sabendo que ela não vale mais.
+        forgetWebLock(prefs.webLockCredential);
+        updatePrefs(userId, { biometricLock: false, webLockCredential: null }, persist);
+      }
       return;
     }
     setBusy(true);
     try {
-      const r = await authenticate(PRIVACY_TEXT.lockConfirmPrompt);
-      if (r === 'ok') updatePrefs(userId, { biometricLock: true }, persist);
-      else if (r !== 'cancelado') setMsg(PRIVACY_TEXT.lockConfirmFailed);
+      if (DEVICE_FEATURES) {
+        const r = await authenticate(PRIVACY_TEXT.lockConfirmPrompt);
+        if (r === 'ok') updatePrefs(userId, { biometricLock: true }, persist);
+        else if (r !== 'cancelado') setMsg(PRIVACY_TEXT.lockConfirmFailed);
+      } else {
+        // Na hora do toque, sem espera antes (o Safari só cria a chave dentro de um toque).
+        const { result, credential } = await createWebLock();
+        if (result === 'ok' && credential) updatePrefs(userId, { biometricLock: true, webLockCredential: credential }, persist);
+        else if (result !== 'cancelado') setMsg(PRIVACY_TEXT.lockConfirmFailed);
+      }
     } finally {
       setBusy(false);
     }
   };
+  const lockShown = DEVICE_FEATURES ? biometrics || prefs.biometricLock : WEB_LOCK && lockSwitchShown({ available: biometrics, on: lockOn, seededDemo });
 
   return (
     <Card style={{ gap: space[3] }}>
@@ -292,8 +314,19 @@ export function PrivacyCard() {
           setValuesHidden(v);
         }}
       />
-      {DEVICE_FEATURES && (biometrics || prefs.biometricLock) ? (
-        <SettingSwitch label={PRIVACY_TEXT.lockToggle} caption={PRIVACY_TEXT.lockCaption} value={prefs.biometricLock} disabled={busy} onChange={toggleLock} />
+      {lockShown ? (
+        <SettingSwitch
+          label={PRIVACY_TEXT.lockToggle}
+          caption={DEVICE_FEATURES ? PRIVACY_TEXT.lockCaption : PRIVACY_TEXT.lockCaptionWeb}
+          value={lockOn}
+          disabled={busy}
+          onChange={toggleLock}
+        />
+      ) : null}
+      {lockShown && !DEVICE_FEATURES ? (
+        <Txt variant="caption" color={colors.textSecondary}>
+          {webLockKeyNote(webLockHost())}
+        </Txt>
       ) : null}
       {msg ? (
         <Banner tone="info">

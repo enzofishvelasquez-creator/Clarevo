@@ -423,7 +423,7 @@ export const APP_SCREENS: readonly AppScreen[] = [
     title: 'Ocultar valores',
     caption: 'Ocultar os valores na tela, em Conta e no olho do cabeçalho',
     href: '/conta',
-    keywords: ['ocultar', 'esconder', 'valores', 'privacidade', 'biometria', 'digital', 'rosto', 'olho'],
+    keywords: ['ocultar', 'esconder', 'valores', 'privacidade', 'biometria', 'digital', 'rosto', 'olho', 'bloqueio de tela'],
   },
   {
     id: 'familia',
