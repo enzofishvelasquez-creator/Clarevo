@@ -20,6 +20,11 @@ import {
   planPeriodPrice,
   planPeriodPriceAmount,
   SUBSCRIBE_OPEN,
+  STORE_APPS,
+  HOW_TO_PAY_TEXT,
+  guideHowToPay,
+  plansPayTexts,
+  storePurchaseOffered,
   TRIAL_DAYS,
   accessBanner,
   accessView,
@@ -124,10 +129,16 @@ describe('assinatura paga (D-083): preços e textos', () => {
     expect(PLAN_PERIOD_TEXT.note.neutral).toBe(
       'No anual, os 12 meses são cobrados de uma vez. A assinatura renova automaticamente a cada período até você cancelar, e o acesso continua até o fim do período já pago; quem paga um período de cada vez não tem renovação.',
     );
-    expect(PLAN_PERIOD_TEXT.noteSite).toBe(
+    expect(PLAN_PERIOD_TEXT.noteSiteWithStores).toBe(
       'No anual, os 12 meses são pagos de uma vez. No cartão e pelas lojas de aplicativos, a assinatura renova sozinha ao fim de cada período, pelo mesmo preço, até você cancelar; com Pix, não há renovação: você paga o próximo período se quiser continuar.',
     );
-    for (const t of [PLAN_PERIOD_TEXT.note.web, PLAN_PERIOD_TEXT.noteSite]) {
+    // D-136: sem os apps das lojas (o padrão), a nota do site fala só do cartão e do Pix.
+    expect(PLAN_PERIOD_TEXT.noteSiteWebOnly).toBe(
+      'No anual, os 12 meses são pagos de uma vez. No cartão, a assinatura renova sozinha ao fim de cada período, pelo mesmo preço, até você cancelar; com Pix, não há renovação: você paga o próximo período se quiser continuar.',
+    );
+    expect(PLAN_PERIOD_TEXT.noteSite).toBe(STORE_APPS ? PLAN_PERIOD_TEXT.noteSiteWithStores : PLAN_PERIOD_TEXT.noteSiteWebOnly);
+    expect(PLAN_PERIOD_TEXT.noteSiteWebOnly).not.toMatch(/loja/);
+    for (const t of [PLAN_PERIOD_TEXT.note.web, PLAN_PERIOD_TEXT.noteSite, PLAN_PERIOD_TEXT.noteSiteWithStores]) {
       expect(t).not.toMatch(/—|–|App Store|Google Play|economi|grátis|teste/i);
     }
     expect(PLAN_PERIOD_TEXT.note.web).not.toMatch(/loja/);
@@ -162,19 +173,65 @@ describe('assinatura paga (D-083): preços e textos', () => {
   });
 
   it('no app das lojas, nada aponta para pagamento fora da loja (a Apple e o Google recusam)', () => {
+    // Com os apps das lojas ligados (STORE_APPS, D-136): o que o app das lojas mostra embaixo dos planos e o passo do guia.
+    const storeChannel = plansPayTexts('nativo', true);
     const store = [
       ACCESS_TEXT.howToPayStore,
+      storeChannel.howToPay,
+      storeChannel.periodNote,
+      guideHowToPay(true),
       ...(['pre_lancamento', 'teste', 'leitura', 'assinatura', 'beneficio', 'cortesia', 'familia'] as const).map(
         (s) => accessView(at(s, '2026-11-18T13:00:00.000Z', s === 'assinatura' ? 'familiar' : null), NOW, TZ).body,
       ),
       ...Object.entries(ACCESS_TEXT)
         .filter(([k, v]) => k !== 'howToPay' && typeof v === 'string')
         .map(([, v]) => v as string),
-      // O guia "Como usar o app" também aparece no app das lojas.
-      ...(guideEntry('assinatura')?.steps ?? ['sem o tema assinatura no guia']),
+      // O guia "Como usar o app" também aparece no app das lojas: os outros passos, fora o "como assinar" (`guideHowToPay`).
+      ...(guideEntry('assinatura')?.steps ?? ['sem o tema assinatura no guia']).map((t) => t.replace(guideHowToPay(), '')),
     ];
     for (const t of store) expect(t).not.toMatch(/\bweb\b|Pix|site|boleto/i);
-    expect(ACCESS_TEXT.howToPay).toContain('Na web, por cartão ou Pix.');
+    expect(storeChannel.howToPay).toBe('No celular, a assinatura é feita pela loja de aplicativos do aparelho.');
+    expect(plansPayTexts('web', true).howToPay).toBe('No celular, a assinatura é feita pela App Store ou pelo Google Play. Na web, por cartão ou Pix.');
+  });
+
+  describe('D-136: os apps das lojas (STORE_APPS)', () => {
+    it('desligado agora: o Clarevo é lançado sem a App Store e sem o Google Play', () => {
+      expect(STORE_APPS).toBe(false);
+    });
+
+    it('desligado: a web, o site e o guia dizem que a assinatura é na versão web, por cartão ou Pix, em qualquer aparelho, sem falar das lojas', () => {
+      expect(HOW_TO_PAY_TEXT.web).toBe('A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.');
+      expect(ACCESS_TEXT.howToPay).toBe(HOW_TO_PAY_TEXT.web);
+      expect(plansPayTexts('web', false)).toEqual({ periodNote: PLAN_PERIOD_TEXT.note.web, howToPay: HOW_TO_PAY_TEXT.web });
+      expect(guideHowToPay(false)).toBe(HOW_TO_PAY_TEXT.web);
+      expect(guideEntry('assinatura')!.steps.join(' ')).toContain(HOW_TO_PAY_TEXT.web);
+      for (const t of [HOW_TO_PAY_TEXT.web, HOW_TO_PAY_TEXT.native, PLAN_PERIOD_TEXT.noteSite, ...guideEntry('assinatura')!.steps]) {
+        expect(t).not.toMatch(/App Store|Google Play|loja|em breve|—|–/i);
+      }
+    });
+
+    it('desligado: o app do celular diz só onde assinar, na versão web, em Conta e Assinatura, e nunca oferece a compra pela loja', () => {
+      expect(HOW_TO_PAY_TEXT.native).toBe('A assinatura é feita na versão web do Clarevo, em app.clarevo.app.br: abra Conta e toque em Assinatura.');
+      expect(plansPayTexts('nativo', false)).toEqual({ periodNote: PLAN_PERIOD_TEXT.note.web, howToPay: HOW_TO_PAY_TEXT.native });
+      // Nem com a compra aberta, nem no build de teste da equipe.
+      for (const subscribeOpen of [false, true]) for (const storeTest of [false, true]) expect(storePurchaseOffered({ subscribeOpen, storeTest, storeApps: false })).toBe(false);
+      expect(storePurchaseOffered()).toBe(false);
+      expect(storePurchaseOffered({ subscribeOpen: true, storeTest: true })).toBe(false);
+    });
+
+    it('ligado: tudo como antes da D-136 (D-090): a loja no app do celular, com a compra aberta ou no build de teste', () => {
+      expect(storePurchaseOffered({ subscribeOpen: false, storeTest: false, storeApps: true })).toBe(false);
+      expect(storePurchaseOffered({ subscribeOpen: true, storeTest: false, storeApps: true })).toBe(true);
+      expect(storePurchaseOffered({ subscribeOpen: false, storeTest: true, storeApps: true })).toBe(true);
+      expect(storePurchaseOffered({ storeTest: false, storeApps: true })).toBe(SUBSCRIBE_OPEN);
+      expect(plansPayTexts('nativo', true)).toEqual({ periodNote: PLAN_PERIOD_TEXT.note.store, howToPay: ACCESS_TEXT.howToPayStore });
+      expect(plansPayTexts('web', true)).toEqual({ periodNote: PLAN_PERIOD_TEXT.note.web, howToPay: HOW_TO_PAY_TEXT.webWithStores });
+      expect(guideHowToPay(true)).toBe(ACCESS_TEXT.howToPayStore);
+    });
+
+    it('a demonstração, nos dois estados, só com a nota neutra e sem como pagar', () => {
+      for (const storeApps of [false, true]) expect(plansPayTexts('demo', storeApps)).toEqual({ periodNote: PLAN_PERIOD_TEXT.note.neutral, howToPay: ACCESS_TEXT.demoNote });
+    });
   });
 });
 

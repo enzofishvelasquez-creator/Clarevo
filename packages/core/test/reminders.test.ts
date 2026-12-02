@@ -18,6 +18,8 @@ import {
   reminderPlan,
   type Commitment,
   type ReminderHour,
+  CALENDAR_FILE_TEXT,
+  STORE_APPS,
 } from '../src';
 
 const CTX = 'ctx-pessoal';
@@ -181,7 +183,16 @@ describe('Lembretes (D-025): plano de avisos', () => {
       /\b(recomendamos|recomendo|invista|aplique|atrasad[oa]s?|cuidado|ruim|cortes?|caixinha)\b|vale a pena|desperd[ií]cio|\bestour|saldo devedor|faz(er|endo)?\s+sentido|[\u2013\u2014]/i;
     const texts = [...Object.values(REMINDER_TEXT), reminderBody(1), reminderBody(2), ...REMINDER_HOURS.map((h) => offerCaption(h))];
     for (const t of texts) expect(t).not.toMatch(FORBIDDEN);
-    expect(REMINDER_TEXT.web).toBe('Lembretes estão disponíveis no app para celular.');
+    // Na web (D-136): com os apps das lojas, o app para celular; sem eles (STORE_APPS desligado, o padrão), a web não tem lembretes, e o
+    // calendário do aparelho fica no lugar deles, com o nome do botão de Contas a pagar.
+    expect(REMINDER_TEXT.webWithStores).toBe('Lembretes estão disponíveis no app para celular.');
+    expect(REMINDER_TEXT.webOnly).toBe(
+      'Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.',
+    );
+    expect(REMINDER_TEXT.webOnly).toContain(`"${CALENDAR_FILE_TEXT.button}"`);
+    expect(REMINDER_TEXT.webOnly).not.toMatch(/app para celular|App Store|Google Play|loja|em breve/i);
+    expect(REMINDER_TEXT.web).toBe(STORE_APPS ? REMINDER_TEXT.webWithStores : REMINDER_TEXT.webOnly);
+    expect(STORE_APPS).toBe(false);
   });
 
   it('demonstração: contas em aberto de outubro e novembro viram avisos na véspera', async () => {

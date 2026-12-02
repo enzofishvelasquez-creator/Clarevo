@@ -17,6 +17,7 @@ import {
   parseNfceQr,
   raceWithTimeout,
   sefazPhoneHint,
+  STORE_APPS,
   readReceiptCode,
   receiptDraft,
   scanOptionLabel,
@@ -280,26 +281,35 @@ describe('dica "No celular, o Clarevo lê o valor e a data na página da Sefaz."
     return { draft, issuedOn: noteIssuedOn(facts, draft, TODAY) };
   };
 
-  it('na web, nota do RJ com QR online (sem valor nem dia): a dica aparece', () => {
+  // Com os apps das lojas (STORE_APPS ligado, D-090): a dica manda ao app do celular, que lê a página da Sefaz.
+  it('com os apps das lojas, na web, nota do RJ com QR online (sem valor nem dia): a dica aparece', () => {
     const { draft, issuedOn } = draftFrom(online);
-    expect(sefazPhoneHint(draft, issuedOn, true)).toBe('No celular, o Clarevo lê o valor e a data na página da Sefaz.');
+    expect(sefazPhoneHint(draft, issuedOn, true, true)).toBe('No celular, o Clarevo lê o valor e a data na página da Sefaz.');
   });
 
   it('no celular (a leitura está disponível), não aparece', () => {
     const { draft, issuedOn } = draftFrom(online);
-    expect(sefazPhoneHint(draft, issuedOn, false)).toBeNull();
+    expect(sefazPhoneHint(draft, issuedOn, false, true)).toBeNull();
   });
 
   it('QR em contingência (valor e dia no código): não aparece', () => {
     const { draft, issuedOn } = draftFrom(contingency);
-    expect(sefazPhoneHint(draft, issuedOn, true)).toBeNull();
+    expect(sefazPhoneHint(draft, issuedOn, true, true)).toBeNull();
   });
 
   it('só chave (sem endereço oficial), nota de outro estado e NF-e: não aparece', () => {
-    expect(sefazPhoneHint(draftOf('2610').draft, null, true)).toBeNull();
+    expect(sefazPhoneHint(draftOf('2610').draft, null, true, true)).toBeNull();
     const sp = receiptDraft(factsFromQr(parseNfceQrOk(`https://www.nfce.fazenda.sp.gov.br/qrcode?p=${keyText('2610', '65', '35')}|2|1|1|ABCDEF0123456789ABCDEF0123456789ABCDEF01`), 'https://www.nfce.fazenda.sp.gov.br/qrcode'), TODAY);
-    expect(sefazPhoneHint(sp, null, true)).toBeNull();
-    expect(sefazPhoneHint(draftOf('2610', { model: '55' }).draft, null, true)).toBeNull();
+    expect(sefazPhoneHint(sp, null, true, true)).toBeNull();
+    expect(sefazPhoneHint(draftOf('2610', { model: '55' }).draft, null, true, true)).toBeNull();
+  });
+
+  // D-136: sem os apps das lojas (o padrão agora), o Clarevo no celular é a versão web: nenhuma dica manda a um app que não está nas lojas.
+  it('D-136: sem os apps das lojas (STORE_APPS desligado, o padrão), a dica nunca aparece', () => {
+    const { draft, issuedOn } = draftFrom(online);
+    expect(STORE_APPS).toBe(false);
+    expect(sefazPhoneHint(draft, issuedOn, true)).toBeNull();
+    expect(sefazPhoneHint(draft, issuedOn, true, false)).toBeNull();
   });
 });
 

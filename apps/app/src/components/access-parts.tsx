@@ -5,6 +5,7 @@ import {
   PLAN_PERIOD_DEFAULT,
   PLAN_PERIOD_ORDER,
   PLAN_PERIOD_TEXT,
+  STORE_APPS,
   STORE_SUBSCRIPTION_TEXT,
   SUBSCRIBE_OPEN,
   WEB_SUBSCRIPTION_TEXT,
@@ -27,7 +28,9 @@ import {
   pixCanPayNext,
   pixNextPaymentFrom,
   planPeriodPriceAmount,
+  plansPayTexts,
   storeChangeDone,
+  storePurchaseOffered,
   storeRefundNoteApplies,
   todayIn,
   trialDaysLeft,
@@ -686,7 +689,8 @@ function StoreAfter({ buy }: { buy: StorePurchase }) {
 
 /**
  * Para quem assina por esta loja (D-090): os ajustes de assinatura da loja (cancelar é lá), a troca de plano (no mesmo período) e a troca
- * entre mensal e anual (no mesmo plano, D-127), que abrem a folha da loja. A assinatura feita na outra loja ou na web se gerencia onde
+ * entre mensal e anual (no mesmo plano, D-127), que abrem a folha da loja. Sem os apps das lojas (D-136, `STORE_APPS`), só os ajustes da
+ * loja: a troca é uma compra, e o app não oferece compra pela loja. A assinatura feita na outra loja ou na web se gerencia onde
  * foi feita (o texto da situação já diz).
  */
 export function StoreManageCard({ access }: { access: Access }) {
@@ -721,7 +725,8 @@ export function StoreManageCard({ access }: { access: Access }) {
         {S.manageHint(store)}
       </Txt>
       <Button label={S.manage(store)} icon={ExternalLink} tone="soft" onPress={() => void manage()} />
-      {otherPlan && STORE_PURCHASES_READY && user ? (
+      {/* A troca de plano e de período é uma compra na loja: só com os apps das lojas (D-136); sem eles, ficam os ajustes da loja. */}
+      {STORE_APPS && otherPlan && STORE_PURCHASES_READY && user ? (
         <>
           <Button
             label={S.changePlan(otherPlan)}
@@ -791,7 +796,8 @@ function PeriodChoice({ value, onChange }: { value: BillingPeriod; onChange: (pe
  * desde 27/11/2026) e o anual: o preço do período escolhido em destaque, no anual o equivalente por mês (dito como equivalente: o anual é
  * uma cobrança só) e a diferença exata para 12 mensalidades, e o preço do outro período sempre à vista, em letra menor. Com a compra aberta (SUBSCRIBE_OPEN), os botões de
  * assinar do período escolhido: na web, pelo Asaas (D-084), com cartão ou Pix; no iPhone e no Android, pela loja (D-090; também no build
- * de teste da equipe, STORE_TEST).
+ * de teste da equipe, STORE_TEST), só com os apps das lojas (`STORE_APPS`, D-136): sem eles, o app do celular nunca oferece a compra pela
+ * loja e diz só onde assinar, na versão web (`plansPayTexts`).
  * Ordem (jornada de compra de 27/11/2026: no celular, o primeiro botão ficava a 1.852 px do alto, depois de 7 blocos de texto): a escolha do
  * período; o resumo do contrato, que precisa ser lido antes de pagar e fica sempre à vista, antes dos botões (a cobrança e a renovação, como
  * cancelar, quem processa o pagamento, o que a página de pagamento pede, no teste o dia da primeira cobrança, e os Termos e a Política); cada
@@ -827,7 +833,10 @@ export function PlansCard({
   const webBuy = useWebPurchase(period);
   const storeBuy = useStorePurchase(access, period);
   const webButtons = !demo && (SUBSCRIBE_OPEN || webTest) && web && !subscribeHidden && canSubscribeOnWeb(access, webTest);
-  const storeButtons = !demo && (SUBSCRIBE_OPEN || STORE_TEST) && !web && Boolean(user) && storeBuy.ready;
+  // D-136: a compra pela loja só com os apps das lojas (`STORE_APPS`); sem eles, nunca, nem com a compra aberta nem no build de teste.
+  const storeButtons = !demo && storePurchaseOffered({ storeTest: STORE_TEST }) && !web && Boolean(user) && storeBuy.ready;
+  // A nota do anual e o "como assinar" (D-129 e D-136): sem os apps das lojas, o app do celular diz onde assinar, na versão web.
+  const pay = plansPayTexts(demo ? 'demo' : web ? 'web' : 'nativo');
   // A frase da compra fechada só quando os botões não aparecem (D-129: com `?assinar=teste`, os botões e a frase apareciam juntos), e a de
   // acesso completo só para quem o tem (em só ver e exportar, a curta).
   const closedNote = SUBSCRIBE_OPEN || demo || webButtons || storeButtons ? null : access.canWrite ? T.notOpenYet : T.notOpenYetShort;
@@ -922,12 +931,13 @@ export function PlansCard({
       <Txt variant="caption" color={colors.textSecondary}>
         {T.plansNote}
       </Txt>
-      {/* A nota do anual por canal (D-129): na web, o cartão renova e o Pix não; nas lojas, sem Pix nem web; na demonstração, a neutra. */}
+      {/* A nota do anual por canal (D-129): na web, o cartão renova e o Pix não; nas lojas, sem Pix nem web; na demonstração, a neutra. Sem
+          os apps das lojas (D-136), o app do celular usa a da web e diz onde assinar. */}
       <Txt variant="caption" color={colors.textSecondary}>
-        {demo ? PLAN_PERIOD_TEXT.note.neutral : web ? PLAN_PERIOD_TEXT.note.web : PLAN_PERIOD_TEXT.note.store}
+        {pay.periodNote}
       </Txt>
       <Txt variant="caption" color={colors.textSecondary}>
-        {demo ? T.demoNote : web ? T.howToPay : T.howToPayStore}
+        {pay.howToPay}
       </Txt>
       {closedNote ? (
         <Txt variant="caption" style={{ fontFamily: fonts.bold }}>

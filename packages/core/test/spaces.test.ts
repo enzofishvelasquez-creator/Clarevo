@@ -442,7 +442,8 @@ describe('no app (lido como código-fonte)', () => {
     expect(family).toBeLessThan(conta.indexOf('<BenefitCard />'));
     expect(conta.indexOf('<BenefitCard />')).toBeLessThan(conta.indexOf('<SectionTitle>{ACCOUNT_SECTIONS.device}</SectionTitle>'));
     // Sem widget no navegador (auditoria de 18/11/2026).
-    expect(conta).toContain("{Platform.OS === 'web' ? null : <WidgetCard />}");
+    // O widget só no app do celular; na versão web, no lugar dele, "Pôr o Clarevo na tela inicial" (D-136).
+    expect(conta).toContain("{Platform.OS === 'web' ? <HomeScreenCard /> : <WidgetCard />}");
   });
 
   it('Primeiros passos: "Tem um negócio?" só para quem não tem negócio, sem contar como passo', () => {

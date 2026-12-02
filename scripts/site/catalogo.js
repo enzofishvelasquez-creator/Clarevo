@@ -46,7 +46,7 @@ function carregarTs(ts, entradas) {
 function catalogo() {
   if (guardado) return guardado;
   const ts = carregarTypescript();
-  const [learn, guide, calc, datas, plano, indicadores, mercado, noticias, dinheiro, boasVindas] = carregarTs(ts, [
+  const [learn, guide, calc, datas, plano, indicadores, mercado, noticias, dinheiro, boasVindas, telaInicial] = carregarTs(ts, [
     'learn/index.ts',
     'guide/index.ts',
     'calculators/index.ts',
@@ -57,6 +57,7 @@ function catalogo() {
     'noticias/fontes.ts',
     'money.ts',
     'welcome.ts',
+    'tela-inicial.ts',
   ]);
   const publicados = learn.publishedTopics().filter((t) => !t.legacy);
   guardado = {
@@ -129,6 +130,11 @@ function catalogo() {
       /** A assinatura aberta no app (SUBSCRIBE_OPEN): fechada, a seção Planos diz que nada é cobrado até o lançamento. */
       aberta: plano.SUBSCRIBE_OPEN === true,
     },
+    /**
+     * Pôr o Clarevo na tela inicial do celular (D-136): os passos do iPhone e do Android e o que a versão web não faz, os mesmos da folha de
+     * Conta no app (`tela-inicial.ts`).
+     */
+    TELA_INICIAL: { passos: telaInicial.HOME_SCREEN_STEPS, texto: telaInicial.HOME_SCREEN_TEXT },
     /** Indicadores oficiais e páginas de mercado (D-106): os códigos, as contas e os textos de cada número, e o texto das páginas. */
     INDICADORES: indicadores,
     MERCADO: mercado,

@@ -509,7 +509,9 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     expect(calcPre).not.toContain(URL_DEMO);
     expect(calcLancado).toContain(`ou use a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> do Clarevo.`);
     expect(calcLancado).toContain(`Você também pode usar a <a href="${URL_APP}" rel="noopener noreferrer">versão web</a> do Clarevo.`);
-    expect(texto(pre, 'imprensa.html')).toContain('<li><strong>Onde usar:</strong> na web, no navegador do computador ou do celular. O app para iPhone e Android chega em breve à App Store e ao Google Play.</li>');
+    // D-136: sem loja com endereço, a web no computador e no celular, com a tela inicial, sem a promessa das lojas "em breve".
+    expect(texto(pre, 'imprensa.html')).toContain('<li><strong>Onde usar:</strong> na web, no navegador do computador ou do celular, onde o Clarevo também pode ficar na tela inicial, como um app.</li>');
+    expect(texto(pre, 'imprensa.html')).not.toMatch(/App Store|Google Play/);
     expect(texto(lancado, 'imprensa.html')).toContain('<li><strong>Onde usar:</strong> na web e na App Store.</li>');
   });
 
@@ -595,7 +597,13 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
       for (const q of faq!.mainEntity) expect([q['@type'], q.acceptedAnswer['@type'], q.acceptedAnswer.text.length > 40]).toEqual(['Question', 'Answer', true]);
       expect(faq!.mainEntity.at(-1)!.name).toBe(`O que acontece depois dos ${TRIAL_DAYS} dias grátis?`);
     }
-    expect(dadosEstruturados(texto(pre, 'index.html')).find((d) => d['@type'] === 'FAQPage')).toEqual(dadosEstruturados(texto(lancado, 'index.html')).find((d) => d['@type'] === 'FAQPage'));
+    // Iguais nos dois estados, fora o cancelamento (D-136): sem loja com endereço, só a tela Assinatura; com loja, também a loja.
+    type Faq = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
+    const faqPre = dadosEstruturados(texto(pre, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
+    const faqLancado = dadosEstruturados(texto(lancado, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
+    expect(faqPre.mainEntity.slice(1)).toEqual(faqLancado.mainEntity.slice(1));
+    expect(faqPre.mainEntity[0]!.acceptedAnswer.text).toBe('Sim. A assinatura no cartão se cancela na tela Assinatura do app. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.');
+    expect(faqLancado.mainEntity[0]!.acceptedAnswer.text).toContain('e a das lojas, na App Store ou no Google Play.');
   });
 
   it('robots.txt e a política de segurança (_headers) não mudam com o estado; com indexar (D-131), o site entra na busca e as páginas com marcador pendente ficam de fora', () => {

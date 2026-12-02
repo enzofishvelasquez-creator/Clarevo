@@ -71,7 +71,8 @@ const RECURSOS = [
     video: 'calendario-do-mes',
     itens: [
       'O gasto só entra em Pago quando você marca a conta como paga, e dá para desfazer.',
-      'Lembretes de vencimento no app para celular, no dia anterior.',
+      // D-136: sem "no app para celular" (que não está nas lojas): o calendário do aparelho vale na web e no app.
+      'Adicionar ao calendário põe os vencimentos no calendário do celular ou do computador, com um aviso no dia anterior.',
       'No Calendário do mês, as contas, as faturas e os gastos fixos aparecem por dia, com o previsto separado do que já foi pago.',
     ],
   },
@@ -167,7 +168,7 @@ const RECURSOS = [
  * e a resposta da Ajuda do site (`ajuda`, em `site-src/ajuda/perguntas.md`).
  */
 const MAIS = [
-  { id: 'lembretes', titulo: 'Lembretes', lista: 'lembretes', guia: 'lembretes', imagem: null, texto: 'Um aviso no dia anterior ao vencimento de cada conta, no app para celular. Na tela bloqueada, o aviso não mostra valor nem descrição.' },
+  { id: 'lembretes', titulo: 'Lembretes', lista: 'lembretes', guia: 'lembretes', imagem: null, texto: 'Um aviso no dia anterior ao vencimento de cada conta, no app para celular. Na tela bloqueada, o aviso não mostra valor nem descrição.', textoSemLojas: 'Na versão web, os lembretes não chegam. Em Contas a pagar, Adicionar ao calendário põe as contas em aberto no calendário do celular ou do computador, com um aviso no dia anterior e sem valor nem descrição.' },
   { id: 'quem-ve', titulo: 'Quem vê estes dados', lista: 'a tela Quem vê estes dados', guia: 'quem-ve', imagem: 'quem-ve', texto: 'Uma tela no próprio app mostra quem tem acesso aos registros: no Pessoal, só você, entre as pessoas do app.' },
   { id: 'beneficio', titulo: 'Benefício pela empresa', lista: 'benefício pela empresa', guia: 'beneficio-da-empresa', imagem: 'beneficio', texto: 'Quem recebe o convite da empresa aceita pelo link. O app mostra a empresa, o plano e desde quando vale.' },
   { id: 'tema', titulo: 'Tema claro ou escuro', lista: 'tema claro ou escuro', ajuda: 'ajuda/conta.html#p-tema', video: 'tema-escuro-claro', texto: 'Por padrão, o Clarevo segue o tema do aparelho. Em Conta, no card Tema, dá para escolher Claro ou Escuro, e a escolha vale só para aquele aparelho.' },
@@ -239,8 +240,11 @@ ${figura}
   };
   // Os recursos sem tela (os Lembretes, que só existem no app para celular) ficam num cartão só de texto, na largura toda, em cima dos
   // cartões com celular, que ficam numa linha só, todos com tela (revisão de 18/11/2026: um cartão sem tela numa linha de quatro).
-  const semTela = MAIS.filter((m) => !m.video && !m.imagem).map(cartaoMais).join('\n');
-  const comTela = MAIS.filter((m) => m.video || m.imagem).map(cartaoMais).join('\n');
+  // D-136: sem loja com endereço, o cartão dos Lembretes diz que eles não chegam na versão web e leva ao calendário do aparelho.
+  const semLojas = lojasPublicadas(estado).length === 0;
+  const maisDoEstado = MAIS.map((m) => (semLojas && m.textoSemLojas ? { ...m, texto: m.textoSemLojas } : m));
+  const semTela = maisDoEstado.filter((m) => !m.video && !m.imagem).map(cartaoMais).join('\n');
+  const comTela = maisDoEstado.filter((m) => m.video || m.imagem).map(cartaoMais).join('\n');
   const mais = `${semTela ? `<div class="grade grade-texto">\n${semTela}\n</div>\n` : ''}<div class="mini">\n${comTela}\n</div>`;
 
   // A lista, numa frase, do que está recolhido em "Os recursos": quem não abre continua sabendo o que o app tem.
@@ -255,10 +259,15 @@ ${figura}
 <p class="lead">${esc(BENEFICIO_DO_INICIO)} As telas e os vídeos usam dados fictícios, e uma conta nova começa vazia.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
 ${linkDaDemonstracao()}
-${estado.lancado ? selosDasLojas(estado, { pequenos: true }) : '<p class="lojas">Em breve na App Store e no Google Play.</p>'}
+${selosDasLojas(estado, { pequenos: true })}
 ${faixaDeConfianca(ARQUIVO)}`;
   const lojas = lojasPublicadas(estado);
-  const noCelular = estado.lancado && lojas.length
+  // D-136 ("caminho A", 02/12/2026): sem loja com endereço (antes do lançamento ou lançado sem loja), o celular é a versão web, que vai para
+  // a tela inicial, com o que ela não faz dito com calma (os mesmos textos da folha de Conta, `HOME_SCREEN_TEXT`). Até a D-136, antes do
+  // lançamento, "Em breve: o app para iPhone e Android será publicado na App Store e no Google Play.", promessa que saiu (também a linha
+  // "Em breve na App Store e no Google Play." da capa).
+  const { texto: telaInicial } = c.TELA_INICIAL;
+  const noCelular = lojas.length
     ? `<article class="cartao">
 <h3>No celular</h3>
 <p>O app para ${lojas.map((l) => (l.id === 'appStore' ? 'iPhone, na App Store' : 'Android, no Google Play')).join(', e para ')}. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular.</p>
@@ -266,7 +275,8 @@ ${selosDasLojas(estado)}
 </article>`
     : `<article class="cartao">
 <h3>No celular</h3>
-<p><span class="etiqueta">Em breve</span> O app para iPhone e Android será publicado na App Store e no Google Play. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular.</p>
+<p>O Clarevo no celular é a versão web: use no navegador e, se quiser, ponha na tela inicial, para abrir pelo ícone, como um app. <a href="${u('web.html')}#como-app">Veja como pôr na tela inicial</a>.</p>
+<p>${esc(telaInicial.limits.join(' '))}</p>
 </article>`;
 
   const { PLANOS } = c;
@@ -306,7 +316,7 @@ ${SEUS_DADOS.map(([titulo, texto]) => `<article class="cartao">\n<h3>${esc(titul
 <div class="grade">
 <article class="cartao">
 <h3>Na web</h3>
-<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="${u('web.html')}">Use o Clarevo no navegador</a>. ${linkDaVersaoWeb(estado)}</p>
+<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada${lojas.length ? ', com a mesma conta do app para celular' : ', com a mesma conta em todo aparelho'}. <a href="${u('web.html')}">Use o Clarevo no navegador</a>. ${linkDaVersaoWeb(estado)}</p>
 </article>
 ${noCelular}
 <article class="cartao">

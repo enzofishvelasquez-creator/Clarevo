@@ -9,7 +9,8 @@
  *     lado: o Resumo e Movimentos, anotar um gasto, importar um extrato e as contas do mês no Calendário (`telaLargaComVideo`, a mesma
  *     moldura larga das capturas e o mesmo comportamento dos vídeos de celular, `js/videos.js`). Até então, duas capturas paradas
  *     (`docs/telas/630_computador_resumo.png` e `631_computador_movimentos.png`, com o selo);
- *   - a mesma conta e os mesmos dados do app para celular (o mesmo banco, D-004);
+ *   - a mesma conta e os mesmos dados em todo aparelho (o mesmo banco, D-004); desde a D-136 (02/12/2026, "caminho A": sem os apps das lojas),
+ *     sem "do app para celular", que não está nas lojas;
  *   - na web, o pagamento é pelo serviço de pagamento (D-084 e D-093): no cartão, a assinatura renova sozinha a cada mês ou a cada ano e se
  *     cancela na tela Assinatura do app; com Pix, paga-se um mês ou um ano de cada vez, sem renovação automática, e o Resumo avisa antes de
  *     o período acabar (D-127); os dados do cartão e do Pix ficam com o serviço de pagamento, nunca no Clarevo (D-084). Os preços são os mesmos
@@ -24,7 +25,7 @@ const { esc } = require('../texto');
 const { rel } = require('../util');
 const { montarPagina, marcadoresEmHtml, bloco, icone } = require('../modelo');
 const { telaLargaComVideo, SCRIPT_DOS_VIDEOS } = require('../videos');
-const { chamadas, chamadasDoConvite, jaTemConta, linhaDaCapa, linhaDoConvite, linkDaDemonstracao, noCelular, selosDasLojas } = require('../estado');
+const { chamadas, chamadasDoConvite, jaTemConta, linhaDaCapa, linhaDoConvite, linkDaDemonstracao, lojasPublicadas, noCelular, selosDasLojas } = require('../estado');
 
 const ARQUIVO = 'web.html';
 
@@ -43,7 +44,7 @@ const VIDEOS_DA_WEB = [
 function vantagens() {
   return [
     { icone: 'navegador', titulo: 'Nada para instalar', texto: 'Abra o Clarevo no navegador do computador ou do celular, sem baixar nada.' },
-    { icone: 'celular', titulo: 'A mesma conta do celular', texto: 'Entre com o mesmo e-mail e a mesma senha. O que você anota no navegador aparece no app para celular, e o contrário também.' },
+    { icone: 'celular', titulo: 'A mesma conta do celular', texto: 'Entre com o mesmo e-mail e a mesma senha no computador e no celular. O que você anota num aparece no outro.' },
     { icone: 'computador', titulo: 'A tela larga do computador', texto: 'No computador, o menu fica ao lado, e o Resumo, os movimentos e os formulários usam a tela inteira.' },
   ];
 }
@@ -53,19 +54,38 @@ function vantagens() {
  * janela própria, como um app (o app web tem o manifesto com `display: standalone`, `apps/app/public/manifest.webmanifest`), e nenhuma página
  * dizia isso. Os passos usam os nomes dos menus do Safari e do Chrome em português; como eles mudam um pouco com a versão, a nota diz isso.
  * Sem link para a tela inicial do app web (antes do lançamento, o site não leva a ela, D-129 A): a página já tem "Já tem conta?".
+ * Desde a D-136 (02/12/2026, "caminho A"), os passos e o aviso do que a versão web não faz vêm do núcleo (`HOME_SCREEN_STEPS` e
+ * `HOME_SCREEN_TEXT`, `packages/core/src/tela-inicial.ts`), os mesmos da folha "Pôr o Clarevo na tela inicial" de Conta, no app.
  */
-const COMO_APP = [
-  { titulo: 'No iPhone, pelo Safari', passos: ['Abra a versão web do Clarevo no Safari.', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha Adicionar à Tela de Início e confirme.'] },
-  { titulo: 'No Android, pelo Chrome', passos: ['Abra a versão web do Clarevo no Chrome.', 'Toque no menu, os três pontos no canto de cima.', 'Escolha Instalar app ou Adicionar à tela inicial e confirme.'] },
-];
+function comoApp() {
+  const { passos } = require('../catalogo').catalogo().TELA_INICIAL;
+  return ['iphone', 'android'].map((id) => ({ titulo: passos[id].title, passos: passos[id].steps }));
+}
 
-/** Como pagar na web, em itens curtos. */
-const PAGAR = [
-  'No cartão, a assinatura renova sozinha a cada mês ou a cada ano, no período que você escolher. Para cancelar, use a tela Assinatura do app, e o acesso continua até o fim do período já pago.',
-  'Com Pix, você paga um mês ou um ano de cada vez. O Pix não renova sozinho: antes de o período acabar, o Resumo avisa.',
-  'O pagamento é feito pelo serviço de pagamento: os dados do cartão e do Pix ficam com ele, nunca no Clarevo.',
-  'Os preços são os mesmos na web, na App Store e no Google Play, e toda conta começa com 14 dias grátis, sem cartão.',
-];
+/**
+ * A nota embaixo dos passos: os menus que mudam com a versão e, sem loja com endereço (D-136), o que a versão web não faz no celular (os
+ * lembretes, com o calendário no lugar deles, e a nota fiscal); com loja, como antes, o que é do app das lojas.
+ */
+function notaDoComoApp(estado) {
+  const { texto } = require('../catalogo').catalogo().TELA_INICIAL;
+  if (!lojasPublicadas(estado).length) return [texto.menuNote, ...texto.limits].join(' ');
+  return `${texto.menuNote} Os lembretes de vencimento e a leitura do QR Code pela câmera são do app para celular.`;
+}
+
+/**
+ * Como pagar na web, em itens curtos. O último: com loja com endereço, os mesmos preços na web e nas lojas (decisão do Enzo, 26/11/2026); sem
+ * loja (D-136, toda assinatura é na web), só o teste grátis.
+ */
+function pagar(estado) {
+  return [
+    'No cartão, a assinatura renova sozinha a cada mês ou a cada ano, no período que você escolher. Para cancelar, use a tela Assinatura do app, e o acesso continua até o fim do período já pago.',
+    'Com Pix, você paga um mês ou um ano de cada vez. O Pix não renova sozinho: antes de o período acabar, o Resumo avisa.',
+    'O pagamento é feito pelo serviço de pagamento: os dados do cartão e do Pix ficam com ele, nunca no Clarevo.',
+    lojasPublicadas(estado).length
+      ? 'Os preços são os mesmos na web, na App Store e no Google Play, e toda conta começa com 14 dias grátis, sem cartão.'
+      : 'A assinatura é feita na versão web, no computador ou no celular, e toda conta começa com 14 dias grátis, sem cartão.',
+  ];
+}
 
 /**
  * A frase da chamada final (D-129): lançado, o convite de sempre, com "Assine aqui"; antes do lançamento, desde 27/11/2026 (decisão do
@@ -88,7 +108,7 @@ function paginaWeb({ valores, img, videos, estado }) {
   const dias = catalogo().PLANOS.diasDeTeste;
 
   const capa = `<h1>Use o Clarevo no navegador</h1>
-<p class="lead">No computador ou no celular, sem instalar nada. A mesma conta e os mesmos dados do app para celular, com a tela larga e o menu ao lado no computador.</p>
+<p class="lead">No computador ou no celular, sem instalar nada. A mesma conta e os mesmos dados em todo aparelho, com a tela larga e o menu ao lado no computador.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
 ${jaTemConta()}
@@ -136,16 +156,16 @@ ${cartoes}
       `<h2 id="como-app">Use como app no celular</h2>
 <p class="lead-bloco">No celular, a versão web pode ficar na tela de início, com o ícone do Clarevo, e abrir numa janela própria, como um app, com a mesma conta.</p>
 <div class="grade">
-${COMO_APP.map((c) => `<article class="cartao">\n<h3>${esc(c.titulo)}</h3>\n<ol class="passos-curtos">\n${c.passos.map((x) => `<li>${esc(x)}</li>`).join('\n')}\n</ol>\n</article>`).join('\n')}
+${comoApp().map((c) => `<article class="cartao">\n<h3>${esc(c.titulo)}</h3>\n<ol class="passos-curtos">\n${c.passos.map((x) => `<li>${esc(x)}</li>`).join('\n')}\n</ol>\n</article>`).join('\n')}
 </div>
-<p class="nota">Os nomes dos menus podem mudar um pouco com a versão do aparelho e do navegador. Os lembretes de vencimento e a leitura do QR Code pela câmera são do app para celular.</p>`,
+<p class="nota">${esc(notaDoComoApp(estado))}</p>`,
       { rotulo: 'como-app' },
     ),
     bloco(
       `<div class="pagar-web">
 <h2 id="pagar">Assinar na web${estado.lancado ? '' : ' <span class="etiqueta">Em breve</span>'}</h2>
 <ul class="como-funciona lista-marcada">
-${PAGAR.map((i) => `<li>${esc(i.replace('14 dias', `${dias} dias`))}</li>`).join('\n')}
+${pagar(estado).map((i) => `<li>${esc(i.replace('14 dias', `${dias} dias`))}</li>`).join('\n')}
 </ul>
 <p class="nota"><a href="${u('planos.html')}">Ver os planos</a> · <a href="${u('ajuda/conta.html')}#guia-assinatura">Como funciona a assinatura</a></p>
 </div>`,
