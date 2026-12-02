@@ -3591,6 +3591,142 @@ setInterval(async () => {
   t = await body();
   ok('A2 de volta: o Resumo mostra R$ 6.000,00, R$ 3.900,00 e R$ 2.100,00, sem "R$ ••••"', t.includes('R$ 6.000,00') && t.includes('R$ 3.900,00') && t.includes('R$ 2.100,00') && !t.includes('R$ ••••') && (await moneyLeaks()).length > 0);
 
+  // D-136 W1: "Pedir biometria ao abrir" também na web, com uma chave de acesso do autenticador do próprio aparelho (WebAuthn, sem
+  // servidor: lib/web-lock.web.ts e components/web-lock.tsx). O Chromium do roteiro não tem autenticador (por isso os blocos de antes não
+  // veem o interruptor); aqui entra o autenticador virtual do Chromium (CDP WebAuthn, "interno", com a conferência de quem usa), tirado no
+  // fim. A demonstração com dados fictícios nunca trava; uma conta criada no acesso simulado trava como uma conta de verdade, com as
+  // preferências só na memória. Na demonstração, recarregar a página encerra a sessão (nada fica guardado): para "abrir o app com a sessão
+  // guardada", o roteiro tira a sessão e a devolve sem entrar de novo, como o navegador faz ao abrir com a sessão guardada.
+  {
+    const wlCdp = await ctx.newCDPSession(p);
+    await wlCdp.send('WebAuthn.enable', { enableUI: false });
+    const { authenticatorId: wlAuth } = await wlCdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    });
+    const wlCreds = async () => (await wlCdp.send('WebAuthn.getCredentials', { authenticatorId: wlAuth })).credentials;
+    const wlSwitch = () => p.getByRole('switch', { name: 'Pedir biometria ao abrir' }).filter({ visible: true }).first();
+    const wlLock = () => p.getByRole('dialog').filter({ hasText: 'Desbloquear o app do Clarevo' });
+    const wlLocked = async () => (await wlLock().count()) > 0 && (await p.evaluate(() => document.getElementById('root')?.hasAttribute('inert') === true));
+    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    // A sessão sai e volta sem entrar de novo (a sessão que o navegador já guardava ao abrir): a sessão e o acesso simulado, achados na árvore do React.
+    const wlReopen = () => p.evaluate(async () => {
+      const root = document.getElementById('root');
+      const key = Object.keys(root).find((k) => k.startsWith('__reactContainer$'));
+      const stack = [root[key].stateNode.current];
+      let session = null;
+      while (stack.length > 0 && !session) {
+        const f = stack.pop();
+        const v = f.memoizedProps && f.memoizedProps.value;
+        if (v && typeof v === 'object' && 'repo' in v && 'auth' in v && 'user' in v && v.user) session = v;
+        if (f.sibling) stack.push(f.sibling);
+        if (f.child) stack.push(f.child);
+      }
+      const { auth, user } = session;
+      auth.emit({ user: null, recovery: false });
+      await new Promise((r) => setTimeout(r, 600));
+      auth.emit({ user, recovery: false });
+    });
+    // A página fica escondida por `ms` (outra aba, outro app, a tela apagada) e volta: o relógio da página anda `ms` entre as duas.
+    const wlAway = (ms) => p.evaluate((ms) => {
+      const now = Date.now;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Date.now = () => now() + ms;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Date.now = now;
+      delete document.visibilityState;
+    }, ms);
+    try {
+      // 1. A demonstração com dados fictícios (a página está nela) nunca trava: nem o interruptor aparece, mesmo com o autenticador.
+      await wlConta();
+      ok('D-136 W1 demonstração com dados fictícios: sem "Pedir biometria ao abrir", mesmo com o autenticador do aparelho', (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
+      // 2. Uma conta criada no acesso simulado: o interruptor aparece desligado, com o texto da web.
+      await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
+      await btn('Criar conta').click(); await waitText('Nome de apresentação');
+      await field('Nome de apresentação').fill('Lia Trava'); await field('E-mail').fill('lia.trava@exemplo.com'); await field('Senha').fill('senha1234');
+      await btn('Criar conta').click(); await waitText('Confira seu e-mail');
+      await btn('Simular abertura do link').click(); await btn('Já confirmei meu e-mail').click(); await waitText('Sua primeira conta');
+      await btn('Começar meu mês').click(); await waitText('Diferença do mês'); await p.waitForTimeout(1200);
+      ok('D-136 W1 depois de entrar na demonstração, nada de oferta da trava (como no celular, a oferta é só fora da demonstração)', (await p.getByText('Pedir biometria ao abrir o app?').filter({ visible: true }).count()) === 0);
+      await wlConta();
+      t = await body();
+      ok('D-136 W1 Conta na web com o autenticador: "Pedir biometria ao abrir" desligado, com o que o celular ou o computador pede e a chave de acesso para o endereço do app',
+        (await wlSwitch().count()) === 1 && (await wlSwitch().getAttribute('aria-checked')) === 'false' &&
+        t.includes('Ao abrir o app, o celular ou o computador pede a digital, o rosto ou o bloqueio de tela. Sair da conta nunca depende dessa confirmação.') &&
+        t.includes('Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para localhost. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.'), t.slice(t.indexOf('Privacidade neste aparelho'), t.indexOf('Privacidade neste aparelho') + 500));
+      // 3. Ligar cria a chave no autenticador do aparelho: para o endereço atual, sem chave descoberta, com um identificador aleatório e um nome sem dado da pessoa.
+      await wlSwitch().click(); await p.waitForTimeout(800);
+      const wlMade = await wlCreds();
+      ok('D-136 W1 ligar: o interruptor fica ligado e o aparelho guarda uma chave para localhost, sem chave descoberta, com o nome "Trava do Clarevo neste aparelho" e um identificador que não é o da conta',
+        (await wlSwitch().getAttribute('aria-checked')) === 'true' && wlMade.length === 1 && wlMade[0].rpId === 'localhost' && wlMade[0].isResidentCredential === false &&
+        wlMade[0].userName === 'Trava do Clarevo neste aparelho' && wlMade[0].userDisplayName === 'Trava do Clarevo neste aparelho' &&
+        Buffer.from(wlMade[0].userHandle, 'base64').length === 16 && !Buffer.from(wlMade[0].userHandle, 'base64').toString('latin1').includes('pessoa'), JSON.stringify(wlMade.map((c) => [c.rpId, c.isResidentCredential, c.userName])));
+      await shot('1361_conta_trava_web');
+      await btn('Voltar').click(); await waitText('Diferença do mês');
+      // 4. Abrir o app com a sessão guardada: a tela de trava, sem nada do app à vista nem ao alcance do leitor de tela; o pedido só sai no toque.
+      await wlReopen(); await waitText('Desbloquear o app do Clarevo', 12000); await p.waitForTimeout(500);
+      const wlScreen = await wlLock().innerText();
+      ok('D-136 W1 ao abrir com a sessão guardada: a tela de trava cobre o app (o app por trás sai do leitor de tela), sem valores, com "Desbloquear" e "Sair da conta"',
+        (await wlLocked()) && wlScreen.includes('Toque em Desbloquear e use a digital, o rosto ou o bloqueio de tela do aparelho para ver seus dados.') && !/R\$/.test(wlScreen) &&
+        (await wlLock().getByRole('button', { name: 'Desbloquear' }).count()) === 1 && (await wlLock().getByRole('button', { name: 'Sair da conta' }).count()) === 1 && !wlScreen.includes('A chave de acesso foi apagada?'), wlScreen.slice(0, 300));
+      const wlTargets = await p.evaluate(() => [...document.querySelectorAll('[role=dialog] [role=button]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height < 43.5).length);
+      ok('D-136 W1 tela de trava: alvos de toque de 44 px ou mais e nada passa da largura da tela', wlTargets === 0 && !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+      await shot('1362_trava_web');
+      // 5. A conferência que falha mantém a trava, com "Tente de novo" e o caminho de quem perdeu a chave.
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: false });
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitText('Não foi possível confirmar agora. Tente de novo.'); await p.waitForTimeout(300);
+      t = await wlLock().innerText();
+      ok('D-136 W1 conferência recusada: a trava continua, com "Não foi possível confirmar agora. Tente de novo." e "A chave de acesso foi apagada?"',
+        (await wlLocked()) && t.includes('A chave de acesso foi apagada?') && t.includes('Saia da conta e entre de novo com seu e-mail e senha: a trava sai deste aparelho, e você pode ligar de novo em Conta.'), t.slice(0, 400));
+      await shot('1363_trava_web_tente_de_novo');
+      // 6. Com a conferência certa, desbloqueia.
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: true });
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitGone('Desbloquear o app do Clarevo', 6000); await waitText('Diferença do mês');
+      ok('D-136 W1 desbloquear: a tela de trava sai e o Resumo volta ao alcance', !(await wlLocked()) && (await p.evaluate(() => !document.getElementById('root').hasAttribute('inert'))));
+      // 7. Na volta: a página escondida por menos de 1 minuto não trava; por 1 minuto ou mais, trava.
+      await wlAway(30_000); await p.waitForTimeout(600);
+      ok('D-136 W1 página escondida por 30 segundos: ao voltar, sem trava', !(await wlLocked()));
+      await wlAway(61_000); await waitText('Desbloquear o app do Clarevo'); await p.waitForTimeout(300);
+      ok('D-136 W1 página escondida por mais de 1 minuto: ao voltar, a trava (a mesma regra do celular)', await wlLocked());
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitGone('Desbloquear o app do Clarevo', 6000); await waitText('Diferença do mês');
+      // 7b. Com a trava ligada, Exportar meus dados também pede a confirmação do aparelho antes de gerar (como no celular).
+      await wlConta(); await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('Preparar arquivo');
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: false });
+      await btn('Preparar arquivo').click(); await waitText('Exportação cancelada. Nada foi gerado.');
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: true });
+      await btn('Preparar arquivo').click(); await waitText('Nada para exportar');
+      ok('D-136 W1 Exportar com a trava ligada: a confirmação recusada não gera nada; a confirmada segue (a conta nova não tem o que exportar)', (await body()).includes('Nada para exportar') && !(await body()).includes('Exportação cancelada'));
+      await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await btn('Voltar').click(); await waitText('Diferença do mês');
+      // 8. A chave apagada do aparelho: a confirmação não funciona mais, e "Sair da conta" tira a trava deste aparelho; quem entra de novo
+      // não fica presa do lado de fora.
+      await wlCdp.send('WebAuthn.clearCredentials', { authenticatorId: wlAuth });
+      await wlReopen(); await waitText('Desbloquear o app do Clarevo', 12000); await p.waitForTimeout(300);
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitText('A chave de acesso foi apagada?'); await p.waitForTimeout(300);
+      ok('D-136 W1 chave apagada: "Desbloquear" não passa, e a tela explica o caminho (sair da conta e entrar de novo)', (await wlLocked()) && (await wlLock().innerText()).includes('Não foi possível confirmar agora. Tente de novo.'));
+      await wlLock().getByRole('button', { name: 'Sair da conta' }).click(); await waitText('Cuidar da vida financeira');
+      await btn('Entrar').click(); await waitText('Esqueci minha senha');
+      await field('E-mail').fill('lia.trava@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(800);
+      ok('D-136 W1 chave apagada: depois de sair e entrar de novo, sem trava', !(await wlLocked()));
+      await wlConta();
+      ok('D-136 W1 chave apagada: em Conta, "Pedir biometria ao abrir" ficou desligado (sair da conta tirou a trava deste aparelho)', (await wlSwitch().getAttribute('aria-checked')) === 'false');
+      // 9. Desligar não pede a confirmação, nem com a chave já apagada do aparelho.
+      await wlSwitch().click(); await p.waitForTimeout(800);
+      const wlAgain = (await wlSwitch().getAttribute('aria-checked')) === 'true' && (await wlCreds()).length === 1;
+      await wlCdp.send('WebAuthn.clearCredentials', { authenticatorId: wlAuth });
+      await wlSwitch().click(); await p.waitForTimeout(500);
+      ok('D-136 W1 desligar com a chave já apagada: o interruptor desliga na hora, sem pedir a confirmação e sem aviso de falha',
+        wlAgain && (await wlSwitch().getAttribute('aria-checked')) === 'false' && !(await body()).includes('Não foi possível confirmar. A biometria continua desligada.'));
+      await btn('Voltar').click(); await waitText('Diferença do mês');
+      await wlReopen(); await waitText('Diferença do mês', 12000); await p.waitForTimeout(1200);
+      ok('D-136 W1 desligada: ao abrir com a sessão guardada, sem trava', !(await wlLocked()) && (await wlLock().count()) === 0);
+    } finally {
+      await wlCdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: wlAuth }).catch(() => {});
+      await wlCdp.send('WebAuthn.disable').catch(() => {});
+      await wlCdp.detach().catch(() => {});
+    }
+  }
+
   // ==================================================================================================================
   // Ciclo C · Metas e reserva para imprevistos (D-027) e o plano de guardar (D-036). A demonstração tem a reserva (15%,
   // R$ 3.500,00 de R$ 22.500,00) e "Viagem de férias" (20%, R$ 480,00 por mês), com a resposta "consigo" de R$ 500,00.

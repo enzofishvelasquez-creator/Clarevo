@@ -1,12 +1,13 @@
 import { clearChosenPlan } from '@/lib/chosen-plan';
 import { cancelAllReminders } from '@/lib/device';
-import { forgetPrefs } from '@/lib/device-prefs';
+import { forgetPrefs, getPrefs } from '@/lib/device-prefs';
 import { forgetLevelSeen } from '@/lib/level-seen';
 import { forgetNotePrefs } from '@/lib/note-prefs';
 import { forgetFirstSteps } from '@/lib/onboarding';
 import { forgetSignupSourcePrefs } from '@/lib/signup-source-prefs';
 import { forgetStoreUse } from '@/lib/store-purchases';
 import { forgetThemeChoice } from '@/lib/theme-choice';
+import { forgetWebLock } from '@/lib/web-lock';
 import { queueWidget } from '@/lib/widget-sync';
 
 /**
@@ -17,6 +18,8 @@ import { queueWidget } from '@/lib/widget-sync';
  * para ver"; D-063 item 3). Nunca falha: sem armazenamento, não há o que apagar.
  */
 export async function forgetDevice(userId: string): Promise<void> {
+  // A trava da web (D-136) sai com as preferências: o gerenciador de senhas fica sabendo que a chave de acesso não vale mais.
+  forgetWebLock(getPrefs(userId)?.webLockCredential ?? null);
   forgetPrefs(userId);
   forgetNotePrefs(userId);
   forgetFirstSteps(userId);

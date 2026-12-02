@@ -28,6 +28,7 @@ import {
   DEFAULT_REMINDER_OFFSETS,
   type ReminderOffset,
   parseSummaryShortcutChoices,
+  parseWebLockCredential,
   type CategoryView,
   type InvestmentReminderHolds,
   type GoalReminderHolds,
@@ -65,6 +66,12 @@ export interface DevicePrefs {
   biometricLock: boolean;
   /** A oferta "Entrar com a biometria?" logo depois de entrar na conta já apareceu (uma vez por pessoa e aparelho, 16/11/2026). */
   biometricOffered: boolean;
+  /**
+   * "Pedir biometria ao abrir" na web (D-136): o identificador (base64url) da chave de acesso criada ao ligar a trava neste navegador, no
+   * autenticador do próprio aparelho (lib/web-lock.web.ts). Só o identificador, que não é segredo nem dado da pessoa; nada vai para o
+   * servidor. Sem ele, a trava da web fica desligada. No celular, fica vazio.
+   */
+  webLockCredential: string | null;
   /**
    * Última forma de pagamento escolhida em Anotar gasto ("dinheiro" ou o identificador de um cartão), só para abrir o formulário
    * já nela. Não é dado financeiro: nada vai para o servidor, e uma escolha que já não existe (cartão arquivado) é ignorada.
@@ -184,6 +191,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   hideOnOpen: false,
   biometricLock: false,
   biometricOffered: false,
+  webLockCredential: null,
   lastPayment: null,
   lastAccount: null,
   subscriptionSnoozedUntil: null,
@@ -230,6 +238,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       hideOnOpen: v.hideOnOpen === true,
       biometricLock: v.biometricLock === true,
       biometricOffered: v.biometricOffered === true,
+      webLockCredential: parseWebLockCredential(v.webLockCredential),
       lastPayment: typeof v.lastPayment === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v.lastPayment) ? v.lastPayment : null,
       lastAccount: typeof v.lastAccount === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v.lastAccount) ? v.lastAccount : null,
       subscriptionSnoozedUntil:
