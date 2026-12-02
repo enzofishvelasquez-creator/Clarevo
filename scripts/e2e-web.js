@@ -9155,10 +9155,10 @@ setInterval(async () => {
   const j1G = await j1Groups();
   ok('Tutorial guia: /aprender/guia com o título "Como usar o app do Clarevo", a barra inferior (Aprender marcada) e o botão "Ver o tour do app"', j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo' &&
     (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1 && (await visibleCount('button', 'Ver o tour do app')) === 1);
-  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 12 entradas (Conta e privacidade ganhou "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
-    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 12]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
+  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 13 entradas (Conta e privacidade ganhou "Pôr o Clarevo na tela inicial", D-136, "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
+    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 13]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
   const j1Rows = j1G.flatMap((g) => g.rows);
-  ok('Tutorial guia: cada linha tem o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar)', j1Rows.length === 42 &&
+  ok('Tutorial guia: cada linha tem o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar)', j1Rows.length === 43 &&
     j1Rows.includes('Buscar em Movimentos. Acha um gasto ou recebimento em todos os meses e mostra quanto deu no período.') &&
     j1Rows.includes('Exportar meus dados. Leva seus gastos e recebimentos para uma planilha (CSV) ou para um resumo em PDF, montado neste aparelho.') &&
     j1Rows.some((r) => r.startsWith('Importar extrato ou fatura. Traz gastos, recebimentos e compras no cartão de um arquivo do banco')) &&
@@ -10305,9 +10305,10 @@ setInterval(async () => {
   ok('K1 guia: "Abrir Seu mês em 30 segundos" abre a tela (/seu-mes)', k1Path() === '/seu-mes' && (await h1Name()) === 'Seu mês em 30 segundos', k1Path());
   await btn('Voltar').click(); await waitText('Para que serve');
   await btn('Voltar').click(); await waitText('Ver o tour do app');
-  await p.getByRole('button', { name: /^Ocultar valores e biometria\. / }).filter({ visible: true }).first().click(); await waitText('Também em'); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: /^Ocultar valores e biometria\. / }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(300);
   t = await k1Keep();
-  ok('K1 guia: "Ocultar valores e biometria" ganhou "Também em: Conta › Widget na tela inicial" e o passo do widget', t.includes('Conta › Widget na tela inicial') && t.includes('"Mostrar valores no widget" começa desligado'));
+  // D-136: sem os apps das lojas, o widget (só do app nativo) sai do guia, e a biometria vale no navegador.
+  ok('K1 guia: "Ocultar valores e biometria" sem o widget (D-136) e com a biometria no navegador', !t.includes('Conta › Widget na tela inicial') && !t.includes('Mostrar valores no widget') && t.includes('Vale no navegador, no celular e no computador'));
   await btn('Voltar').click(); await waitText('Ver o tour do app');
 
   // ---- 14. A estrutura do Resumo, a aba Metas e os totais seguem como eram ----
@@ -10859,7 +10860,8 @@ setInterval(async () => {
   ok('D54 guia: "Orçamento por categoria" explica a barra cheia com o trecho listrado e "Dispensar aviso"', await d54Guide(/^Orçamento por categoria\./, ['Acima de 100%, a barra fica cheia, com um trecho listrado', '"Dispensar aviso"']));
   ok('D54 guia: "Cartões e faturas" sugere "Editar compra" quando nenhuma fatura da compra foi paga', await d54Guide(/^Cartões e faturas\./, [d54Edit]));
   ok('D54 guia: "Metas e reserva" aponta o card "Neste mês" no fim da tela', await d54Guide(/^Metas e reserva\./, ['No fim da tela, "Neste mês" traz os temas de Aprender do mês']));
-  ok('D54 guia: "Ocultar valores e biometria" diz que o widget desligado não mostra o nome da próxima conta', await d54Guide(/^Ocultar valores e biometria\./, ['o widget não mostra o nome da próxima conta, só o prazo']));
+  // D-136: sem os apps das lojas, o passo do widget (só do app nativo) sai do guia; a entrada diz que a biometria vale no navegador.
+  ok('D54 guia: "Ocultar valores e biometria" sem o passo do widget (D-136) e com a biometria no navegador', (await d54Guide(/^Ocultar valores e biometria\./, ['Vale no navegador, no celular e no computador'])) && !(await d54Guide(/^Ocultar valores e biometria\./, ['o widget não mostra o nome da próxima conta'])));
 
   // ---- 9. Demonstração de novo: os totais não mudam; nada gravado, nada na rede ----
   await j1Demo();
