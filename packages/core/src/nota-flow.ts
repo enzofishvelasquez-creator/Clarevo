@@ -1,3 +1,4 @@
+import { STORE_APPS } from './apps-lojas';
 import type { IsoDate, IsoMonth } from './dates';
 import { formatDateBR, formatMonthYearBR } from './dates';
 import type { AccessKeyInfo, ReceiptDraft, ReceiptFacts } from './nota';
@@ -239,9 +240,11 @@ export function noteReadLine(draft: ReceiptDraft, issuedOn: IsoDate | null): str
 /**
  * Na web, a nota do RJ com QR online não traz valor nem data (a página da Sefaz só é lida no celular): o bloco diz onde a leitura
  * completa acontece. Só quando falta o valor ou o dia, só para a nota que o celular leria, e só onde a leitura não está disponível.
+ * D-136: sem os apps das lojas (`STORE_APPS`), nada: o Clarevo no celular é a própria versão web, e o bloco já diz que a página da Sefaz
+ * não pode ser lida no navegador e pede o valor e o dia do cupom. `storeApps`: o interruptor, para os testes.
  */
-export function sefazPhoneHint(draft: ReceiptDraft, issuedOn: IsoDate | null, readUnavailable: boolean): string | null {
-  if (!readUnavailable || !canReadSefazPage(draft)) return null;
+export function sefazPhoneHint(draft: ReceiptDraft, issuedOn: IsoDate | null, readUnavailable: boolean, storeApps: boolean = STORE_APPS): string | null {
+  if (!storeApps || !readUnavailable || !canReadSefazPage(draft)) return null;
   return draft.amountCents === null || issuedOn === null ? NOTA_FLOW_TEXT.phoneReads : null;
 }
 

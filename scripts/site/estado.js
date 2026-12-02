@@ -89,7 +89,7 @@ function estadoDoProduto(sobrescrever = {}) {
     throw new Error(
       'estado do produto: "lancado: true" com a assinatura pelo app ainda fechada (SUBSCRIBE_OPEN = false em packages/core/src/plano-precos.ts). ' +
         'O site lançado mandaria "Assine aqui" para a tela de criar conta com a compra ainda fechada. Abra a assinatura no núcleo ' +
-        '(SUBSCRIBE_OPEN = true, com a compra pelas lojas e pela web funcionando) e só depois mude "lancado" para true em scripts/site/config.js.',
+        '(SUBSCRIBE_OPEN = true, com a compra pela web funcionando) e só depois mude "lancado" para true em scripts/site/config.js.',
     );
   }
   return estado;
@@ -138,22 +138,28 @@ function textoDoAcesso(estado) {
 }
 
 /**
- * "Onde usar", nos fatos do kit de imprensa: antes do lançamento, a web e as lojas em breve; depois, onde o Clarevo está aberto (a web e cada
- * loja com endereço). Depois do lançamento, a loja sem endereço simplesmente não aparece.
+ * O celular sem app das lojas (D-136, "caminho A", 02/12/2026): a versão web no navegador, que pode ficar na tela inicial como um app. Vale
+ * antes do lançamento e no site lançado sem endereço de loja; até a D-136, antes do lançamento, "O app para iPhone e Android chega em breve à
+ * App Store e ao Google Play.", promessa que saiu.
+ */
+const CELULAR_SEM_LOJAS = 'No celular, use o navegador e, se quiser, ponha o Clarevo na tela inicial, para abrir pelo ícone, como um app.';
+
+/**
+ * "Onde usar", nos fatos do kit de imprensa: sem loja com endereço (antes do lançamento ou lançado sem loja, D-136), a web, no computador e no
+ * celular, com a tela inicial; com loja, onde o Clarevo está aberto (a web e cada loja com endereço).
  */
 function ondeUsar(estado) {
-  if (!estado.lancado) return 'na web, no navegador do computador ou do celular. O app para iPhone e Android chega em breve à App Store e ao Google Play.';
+  if (!lojasPublicadas(estado).length) return 'na web, no navegador do computador ou do celular, onde o Clarevo também pode ficar na tela inicial, como um app.';
   return `${ondeEstaAberta(estado)}.`;
 }
 
 /**
- * O celular, numa frase (o bloco "Use no navegador ou no celular" do início, Use no navegador e Comece aqui): antes do lançamento, o navegador
- * e o app das lojas em breve; depois, o navegador e o app de cada loja com endereço.
+ * O celular, numa frase (o bloco "Use no navegador ou no celular" do início, Use no navegador e Comece aqui): sem loja com endereço, o
+ * navegador e a tela inicial (D-136); com loja, o navegador e o app de cada loja com endereço.
  */
 function noCelular(estado) {
   const lojas = lojasPublicadas(estado);
-  if (!estado.lancado) return 'No celular, use o navegador. O app para iPhone e Android chega em breve à App Store e ao Google Play.';
-  if (!lojas.length) return 'No celular, use o navegador do aparelho.';
+  if (!lojas.length) return CELULAR_SEM_LOJAS;
   return `No celular, use o navegador ou o app para ${lojas.map((l) => (l.id === 'appStore' ? 'iPhone, na App Store' : 'Android, no Google Play')).join(', ou para ')}.`;
 }
 

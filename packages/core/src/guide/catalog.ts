@@ -43,7 +43,7 @@ import { LEARN_SECTIONS } from '../learn/sections';
 import { LEARN_UI_TEXT, SEASONAL_TEXT } from '../learn/ui-text';
 import { GOALS_NAV_TEXT, REMINDERS_SETTINGS_HREF, SUMMARY_NAV_TEXT } from '../navigation';
 import { NOTA_TEXT } from '../nota';
-import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, planPeriodPrice, planPrice } from '../plano';
+import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, guideHowToPay, planPeriodPrice, planPrice } from '../plano';
 import { INCOME_AVERAGE_TEXT } from '../renda-media';
 import { REMINDER_OFFSETS, REMINDER_TEXT, reminderOffsetLabel } from '../reminders';
 import { RECURRING_ASK_TEXT } from '../recurring';
@@ -56,6 +56,7 @@ import { SEU_MES_TEXT } from '../seu-mes';
 import { ORGANIZE_TEXT } from '../shortcuts';
 import { SIMULATE_TEXT } from '../simulate';
 import { SUBSCRIPTION_TEXT } from '../subscriptions';
+import { HOME_SCREEN_TEXT } from '../tela-inicial';
 import { TELEGRAM_DOWNLOAD_TEXT, TELEGRAM_TEXT } from '../telegram/app';
 import { WIDGET_TEXT } from '../widget';
 import { GUIDE_GROUPS, GUIDE_TEXT, HELP_TEXT } from './text';
@@ -74,6 +75,8 @@ const list = (labels: readonly string[], joiner: 'e' | 'ou'): string => {
 const TAB = { resumo: 'Resumo', movimentos: 'Movimentos', metas: 'Metas', investimentos: INVESTMENT_TEXT.tabLabel, aprender: LEARN_UI_TEXT.tabLabel } as const;
 const ACCOUNT_SCREEN = 'Conta';
 const PRIVACY_SECTION = 'Privacidade neste aparelho';
+/** A seção de Conta com os cards só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
+const DEVICE_SECTION = 'Este aparelho';
 
 const calcTitle = (slug: string): string => CALCULATORS.find((c) => c.slug === slug)!.title;
 
@@ -816,6 +819,29 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     screenshot: '110_resumo_valores_ocultos.png',
   },
   {
+    // D-136 ("caminho A"): sem os apps das lojas, o Clarevo no celular é a versão web, que vai para a tela inicial como um app. O card fica
+    // em Conta só no navegador do celular, fora do modo instalado; no computador, "Instalar no computador", na barra lateral (D-110).
+    id: 'tela-inicial',
+    group: 'conta-e-privacidade',
+    title: HOME_SCREEN_TEXT.cardTitle,
+    purpose: 'No celular, o Clarevo é a versão web, no navegador. Na tela inicial, ele abre pelo ícone, numa janela própria, como um app, com a mesma conta.',
+    where: [ACCOUNT_SCREEN, HOME_SCREEN_TEXT.cardTitle],
+    steps: [
+      `No navegador do celular, abra Conta e, em ${q(DEVICE_SECTION)}, toque em ${q(HOME_SCREEN_TEXT.cardOpen)}.`,
+      // Os nomes dos menus são os de HOME_SCREEN_STEPS (a folha e o site); o teste confere.
+      `No Android, quando o Chrome oferece, toque em ${q(HOME_SCREEN_TEXT.install)} e confirme. Sem esse botão, toque no menu do Chrome, os três pontos no canto de cima, e escolha Instalar app ou Adicionar à tela inicial.`,
+      'No iPhone, no Safari, toque em Compartilhar, o quadrado com a seta para cima (se ele não estiver à vista, toque antes nos três pontos), e escolha Adicionar à Tela de Início.',
+      `No computador, quando o navegador oferece, use ${q('Instalar no computador')}, na barra lateral.`,
+      HOME_SCREEN_TEXT.limits[0],
+      'Aberto pela tela inicial, o Clarevo não mostra mais o card.',
+    ],
+    screenName: ACCOUNT_SCREEN,
+    href: '/conta',
+    keywords: ['tela inicial', 'tela de início', 'ícone', 'atalho', 'instalar', 'instalar app', 'baixar o app', 'app para celular', 'aplicativo', 'iphone', 'android', 'loja de aplicativos', 'versão web'],
+    routes: ['/conta'],
+    screenshot: '329_conta_privacidade.png',
+  },
+  {
     id: 'exportar',
     group: 'conta-e-privacidade',
     title: 'Exportar meus dados',
@@ -865,7 +891,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `Em Conta, no card ${q(ACCESS_TEXT.cardTitle)}, toque em ${q(ACCESS_TEXT.cardOpen)}.`,
       `Em ${q(ACCESS_TEXT.situation)}, veja como está o seu acesso. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão; a tela diz quando o teste termina, e nos últimos ${TRIAL_WARNING_DAYS} dias dele o Resumo mostra um aviso com ${q(ACCESS_TEXT.bannerAction)}.`,
       'Sem assinatura depois do teste, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê tudo, exporta e pode excluir a conta, mas não anota nem muda nada.',
-      `Em ${q(ACCESS_TEXT.plansTitle)}, escolha ${q(PLAN_PERIOD_TEXT.option.mensal)} ou ${q(PLAN_PERIOD_TEXT.option.anual)} e compare o Individual e o Família. No celular, a assinatura é feita pela loja de aplicativos do aparelho.`,
+      `Em ${q(ACCESS_TEXT.plansTitle)}, escolha ${q(PLAN_PERIOD_TEXT.option.mensal)} ou ${q(PLAN_PERIOD_TEXT.option.anual)} e compare o Individual e o Família. ${guideHowToPay()}`,
       // A nota do anual sem canal (D-129: o guia aparece na web e no app das lojas): a assinatura renova, e pagar um período de cada vez não.
       PLAN_PERIOD_TEXT.note.neutral,
       'Com o benefício da empresa ou no Plano Família de outra pessoa, nada a pagar: a situação mostra quem cobre o seu acesso.',

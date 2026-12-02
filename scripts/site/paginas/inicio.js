@@ -24,7 +24,7 @@ const { catalogo } = require('../catalogo');
 const { valorDe } = require('../texto');
 const { celularComVideo, telaLargaComVideo, SCRIPT_DOS_VIDEOS } = require('../videos');
 const { PAGINA_DO_PLANO, dadosDoApp, linhaDoAnual, linhaDosPlanos, pessoasNaFamilia } = require('./planos');
-const { chamadas, conviteAoCadastro, emBreveNoTitulo, estadoEmVigor, fitaEmBreve, linhaDaCapa, noCelular, selosDasLojas, textoDoAcesso } = require('../estado');
+const { chamadas, conviteAoCadastro, emBreveNoTitulo, estadoEmVigor, fitaEmBreve, linhaDaCapa, lojasPublicadas, noCelular, selosDasLojas, textoDoAcesso } = require('../estado');
 
 const ARQUIVO = 'index.html';
 /**
@@ -101,7 +101,10 @@ function blocoNaWeb(u, img, videos, estado) {
     'A mesma conta na web e no celular, com os mesmos dados: o que você anota num aparece no outro.',
     'No computador, nada para instalar: é só abrir o navegador. A tela larga mostra o menu ao lado e o mês inteiro.',
     noCelular(estado),
-    'Na web, a assinatura é paga com cartão ou Pix, pelo serviço de pagamento, com os mesmos preços das lojas.',
+    // D-136: sem loja com endereço, toda assinatura é na web, e a frase não compara com as lojas.
+    lojasPublicadas(estado).length
+      ? 'Na web, a assinatura é paga com cartão ou Pix, pelo serviço de pagamento, com os mesmos preços das lojas.'
+      : 'A assinatura é paga na web, com cartão ou Pix, pelo serviço de pagamento.',
   ];
   return `<div class="na-web">
 <div>
@@ -120,10 +123,14 @@ ${telaLargaComVideo('computador-resumo', { videos, img }, ARQUIVO, { classe: 'so
  * D-056, D-083, D-113 e Segurança), sem prometer recurso futuro. Texto fixo e sem marcação, escrito aqui: entra na página e nos dados
  * estruturados (FAQPage) igual.
  */
-function perguntasDoInicio() {
+function perguntasDoInicio(estado = estadoEmVigor()) {
   const { PLANOS } = catalogo();
+  // D-136: sem loja com endereço, nada de "a das lojas": toda assinatura é na web.
+  const cancelar = lojasPublicadas(estado).length
+    ? 'Sim. A assinatura no cartão feita na web se cancela na tela Assinatura do app, e a das lojas, na App Store ou no Google Play. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.'
+    : 'Sim. A assinatura no cartão se cancela na tela Assinatura do app. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.';
   return [
-    { id: 'cancelar', pergunta: 'Posso cancelar quando quiser?', resposta: 'Sim. A assinatura no cartão feita na web se cancela na tela Assinatura do app, e a das lojas, na App Store ou no Google Play. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.' },
+    { id: 'cancelar', pergunta: 'Posso cancelar quando quiser?', resposta: cancelar },
     { id: 'quem-ve', pergunta: 'Quem vê os meus dados?', resposta: 'O seu Pessoal é só seu: ninguém mais no app vê, nem as pessoas da sua Família. Se a sua empresa oferece o Clarevo como benefício, ela vê convites, licenças, datas e contagens, nunca os seus valores, categorias ou metas.' },
     { id: 'banco', pergunta: 'O Clarevo se conecta ao meu banco?', resposta: 'Não. O Clarevo não se conecta a bancos e não pede senha bancária. Você decide o que entra: anota no app, importa o extrato ou a fatura (arquivo ou print) ou manda por mensagem.' },
     { id: 'familia', pergunta: 'Como funciona o plano Família?', resposta: `Até ${pessoasNaFamilia()} pessoas na mesma assinatura, paga pela pessoa titular. A Família tem as contas da casa em comum, e o Pessoal de cada pessoa continua só dela.` },

@@ -2060,12 +2060,13 @@ function varrerPagina() {
           // Desde 27/11/2026, quatro vídeos do computador logo depois da capa, no lugar das duas capturas paradas, cada um com a capa.
           telas: [...document.querySelectorAll('section[aria-labelledby="no-computador"] figure[data-video] video')].map((v) => ({ ok: v.poster.startsWith(location.origin + '/imagens/video-computador-'), local: [...v.querySelectorAll('source')].every((f) => f.src.startsWith(location.origin + '/videos/computador-')), alt: (document.getElementById(v.getAttribute('aria-describedby'))?.textContent || '').length > 120 })),
           capturasParadas: document.querySelectorAll('main img[src*="/imagens/computador-"]').length,
-          pagar: /cartão/.test(main) && /Pix/.test(main) && /serviço de pagamento/.test(main) && /mesmos na web, na App Store e no Google Play/.test(main),
+          // D-136 ("caminho A"): sem loja com endereço, a assinatura é toda na versão web, sem comparar com as lojas nem citá-las.
+          pagar: /cartão/.test(main) && /Pix/.test(main) && /serviço de pagamento/.test(main) && /A assinatura é feita na versão web, no computador ou no celular/.test(main) && !/App Store|Google Play/.test(main),
           proibido: /desconto|mais barat|Open Finance|fase de testes|Clarevo Plus/i.test(main),
           menuAtual: document.querySelector('.menu-lista a[aria-current="page"]')?.textContent,
         };
       });
-      ok('web: o título, as seções (os vídeos do computador logo depois da capa), "Assine aqui" (para os planos) e "Conheça o app", a demonstração como link de texto menor (não botão, com noopener), os quatro vídeos do computador com capa e descrição, cartão ou Pix pelo serviço de pagamento com os mesmos preços, sem desconto, e "Na web" marcado no menu',
+      ok('web: o título, as seções (os vídeos do computador logo depois da capa), "Assine aqui" (para os planos) e "Conheça o app", a demonstração como link de texto menor (não botão, com noopener), os quatro vídeos do computador com capa e descrição, cartão ou Pix pelo serviço de pagamento, a assinatura só na versão web (D-136), sem desconto, e "Na web" marcado no menu',
         web.h1 === 'Use o Clarevo no navegador' && JSON.stringify(web.secoes) === JSON.stringify(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']) &&
         JSON.stringify(web.capa) === JSON.stringify([['Assine aqui', 'planos'], ['Conheça o app', 'app/']]) &&
         web.demo && web.demo.texto === 'Ver uma demonstração com dados fictícios' && !web.demo.botao && /noopener/.test(web.demo.rel) && web.demo.fonte <= 16 &&

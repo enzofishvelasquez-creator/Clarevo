@@ -83,7 +83,7 @@ function paginaEmpresas({ valores, img }) {
     bloco(
       `<h2 id="detalhes">Mais detalhes</h2>
 <div class="duvidas">
-${duvida('painel', 'O painel, só na web', `<p>Quem administra o benefício usa o painel no navegador. O app de celular não muda para as pessoas.</p>
+${duvida('painel', 'O painel, só na web', `<p>Quem administra o benefício usa o painel no navegador. Para as pessoas, o app não muda.</p>
 ${telaLarga(img['empresa-painel'], ARQUIVO)}
 <div class="grade">
 <article class="cartao">

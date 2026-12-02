@@ -93,6 +93,8 @@ export * from './dia-util';
 export * from './renda-media';
 export * from './contrast';
 export * from './plano';
+export * from './apps-lojas';
+export * from './tela-inicial';
 export * from './aceite';
 export * from './long-list';
 export * from './text-scale';
