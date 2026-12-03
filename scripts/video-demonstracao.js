@@ -66,7 +66,7 @@ const AGORA = '2026-10-07T10:42:00-03:00'; // o "hoje" da demonstração (DEMO_T
 const LIMITE_BYTES = 15 * 1000 * 1000; // o WhatsApp aceita até 16 MB; 15 MB dá folga
 const ID_ABERTURA = 0; // sinal de sincronia pouco antes de a cortina abrir
 const ID_FIM = 15; // sinal de sincronia pouco antes de a cortina de despedida fechar
-const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
 const executar = (cmd, args, extra = {}) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...extra });

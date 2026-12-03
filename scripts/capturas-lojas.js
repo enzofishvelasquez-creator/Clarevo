@@ -70,7 +70,7 @@ const TAMANHOS = [
 /** A tela do aparelho nas capturas das lojas: um celular comum (390 x 844 pontos), gravado a 3x e reduzido dentro do desenho. */
 const APARELHO = { largura: 390, altura: 844, escala: 3 };
 
-const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+const TIPOS = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
 /** PDF mínimo de texto (Helvetica, uma linha por Tj), como o do roteiro de telas: um comprovante de Pix com dados fictícios. */
 function pdfDeTexto(linhas) {

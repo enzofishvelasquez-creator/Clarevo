@@ -72,8 +72,9 @@ const TEMAS = [
   {
     id: 'conta',
     titulo: 'Conta e acesso',
-    descricao: 'Assinatura e teste grátis, senha, lembretes, exportar os seus dados e excluir a conta.',
-    guias: ['assinatura', 'nivel-da-conta', 'lembretes', 'exportar', 'excluir-conta'],
+    descricao: 'Assinatura e teste grátis, senha, lembretes, o Clarevo na tela inicial, exportar os seus dados e excluir a conta.',
+    // D-136: "Pôr o Clarevo na tela inicial" logo depois dos lembretes (os dois são do aparelho).
+    guias: ['assinatura', 'nivel-da-conta', 'lembretes', 'tela-inicial', 'exportar', 'excluir-conta'],
     topicos: [],
   },
 ];

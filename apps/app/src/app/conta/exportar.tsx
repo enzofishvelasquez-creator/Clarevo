@@ -8,6 +8,7 @@ import {
   buildExportFiles,
   exportAfterAuth,
   loadExportSource,
+  webLockOn,
   type ExportFile,
   type ExportFiles,
   type ExportFormat,
@@ -28,6 +29,7 @@ import { getPrefs, loadPrefs } from '@/lib/device-prefs';
 import { EXPORT_LOGO_SVG } from '@/lib/export-logo';
 import { cleanupExportFiles, deliverExportFile, EXPORT_NATIVE, type DeliverResult } from '@/lib/export-share';
 import { useValuesHidden } from '@/lib/privacy';
+import { unlockWebLock, WEB_LOCK } from '@/lib/web-lock';
 import { useSpace } from '@/state/data';
 import { useAccounting, useBusiness } from '@/state/business';
 import { useRepo, useSession } from '@/state/session';
@@ -111,8 +113,12 @@ export default function ExportarScreen() {
     cleanupExportFiles();
     try {
       const prefs = getPrefs(userId) ?? (await loadPrefs(userId, persist));
-      if (prefs.biometricLock && DEVICE_FEATURES) {
-        const gate = exportAfterAuth(await authenticate(T.biometricPrompt));
+      // Com a trava ligada, a confirmação do aparelho antes: no celular, a biometria; na web (D-136), a chave de acesso, pedida na hora do
+      // toque (lib/web-lock.web.ts).
+      const askNative = DEVICE_FEATURES && prefs.biometricLock;
+      const askWeb = !DEVICE_FEATURES && WEB_LOCK && webLockOn(prefs.biometricLock, prefs.webLockCredential);
+      if (askNative || askWeb) {
+        const gate = exportAfterAuth(await (askNative ? authenticate(T.biometricPrompt) : unlockWebLock(prefs.webLockCredential)));
         if (gate !== 'seguir') {
           setMsg({ tone: gate === 'cancelado' ? 'info' : 'erro', text: gate === 'cancelado' ? T.biometricCancelled : T.biometricFailed });
           return;

@@ -147,8 +147,9 @@ describe('D-135 item 7: "No dia", "1 dia antes" e "3 dias antes"', () => {
       textRules(reminderOfferTitle(c));
     }
     for (const t of [REMINDER_TEXT.offsetsLabel, REMINDER_TEXT.offsetsHint, REMINDER_TEXT.offsetsMinimum]) textRules(t);
-    // A web continua igual.
-    expect(REMINDER_TEXT.web).toBe('Lembretes estão disponíveis no app para celular.');
+    // A web continua igual com os apps das lojas; sem eles (D-136, o padrão), o texto da web sem app das lojas.
+    expect(REMINDER_TEXT.webWithStores).toBe('Lembretes estão disponíveis no app para celular.');
+    expect(REMINDER_TEXT.web).toBe(REMINDER_TEXT.webOnly);
   });
 
   it('o texto de cada opção: hoje, amanhã e em 3 dias com a data; o aviso de dia que não é útil continua', () => {

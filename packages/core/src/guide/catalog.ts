@@ -43,7 +43,7 @@ import { LEARN_SECTIONS } from '../learn/sections';
 import { LEARN_UI_TEXT, SEASONAL_TEXT } from '../learn/ui-text';
 import { GOALS_NAV_TEXT, REMINDERS_SETTINGS_HREF, SUMMARY_NAV_TEXT } from '../navigation';
 import { NOTA_TEXT } from '../nota';
-import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, planPeriodPrice, planPrice } from '../plano';
+import { ACCESS_TEXT, PLAN_PERIOD_TEXT, TRIAL_DAYS, TRIAL_WARNING_DAYS, guideHowToPay, planPeriodPrice, planPrice } from '../plano';
 import { INCOME_AVERAGE_TEXT } from '../renda-media';
 import { REMINDER_OFFSETS, REMINDER_TEXT, reminderOffsetLabel } from '../reminders';
 import { RECURRING_ASK_TEXT } from '../recurring';
@@ -56,10 +56,12 @@ import { SEU_MES_TEXT } from '../seu-mes';
 import { ORGANIZE_TEXT } from '../shortcuts';
 import { SIMULATE_TEXT } from '../simulate';
 import { SUBSCRIPTION_TEXT } from '../subscriptions';
+import { HOME_SCREEN_TEXT } from '../tela-inicial';
 import { TELEGRAM_DOWNLOAD_TEXT, TELEGRAM_TEXT } from '../telegram/app';
 import { WIDGET_TEXT } from '../widget';
 import { GUIDE_GROUPS, GUIDE_TEXT, HELP_TEXT } from './text';
 import type { GuideEntry, GuideGroup, GuideGroupId, GuideLine, HelpScreen } from './types';
+import { STORE_APPS } from '../apps-lojas';
 
 /** Nome de botão, aba ou seção entre aspas, como a pessoa lê na tela. */
 const q = (label: string): string => `"${label}"`;
@@ -74,6 +76,8 @@ const list = (labels: readonly string[], joiner: 'e' | 'ou'): string => {
 const TAB = { resumo: 'Resumo', movimentos: 'Movimentos', metas: 'Metas', investimentos: INVESTMENT_TEXT.tabLabel, aprender: LEARN_UI_TEXT.tabLabel } as const;
 const ACCOUNT_SCREEN = 'Conta';
 const PRIVACY_SECTION = 'Privacidade neste aparelho';
+/** A seção de Conta com os cards só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
+const DEVICE_SECTION = 'Este aparelho';
 
 const calcTitle = (slug: string): string => CALCULATORS.find((c) => c.slug === slug)!.title;
 
@@ -226,7 +230,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     alsoWhere: [[TAB.resumo, 'Anotar gasto', NOTA_TEXT.scanButton, COMPROVANTE_TEXT.optionExpense]],
     steps: [
       `Em ${q('Registrar recebimento')}, toque em ${q(COMPROVANTE_TEXT.option)}, a primeira linha. Em ${q('Anotar gasto')}, a opção é ${q(COMPROVANTE_TEXT.optionExpense)}, em ${q(NOTA_TEXT.scanButton)}: ela lê também um boleto ou uma conta de consumo, com o valor e o vencimento da linha digitável e o nome de quem recebe.`,
-      `Escolha o PDF do comprovante, do holerite ou da nota de serviço, ou uma imagem: um print do app do banco ou uma foto. No app de celular, escolha ${list([COMPROVANTE_TEXT.chooseGallery, COMPROVANTE_TEXT.chooseCamera, COMPROVANTE_TEXT.choosePdf], 'ou')}.`,
+      `Escolha o PDF do comprovante, do holerite ou da nota de serviço, ou uma imagem: um print do app do banco ou uma foto.${STORE_APPS ? ` No app de celular, escolha ${list([COMPROVANTE_TEXT.chooseGallery, COMPROVANTE_TEXT.chooseCamera, COMPROVANTE_TEXT.choosePdf], 'ou')}.` : ''}`,
       `O Clarevo preenche o valor, a data e a descrição com o nome de quem enviou ou recebeu. Se o comprovante for do outro lado, como um Pix enviado em Registrar recebimento, aparece ${q(COMPROVANTE_TEXT.switchToExpense)}.`,
       'No holerite, entram o valor líquido e a descrição com o mês de competência, como Salário de setembro de 2026, na categoria Salário. Escolha o dia em que o salário entrou.',
       'Na nota de serviço que você emitiu, entram o valor líquido, a data de emissão e a descrição com o número da nota e o nome de quem contratou, como Nota fiscal 35 para Empresa Exemplo. Se o pagamento entrou em outro dia, troque a data. Em Anotar gasto, a nota de um serviço que você contratou entra com o nome de quem prestou.',
@@ -779,10 +783,13 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     id: 'lembretes',
     group: 'conta-e-privacidade',
     title: 'Lembretes de vencimento',
-    purpose: 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
+    purpose: STORE_APPS
+      ? 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.'
+      : `Na versão web, os lembretes não chegam. Para ter os vencimentos no calendário do celular ou do computador, com um aviso no dia anterior, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
     where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
     steps: [
-      `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
+      // D-136: sem os apps das lojas, os passos do app para celular saem e ficam os da versão web (Adicionar ao calendário).
+      ...(STORE_APPS ? [`No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`] : [`Em Contas a pagar, no fim da tela, toque em ${q(CALENDAR_FILE_TEXT.button)}: as contas em aberto e as faturas dos próximos meses vão para o calendário, só com o título ${q('Conta a pagar')}, sem valor. O arquivo não se atualiza: se uma conta mudar, adicione de novo.`]),
       `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
       `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
       'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
@@ -799,21 +806,45 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     id: 'ocultar-valores',
     group: 'conta-e-privacidade',
     title: 'Ocultar valores e biometria',
-    purpose: 'Esconde os valores em reais da tela e, no celular, pede biometria ao abrir o app. As escolhas valem só para este aparelho.',
+    purpose: 'Esconde os valores em reais da tela e pede a biometria ou o bloqueio de tela ao abrir o app, no celular e no navegador. As escolhas valem só para este aparelho.',
     where: [ACCOUNT_SCREEN, PRIVACY_SECTION],
-    alsoWhere: [[ACCOUNT_SCREEN, WIDGET_TEXT.section]],
+    alsoWhere: STORE_APPS ? [[ACCOUNT_SCREEN, WIDGET_TEXT.section]] : [],
     steps: [
       `Toque no olho, no cabeçalho, para ${q('Ocultar valores')} ou ${q('Mostrar valores')} na hora (no computador, o botão com o texto fica no bloco azul e na barra lateral). Os valores aparecem como R$ ••••.`,
       `Em telas estreitas, o olho não aparece. Ligue ${q('Ocultar valores ao abrir')}, em Conta: os valores ficam ocultos agora e sempre que você abrir o app.`,
-      `No celular com biometria configurada, ligue ${q('Pedir biometria ao abrir')}. Sair da conta nunca depende dela.`,
+      `Ligue ${q('Pedir biometria ao abrir')}: ao abrir o app, o aparelho pede a digital, o rosto ou o bloqueio de tela. ${STORE_APPS ? 'Vale no app para celular e no navegador, no celular e no computador' : 'Vale no navegador, no celular e no computador'}, quando o aparelho tem como confirmar. Sair da conta nunca depende dessa confirmação.`,
+      'No navegador, na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para app.clarevo.app.br. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta. Se ela for apagada, saia da conta e entre de novo.',
       `O arquivo de ${q(EXPORT_TEXT.entry)} mostra os valores, mesmo com a ocultação ligada.`,
-      `Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; o card diz como pôr na tela inicial.`,
+      ...(STORE_APPS ? [`Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; o card diz como pôr na tela inicial.`] : []),
     ],
     screenName: ACCOUNT_SCREEN,
     href: '/conta',
-    keywords: ['ocultar', 'esconder', 'valores', 'privacidade', 'biometria', 'digital', 'rosto', 'olho'],
+    keywords: ['ocultar', 'esconder', 'valores', 'privacidade', 'biometria', 'digital', 'rosto', 'olho', 'bloqueio de tela'],
     routes: ['/conta'],
     screenshot: '110_resumo_valores_ocultos.png',
+  },
+  {
+    // D-136 ("caminho A"): sem os apps das lojas, o Clarevo no celular é a versão web, que vai para a tela inicial como um app. O card fica
+    // em Conta só no navegador do celular, fora do modo instalado; no computador, "Instalar no computador", na barra lateral (D-110).
+    id: 'tela-inicial',
+    group: 'conta-e-privacidade',
+    title: HOME_SCREEN_TEXT.cardTitle,
+    purpose: 'No celular, o Clarevo é a versão web, no navegador. Na tela inicial, ele abre pelo ícone, numa janela própria, como um app, com a mesma conta.',
+    where: [ACCOUNT_SCREEN, HOME_SCREEN_TEXT.cardTitle],
+    steps: [
+      `No navegador do celular, abra Conta e, em ${q(DEVICE_SECTION)}, toque em ${q(HOME_SCREEN_TEXT.cardOpen)}.`,
+      // Os nomes dos menus são os de HOME_SCREEN_STEPS (a folha e o site); o teste confere.
+      `No Android, quando o Chrome oferece, toque em ${q(HOME_SCREEN_TEXT.install)} e confirme. Sem esse botão, toque no menu do Chrome, os três pontos ao lado da barra de endereço, e escolha Instalar app ou Adicionar à tela inicial.`,
+      'No iPhone, no Safari, toque em Compartilhar, o quadrado com a seta para cima (se ele não estiver à vista, toque antes nos três pontos), e escolha Adicionar à Tela de Início.',
+      `No computador, quando o navegador oferece, use ${q('Instalar no computador')}, na barra lateral.`,
+      HOME_SCREEN_TEXT.limits[0],
+      'Aberto pela tela inicial, o Clarevo não mostra mais o card.',
+    ],
+    screenName: ACCOUNT_SCREEN,
+    href: '/conta',
+    keywords: ['tela inicial', 'tela de início', 'ícone', 'atalho', 'instalar', 'instalar app', 'baixar o app', 'app para celular', 'aplicativo', 'iphone', 'android', 'loja de aplicativos', 'versão web'],
+    routes: ['/conta'],
+    screenshot: '329_conta_privacidade.png',
   },
   {
     id: 'exportar',
@@ -865,7 +896,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `Em Conta, no card ${q(ACCESS_TEXT.cardTitle)}, toque em ${q(ACCESS_TEXT.cardOpen)}.`,
       `Em ${q(ACCESS_TEXT.situation)}, veja como está o seu acesso. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão; a tela diz quando o teste termina, e nos últimos ${TRIAL_WARNING_DAYS} dias dele o Resumo mostra um aviso com ${q(ACCESS_TEXT.bannerAction)}.`,
       'Sem assinatura depois do teste, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê tudo, exporta e pode excluir a conta, mas não anota nem muda nada.',
-      `Em ${q(ACCESS_TEXT.plansTitle)}, escolha ${q(PLAN_PERIOD_TEXT.option.mensal)} ou ${q(PLAN_PERIOD_TEXT.option.anual)} e compare o Individual e o Família. No celular, a assinatura é feita pela loja de aplicativos do aparelho.`,
+      `Em ${q(ACCESS_TEXT.plansTitle)}, escolha ${q(PLAN_PERIOD_TEXT.option.mensal)} ou ${q(PLAN_PERIOD_TEXT.option.anual)} e compare o Individual e o Família. ${guideHowToPay()}`,
       // A nota do anual sem canal (D-129: o guia aparece na web e no app das lojas): a assinatura renova, e pagar um período de cada vez não.
       PLAN_PERIOD_TEXT.note.neutral,
       'Com o benefício da empresa ou no Plano Família de outra pessoa, nada a pagar: a situação mostra quem cobre o seu acesso.',

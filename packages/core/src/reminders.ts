@@ -1,3 +1,4 @@
+import { STORE_APPS } from './apps-lojas';
 import { addDays, formatDateBR, isValidIsoDate, type IsoDate } from './dates';
 import { isBusinessDay } from './dia-util';
 import type { Commitment } from './records';
@@ -34,6 +35,10 @@ export const REMINDER_ID_PREFIX = 'clarevo-lembrete-';
 /** Tela aberta pelo toque no aviso. */
 export const REMINDER_ROUTE = '/a-pagar';
 
+const REMINDER_WEB_WITH_STORES = 'Lembretes estão disponíveis no app para celular.';
+const REMINDER_WEB_ONLY =
+  'Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.';
+
 export const REMINDER_TEXT = {
   section: 'Lembretes',
   toggle: 'Lembretes de contas a pagar',
@@ -49,7 +54,14 @@ export const REMINDER_TEXT = {
   offerDecline: 'Agora não',
   denied: 'Os avisos estão desativados nas configurações do aparelho.',
   openSettings: 'Abrir configurações',
-  web: 'Lembretes estão disponíveis no app para celular.',
+  /**
+   * Na web (Conta e os lembretes do MEI). D-136: sem os apps das lojas (`STORE_APPS`), nada de mandar a pessoa a um app que não está nas
+   * lojas: a web não tem lembretes, e os vencimentos vão para o calendário do aparelho por "Adicionar ao calendário" (`CALENDAR_FILE_TEXT`,
+   * que importa este arquivo; o nome do botão é conferido no teste). Com os apps das lojas, como antes (`webWithStores`).
+   */
+  web: STORE_APPS ? REMINDER_WEB_WITH_STORES : REMINDER_WEB_ONLY,
+  webWithStores: REMINDER_WEB_WITH_STORES,
+  webOnly: REMINDER_WEB_ONLY,
   demo: 'Demonstração: nenhum aviso é agendado.',
   notificationTitle: 'Contas a pagar',
   channelName: 'Lembretes de contas a pagar',

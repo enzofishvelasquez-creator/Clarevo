@@ -15,6 +15,7 @@ import { INVESTMENT_TEXT } from '../src/investments';
 import { LEARN_SECTIONS, LEARN_UI_TEXT, SEASONAL_CALENDAR, publishedTopics, relatedTopics } from '../src/learn';
 import { ACCESS_TEXT, PLAN_NAME, PLAN_PERIOD_PRICE_CENTS, PLAN_PERIOD_TEXT, SUBSCRIBE_OPEN, SUBSCRIPTION_SCREEN_TEXT, planPeriodPriceAmount, planPriceAmount } from '../src/plano';
 import { formatBRL } from '../src/money';
+import { HOME_SCREEN_STEPS, HOME_SCREEN_TEXT } from '../src/tela-inicial';
 import { SITE_CALCULATORS } from '../src/calculators';
 import { INDICADORES_TEXT, INDICADOR_IDS, exibirIndicador, type RetratoIndicadores } from '../src/indicadores';
 import { GLOSSARIO, INDICADORES_REVIEWED_ON, PAGINAS_INDICADORES, explicacoesDeMercado } from '../src/indicadores/conteudo';
@@ -990,7 +991,9 @@ describe('site público: as páginas geradas', () => {
     const h = html('index.html');
     const web = /<section[^>]*aria-labelledby="na-web"[\s\S]*?<\/section>/.exec(h)![0];
     expect(web).toContain('<h2 id="na-web">Use no navegador ou no celular</h2>');
-    for (const t of ['A mesma conta na web e no celular, com os mesmos dados', 'nada para instalar', 'o menu ao lado', 'cartão ou Pix, pelo serviço de pagamento, com os mesmos preços das lojas', 'chega em breve à App Store e ao Google Play']) expect(web, t).toContain(t);
+    // D-136 ("caminho A"): sem loja com endereço, o celular é a versão web na tela inicial, e a assinatura é toda na web.
+    for (const t of ['A mesma conta na web e no celular, com os mesmos dados', 'nada para instalar', 'o menu ao lado', 'A assinatura é paga na web, com cartão ou Pix, pelo serviço de pagamento.', 'No celular, use o navegador e, se quiser, ponha o Clarevo na tela inicial, para abrir pelo ícone, como um app.']) expect(web, t).toContain(t);
+    expect(web).not.toMatch(/App Store|Google Play|lojas|em breve/i);
     expect(web).toContain('<a class="botao botao-suave" href="web">Ver como é usar no navegador</a>');
     // Desde 27/11/2026, o vídeo do Resumo no computador (no lugar da captura parada), só na tela larga.
     expect(web).toMatch(/<figure class="larga larga-video so-tela-larga" data-video data-titulo="O Resumo no computador"><div class="larga-moldura"><video muted loop playsinline preload="none" width="1600" height="1000" poster="imagens\/video-computador-resumo\.[0-9a-f]{10}\.png"/);
@@ -1329,7 +1332,9 @@ describe('site público: as páginas geradas', () => {
     const lancadoComece = texto(gerarSite({ referencia: REFERENCIA_DOS_POSTS, estado: { lancado: true, simularAssinaturaAberta: true } }).arquivos.get('comece.html'));
     expect([...lancadoComece.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]).slice(0, 1)).toEqual(['Escolha o plano']);
     expect(lancadoComece).not.toContain('Criar conta grátis');
-    expect(passos).toContain('No celular, use o navegador. O app para iPhone e Android chega em breve à App Store e ao Google Play.');
+    // D-136: o celular é a versão web na tela inicial, sem a promessa das lojas.
+    expect(passos).toContain('No celular, use o navegador e, se quiser, ponha o Clarevo na tela inicial, para abrir pelo ícone, como um app.');
+    expect(passos).not.toMatch(/App Store|Google Play/);
     expect(principal).not.toMatch(/fase de testes|em testes|piloto|quem (?:já )?testa|lançamento|Até lá|lista de espera|cadastre-se|inscreva|a partir de \d|dia \d|janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|teste gratuito|demo\.clarevo|Ver a demonstração/i);
     // O cadastro, só pelo convite do primeiro passo (o endereço sem parâmetro, como todo link desta página).
     expect(principal.match(/criar-conta/g)?.length).toBe(1);
@@ -1398,7 +1403,8 @@ describe('site público: as páginas geradas', () => {
     // (D-064), nenhum link para a tela inicial do app.
     expect(h).toContain('<h3>Na web</h3>');
     expect(h).not.toMatch(/fase de testes|quem (?:já )?testa/);
-    expect(h).toContain('<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta do app para celular. <a href="../web">Use o Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
+    // D-136: sem loja com endereço, "a mesma conta em todo aparelho" no lugar de "do app para celular", que não está nas lojas.
+    expect(h).toContain('<p>A versão web do Clarevo funciona no navegador do computador ou do celular, sem instalar nada, com a mesma conta em todo aparelho. <a href="../web">Use o Clarevo no navegador</a>. Já tem conta? <a href="https://app.clarevo.app.br/entrar" rel="noopener noreferrer">Entrar na versão web</a>.</p>');
     expect(h).not.toContain('href="https://app.clarevo.app.br"');
     expect(h).not.toContain('Abrir a versão web');
     // As chamadas da capa: "Assine aqui" (para os planos, antes do lançamento) e "Use no navegador"; a demonstração só como link de texto
@@ -1424,8 +1430,12 @@ describe('site público: as páginas geradas', () => {
     expect(h).toContain('>Lembretes</h3>');
     expect(h).not.toContain('imagens/lembretes.png');
     expect(gerado.arquivos.has('imagens/lembretes.png')).toBe(false);
-    expect(h).toContain('Em breve');
-    expect(h).toContain('Em breve na App Store e no Google Play.');
+    // D-136 ("caminho A", 02/12/2026): nenhuma promessa das lojas; o cartão "No celular" leva aos passos da tela inicial e diz, com calma, o
+    // que a versão web não faz (os lembretes, com o calendário no lugar, e a nota fiscal).
+    expect(h).not.toMatch(/App Store|Google Play|será publicado/);
+    expect(h).toContain('<p>O Clarevo no celular é a versão web: use no navegador e, se quiser, ponha na tela inicial, para abrir pelo ícone, como um app. <a href="../web#como-app">Veja como pôr na tela inicial</a>.</p>');
+    expect(h).toContain('Os lembretes de vencimento não chegam na versão web.');
+    expect(h).toContain('Na versão web, os lembretes não chegam. Em Contas a pagar, Adicionar ao calendário põe as contas em aberto no calendário do celular ou do computador');
     expect(h).not.toMatch(/<img[^>]*(apple|google|store|play)/i);
     expect(h).not.toMatch(/gr[áa]tis|R\$\s?\d+,\d{2}\s*(por|\/)\s*m[eê]s/i);
   });
@@ -1467,7 +1477,11 @@ describe('site público: as páginas geradas', () => {
     expect([...h.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1])).toEqual(['no-computador', 'no-navegador', 'como-app', 'pagar', 'comecar']);
     // Use como app no celular (jornada de compra de 27/11/2026, S5): os passos do Safari e do Chrome, sem link para a tela inicial do app web.
     const comoApp = /<section class="bloco[^"]*" aria-labelledby="como-app">[\s\S]*?<\/section>/.exec(h)![0];
-    for (const t of ['No iPhone, pelo Safari', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha Adicionar à Tela de Início e confirme.', 'No Android, pelo Chrome', 'Toque no menu, os três pontos no canto de cima.', 'Escolha Instalar app ou Adicionar à tela inicial e confirme.', 'Os nomes dos menus podem mudar um pouco']) expect(comoApp, t).toContain(t);
+    for (const t of ['No iPhone, pelo Safari', 'Toque em Compartilhar, o quadrado com a seta para cima.', 'Escolha Adicionar à Tela de Início e confirme.', 'No Android, pelo Chrome', 'Toque no menu, os três pontos ao lado da barra de endereço.', 'Escolha Instalar app ou Adicionar à tela inicial e confirme.', 'Os nomes dos menus podem mudar um pouco']) expect(comoApp, t).toContain(t);
+    // D-136: os passos e o que a versão web não faz vêm do núcleo (os mesmos da folha de Conta, no app), sem mandar ao app das lojas.
+    for (const id of ['iphone', 'android'] as const) for (const passo of HOME_SCREEN_STEPS[id].steps) expect(comoApp, passo).toContain(esc(passo));
+    for (const t of HOME_SCREEN_TEXT.limits) expect(comoApp, t).toContain(esc(t));
+    expect(comoApp).not.toMatch(/são do app para celular|App Store|Google Play/);
     expect(comoApp).not.toMatch(/href=/);
     for (const t of ['Nada para instalar', 'A mesma conta do celular', 'A tela larga do computador', 'o menu fica ao lado']) expect(h, t).toContain(t);
     // Os quatro vídeos do computador, gravados da demonstração (dados fictícios, sem o selo), cada um com a capa, o texto e a legenda de
@@ -1490,7 +1504,9 @@ describe('site público: as páginas geradas', () => {
     // Resumo), pelo serviço de pagamento, sem dado do cartão no Clarevo, e os mesmos preços das lojas; antes do lançamento, "Em breve".
     const pagar = /<h2 id="pagar">[\s\S]*?<\/section>/.exec(h)![0];
     expect(pagar).toContain('<h2 id="pagar">Assinar na web <span class="etiqueta">Em breve</span></h2>');
-    for (const t of ['renova sozinha a cada mês ou a cada ano', 'use a tela Assinatura do app', 'Com Pix, você paga um mês ou um ano de cada vez.', 'O Pix não renova sozinho', 'pelo serviço de pagamento', 'nunca no Clarevo', 'Os preços são os mesmos na web, na App Store e no Google Play']) expect(pagar, t).toContain(t);
+    for (const t of ['renova sozinha a cada mês ou a cada ano', 'use a tela Assinatura do app', 'Com Pix, você paga um mês ou um ano de cada vez.', 'O Pix não renova sozinho', 'pelo serviço de pagamento', 'nunca no Clarevo', 'A assinatura é feita na versão web, no computador ou no celular']) expect(pagar, t).toContain(t);
+    // D-136: sem loja com endereço, nada de comparar com as lojas; a página toda sem App Store nem Google Play.
+    expect(h).not.toMatch(/App Store|Google Play|app para celular/);
     expect(h).not.toMatch(/desconto|mais barat|economi|R\$\s?\d|Open Finance|fase de testes|Clarevo Plus/i);
     // Nenhum nome de serviço de pagamento, banco ou concorrente.
     expect(h).not.toMatch(/asaas|stripe|mercado pago|pagseguro|nubank|ita[uú]|bradesco|santander|picpay/i);
@@ -1989,11 +2005,12 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(html('index.html')).toContain('<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem o Clarevo à equipe.</p>');
     expect(html('index.html')).toContain('<a href="empresas/">Ver o Clarevo para empresas</a>');
     expect(html('comece.html')).toContain('Numa conta nova, o Resumo mostra os primeiros passos, com um atalho para cada um.');
-    // O app, antes do lançamento: "No celular" (o "Em breve" fica na etiqueta e na linha das lojas da capa).
+    // O app, antes do lançamento: "No celular", sem "em breve" (D-136: saíram a etiqueta e a linha das lojas da capa, que prometiam a App
+    // Store e o Google Play).
     const app = html('app/index.html');
     expect(app).toContain('<h3>No celular</h3>');
     expect(app).not.toContain('No celular, em breve');
-    expect(app.match(/em breve/gi)?.length).toBe(2);
+    expect(app.match(/em breve/gi)).toBeNull();
     // O site e a primeira captura das lojas dizem o mesmo: "o que ainda vence".
     for (const pagina of ['index.html', 'comece.html', 'planos/individual.html']) expect(html(pagina), pagina).not.toContain('ainda vai vencer');
     // O rodapé: a marca e a empresa dona dela, com o CNPJ (o endereço continua em Sobre e em Suporte).

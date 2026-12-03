@@ -6,6 +6,7 @@
  * Plano anual (D-125 e D-127): R$ 269,90 por ano (Individual) ou R$ 629,90 por ano (Família), com o mesmo teste e os mesmos recursos; o
  * período da assinatura em vigor vem de `my_access` (`period`, migração 0047).
  */
+import { STORE_APPS, WEB_APP_ADDRESS } from './apps-lojas';
 import { addDays, daysBetween, formatDateBR, todayIn, type IsoDate } from './dates';
 import { BENEFIT_TEXT } from './company';
 import { FAMILY_MAX_PEOPLE, type FamilyOverview } from './family';
@@ -209,6 +210,12 @@ export function annualSavingCents(plan: PlanKind): number {
 export const PLAN_PERIOD_ORDER: readonly BillingPeriod[] = ['mensal', 'anual'];
 export const PLAN_PERIOD_DEFAULT: BillingPeriod = 'mensal';
 
+/** A nota do anual no site (`PLAN_PERIOD_TEXT.noteSite`), com e sem os apps das lojas (D-136). */
+const NOTE_SITE_WITH_STORES =
+  'No anual, os 12 meses são pagos de uma vez. No cartão e pelas lojas de aplicativos, a assinatura renova sozinha ao fim de cada período, pelo mesmo preço, até você cancelar; com Pix, não há renovação: você paga o próximo período se quiser continuar.';
+const NOTE_SITE_WEB_ONLY =
+  'No anual, os 12 meses são pagos de uma vez. No cartão, a assinatura renova sozinha ao fim de cada período, pelo mesmo preço, até você cancelar; com Pix, não há renovação: você paga o próximo período se quiser continuar.';
+
 /**
  * A escolha entre mensal e anual na tela Assinatura e no site (D-127). O mensal vem primeiro (27/11/2026, `PLAN_PERIOD_ORDER`), sem pressa e
  * sem alarme: só os números, com o equivalente do anual por mês dito como equivalente (o anual é uma cobrança só) e a diferença exata para
@@ -247,10 +254,26 @@ export const PLAN_PERIOD_TEXT = {
       'No anual, os 12 meses são cobrados de uma vez. A assinatura renova automaticamente a cada período até você cancelar, e o acesso continua até o fim do período já pago; quem paga um período de cada vez não tem renovação.',
   },
   /**
-   * A mesma nota no site (os planos e a página de cada plano), sem nome de loja: o cartão e as lojas renovam, o Pix não.
+   * A mesma nota no site (os planos e a página de cada plano), sem nome de loja: o cartão e as lojas renovam, o Pix não. Sem os apps das
+   * lojas (D-136, `STORE_APPS`), só o cartão e o Pix (`noteSiteWebOnly`); com eles, como antes (`noteSiteWithStores`).
    */
-  noteSite:
-    'No anual, os 12 meses são pagos de uma vez. No cartão e pelas lojas de aplicativos, a assinatura renova sozinha ao fim de cada período, pelo mesmo preço, até você cancelar; com Pix, não há renovação: você paga o próximo período se quiser continuar.',
+  noteSite: STORE_APPS ? NOTE_SITE_WITH_STORES : NOTE_SITE_WEB_ONLY,
+  noteSiteWithStores: NOTE_SITE_WITH_STORES,
+  noteSiteWebOnly: NOTE_SITE_WEB_ONLY,
+} as const;
+
+/**
+ * Como se assina, por canal (D-136). `web`: sem os apps das lojas (`STORE_APPS`), a assinatura é só na versão web, em qualquer aparelho (a
+ * tela Assinatura da web, os planos do site e o guia de uso). `webWithStores`: na web, com os apps das lojas (D-090, o texto de antes da
+ * D-136). `store`: no app das lojas (D-090), sem apontar para pagamento fora da loja (a Apple e o Google recusam). `native`: no app do
+ * celular sem as lojas (o build de teste de quem testa), onde assinar, sem botão: fora das lojas não há regra de loja a seguir, e a frase
+ * fica curta.
+ */
+export const HOW_TO_PAY_TEXT = {
+  web: 'A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.',
+  webWithStores: 'No celular, a assinatura é feita pela App Store ou pelo Google Play. Na web, por cartão ou Pix.',
+  store: 'No celular, a assinatura é feita pela loja de aplicativos do aparelho.',
+  native: `A assinatura é feita na versão web do Clarevo, em ${WEB_APP_ADDRESS}: abra Conta e toque em Assinatura.`,
 } as const;
 
 /** Os textos fixos da assinatura (Conta, tela Assinatura e avisos). */
@@ -265,9 +288,13 @@ export const ACCESS_TEXT = {
     { plan: 'familiar' as const, who: `Para você e as pessoas da sua Família no Clarevo, até ${FAMILY_MAX_PEOPLE} pessoas.` },
   ],
   plansNote: `Os dois planos têm tudo o que o Clarevo oferece. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão. Cancele quando quiser.`,
-  /** Na web. No app das lojas vale `howToPayStore`: a Apple e o Google não aceitam app que aponte para pagamento fora da loja. */
-  howToPay: 'No celular, a assinatura é feita pela App Store ou pelo Google Play. Na web, por cartão ou Pix.',
-  howToPayStore: 'No celular, a assinatura é feita pela loja de aplicativos do aparelho.',
+  /**
+   * Na web (a tela Assinatura e os planos do site). D-136: sem os apps das lojas, só na versão web, em qualquer aparelho; com eles, como
+   * antes. No app das lojas vale `howToPayStore`: a Apple e o Google não aceitam app que aponte para pagamento fora da loja. Qual vale em
+   * cada tela: `plansPayTexts`.
+   */
+  howToPay: STORE_APPS ? HOW_TO_PAY_TEXT.webWithStores : HOW_TO_PAY_TEXT.web,
+  howToPayStore: HOW_TO_PAY_TEXT.store,
   /**
    * Com a compra fechada (SUBSCRIBE_OPEN), embaixo dos planos, quando os botões de assinar não aparecem (análise geral de 26/11/2026, D-129:
    * sem falar de lançamento). Só para quem tem o acesso completo (antes do início da cobrança ou no teste); em só ver e exportar, a curta.
@@ -286,6 +313,43 @@ export const ACCESS_TEXT = {
   refused: 'A sua conta está só para ver e exportar. Para voltar a anotar, abra Conta e toque em Assinatura.',
   bannerAction: 'Ver os planos',
 } as const;
+
+/** Onde a tela Assinatura está: na versão web, no app do celular ou na demonstração. */
+export type PlansChannel = 'web' | 'nativo' | 'demo';
+
+/**
+ * A nota do anual e o "como assinar" embaixo dos planos (D-129 e D-136), por canal: na demonstração, os neutros (o app das lojas abria a
+ * demonstração da web); na web, o cartão e o Pix (com os apps das lojas, também elas); no app do celular, com os apps das lojas, a loja, sem
+ * web nem Pix; sem eles (D-136), a assinatura na versão web, com a nota da web. `storeApps`: o interruptor (`STORE_APPS`), para os testes.
+ */
+export function plansPayTexts(channel: PlansChannel, storeApps: boolean = STORE_APPS): { periodNote: string; howToPay: string } {
+  if (channel === 'demo') return { periodNote: PLAN_PERIOD_TEXT.note.neutral, howToPay: ACCESS_TEXT.demoNote };
+  if (channel === 'web') return { periodNote: PLAN_PERIOD_TEXT.note.web, howToPay: storeApps ? HOW_TO_PAY_TEXT.webWithStores : HOW_TO_PAY_TEXT.web };
+  return storeApps
+    ? { periodNote: PLAN_PERIOD_TEXT.note.store, howToPay: HOW_TO_PAY_TEXT.store }
+    : { periodNote: PLAN_PERIOD_TEXT.note.web, howToPay: HOW_TO_PAY_TEXT.native };
+}
+
+/**
+ * Os botões de compra pela loja (e "Restaurar compras") no app do celular (D-090 e D-136): só com os apps das lojas (`STORE_APPS`) e com a
+ * compra aberta (`SUBSCRIBE_OPEN`) ou no build de teste da equipe (`STORE_TEST`, `storeTest`). Sem os apps das lojas, nunca: nem depois de
+ * a compra abrir, nem no build de teste. Os padrões são os interruptores do núcleo; os testes passam os dois estados.
+ */
+export function storePurchaseOffered({
+  subscribeOpen = SUBSCRIBE_OPEN,
+  storeTest = false,
+  storeApps = STORE_APPS,
+}: { subscribeOpen?: boolean; storeTest?: boolean; storeApps?: boolean } = {}): boolean {
+  return storeApps && (subscribeOpen || storeTest);
+}
+
+/**
+ * O "como assinar" do guia de uso, que aparece na web, no site e no app do celular (D-129 e D-136): com os apps das lojas, a frase neutra
+ * da loja (nada de web nem Pix, porque o guia também aparece no app das lojas); sem eles, a assinatura na versão web.
+ */
+export function guideHowToPay(storeApps: boolean = STORE_APPS): string {
+  return storeApps ? HOW_TO_PAY_TEXT.store : HOW_TO_PAY_TEXT.web;
+}
 
 /**
  * A tela Assinatura com mais cor e celebração (pedido do Enzo, 12/11/2026): o selo de cada situação no alto, a comemoração de quem assina

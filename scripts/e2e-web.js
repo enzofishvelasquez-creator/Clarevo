@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
 const DIST = path.join(__dirname, '..', 'apps', 'app', 'dist');
 const OUT = process.argv[2] || path.join(__dirname, '..', 'docs', 'telas');
 const PORT = Number(process.env.E2E_PORT || 8099);
-const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 const server = http
   .createServer((q, r) => {
     let p = path.join(DIST, decodeURIComponent(q.url.split('?')[0]));
@@ -594,7 +594,8 @@ setInterval(async () => {
   ok('demonstração (D-067): Conta não tem o card "Como você conheceu o Clarevo?", nem as opções', await origemAusente());
   t = await body();
   const contaSwitches = await p.getByRole('switch').filter({ visible: true }).evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-checked')]));
-  ok('Conta na web: "Lembretes estão disponíveis no app para celular.", sem interruptor de lembretes nem de biometria', t.includes('Lembretes') && t.includes('Lembretes estão disponíveis no app para celular.') &&
+  // D-136: sem os apps das lojas, a web não manda ao app para celular: diz que não há lembretes e leva a "Adicionar ao calendário".
+  ok('Conta na web: "Na versão web, não há lembretes." com "Adicionar ao calendário", sem interruptor de lembretes nem de biometria', t.includes('Lembretes') && t.includes('Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.') &&
     !t.includes('Pedir biometria ao abrir') && !t.includes('Avisar') && JSON.stringify(contaSwitches) === JSON.stringify([['Ocultar valores ao abrir', 'false']]), JSON.stringify(contaSwitches));
   ok('Conta: "Privacidade neste aparelho" com "Ocultar valores ao abrir" desligado por padrão e a legenda', t.includes('Privacidade neste aparelho') && t.includes('Ao abrir o app, os valores aparecem como R$ ••••. Vale só para este aparelho.'));
   ok('Conta: "Ajuda e contato" com o e-mail do suporte por escrito (sem depender do site) e o botão "Escrever para o suporte"', t.includes('Ajuda e contato') &&
@@ -3539,7 +3540,7 @@ setInterval(async () => {
   t = await body();
   ok('A2 antes de ocultar: o Resumo mostra os valores (R$ 6.000,00, R$ 3.900,00, R$ 2.100,00)', t.includes('R$ 6.000,00') && t.includes('R$ 3.900,00') && t.includes('R$ 2.100,00') && !t.includes('R$ ••••'));
   await openConta();
-  ok('A2 Conta: "Ocultar valores ao abrir" desligado, sem biometria na web', (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
+  ok('A2 Conta: "Ocultar valores ao abrir" desligado, sem autenticador no navegador do roteiro', (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
   await hideSwitch().click(); await p.waitForTimeout(300);
   ok('A2 Conta: ligar "Ocultar valores ao abrir" marca o interruptor', (await hideSwitch().getAttribute('aria-checked')) === 'true');
   ok('A2 Conta com valores ocultos: nenhum valor em reais à vista', (await moneyLeaks()).length === 0, (await moneyLeaks()).slice(0, 3).join(' | '));
@@ -3590,6 +3591,142 @@ setInterval(async () => {
   await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(300);
   t = await body();
   ok('A2 de volta: o Resumo mostra R$ 6.000,00, R$ 3.900,00 e R$ 2.100,00, sem "R$ ••••"', t.includes('R$ 6.000,00') && t.includes('R$ 3.900,00') && t.includes('R$ 2.100,00') && !t.includes('R$ ••••') && (await moneyLeaks()).length > 0);
+
+  // D-136 W1: "Pedir biometria ao abrir" também na web, com uma chave de acesso do autenticador do próprio aparelho (WebAuthn, sem
+  // servidor: lib/web-lock.web.ts e components/web-lock.tsx). O Chromium do roteiro não tem autenticador (por isso os blocos de antes não
+  // veem o interruptor); aqui entra o autenticador virtual do Chromium (CDP WebAuthn, "interno", com a conferência de quem usa), tirado no
+  // fim. A demonstração com dados fictícios nunca trava; uma conta criada no acesso simulado trava como uma conta de verdade, com as
+  // preferências só na memória. Na demonstração, recarregar a página encerra a sessão (nada fica guardado): para "abrir o app com a sessão
+  // guardada", o roteiro tira a sessão e a devolve sem entrar de novo, como o navegador faz ao abrir com a sessão guardada.
+  {
+    const wlCdp = await ctx.newCDPSession(p);
+    await wlCdp.send('WebAuthn.enable', { enableUI: false });
+    const { authenticatorId: wlAuth } = await wlCdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    });
+    const wlCreds = async () => (await wlCdp.send('WebAuthn.getCredentials', { authenticatorId: wlAuth })).credentials;
+    const wlSwitch = () => p.getByRole('switch', { name: 'Pedir biometria ao abrir' }).filter({ visible: true }).first();
+    const wlLock = () => p.getByRole('dialog').filter({ hasText: 'Desbloquear o app do Clarevo' });
+    const wlLocked = async () => (await wlLock().count()) > 0 && (await p.evaluate(() => document.getElementById('root')?.hasAttribute('inert') === true));
+    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    // A sessão sai e volta sem entrar de novo (a sessão que o navegador já guardava ao abrir): a sessão e o acesso simulado, achados na árvore do React.
+    const wlReopen = () => p.evaluate(async () => {
+      const root = document.getElementById('root');
+      const key = Object.keys(root).find((k) => k.startsWith('__reactContainer$'));
+      const stack = [root[key].stateNode.current];
+      let session = null;
+      while (stack.length > 0 && !session) {
+        const f = stack.pop();
+        const v = f.memoizedProps && f.memoizedProps.value;
+        if (v && typeof v === 'object' && 'repo' in v && 'auth' in v && 'user' in v && v.user) session = v;
+        if (f.sibling) stack.push(f.sibling);
+        if (f.child) stack.push(f.child);
+      }
+      const { auth, user } = session;
+      auth.emit({ user: null, recovery: false });
+      await new Promise((r) => setTimeout(r, 600));
+      auth.emit({ user, recovery: false });
+    });
+    // A página fica escondida por `ms` (outra aba, outro app, a tela apagada) e volta: o relógio da página anda `ms` entre as duas.
+    const wlAway = (ms) => p.evaluate((ms) => {
+      const now = Date.now;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Date.now = () => now() + ms;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Date.now = now;
+      delete document.visibilityState;
+    }, ms);
+    try {
+      // 1. A demonstração com dados fictícios (a página está nela) nunca trava: nem o interruptor aparece, mesmo com o autenticador.
+      await wlConta();
+      ok('D-136 W1 demonstração com dados fictícios: sem "Pedir biometria ao abrir", mesmo com o autenticador do aparelho', (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
+      // 2. Uma conta criada no acesso simulado: o interruptor aparece desligado, com o texto da web.
+      await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
+      await btn('Criar conta').click(); await waitText('Nome de apresentação');
+      await field('Nome de apresentação').fill('Lia Trava'); await field('E-mail').fill('lia.trava@exemplo.com'); await field('Senha').fill('senha1234');
+      await btn('Criar conta').click(); await waitText('Confira seu e-mail');
+      await btn('Simular abertura do link').click(); await btn('Já confirmei meu e-mail').click(); await waitText('Sua primeira conta');
+      await btn('Começar meu mês').click(); await waitText('Diferença do mês'); await p.waitForTimeout(1200);
+      ok('D-136 W1 depois de entrar na demonstração, nada de oferta da trava (como no celular, a oferta é só fora da demonstração)', (await p.getByText('Pedir biometria ao abrir o app?').filter({ visible: true }).count()) === 0);
+      await wlConta();
+      t = await body();
+      ok('D-136 W1 Conta na web com o autenticador: "Pedir biometria ao abrir" desligado, com o que o celular ou o computador pede e a chave de acesso para o endereço do app',
+        (await wlSwitch().count()) === 1 && (await wlSwitch().getAttribute('aria-checked')) === 'false' &&
+        t.includes('Ao abrir o app, o celular ou o computador pede a digital, o rosto ou o bloqueio de tela. Sair da conta nunca depende dessa confirmação.') &&
+        t.includes('Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso (no iPhone, chave-senha) para localhost. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.'), t.slice(t.indexOf('Privacidade neste aparelho'), t.indexOf('Privacidade neste aparelho') + 500));
+      // 3. Ligar cria a chave no autenticador do aparelho: para o endereço atual, sem chave descoberta, com um identificador aleatório e um nome sem dado da pessoa.
+      await wlSwitch().click(); await p.waitForTimeout(800);
+      const wlMade = await wlCreds();
+      ok('D-136 W1 ligar: o interruptor fica ligado e o aparelho guarda uma chave para localhost, sem chave descoberta, com o nome "Trava do Clarevo neste aparelho" e um identificador que não é o da conta',
+        (await wlSwitch().getAttribute('aria-checked')) === 'true' && wlMade.length === 1 && wlMade[0].rpId === 'localhost' && wlMade[0].isResidentCredential === false &&
+        wlMade[0].userName === 'Trava do Clarevo neste aparelho' && wlMade[0].userDisplayName === 'Trava do Clarevo neste aparelho' &&
+        Buffer.from(wlMade[0].userHandle, 'base64').length === 16 && !Buffer.from(wlMade[0].userHandle, 'base64').toString('latin1').includes('pessoa'), JSON.stringify(wlMade.map((c) => [c.rpId, c.isResidentCredential, c.userName])));
+      await shot('1361_conta_trava_web');
+      await btn('Voltar').click(); await waitText('Diferença do mês');
+      // 4. Abrir o app com a sessão guardada: a tela de trava, sem nada do app à vista nem ao alcance do leitor de tela; o pedido só sai no toque.
+      await wlReopen(); await waitText('Desbloquear o app do Clarevo', 12000); await p.waitForTimeout(500);
+      const wlScreen = await wlLock().innerText();
+      ok('D-136 W1 ao abrir com a sessão guardada: a tela de trava cobre o app (o app por trás sai do leitor de tela), sem valores, com "Desbloquear" e "Sair da conta"',
+        (await wlLocked()) && wlScreen.includes('Toque em Desbloquear e use a digital, o rosto ou o bloqueio de tela do aparelho para ver seus dados.') && !/R\$/.test(wlScreen) &&
+        (await wlLock().getByRole('button', { name: 'Desbloquear' }).count()) === 1 && (await wlLock().getByRole('button', { name: 'Sair da conta' }).count()) === 1 && !wlScreen.includes('A chave de acesso foi apagada?'), wlScreen.slice(0, 300));
+      const wlTargets = await p.evaluate(() => [...document.querySelectorAll('[role=dialog] [role=button]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height < 43.5).length);
+      ok('D-136 W1 tela de trava: alvos de toque de 44 px ou mais e nada passa da largura da tela', wlTargets === 0 && !(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+      await shot('1362_trava_web');
+      // 5. A conferência que falha mantém a trava, com "Tente de novo" e o caminho de quem perdeu a chave.
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: false });
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitText('Não foi possível confirmar agora. Tente de novo.'); await p.waitForTimeout(300);
+      t = await wlLock().innerText();
+      ok('D-136 W1 conferência recusada: a trava continua, com "Não foi possível confirmar agora. Tente de novo." e "A chave de acesso foi apagada?"',
+        (await wlLocked()) && t.includes('A chave de acesso foi apagada?') && t.includes('Saia da conta e entre de novo com seu e-mail e senha: a trava sai deste aparelho, e você pode ligar de novo em Conta.'), t.slice(0, 400));
+      await shot('1363_trava_web_tente_de_novo');
+      // 6. Com a conferência certa, desbloqueia.
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: true });
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitGone('Desbloquear o app do Clarevo', 6000); await waitText('Diferença do mês');
+      ok('D-136 W1 desbloquear: a tela de trava sai e o Resumo volta ao alcance', !(await wlLocked()) && (await p.evaluate(() => !document.getElementById('root').hasAttribute('inert'))));
+      // 7. Na volta: a página escondida por menos de 1 minuto não trava; por 1 minuto ou mais, trava.
+      await wlAway(30_000); await p.waitForTimeout(600);
+      ok('D-136 W1 página escondida por 30 segundos: ao voltar, sem trava', !(await wlLocked()));
+      await wlAway(61_000); await waitText('Desbloquear o app do Clarevo'); await p.waitForTimeout(300);
+      ok('D-136 W1 página escondida por mais de 1 minuto: ao voltar, a trava (a mesma regra do celular)', await wlLocked());
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitGone('Desbloquear o app do Clarevo', 6000); await waitText('Diferença do mês');
+      // 7b. Com a trava ligada, Exportar meus dados também pede a confirmação do aparelho antes de gerar (como no celular).
+      await wlConta(); await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('Preparar arquivo');
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: false });
+      await btn('Preparar arquivo').click(); await waitText('Exportação cancelada. Nada foi gerado.');
+      await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: true });
+      await btn('Preparar arquivo').click(); await waitText('Nada para exportar');
+      ok('D-136 W1 Exportar com a trava ligada: a confirmação recusada não gera nada; a confirmada segue (a conta nova não tem o que exportar)', (await body()).includes('Nada para exportar') && !(await body()).includes('Exportação cancelada'));
+      await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await btn('Voltar').click(); await waitText('Diferença do mês');
+      // 8. A chave apagada do aparelho: a confirmação não funciona mais, e "Sair da conta" tira a trava deste aparelho; quem entra de novo
+      // não fica presa do lado de fora.
+      await wlCdp.send('WebAuthn.clearCredentials', { authenticatorId: wlAuth });
+      await wlReopen(); await waitText('Desbloquear o app do Clarevo', 12000); await p.waitForTimeout(300);
+      await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitText('A chave de acesso foi apagada?'); await p.waitForTimeout(300);
+      ok('D-136 W1 chave apagada: "Desbloquear" não passa, e a tela explica o caminho (sair da conta e entrar de novo)', (await wlLocked()) && (await wlLock().innerText()).includes('Não foi possível confirmar agora. Tente de novo.'));
+      await wlLock().getByRole('button', { name: 'Sair da conta' }).click(); await waitText('Cuidar da vida financeira');
+      await btn('Entrar').click(); await waitText('Esqueci minha senha');
+      await field('E-mail').fill('lia.trava@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(800);
+      ok('D-136 W1 chave apagada: depois de sair e entrar de novo, sem trava', !(await wlLocked()));
+      await wlConta();
+      ok('D-136 W1 chave apagada: em Conta, "Pedir biometria ao abrir" ficou desligado (sair da conta tirou a trava deste aparelho)', (await wlSwitch().getAttribute('aria-checked')) === 'false');
+      // 9. Desligar não pede a confirmação, nem com a chave já apagada do aparelho.
+      await wlSwitch().click(); await p.waitForTimeout(800);
+      const wlAgain = (await wlSwitch().getAttribute('aria-checked')) === 'true' && (await wlCreds()).length === 1;
+      await wlCdp.send('WebAuthn.clearCredentials', { authenticatorId: wlAuth });
+      await wlSwitch().click(); await p.waitForTimeout(500);
+      ok('D-136 W1 desligar com a chave já apagada: o interruptor desliga na hora, sem pedir a confirmação e sem aviso de falha',
+        wlAgain && (await wlSwitch().getAttribute('aria-checked')) === 'false' && !(await body()).includes('Não foi possível confirmar. A biometria continua desligada.'));
+      await btn('Voltar').click(); await waitText('Diferença do mês');
+      await wlReopen(); await waitText('Diferença do mês', 12000); await p.waitForTimeout(1200);
+      ok('D-136 W1 desligada: ao abrir com a sessão guardada, sem trava', !(await wlLocked()) && (await wlLock().count()) === 0);
+    } finally {
+      await wlCdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: wlAuth }).catch(() => {});
+      await wlCdp.send('WebAuthn.disable').catch(() => {});
+      await wlCdp.detach().catch(() => {});
+    }
+  }
 
   // ==================================================================================================================
   // Ciclo C · Metas e reserva para imprevistos (D-027) e o plano de guardar (D-036). A demonstração tem a reserva (15%,
@@ -5801,7 +5938,7 @@ setInterval(async () => {
     await layoutChecks(`nav lembretes ${w}px`);
   });
   await goResumo(); await openConta();
-  ok('nav lembretes: em Conta ficam os lembretes (na web, o texto de que são do app para celular)', urlPath() === '/conta' && (await body()).includes('Lembretes estão disponíveis no app para celular.'), p.url());
+  ok('nav lembretes: em Conta ficam os lembretes (na web, o texto de que a versão web não tem lembretes, D-136)', urlPath() === '/conta' && (await body()).includes('Na versão web, não há lembretes.'), p.url());
   await keepText();
   // Telas fora das abas (D-125, sinal 21): a Conta fica sem aba marcada, por qualquer caminho (antes: Resumo, Aprender ou Investir, conforme
   // de onde a pessoa vinha). O que se abre da Conta (Família, exportar) também.
@@ -6411,8 +6548,9 @@ setInterval(async () => {
   await p.evaluate(() => { delete window.__clarevoSefazFetch; });
   await d42AnnotarGasto();
   await d42Read(d42Keys.pix, null); t = await body();
-  ok('D42 na web, nota do RJ com QR online (sem valor nem data): "No celular, o Clarevo lê o valor e a data na página da Sefaz." junto do aviso do navegador',
-    t.includes('No celular, o Clarevo lê o valor e a data na página da Sefaz.') && t.includes('Neste navegador, a página da Sefaz não pode ser lida pelo Clarevo.') && t.includes('O valor não vem no código desta nota.'));
+  // D-136: sem os apps das lojas, o Clarevo no celular é a própria versão web, e a dica "No celular, o Clarevo lê..." sai; fica o aviso do navegador.
+  ok('D42 na web, nota do RJ com QR online (sem valor nem data): o aviso do navegador e o valor a digitar, sem a dica do app do celular (D-136)',
+    !t.includes('No celular, o Clarevo lê o valor e a data na página da Sefaz.') && t.includes('Neste navegador, a página da Sefaz não pode ser lida pelo Clarevo.') && t.includes('O valor não vem no código desta nota.'));
   await keepText();
   await d42ToBlock(); await shot('214_nota_web_dica_do_celular');
   await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(400);
@@ -9017,10 +9155,10 @@ setInterval(async () => {
   const j1G = await j1Groups();
   ok('Tutorial guia: /aprender/guia com o título "Como usar o app do Clarevo", a barra inferior (Aprender marcada) e o botão "Ver o tour do app"', j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo' &&
     (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1 && (await visibleCount('button', 'Ver o tour do app')) === 1);
-  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 12 entradas (Conta e privacidade ganhou "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
-    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 12]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
+  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 13 entradas (Conta e privacidade ganhou "Pôr o Clarevo na tela inicial", D-136, "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
+    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 13]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
   const j1Rows = j1G.flatMap((g) => g.rows);
-  ok('Tutorial guia: cada linha tem o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar)', j1Rows.length === 42 &&
+  ok('Tutorial guia: cada linha tem o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar)', j1Rows.length === 43 &&
     j1Rows.includes('Buscar em Movimentos. Acha um gasto ou recebimento em todos os meses e mostra quanto deu no período.') &&
     j1Rows.includes('Exportar meus dados. Leva seus gastos e recebimentos para uma planilha (CSV) ou para um resumo em PDF, montado neste aparelho.') &&
     j1Rows.some((r) => r.startsWith('Importar extrato ou fatura. Traz gastos, recebimentos e compras no cartão de um arquivo do banco')) &&
@@ -10167,9 +10305,10 @@ setInterval(async () => {
   ok('K1 guia: "Abrir Seu mês em 30 segundos" abre a tela (/seu-mes)', k1Path() === '/seu-mes' && (await h1Name()) === 'Seu mês em 30 segundos', k1Path());
   await btn('Voltar').click(); await waitText('Para que serve');
   await btn('Voltar').click(); await waitText('Ver o tour do app');
-  await p.getByRole('button', { name: /^Ocultar valores e biometria\. / }).filter({ visible: true }).first().click(); await waitText('Também em'); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: /^Ocultar valores e biometria\. / }).filter({ visible: true }).first().click(); await waitText('Para que serve'); await p.waitForTimeout(300);
   t = await k1Keep();
-  ok('K1 guia: "Ocultar valores e biometria" ganhou "Também em: Conta › Widget na tela inicial" e o passo do widget', t.includes('Conta › Widget na tela inicial') && t.includes('"Mostrar valores no widget" começa desligado'));
+  // D-136: sem os apps das lojas, o widget (só do app nativo) sai do guia, e a biometria vale no navegador.
+  ok('K1 guia: "Ocultar valores e biometria" sem o widget (D-136) e com a biometria no navegador', !t.includes('Conta › Widget na tela inicial') && !t.includes('Mostrar valores no widget') && t.includes('Vale no navegador, no celular e no computador'));
   await btn('Voltar').click(); await waitText('Ver o tour do app');
 
   // ---- 14. A estrutura do Resumo, a aba Metas e os totais seguem como eram ----
@@ -10721,7 +10860,8 @@ setInterval(async () => {
   ok('D54 guia: "Orçamento por categoria" explica a barra cheia com o trecho listrado e "Dispensar aviso"', await d54Guide(/^Orçamento por categoria\./, ['Acima de 100%, a barra fica cheia, com um trecho listrado', '"Dispensar aviso"']));
   ok('D54 guia: "Cartões e faturas" sugere "Editar compra" quando nenhuma fatura da compra foi paga', await d54Guide(/^Cartões e faturas\./, [d54Edit]));
   ok('D54 guia: "Metas e reserva" aponta o card "Neste mês" no fim da tela', await d54Guide(/^Metas e reserva\./, ['No fim da tela, "Neste mês" traz os temas de Aprender do mês']));
-  ok('D54 guia: "Ocultar valores e biometria" diz que o widget desligado não mostra o nome da próxima conta', await d54Guide(/^Ocultar valores e biometria\./, ['o widget não mostra o nome da próxima conta, só o prazo']));
+  // D-136: sem os apps das lojas, o passo do widget (só do app nativo) sai do guia; a entrada diz que a biometria vale no navegador.
+  ok('D54 guia: "Ocultar valores e biometria" sem o passo do widget (D-136) e com a biometria no navegador', (await d54Guide(/^Ocultar valores e biometria\./, ['Vale no navegador, no celular e no computador'])) && !(await d54Guide(/^Ocultar valores e biometria\./, ['o widget não mostra o nome da próxima conta'])));
 
   // ---- 9. Demonstração de novo: os totais não mudam; nada gravado, nada na rede ----
   await j1Demo();
@@ -16464,6 +16604,192 @@ setInterval(async () => {
     ok('Revisão: nada vai à rede no simulador nem no plano', writes.length === rvWrites0, writes.slice(rvWrites0).join(' | '));
   }
 
+  // D-136 W2: "caminho A" (02/12/2026): sem os apps das lojas (STORE_APPS desligado no núcleo), o Clarevo no celular é a versão web. Em
+  // Conta, "Este aparelho", o card "Pôr o Clarevo na tela inicial", só na web em tela estreita e fora do modo instalado, abre a folha: no
+  // iPhone, os passos do Safari; no Android sem a oferta do Chrome, os passos do Chrome; com a oferta (beforeinstallprompt, simulada aqui),
+  // o botão "Instalar o Clarevo", que abre a pergunta do próprio navegador sem tirar a sugestão dele. Some no computador (lá fica "Instalar
+  // no computador", D-110) e aberto pela tela inicial (display-mode: standalone ou navigator.standalone). A tela Assinatura da web diz que a
+  // assinatura é feita na versão web, por cartão ou Pix, sem App Store nem Google Play. Contextos próprios, sem rede.
+  {
+    const TI_TITLE = 'Pôr o Clarevo na tela inicial';
+    const TI_OPEN = 'Ver como fazer: pôr o Clarevo na tela inicial';
+    const TI_IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+    const TI_ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    const TI_IPHONE_STEPS = ['1. Abra a versão web do Clarevo no Safari.', '2. Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver à vista, toque antes nos três pontos.', '3. Escolha Adicionar à Tela de Início e confirme.'];
+    const TI_ANDROID_STEPS = ['1. Abra a versão web do Clarevo no Chrome.', '2. Toque no menu, os três pontos ao lado da barra de endereço.', '3. Escolha Instalar app ou Adicionar à tela inicial e confirme.'];
+    const TI_LIMITS = 'Os lembretes de vencimento não chegam na versão web. Para ter os vencimentos no calendário do celular, com um aviso no dia anterior, use "Adicionar ao calendário", em Contas a pagar.';
+    const TI_PAY = 'A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.';
+    const tiFora = [];
+    // Um aparelho: o texto do navegador, a largura e, se pedido, o modo instalado (o do iPhone por navigator.standalone; o do Android pela
+    // consulta display-mode: standalone).
+    const tiDevice = async ({ ua, width = 390, standalone = null, compra = false }) => {
+      const ctx = await b.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, userAgent: ua, isMobile: width < 1024, hasTouch: width < 1024 });
+      await ctx.addInitScript(({ standalone, compra }) => {
+        if (standalone === 'ios') Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });
+        if (standalone === 'display-mode') {
+          const orig = window.matchMedia.bind(window);
+          window.matchMedia = (q) => (/display-mode:\s*standalone/.test(q) ? orig('(min-width: 0px)') : orig(q));
+        }
+        // A tela Assinatura como uma conta de verdade na web (o mesmo marcador do roteiro da compra, D-129).
+        if (compra) window.__clarevoTesteCompra = 'https://clarevo.app.br';
+      }, { standalone, compra });
+      await ctx.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (u.hostname === 'localhost' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+        tiFora.push(r.request().url());
+        return r.abort();
+      });
+      const pg = await ctx.newPage();
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message));
+      return { ctx, pg, errs };
+    };
+    const tiText = async (pg) => (await pg.locator('body').innerText()).replace(/ /g, ' ');
+    const tiWait = (pg, t, timeout = 15000) => pg.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
+    const tiDemo = async (pg, path = '/', espera = 'Diferença do mês') => {
+      await pg.goto(`http://localhost:${PORT}${path}`);
+      await tiWait(pg, 'Cuidar da vida financeira');
+      await pg.getByRole('button', { name: 'Ver a demonstração', exact: true }).filter({ visible: true }).first().click();
+      await tiWait(pg, espera);
+      await pg.waitForTimeout(500);
+    };
+    const tiConta = async (pg) => {
+      await pg.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click();
+      await tiWait(pg, 'Privacidade neste aparelho');
+      await pg.waitForTimeout(400);
+    };
+    const tiCard = (pg) => pg.evaluate((title) => {
+      const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const h = [...document.querySelectorAll('[role=heading]')].filter(shown).find((e) => e.textContent === title && !e.closest('[role=dialog],[aria-modal="true"]'));
+      if (!h) return null;
+      const all = [...document.querySelectorAll('[role=heading]')].filter(shown).map((e) => e.textContent);
+      return { level: h.getAttribute('aria-level'), after: all[all.indexOf(title) - 1] ?? null, sectionBefore: document.body.innerText.indexOf('Este aparelho') < document.body.innerText.indexOf(title) };
+    }, TI_TITLE);
+    const tiOpenBtn = (pg) => pg.getByRole('button', { name: TI_OPEN, exact: true }).filter({ visible: true });
+    const tiSheet = async (pg) => {
+      await tiOpenBtn(pg).first().click();
+      await pg.getByRole('dialog').filter({ visible: true }).last().waitFor({ timeout: 8000 }).catch(() => {});
+      await pg.waitForTimeout(400);
+      const d = pg.getByRole('dialog').filter({ visible: true }).last();
+      const txt = (await d.count()) ? (await d.innerText()).replace(/ /g, ' ') : '';
+      const heads = await pg.evaluate(() => [...document.querySelectorAll('[role=dialog] [role=heading], [aria-modal="true"] [role=heading]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => `${e.getAttribute('aria-level')}:${e.textContent}`));
+      return { txt, heads, install: await pg.getByRole('button', { name: 'Instalar o Clarevo', exact: true }).filter({ visible: true }).count() };
+    };
+    const tiClose = async (pg) => { await pg.getByRole('button', { name: 'Fechar', exact: true }).filter({ visible: true }).last().click(); await pg.waitForTimeout(400); };
+    const tiOverflow = (pg) => pg.evaluate(() => {
+      const out = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.right > window.innerWidth + 1 || r.left < -1); });
+      const small = [...document.querySelectorAll('[role=dialog] [role=button], [aria-modal="true"] [role=button]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); });
+      return { out: out.length, small: small.map((e) => e.getAttribute('aria-label') || e.textContent) };
+    });
+    try {
+      // 1. iPhone, 390 px: o card em "Este aparelho", no lugar do widget, e a folha com os passos do Safari (sem os do Android nem o botão).
+      {
+        const { ctx, pg, errs } = await tiDevice({ ua: TI_IPHONE_UA });
+        await tiDemo(pg);
+        await tiConta(pg);
+        const card = await tiCard(pg);
+        const t = await tiText(pg);
+        ok('D-136 W2 iPhone 390 px: Conta, em "Este aparelho", tem o card "Pôr o Clarevo na tela inicial" (título de nível 2, depois do Tema), com "Ver como fazer"',
+          card !== null && card.level === '2' && card.sectionBefore && card.after === 'Tema' && t.includes('Abra o Clarevo pelo ícone, numa janela própria, como um app, com a mesma conta.') && (await tiOpenBtn(pg).count()) === 1, JSON.stringify(card));
+        ok('D-136 W2 Conta na web: os lembretes dizem que a versão web não tem lembretes e levam a "Adicionar ao calendário", sem mandar ao app das lojas',
+          t.includes('Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.') && !t.includes('Lembretes estão disponíveis no app para celular.') && !/App Store|Google Play/.test(t));
+        const s = await tiSheet(pg);
+        ok('D-136 W2 iPhone: a folha "Pôr o Clarevo na tela inicial" mostra os três passos do Safari, o aviso dos menus e o que a versão web não faz, sem os passos do Android nem o botão de instalar',
+          s.heads[0] === `2:${TI_TITLE}` && s.heads.includes('3:No iPhone, pelo Safari') && !s.heads.includes('3:No Android, pelo Chrome') && TI_IPHONE_STEPS.every((x) => s.txt.includes(x)) &&
+            s.txt.includes('O Clarevo no celular é esta versão web.') && s.txt.includes('Os nomes dos menus podem mudar um pouco') && s.txt.includes(TI_LIMITS) && s.txt.includes('pela câmera, quando o navegador permite') && s.install === 0 &&
+            !/App Store|Google Play|—|–/.test(s.txt), JSON.stringify(s).slice(0, 900));
+        const ov = await tiOverflow(pg);
+        ok('D-136 W2 iPhone: a folha cabe em 390 px, com os botões de 44 px ou mais', ov.out === 0 && ov.small.length === 0, JSON.stringify(ov));
+        await pg.waitForTimeout(300);
+        await pg.screenshot({ path: `${OUT}/776_tela_inicial_iphone.png` });
+        await tiClose(pg);
+        ok('D-136 W2 iPhone: "Fechar" fecha a folha e volta a Conta', (await pg.getByRole('dialog').filter({ visible: true }).count()) === 0 && (await tiCard(pg)) !== null);
+        // No computador (1280 px), o card some: lá fica "Instalar no computador", na barra lateral.
+        await pg.setViewportSize({ width: 1280, height: 800 }); await pg.waitForTimeout(600);
+        ok('D-136 W2 computador (1280 px): Conta sem o card "Pôr o Clarevo na tela inicial"', (await tiCard(pg)) === null && (await tiOpenBtn(pg).count()) === 0);
+        await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(600);
+        ok('D-136 W2 de volta a 390 px, o card volta', (await tiCard(pg)) !== null);
+        ok('D-136 W2 iPhone: sem erro na página', errs.length === 0, errs.join(' | '));
+        await ctx.close();
+      }
+      // 2. Android, 390 px: sem a oferta do Chrome, os passos do Chrome; com a oferta (simulada), o botão que chama a pergunta do navegador,
+      // sem cancelar a sugestão dele (o evento não é cancelado em tela estreita).
+      {
+        const { ctx, pg, errs } = await tiDevice({ ua: TI_ANDROID_UA });
+        await tiDemo(pg);
+        await tiConta(pg);
+        let s = await tiSheet(pg);
+        ok('D-136 W2 Android sem a oferta do Chrome: a folha mostra os três passos do Chrome, sem os do iPhone nem o botão de instalar',
+          s.heads.includes('3:No Android, pelo Chrome') && !s.heads.includes('3:No iPhone, pelo Safari') && TI_ANDROID_STEPS.every((x) => s.txt.includes(x)) && s.install === 0 && s.txt.includes(TI_LIMITS), JSON.stringify(s).slice(0, 900));
+        await pg.screenshot({ path: `${OUT}/777_tela_inicial_android_passos.png` });
+        await tiClose(pg);
+        const prevented = await pg.evaluate(() => {
+          const e = new Event('beforeinstallprompt', { cancelable: true });
+          window.__tiPrompt = 0;
+          e.prompt = async () => { window.__tiPrompt++; };
+          e.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+          window.dispatchEvent(e);
+          return e.defaultPrevented;
+        });
+        await pg.waitForTimeout(300);
+        s = await tiSheet(pg);
+        ok('D-136 W2 Android com a oferta do Chrome: a folha mostra "Instalar o Clarevo" e a frase da pergunta do navegador, sem os passos; em tela estreita, a sugestão do navegador não é cancelada',
+          s.install === 1 && s.txt.includes('O navegador pergunta se você quer instalar.') && !s.heads.includes('3:No Android, pelo Chrome') && s.txt.includes(TI_LIMITS) && prevented === false, `${prevented} ${JSON.stringify(s).slice(0, 700)}`);
+        await pg.screenshot({ path: `${OUT}/778_tela_inicial_android_instalar.png` });
+        await pg.getByRole('button', { name: 'Instalar o Clarevo', exact: true }).filter({ visible: true }).first().click(); await pg.waitForTimeout(500);
+        const depois = await tiText(pg);
+        ok('D-136 W2 Android: "Instalar o Clarevo" chama a pergunta do navegador uma vez e, aceita, diz "Pronto. O ícone do Clarevo aparece na tela inicial em instantes." no lugar do botão',
+          (await pg.evaluate(() => window.__tiPrompt)) === 1 && depois.includes('Pronto. O ícone do Clarevo aparece na tela inicial em instantes.') && (await pg.getByRole('button', { name: 'Instalar o Clarevo', exact: true }).filter({ visible: true }).count()) === 0);
+        await tiClose(pg);
+        // Recusada pela pessoa, os passos ficam à mão, sem aviso; se o navegador não abrir a pergunta, o aviso e os passos.
+        for (const [caso, outcome] of [['recusada', 'dismissed'], ['sem abrir', null]]) {
+          await pg.evaluate((outcome) => {
+            const e = new Event('beforeinstallprompt', { cancelable: true });
+            e.prompt = async () => { if (!outcome) throw new Error('NotAllowedError'); };
+            e.userChoice = Promise.resolve({ outcome: outcome || 'dismissed', platform: 'web' });
+            window.dispatchEvent(e);
+          }, outcome);
+          await pg.waitForTimeout(300);
+          await tiOpenBtn(pg).first().click(); await pg.waitForTimeout(400);
+          await pg.getByRole('button', { name: 'Instalar o Clarevo', exact: true }).filter({ visible: true }).first().click(); await pg.waitForTimeout(500);
+          const tc = await tiText(pg);
+          ok(`D-136 W2 Android, pergunta ${caso}: a folha mostra os passos do Chrome${outcome ? ', sem aviso' : ' e "A pergunta do navegador não abriu. Use os passos abaixo."'}`,
+            TI_ANDROID_STEPS.every((x) => tc.includes(x)) && tc.includes('A pergunta do navegador não abriu. Use os passos abaixo.') === !outcome && (await pg.getByRole('button', { name: 'Instalar o Clarevo', exact: true }).filter({ visible: true }).count()) === 0);
+          await tiClose(pg);
+        }
+        ok('D-136 W2 Android: sem erro na página', errs.length === 0, errs.join(' | '));
+        await ctx.close();
+      }
+      // 3. Aberto pela tela inicial (modo instalado): o card não aparece, nem no iPhone (navigator.standalone) nem no Android (display-mode).
+      for (const [nome, ua, standalone] of [['iPhone', TI_IPHONE_UA, 'ios'], ['Android', TI_ANDROID_UA, 'display-mode']]) {
+        const { ctx, pg } = await tiDevice({ ua, standalone });
+        await tiDemo(pg);
+        await tiConta(pg);
+        ok(`D-136 W2 ${nome} aberto pela tela inicial (${standalone === 'ios' ? 'navigator.standalone' : 'display-mode: standalone'}): Conta sem o card, com o resto de "Este aparelho"`,
+          (await tiCard(pg)) === null && (await tiOpenBtn(pg).count()) === 0 && (await tiText(pg)).includes('Privacidade neste aparelho'));
+        await ctx.close();
+      }
+      // 4. A tela Assinatura da web, com a compra fechada (como uma conta de verdade vê): a assinatura na versão web, por cartão ou Pix, sem
+      // App Store, Google Play nem loja; na demonstração, a nota neutra, também sem loja.
+      {
+        const { ctx, pg } = await tiDevice({ ua: TI_ANDROID_UA, compra: true });
+        await tiDemo(pg, '/conta/assinatura', 'Assinatura em breve. Por enquanto, o acesso é completo e nada é cobrado.');
+        const t = await tiText(pg);
+        ok('D-136 W2 Assinatura na web (STORE_APPS desligado): "A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.", sem App Store, Google Play nem loja de aplicativos, e nenhum botão de loja',
+          t.includes(TI_PAY) && !/App Store|Google Play|loja de aplicativos|pela loja|Restaurar compras/.test(t) && (await pg.getByRole('button', { name: /Restaurar compras|loja/i }).filter({ visible: true }).count()) === 0, t.slice(0, 1200));
+        await ctx.close();
+        const demo = await tiDevice({ ua: TI_ANDROID_UA });
+        await tiDemo(demo.pg, '/conta/assinatura', 'Na demonstração não há assinatura nem pagamento.');
+        const td = await tiText(demo.pg);
+        ok('D-136 W2 Assinatura na demonstração: a nota neutra, sem como pagar e sem loja', td.includes('Na demonstração não há assinatura nem pagamento.') && !td.includes(TI_PAY) && !/App Store|Google Play|loja de aplicativos/.test(td));
+        await demo.ctx.close();
+      }
+      ok('D-136 W2: nada sai para a rede', tiFora.length === 0, tiFora.slice(0, 3).join(' | '));
+    } catch (e) {
+      ok('D-136 W2: o bloco da tela inicial terminou sem erro', false, String(e && e.stack || e).slice(0, 600));
+    }
+  }
+
   // ==================================================================================================================
   // Versão para computador (pedido do Enzo em 12/11/2026, D-098): a partir de 1024 px, a barra lateral no lugar das abas de baixo, o
   // Resumo em painel com metas e orçamento à direita, Movimentos com a lista do mês em tabela e os formulários e os detalhes num painel
@@ -18000,8 +18326,8 @@ setInterval(async () => {
     // ---- 3. Na web, os lembretes continuam como antes: só o texto, sem "Quando avisar" ----
     await goResumo(); await openConta(); await p.waitForTimeout(300);
     t = await c5Keep();
-    ok('D-135 C Conta na web: "Lembretes estão disponíveis no app para celular.", sem "Quando avisar" nem as opções de quando avisar',
-      t.includes('Lembretes estão disponíveis no app para celular.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
+    ok('D-135 C Conta na web: "Na versão web, não há lembretes." (D-136), sem "Quando avisar" nem as opções de quando avisar',
+      t.includes('Na versão web, não há lembretes.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
     await btn('Voltar').click(); await waitText('Diferença do mês');
     // ---- 4. A tela do lembrete das metas, como o toque no aviso do celular a abre (na web, pelo endereço) ----
     await p.goto(`http://localhost:${PORT}/meta/lembrete`); await waitText('Cuidar da vida financeira');
@@ -19811,7 +20137,7 @@ setInterval(async () => {
     t = await arKeep();
     ok('Negócio (D-122), tipo MEI: "Lembretes do MEI" (nível 2) com "DAS do mês" e "Declaração anual do MEI", só datas; na web, sem interruptor',
       (await p.getByRole('heading', { name: 'Lembretes do MEI', level: 2 }).filter({ visible: true }).count()) === 1 &&
-        t.includes('Lembretes do MEI\nDois avisos opcionais neste aparelho, desligados até você ligar. São só datas: o Clarevo não calcula imposto.\nDAS do mês\nNo dia 15 de cada mês: "O DAS do MEI vence no dia 20."\nDeclaração anual do MEI\nEm 2 de maio: "A declaração anual do MEI vai até 31 de maio."\nLembretes estão disponíveis no app para celular.') &&
+        t.includes('Lembretes do MEI\nDois avisos opcionais neste aparelho, desligados até você ligar. São só datas: o Clarevo não calcula imposto.\nDAS do mês\nNo dia 15 de cada mês: "O DAS do MEI vence no dia 20."\nDeclaração anual do MEI\nEm 2 de maio: "A declaração anual do MEI vai até 31 de maio."\nNa versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.') &&
         (await p.getByRole('switch').filter({ visible: true }).count()) === 0, t.slice(t.indexOf('Lembretes do MEI'), t.indexOf('Lembretes do MEI') + 500));
     await atWidths(async (w) => { await arScroll('Lembretes do MEI'); await layoutChecks(`Negócio (D-122), lembretes do MEI ${w}px`); if (w === 390) await shot('849_negocio_lembretes_mei'); });
     await arScroll('Tipo do negócio');

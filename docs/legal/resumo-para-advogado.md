@@ -345,3 +345,21 @@ Em 30/11/2026, o Enzo decidiu que a marca passa a ser tratada no masculino em tu
 |---|---|---|
 | 75 | A marca no masculino nos textos jurídicos | Nada; entra junto da versão final dos textos |
 
+## p) Lançamento só na web, sem as lojas por enquanto (D-136, 02/12/2026)
+
+Em 02/12/2026, o Enzo decidiu lançar o Clarevo sem os apps nas lojas, ao menos no começo. A pessoa usa o Clarevo pelo navegador, no computador e no celular, onde pode pôr o app web na tela inicial. **Toda assinatura é feita na web**, pelo Asaas, com cartão ou Pix, que já estava pronto. A compra pela App Store e pelo Google Play continua no código, desligada, para uma decisão futura. Nada muda no que se guarda nem em quem recebe dados: só deixam de existir, por enquanto, a loja como forma de pagamento e o RevenueCat. A biometria ao abrir passa a existir também na web, como trava só do aparelho: o navegador pede a digital, o rosto ou a senha do aparelho, e nada vai para o servidor.
+
+Os textos jurídicos citam as lojas nestes trechos:
+- **Termos de Uso:** "Como pagar" (no iPhone, pela App Store; no Android, pelo Google Play), "Cancelamento" (no mesmo lugar onde assinou), "Direito de arrependimento" (nas compras das lojas) e "Excluir a conta" (não cancela a assinatura da loja); e a responsabilidade por serviços contratados por conta própria (a loja).
+- **Política de Privacidade:** o pagamento pela App Store ou pelo Google Play; "por onde foi assinado"; "Nas lojas" (o RevenueCat); a Apple, o Google e o RevenueCat entre os terceiros; e a guarda pelas lojas.
+- **Exclusão de conta:** o aviso de cancelar na loja.
+
+76. **Os textos com as lojas, num lançamento só pela web.**
+    - (a) Os trechos podem ficar como estão, porque descrevem formas de pagamento que podem voltar, ou é melhor tirá-los até as lojas existirem? Proposta: deixar a web como a forma de pagamento em vigor e as lojas e o RevenueCat como "quando o app estiver nas lojas", para não precisar de nova versão quando elas voltarem.
+    - (b) A Política precisa citar a autenticação do navegador (chave de acesso guardada no aparelho, usada só para destravar o Clarevo nele)? Proposta: uma frase na seção do que fica no aparelho: o Clarevo guarda só o identificador da chave, e a biometria nunca sai do aparelho. O gerenciador de senhas da pessoa (iCloud, Google) pode sincronizar a chave para os outros aparelhos dela, pelas regras dele; o Clarevo não recebe a chave.
+    - (c) Algum cuidado novo no "Como pagar" e no "Direito de arrependimento", agora que toda venda é pela internet? Proposta: nenhum, porque a regra da web (arrependimento em 7 dias, D-132) já vale para todas.
+
+| Pergunta | Assunto | O que ela bloqueia |
+|---|---|---|
+| 76 | Lançamento só pela web: lojas nos textos e a trava por biometria na web | A versão final dos Termos e da Política para o lançamento |
+

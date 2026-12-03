@@ -1,5 +1,7 @@
 # Clarevo · Publicação nas lojas (Apple e Google)
 
+> **Parado desde a D-136 (02/12/2026):** o lançamento é só pela web. Este passo a passo vale para quando o Enzo decidir publicar nas lojas.
+
 19/10/2026, Ciclo R (D-060 item 1, `docs/00`). Passo a passo para Enzo publicar o app no iPhone e no Android, o que já está pronto no repositório, o que falta e as decisões que só ele toma. Tudo o que não depende de conta de desenvolvedor, de cobrança nem de segredo foi feito neste ciclo. **Nada aqui foi publicado nem enviado a loja alguma**, e nenhuma chave, senha ou identificador de conta foi escrito no repositório: onde a loja pede um identificador, o campo está vazio para Enzo.
 
 **Como ler as fontes.** Valores e regras das lojas só entram com fonte oficial e data de consulta. O que não pôde ser lido na fonte (a rede desta sessão não abriu `support.google.com`, `docs.expo.dev` nem `play.google.com`) aparece como "conferir na página oficial". Fontes lidas em 19/10/2026: páginas de ajuda do App Store Connect e do programa de desenvolvedores em `developer.apple.com` (inscrição, especificações de captura, propriedades da ficha, classificação etária, privacidade, TestFlight, criação do app, exportação de criptografia, App Review Guidelines); `developer.android.com` (ícone do Google Play e categorias de "Segurança dos dados"); a documentação do Expo no GitHub (`raw.githubusercontent.com/expo/expo`, páginas de envio ao Google Play, versões do app e variáveis de ambiente); os tipos e o esquema instalados (`@expo/config-types` 57.0.2 e `@expo/eas-json` 25.2.0).

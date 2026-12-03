@@ -250,7 +250,12 @@ export class SupabaseAuth implements AuthService {
     // então a pessoa só precisa entrar. Só o link de recuperação inválido vira aviso.
     if (params.error || params.error_code) return isRecovery ? 'invalido' : null;
     if (!params.code) return null;
-    if (Platform.OS === 'web') return 'ok'; // detectSessionInUrl já troca o código
+    // detectSessionInUrl já troca o código. A sessão aberta pelo link do e-mail é uma entrada na conta, como no celular: a trava da web
+    // não pede a confirmação nesta abertura (revisão independente da D-136: /nova-senha abria atrás da trava).
+    if (Platform.OS === 'web') {
+      signInMark.set();
+      return 'ok';
+    }
     if (isRecovery) this.setRecovery(true);
     const { error } = await this.client.auth.exchangeCodeForSession(params.code);
     if (error) this.setRecovery(false);

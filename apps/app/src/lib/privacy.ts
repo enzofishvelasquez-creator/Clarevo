@@ -46,7 +46,26 @@ export const PRIVACY_TEXT = {
   unlockFailed: 'Não foi possível confirmar agora. Tente de novo.',
   signOut: 'Sair da conta',
   signOutCaption: 'Você sai só neste aparelho. Seus registros continuam guardados.',
+  // Na web (D-136): a mesma trava, com a digital, o rosto ou o bloqueio de tela do celular ou do computador (uma chave de acesso).
+  lockCaptionWeb: 'Ao abrir o app, o celular ou o computador pede a digital, o rosto ou o bloqueio de tela. Sair da conta nunca depende dessa confirmação.',
+  offerBodyWeb:
+    'Ao abrir o app, o celular ou o computador pede a digital, o rosto ou o bloqueio de tela antes de mostrar os seus dados. O aparelho pode oferecer salvar uma chave de acesso: ela só serve para desbloquear o Clarevo aqui e não substitui a senha da conta. Você pode mudar quando quiser em Conta, Privacidade neste aparelho.',
+  lockBodyWeb: 'Toque em Desbloquear e use a digital, o rosto ou o bloqueio de tela do aparelho para ver seus dados.',
+  /** Depois de uma confirmação que não deu certo, na web: o caminho de quem perdeu a chave de acesso, sem ficar do lado de fora. */
+  lostKeyTitleWeb: 'A chave de acesso foi apagada?',
+  lostKeyBodyWeb:
+    'Se a chave de acesso do Clarevo saiu deste aparelho (ao limpar os dados do navegador ou apagar as chaves salvas, por exemplo), a confirmação não funciona mais. Saia da conta e entre de novo com seu e-mail e senha: a trava sai deste aparelho, e você pode ligar de novo em Conta.',
+  /** O nome da chave de acesso no gerenciador de senhas do aparelho: só diz o que ela é, sem o e-mail nem o nome da pessoa. */
+  webKeyName: 'Trava do Clarevo neste aparelho',
 } as const;
+
+/** Endereço do app publicado, para o texto da chave quando o navegador não diz o endereço. */
+const APP_HOST = 'app.clarevo.app.br';
+
+/** Na web, abaixo do interruptor: a chave de acesso que o aparelho pode oferecer salvar, para o endereço em que o app está aberto. */
+export function webLockKeyNote(host: string): string {
+  return `Na primeira vez, o aparelho pode oferecer salvar uma chave de acesso (no iPhone, chave-senha) para ${host || APP_HOST}. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta.`;
+}
 
 let hidden = false;
 const listeners = new Set<() => void>();

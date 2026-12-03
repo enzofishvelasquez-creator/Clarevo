@@ -48,6 +48,7 @@ import { BenefitCard } from '@/components/benefit-card';
 import { FeedbackButton } from '@/components/feedback-button';
 import { PrivacyCard, RemindersCard, WidgetCard } from '@/components/device-settings';
 import { FlashBanner, useFlash } from '@/components/flash';
+import { HomeScreenCard } from '@/components/home-screen';
 import { SubHeader } from '@/components/header';
 import { ProfileAvatar, ProfilePhotoActions } from '@/components/profile-photo';
 import { LevelBadge, LevelCard } from '@/components/level-parts';
@@ -314,8 +315,9 @@ export default function ContaScreen() {
         <PrivacyCard />
         {/* Tema (D-112): Igual ao aparelho, Claro ou Escuro, só neste aparelho. */}
         <ThemeCard />
-        {/* Sem widget no navegador: o card só aparece no app para celular (auditoria de 18/11/2026). */}
-        {Platform.OS === 'web' ? null : <WidgetCard />}
+        {/* Sem widget no navegador: o card só aparece no app para celular (auditoria de 18/11/2026). Na versão web do celular, no lugar
+            dele, "Pôr o Clarevo na tela inicial" (D-136), que some no computador e aberto pela tela inicial. */}
+        {Platform.OS === 'web' ? <HomeScreenCard /> : <WidgetCard />}
         <SectionTitle>{ACCOUNT_SECTIONS.data}</SectionTitle>
 
         <Card style={{ gap: space[3] }}>

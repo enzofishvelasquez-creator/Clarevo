@@ -13,7 +13,7 @@
 const { esc } = require('../texto');
 const { rel } = require('../util');
 const { montarPagina, marcadoresEmHtml, bloco, celular, icone } = require('../modelo');
-const { chamadas, linhaDaCapa, selosDasLojas, textoDoAcesso } = require('../estado');
+const { chamadas, linhaDaCapa, lojasPublicadas, selosDasLojas, textoDoAcesso } = require('../estado');
 
 const ARQUIVO = 'mei.html';
 
@@ -33,6 +33,12 @@ const PARA_MEI = [
   'No app para celular, lembretes opcionais do DAS do mês e da declaração anual, desligados até você ligar.',
   'O Resumo do ano junta o ano por categoria, e a exportação leva os lançamentos do negócio para uma planilha ou um PDF.',
 ];
+/**
+ * D-136 ("caminho A", 02/12/2026): sem loja com endereço, o segundo item diz com calma que os lembretes do MEI não chegam na versão web, no
+ * lugar de oferecer o app para celular, que não está nas lojas.
+ */
+const LEMBRETES_DO_MEI_SEM_LOJAS = 'Os lembretes opcionais do DAS do mês e da declaração anual ainda não chegam na versão web.';
+const paraMei = (estado) => (lojasPublicadas(estado).length ? PARA_MEI : PARA_MEI.map((i, n) => (n === 1 ? LEMBRETES_DO_MEI_SEM_LOJAS : i)));
 
 /** O que vale para todo negócio, conferido em `docs/52`, seção 1 (quem vê, o que fica no Pessoal) e no plano (D-113 e D-116). */
 const LEVE_E_SO_SEU = [
@@ -79,7 +85,7 @@ ${cartoes}
       `<div class="colunas-mei">
 <div>
 <h2 id="para-mei">Para quem é MEI</h2>
-${lista(PARA_MEI)}
+${lista(paraMei(estado))}
 </div>
 <div>
 <h2 id="leve">Leve, e só seu</h2>

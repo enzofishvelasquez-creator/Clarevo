@@ -172,6 +172,46 @@ Os números seguem depois dos da seção K. Precisa da migração 0042 aplicada 
 | 82 | Antes do item 76, numa conta só com o Pessoal: Resumo > o "+" ao lado de "Pessoal" (D-113b) | O seletor aparece mesmo só com o Pessoal; o "+" (nome lido "Criar um espaço: Negócio ou Família") abre a folha "Criar um espaço" com "Espaço Negócio" ("Para quem tem CNPJ ou trabalha por conta.") e "Família"; "Espaço Negócio" abre a criação do negócio; "Fechar" não muda nada |
 | 83 | Com o negócio criado, Movimentos > "Análises" > tocar na pílula "Pessoal" no alto > escolher o negócio; depois voltar ao Pessoal pela pílula | A pílula tem a seta para baixo e abre "Escolher o espaço" (Pessoal marcado, o negócio e, sem Família, "Criar um espaço" com a Família); escolher troca os números de Análises para os do negócio na mesma tela, e o seletor do Resumo acompanha; num formulário, a pílula não abre nada |
 
+
+### M. Melhorias do estudo do Nubank (D-135, 01/12/2026)
+
+Conta de teste. Os gastos de teste do item 87 são apagados no fim.
+
+| # | O que fazer | O esperado |
+| --- | --- | --- |
+| 84 | Anotar gasto > campo "Escreva como no Telegram" > `mercado 52,30` > "Preencher" | Descrição "Mercado", R$ 52,30, a data de hoje e a categoria Mercado; "Preenchido. Confira os campos e toque em Salvar gasto."; nada salvo antes de tocar em Salvar |
+| 85 | Com um cartão cadastrado: Anotar gasto > `farmácia 41 cartão` > "Preencher"; depois, num cartão, "Anotar compra" > `pão 9` > "Preencher" | A primeira vira compra no cartão, com o cartão escolhido; na segunda, aberta do cartão, a compra continua no cartão |
+| 86 | Anotar gasto > `recebi 1500 salário` > "Preencher" | Abre "Registrar recebimento" com Salário e R$ 1.500,00, sem salvar |
+| 87 | Anotar "Plano de saúde", R$ 450,00, com data do mês passado, e salvar; anotar de novo com a data de hoje e salvar | No segundo, depois de "Ver resumo do mês" e "Anotar outro gasto": "Parece que se repete todo mês. Quer anotar como gasto fixo?"; "Anotar como gasto fixo" abre o cadastro preenchido. Apagar os dois gastos no fim |
+| 88 | Resumo > "Organizar atalhos" (fim do cartão de atalhos) > pôr "Contas a pagar", subir para o primeiro > "Pronto" | O cartão muda na hora e o atalho abre Contas a pagar; "Voltar ao padrão" desfaz |
+| 89 | Movimentos > Cartões > um cartão > uma fatura com compras | "Por categoria" entre os lançamentos e "Como o total é formado", numa cor só, com a soma igual ao total |
+| 90 | Cartões > tocar numa barra de "Próximas faturas (previsto)" | Um cartão: abre a fatura do mês; mais de um: a lista "Faturas de <mês>" |
+| 91 | Com investimentos: Investir > "Mostrar o total" > "Líquido estimado"; depois "Como no extrato" | O selo "Estimado", "No extrato: R$ ..." e quantos entram pelo extrato; volta ao de antes |
+| 92 | Investir > "Ver desempenho" > "Evolução da carteira"; e o card "Como está dividido" | Cada mês com "Você aportou" e "Rendeu" ("sem atualização" quando falta valor); cada grupo com "Ganho" ou "Perda", sem verde nem vermelho |
+| 93 | Abrir um investimento de renda fixa ou do Tesouro | Links "Saber mais sobre ..." (tabela regressiva, IOF, IPCA+, come-cotas, marcação a mercado) que abrem os temas de Aprender |
+| 94 | Conta > Lembretes > "Quando avisar" > marcar também "3 dias antes"; tentar desmarcar todas | A frase do lembrete acompanha; a última opção não sai |
+| 95 | Com uma conta a pagar vencendo em 3 dias, esperar o horário do aviso | "Você tem 1 conta com vencimento em 3 dias...", sem valor nem nome na tela bloqueada |
+| 96 | Movimentos > Contas a pagar > "Adicionar ao calendário" (fim da tela) > escolher o calendário | Eventos só com o título "Conta a pagar", sem valor; apagar no calendário depois, se quiser |
+| 97 | Quando chegar o aviso "Guardar para as metas": tocar nele | Abre "Lembrete das metas", com "Registrar aporte" e as opções de adiar e pausar; em Conta, Lembretes, "Retomar este lembrete" |
+
+
+### N. Caminho A: o Clarevo web no celular (D-136, 02/12/2026)
+
+No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.app.br, com a conta de teste. Desde a D-136, o lançamento é só pela web.
+
+| # | O que fazer | O esperado |
+| --- | --- | --- |
+| 98 | Conta > "Pôr o Clarevo na tela inicial" > "Ver como fazer"; no iPhone, seguir os passos; no Android, "Instalar o Clarevo" (ou os passos) | O ícone do Clarevo aparece na tela inicial; aberto por ele, o Clarevo abre numa janela própria e o card some de Conta. Os nomes dos menus batem com os do aparelho (se não baterem, mandar print) |
+| 99 | Aberto pelo ícone: Conta > "Pedir biometria ao abrir" > ligar | O aparelho pede a digital, o rosto ou o bloqueio de tela e pode oferecer salvar uma chave de acesso (no iPhone, chave-senha); o interruptor fica ligado |
+| 100 | Sair do Clarevo por mais de 1 minuto e voltar; depois, por menos de 1 minuto | Mais de 1 minuto: a tela de trava, sem valores à vista; "Desbloquear" pede a confirmação e mostra os dados. Menos de 1 minuto: não trava |
+| 101 | Na trava, "Desbloquear" e cancelar a confirmação | Continua travado, com "Tente de novo" e "A chave de acesso foi apagada?"; "Sair da conta" funciona |
+| 102 | Conta > desligar "Pedir biometria ao abrir" | Desliga sem pedir a confirmação; ao voltar, não trava |
+| 103 | Conta > Assinatura | "A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.", sem App Store nem Google Play |
+| 104 | Conta > Lembretes | "Na versão web, não há lembretes..." e o caminho de "Adicionar ao calendário", em Contas a pagar |
+| 105 | No iPhone: Anotar gasto > "Escanear nota fiscal" > usar a câmera com o QR de um cupom | A câmera abre e lê o QR (o leitor vem do próprio endereço do Clarevo) |
+| 106 | No site, clarevo.com.br > "O app" | O cartão "No celular" fala da versão web na tela inicial, sem "em breve" nas lojas |
+| 107 | No computador, Conta | O card "Pôr o Clarevo na tela inicial" não aparece; "Instalar no computador" continua; "Pedir biometria ao abrir" aparece se o computador tiver digital, rosto ou bloqueio de tela |
+
 ## 2. Só no iPhone (quando houver TestFlight)
 
 | # | O que fazer | O esperado |

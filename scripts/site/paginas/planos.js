@@ -191,7 +191,7 @@ function gruposDeRecursos(plano) {
       titulo: 'O dia a dia',
       itens: [
         { nome: 'Anotar e Resumo', destino: 'app/index.html#resumo', icone: 'anotar', texto: 'Gastos e recebimentos em poucos toques. O Resumo mostra o recebido, o pago e o que ainda vence no mês.', onde: soNaFamilia('No seu Pessoal e, com o papel de quem anota, na Família.') },
-        { nome: 'Contas a pagar', destino: ajudaDoGuia('contas-a-pagar'), icone: 'conta', texto: 'Os vencimentos, com lembrete no app para celular. Quando você paga, o valor passa a contar em Pago.' },
+        { nome: 'Contas a pagar', destino: ajudaDoGuia('contas-a-pagar'), icone: 'conta', texto: 'Os vencimentos, que também podem ir para o calendário do celular ou do computador. Quando você paga, o valor passa a contar em Pago.' },
         { nome: 'Calendário do mês', destino: 'app/index.html#contas', icone: 'calendario', texto: 'Contas, faturas e gastos fixos por dia, com o previsto separado do que já foi pago.' },
       ],
     },
@@ -221,7 +221,7 @@ function gruposDeRecursos(plano) {
         { nome: 'Espaço Negócio', destino: ajudaDoGuia('negocio'), icone: 'negocio', texto: 'Para quem tem CNPJ ou trabalha por conta: as contas do negócio separadas do Pessoal, com quanto entrou, saiu e sobrou no mês.', nota: 'Incluído na assinatura: um negócio por pessoa, sem custo a mais.', onde: soNaFamilia('O negócio é só de quem o criou e não entra na Família.') },
         { nome: 'Anotar pelo Telegram', destino: ajudaDoGuia('telegram'), icone: 'mensagem', texto: 'Anote um gasto ou um recebimento com uma mensagem escrita para o Clarevo.', onde: soNaFamilia('No seu Pessoal ou na Família em que você anota e, com a palavra negócio no começo da mensagem, no seu negócio.') },
         { nome: 'Tema claro ou escuro', destino: 'ajuda/conta.html#p-tema', icone: 'tema', texto: 'O app segue o tema do aparelho, e em Conta dá para escolher Claro ou Escuro.' },
-        { nome: 'Ocultar valores', destino: ajudaDoGuia('ocultar-valores'), icone: 'ocultar', texto: 'Esconde os valores em reais da tela e, no celular, pode pedir biometria ao abrir o app.' },
+        { nome: 'Ocultar valores', destino: ajudaDoGuia('ocultar-valores'), icone: 'ocultar', texto: 'Esconde os valores em reais da tela e pode pedir a biometria ou o bloqueio de tela ao abrir o app.' },
         { nome: 'Exportar meus dados', destino: ajudaDoGuia('exportar'), icone: 'exportar', texto: 'Os seus gastos e recebimentos numa planilha (CSV) ou num resumo em PDF, montado no próprio aparelho.' },
       ],
     },

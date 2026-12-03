@@ -1,5 +1,7 @@
 # Assinatura pelas lojas (D-090): App Store e Google Play, com o RevenueCat
 
+> **Parado desde a D-136 (02/12/2026, `STORE_APPS = false`, em `packages/core/src/apps-lojas.ts`):** nada desta compra aparece no app, nem no build de teste. Para voltar: ligar `STORE_APPS`, abrir a compra e pôr os endereços das lojas no site (`scripts/site/config.js`).
+
 A fase 2 da assinatura paga (D-083) no celular. Enzo aprovou em 10/11/2026: a compra é pela própria loja (App Store e Google Play), com o mensal de R$ 29,90 e o Família de R$ 69,90; o RevenueCat confere os recibos das duas lojas e avisa a Clarevo de cada renovação, cancelamento ou reembolso; os 14 dias grátis continuam pela Clarevo, sem cartão. Na web, a assinatura continua pelo Asaas (D-084, `docs/39_ASAAS.md`).
 
 **Plano anual (D-125 e D-127, 26/11/2026):** o anual entra no lançamento, nas lojas como na web: Individual por R$ 269,90 por ano e Família por R$ 629,90 por ano (até 6 pessoas), com os mesmos 14 dias grátis sem cartão e os mesmos recursos. Nas lojas, dois produtos novos, `clarevo_individual_anual` e `clarevo_familia_anual` (seção 4, passos 2, 4 e 6). O código está pronto e fechado pelo mesmo interruptor da compra (`SUBSCRIBE_OPEN`).

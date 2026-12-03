@@ -1,4 +1,5 @@
 import type { GuideGroup } from './types';
+import { STORE_APPS } from '../apps-lojas';
 
 /** Os cinco grupos do guia, na ordem da tela (D-049(1)). */
 export const GUIDE_GROUPS: readonly GuideGroup[] = [
@@ -96,7 +97,7 @@ export const TOUR_CARDS: readonly TourCard[] = [
     lines: [
       'Em Movimentos ficam a lista do mês, as contas a pagar e os cartões.',
       'Quando pagar uma conta, toque em Já paguei.',
-      'No app para celular, você pode ligar um aviso no dia anterior ao vencimento.',
+      STORE_APPS ? 'No app para celular, você pode ligar um aviso no dia anterior ao vencimento.' : 'Use Adicionar ao calendário, em Contas a pagar, para ver os vencimentos.',
     ],
   },
   {
