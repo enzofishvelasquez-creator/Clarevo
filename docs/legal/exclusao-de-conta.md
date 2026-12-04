@@ -1,23 +1,22 @@
-Rascunho preparado pela equipe da Clarevo para revisão jurídica. Não é parecer jurídico.
+# Como excluir a sua conta do Clarevo
 
-# Como excluir a sua conta da Clarevo
+Versão 2. Vigência: [DATA DE VIGÊNCIA].
 
-Vigência: [DATA DE VIGÊNCIA]
-
-Esta página explica como excluir a conta e os dados da Clarevo, aplicativo oferecido por [RAZÃO SOCIAL], CNPJ [CNPJ]. A exclusão é feita por você, dentro do app. Quem não consegue entrar no app pode pedir por e-mail.
+Esta página explica como excluir a conta e os dados do Clarevo, serviço oferecido pela empresa [RAZÃO SOCIAL], CNPJ [CNPJ]. A exclusão é feita por você, dentro do app. Quem não consegue entrar no app pode pedir por e-mail.
 
 ## Antes de excluir
 
 - A exclusão é imediata e não pode ser desfeita. Você perde o acesso na hora.
-- Se quiser guardar uma cópia, exporte os seus dados antes: em Conta, "Exportar meus dados". A exportação leva os seus gastos e recebimentos do Pessoal, em planilha ou PDF, e as compras no cartão à parte. Ela não inclui tudo o que a Clarevo guarda, como metas e contas a pagar em aberto.
+- Se quiser guardar uma cópia, exporte os seus dados antes: em Conta, "Exportar meus dados". A exportação leva os seus gastos e recebimentos do Pessoal, em planilha ou PDF, e as compras no cartão à parte. Ela não inclui tudo o que o Clarevo guarda, como metas e contas a pagar em aberto.
 - Se você é Titular de uma Família com outras pessoas, passe a titularidade ou remova as pessoas antes (veja "E a sua Família?").
-- Se você assinou pela App Store ou pelo Google Play, cancele a assinatura na loja: excluir a conta não cancela a cobrança da loja. A assinatura feita na web é cancelada junto com a conta. Se você é titular de um Plano Família, as outras pessoas da Família deixam de ser cobertas por ele.
+- Se você tem assinatura no cartão, ela é cancelada junto com a conta, e nada mais é cobrado. No Pix, não há o que cancelar. O tempo já pago que sobrar não é devolvido, salvo dentro do prazo do direito de arrependimento: nesse caso, toque antes em "Desistir e receber de volta", em Conta, "Assinatura" ([Termos de Uso](termos-de-uso.md), seção 12).
+- Se você é titular de um Plano Família, as outras pessoas da Família deixam de ser cobertas por ele.
 
 ## Como excluir pelo app
 
-O caminho é o mesmo no iPhone, no Android e na versão web.
+O caminho é o mesmo no computador e no celular, no navegador.
 
-1. Abra o app da Clarevo e entre na sua conta.
+1. Abra o Clarevo e entre na sua conta.
 2. Toque no círculo com as suas iniciais, no canto superior direito. Abre a tela Conta.
 3. Role até o último item, "Excluir minha conta", e toque em "Ver o que é apagado".
 4. Leia a tela. Ela mostra o que é apagado e o que acontece com a sua Família.
@@ -29,16 +28,18 @@ Se a conexão cair na hora da confirmação, o app avisa que não foi possível 
 
 ## O que é apagado?
 
-Tudo o que está no seu Pessoal, de verdade, e não apenas escondido:
+Tudo o que está no seu Pessoal e no seu espaço Negócio, de verdade, e não apenas fora da tela:
 
 - gastos e recebimentos, contas a pagar, gastos fixos, parcelamentos e contas do ano;
-- metas e movimentos, cartões, lançamentos, faturas e notas, orçamento, limite e renda de referência;
-- contas de origem do dinheiro, assinaturas, importações, a revisão dos últimos meses e as respostas do plano de guardar e de "Como você conheceu a Clarevo?";
+- metas e movimentos, investimentos, cartões, lançamentos, faturas e notas, orçamento, limite e renda de referência;
+- bancos e carteira, assinaturas, importações, a revisão dos últimos meses e as respostas do plano de guardar e de "Como você conheceu o Clarevo?";
+- a situação da sua assinatura, os pagamentos por Pix e os pedidos de desistência guardados pelo Clarevo;
 - o histórico de operações e de atividade da sua conta (o rastro técnico);
+- o vínculo com o Telegram, se você o ligou;
 - o seu cadastro: e-mail, nome de apresentação e login;
-- o que o app guardava no aparelho em que você faz a exclusão: preferências, memórias de lojas e nomes, lembretes agendados e o resumo do widget. Em outro aparelho onde a sua sessão ainda esteja aberta, o que ficou lá continua até você sair da conta nele, desinstalar o app ou limpar os dados dele (na versão web, os dados do site no navegador).
+- o que o app guardava no aparelho em que você faz a exclusão: preferências e memórias de lojas e nomes. Em outro aparelho onde a sua sessão ainda esteja aberta, o que ficou lá continua até você sair da conta nele ou limpar os dados do site no navegador.
 
-Apagar um registro isolado, sem excluir a conta, tira o item das listas e dos totais, e ele deixa de aparecer no app. Mas o item não é apagado na hora: a Clarevo o marca como excluído, com a data e quem excluiu, e o valor, a descrição, a data e a categoria continuam guardados por 6 meses; depois, são apagados de vez. Excluir a conta apaga tudo na hora, inclusive esses itens.
+Apagar um registro isolado, sem excluir a conta, tira o item das listas e dos totais, e ele deixa de aparecer no app. Mas o item não é apagado na hora: o Clarevo o marca como excluído, com a data e quem excluiu, e o valor, a descrição, a data e a categoria continuam guardados por 6 meses; depois, são apagados de vez. Excluir a conta apaga tudo na hora, inclusive esses itens.
 
 ## E a sua Família?
 
@@ -53,7 +54,7 @@ Quem sai da Família sem excluir a conta continua nos registros antigos como "ex
 
 ## E o benefício da sua empresa?
 
-Se você tem uma licença ativa, ela termina na hora, e o seu direito ao plano do benefício é apagado. A empresa passa a ver que a licença terminou. O e-mail que a empresa informou no convite continua na licença encerrada, como dado da própria empresa. [A DEFINIR: se esse e-mail deve ser apagado ou anonimizado quando a pessoa exclui a conta]
+Se você tem uma licença ativa, ela termina na hora, e o seu direito ao plano do benefício é apagado. A empresa passa a ver que a licença terminou. O e-mail que a empresa informou no convite continua na licença encerrada, como registro da própria empresa. Se quiser que ele seja apagado, peça pelo e-mail de privacidade.
 
 A empresa nunca vê as suas finanças.
 
@@ -61,27 +62,32 @@ A empresa nunca vê as suas finanças.
 
 - O que você anotou numa Família de outras pessoas, sem o seu nome e sem e-mail (veja "E a sua Família?").
 - O e-mail informado pela empresa, na licença encerrada (veja acima).
-- Cópias de segurança do serviço de banco de dados, que podem guardar dados já apagados por um tempo. [A DEFINIR: prazo, previsto em 7 dias; confirmar no painel] Se uma cópia for restaurada, as contas excluídas depois dela serão excluídas de novo.
-- Registros técnicos de acesso, como o IP, mantidos pela infraestrutura. A Clarevo não cria registros de acesso próprios, os dos serviços têm prazo curto e o registro de auditoria da autenticação pode manter e-mail e IP depois da exclusão. [A DEFINIR: o que guardar, onde e por quanto tempo, frente à guarda de registros de acesso do Marco Civil da Internet, art. 15, e conferir o que cada serviço mantém]
-- O que a lei exigir que guardemos. [A DEFINIR]
+- O registro de acesso exigido pelo Marco Civil da Internet: o identificador da conta, o endereço IP e a data e a hora das entradas no app. Cada registro é guardado por 6 meses, mesmo depois da exclusão, porque a lei obriga, e depois é apagado automaticamente. Ele só é usado para cumprir a lei e atender ordem judicial ([Política de Privacidade](politica-de-privacidade.md), seção 3.5).
+- Os registros técnicos dos fornecedores, como o registro de auditoria da autenticação, com o e-mail e o IP das entradas, pelo prazo de cada um (Política de Privacidade, seção 3.5).
+- As cópias de segurança do banco de dados: uma por dia, guardada por 7 dias. Dados já apagados podem ficar nelas por até 7 dias, até elas serem descartadas.
+- As mensagens que você trocou com o suporte ou com a privacidade, por até 5 anos depois da última mensagem (Política de Privacidade, seção 3.11).
+- Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.
 
-Fora isso, a Clarevo não guarda nada por garantia.
+Fora isso, o Clarevo não guarda nada por garantia.
 
 ## Não consegue entrar no app?
 
 Escreva para [E-MAIL DE PRIVACIDADE], do e-mail cadastrado na sua conta, com o assunto "Excluir minha conta". Não envie senha, documentos nem dados financeiros.
 
-- Como confirmamos que o pedido é seu: [A DEFINIR: forma de confirmar a identidade] [PROPOSTA: respondemos ao e-mail cadastrado com um pedido de confirmação, sem pedir documentos.]
-- Prazo para atender: [A DEFINIR].
-- Se você não tem mais acesso ao e-mail cadastrado: [A DEFINIR].
+- Como confirmamos que o pedido é seu: respondemos ao e-mail cadastrado na conta e pedimos que você confirme o pedido por ele, sem pedir documentos.
+- Prazo para atender: até 15 dias depois da sua confirmação.
+- Se você não tem mais acesso ao e-mail cadastrado: escreva de outro endereço, dizendo qual é o e-mail da conta. Para confirmar que a conta é sua, pedimos informações que só quem usa a conta sabe, como o nome de apresentação, quando ela foi criada e o nome de uma Família ou de um banco ou carteira que você cadastrou. Só se ainda houver dúvida séria pedimos um documento, e apagamos a cópia depois da confirmação.
 - O resultado é o mesmo da exclusão pelo app, inclusive o que continua (veja acima). Se você é Titular com outras pessoas na Família, precisamos que a titularidade seja passada antes.
 - O pedido é gratuito.
 
 ## Outros pedidos sobre os seus dados
 
-Para acesso, correção ou outros direitos previstos na LGPD, veja a Política de Privacidade ou escreva para [E-MAIL DE PRIVACIDADE].
+Para acesso, correção ou outros direitos previstos na LGPD, veja a [Política de Privacidade](politica-de-privacidade.md) ou escreva para [E-MAIL DE PRIVACIDADE].
 
 ## Contato
 
-[RAZÃO SOCIAL], CNPJ [CNPJ], [ENDEREÇO].
-Privacidade: [E-MAIL DE PRIVACIDADE]. Suporte: [E-MAIL DE SUPORTE]. Endereço do serviço: [DOMÍNIO].
+- Empresa: [RAZÃO SOCIAL], CNPJ [CNPJ].
+- Endereço: [ENDEREÇO].
+- Privacidade: [E-MAIL DE PRIVACIDADE].
+- Suporte: [E-MAIL DE SUPORTE].
+- Endereço do serviço: [DOMÍNIO].

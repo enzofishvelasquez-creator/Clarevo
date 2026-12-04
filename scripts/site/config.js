@@ -54,8 +54,9 @@ const URL_ENTRAR = `${URL_APP}/entrar`;
  * `indexar`: se o site entra na busca antes dos textos legais finais (D-131); as páginas com marcador pendente ficam de fora mesmo assim.
  * `noticiasLigadas`: se a lista de notícias (`noticias/index.html`, D-117) já mostra notícias. Desligada, a página só diz "Em breve" e os
  * links das fontes, então fica com `noindex` e fora do sitemap. Ligue junto com a variável NOTICIAS=ligado no painel da Cloudflare.
- * `prazoDeResposta`: o prazo de resposta do atendimento que a equipe consegue cumprir sempre (por exemplo, "até 1 dia útil, de segunda a
- * sexta"). Vazio, nenhuma página promete prazo; preenchido, entra em Sobre e em Suporte. Decisão do Enzo (pergunta do estudo de 25/11).
+ * `prazoDeResposta`: o prazo de resposta do atendimento que a equipe consegue cumprir sempre. Vazio, nenhuma página promete prazo;
+ * preenchido, entra em Sobre, em Suporte e na pergunta "Como falo com o suporte?" do início. Desde 04/12/2026 (D-138, decisão do Enzo:
+ * "Até 2 dias úteis"), é o mesmo prazo dos Termos de Uso (seção 13), e `textos-legais.test.ts` confere que os dois não se separam.
  * Para testar outro estado sem mudar este arquivo: `node scripts/gerar-site.js --estado <arquivo.json>` (as chaves do JSON trocam as daqui).
  * Só o JSON do `--estado` (os testes) aceita também `simularAssinaturaAberta: true`, para ver o site lançado antes de a assinatura abrir;
  * a geração avisa e o `--final` recusa. Aqui ela não é aceita: a assinatura aberta vem só do núcleo.
@@ -73,8 +74,13 @@ const ESTADO_DO_PRODUTO = {
   // pelo Clarevo, entram na busca nos dois casos.
   noticiasLigadas: false,
   lojas: { appStore: '', googlePlay: '' },
-  prazoDeResposta: 'até 1 dia útil, de segunda a sexta',
+  prazoDeResposta: 'até 2 dias úteis',
 };
+/**
+ * O prazo de resposta completa aos pedidos sobre dados pessoais (D-138, 04/12/2026; LGPD, art. 19, II): o da Política de Privacidade
+ * (seção 12) e da página de exclusão de conta, repetido em Suporte. `textos-legais.test.ts` confere que a Política diz o mesmo.
+ */
+const PRAZO_DOS_PEDIDOS_DE_DADOS = '15 dias';
 /** A página oficial da NR-1 no site do Ministério do Trabalho e Emprego (D-068): a fonte do bloco "Bem-estar financeiro e a NR-1", em Para empresas. Endereço achado na busca de 25/10/2026 (título "Norma Regulamentadora No. 1 (NR-1)"). */
 const URL_NR1 = 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1';
 /** Fontes do site: o corpo (500), o negrito (700) e os títulos (800). Subconjuntos Latin do app, com a licença OFL. */
@@ -185,6 +191,7 @@ module.exports = {
   URL_CRIAR_CONTA,
   URL_ENTRAR,
   ESTADO_DO_PRODUTO,
+  PRAZO_DOS_PEDIDOS_DE_DADOS,
   URL_NR1,
   PESOS_FONTE,
   MARCADORES,

@@ -1,6 +1,8 @@
-Rascunho preparado pela equipe da Clarevo para revisão jurídica. Não é parecer jurídico.
+Preparado pela equipe do Clarevo para a revisão jurídica. Não é parecer jurídico.
 
 # Resumo para a revisão jurídica
+
+**Situação em 04/12/2026 (D-138).** Os Termos de Uso, a Política de Privacidade e a página de exclusão de conta foram fechados na Versão 2 e são publicados antes da revisão, por decisão do Enzo, que aceitou o risco; a revisão jurídica é recomendada em até 90 dias depois da publicação. Cada uma das 76 perguntas está fechada, com a resposta adotada, na **seção q**, no fim deste documento: é por ela que a revisão começa, confirmando ou corrigindo cada resposta. As seções a a p ficam como registro do que foi perguntado em cada data, com o produto e a redação daquela data (inclusive a marca no feminino, usada de 25/10 a 30/11/2026, e as lojas de aplicativos, que saíram com a D-136). Onde elas divergem da seção q ou dos textos da Versão 2, valem a seção q e os textos.
 
 21/10/2026. Tudo abaixo foi conferido no código e nas decisões do produto nessa data. Onde documento e código divergem, vale o código, e a divergência está na seção d. O que não está decidido aparece como [A DEFINIR] nos textos e vira pergunta na seção e. Para cada pergunta, trazemos a nossa proposta: basta confirmar ou corrigir.
 
@@ -95,6 +97,8 @@ Rascunho preparado pela equipe da Clarevo para revisão jurídica. Não é parec
 ## f) O que pedimos e o que não precisa
 
 **Pedimos:** responder as 25 perguntas da seção e e as das seções h a k (26 a 40); revisar e corrigir a política, os termos, a página de exclusão, os pontos do contrato, a minuta do contrato com empresas e o plano de trabalho do piloto; resolver o que é [A DEFINIR] jurídico; indicar quais ajustes viram trabalho de produto (aceite no cadastro, rotina de eliminação, registro de acesso interno). Uma rodada de ajustes depois da nossa resposta.
+
+**Atualizado em 04/12/2026 (D-138).** O Enzo decidiu publicar os textos sem esperar a revisão. O pedido continua o mesmo, mas a revisão passa a ser posterior: para cada pergunta, a seção q traz a resposta adotada, e basta confirmar ou corrigir. O que a revisão corrigir entra numa versão nova dos textos, com o aviso de 30 dias.
 
 **Não precisa:** escrever os textos do zero; redigir a minuta do contrato com empresas do zero (desde 26/10/2026 ela existe, seção k); parecer sobre integração bancária, cobrança ou inteligência artificial (fora do ciclo atual); revisar código; preencher as declarações das lojas (a equipe preenche e ajusta ao que for decidido); redigir o conteúdo do site.
 
@@ -363,3 +367,102 @@ Os textos jurídicos citam as lojas nestes trechos:
 |---|---|---|
 | 76 | Lançamento só pela web: lojas nos textos e a trava por biometria na web | A versão final dos Termos e da Política para o lançamento |
 
+## q) Respostas adotadas em 04/12/2026 (D-138)
+
+Em 04/12/2026, o Enzo decidiu publicar os textos sem esperar a revisão (decisão D5), e a equipe fechou as 76 perguntas. **Todas as perguntas abaixo estão fechadas em 04/12/2026, na D-138.** Em cada uma, "Adotado" é o que os textos da Versão 2 dizem ou o que o produto faz; "Enzo" é o que depende de conferência em painel, do contador ou de um passo dele (com o número da seção C de `pendencias-do-lancamento.md`); "Fora dos textos" é o que não muda os Termos nem a Política e continua para a revisão, sem bloquear o lançamento. Na dúvida, a equipe escolheu a resposta mais protetora para quem usa o Clarevo. Os artigos de lei citados não foram conferidos no texto oficial neste ambiente.
+
+Onde a resposta adotada difere da proposta feita na pergunta: a pergunta de origem ficou no legítimo interesse, e não no consentimento (34); as lojas e o RevenueCat saíram dos textos, em vez de ficarem como "quando o app estiver nas lojas" (76); o prazo do suporte é "até 2 dias úteis", e não 1 (68); as cópias de segurança não prometem refazer exclusões (41); as versões anteriores são enviadas a pedido, em vez de publicadas por inteiro (pendência A16); e entraram duas garantias que não estavam nas propostas: a devolução proporcional para quem não concorda com uma mudança que reduza direitos durante um período pago e a devolução do período pago se o serviço acabar (Termos, seção 8).
+
+**Privacidade e dados (seção e)**
+
+- **1. Pequeno porte.** Adotado: o Clarevo se trata como agente de pequeno porte, sem tratamento de alto risco, e reavalia com o crescimento. Os prazos prometidos nos textos não usam nenhuma vantagem do pequeno porte, e há encarregado nomeado.
+- **2. Encarregado.** Adotado: o Enzo é o encarregado (decisão D10), pelo e-mail de privacidade (Política, seção 1). Enzo: ato de nomeação por escrito e datado (C11).
+- **3. Guarda do que foi excluído.** Adotado: itens excluídos, Família encerrada e espaço Negócio encerrado são apagados de vez em 6 meses, pela rotina diária; o rastro técnico sai com a conta (Política, seções 3.5 e 11).
+- **4. Marco Civil, art. 15 (aplicação).** Adotado: aplicável. O Clarevo passa a guardar o próprio registro de acesso por 6 meses (pergunta 18). Enzo: o registro no ar na vigência (C16) e o registro de auditoria da autenticação (C2).
+- **5. Cópias de segurança.** Adotado: uma cópia por dia, guardada por 7 dias, só para recuperar o serviço (Política, seção 11; exclusão de conta), sem prometer refazer exclusões (pergunta 41). Enzo: conferir no Supabase (C1).
+- **6. "Pessoa que saiu".** Adotado: como está, e informado (Termos, seção 5; exclusão de conta). O primeiro nome de quem saiu sem excluir a conta sai a pedido, pelo direito de eliminação (Política, seção 12).
+- **7. Papel da empresa.** Adotado: o Clarevo é controlador. O e-mail do convite é tratado no legítimo interesse de oferecer o benefício contratado (Política, seção 6), fica na licença encerrada e sai a pedido, pelo e-mail de privacidade (exclusão de conta). Não há anonimização automática.
+- **8. Canal e prazo.** Adotado: o e-mail de privacidade, com resposta completa em até 15 dias do recebimento (art. 19, II), confirmação pelo e-mail cadastrado e documento só com dúvida séria, apagado depois (Política, seção 12). A página Suporte repete o prazo.
+- **9. Transferência internacional.** Adotado: a Política, seção 8, diz o país de cada fornecedor e a base: as cláusulas-padrão da ANPD quando o contrato do fornecedor as traz (art. 33, II, b) e a execução do contrato com a pessoa (art. 33, IX). Google e Sentry saíram, porque não recebem dados no lançamento só na web. Enzo: guardar os contratos de tratamento e ver se trazem as cláusulas da ANPD (C7).
+- **10. Bases legais.** Adotado: a Política, seção 6 (resumo na pendência B1). Difere da proposta só na pergunta de origem (34).
+- **11. Dados de terceiros.** Adotado: anotar dados de outras pessoas só o necessário (Termos, seção 7; Política, seção 3.2), sem aviso ao terceiro.
+- **12. Idade mínima.** Adotado: 18 anos, pela frase do cadastro (Termos, seção 3; Política, seção 14).
+- **13. Boleto e Pix copia e cola.** Adotado: o código do boleto não é guardado (Política, seção 4); o Pix copia e cola não é tratado.
+- **14. Acesso da equipe.** Adotado: quatro situações (pedido da pessoa, lei ou ordem judicial, incidente ou uso que ponha outras pessoas em risco, falha técnica sem outro caminho), sempre o mínimo (Política, seção 7), com a regra interna em `regra-de-acesso-a-dados.md`. A Política também diz o que a equipe vê no painel do serviço de pagamento (seção 3.9). Trabalho de produto: o texto de "Quem vê estes dados?" no app cita só duas das quatro situações e precisa acompanhar a Política.
+- **15. Responsabilidade e foro.** Adotado: os Termos não excluem responsabilidade (seção 9), e o foro é o do domicílio da pessoa (CDC, art. 101, I), também para ação proposta pelo Clarevo (seção 14). O foro com as empresas fica no contrato com elas.
+- **16. Fim do benefício.** Adotado: 30 dias de acesso pleno e, depois, o acesso da própria pessoa (assinatura, Plano Família de outra pessoa ou só ver e exportar), sem apagar nada (Termos, seção 6).
+- **17. Divulgações específicas.** Adotado: a Política, seção 5, diz que a página da Secretaria de Fazenda abre direto no navegador e que a leitura de códigos usa o leitor do navegador ou um leitor servido pelo próprio endereço do Clarevo. O ML Kit saiu, porque não há app de Android no lançamento.
+- **18. Marco Civil (o que guardar).** Adotado: o identificador da conta, o IP e a data e a hora (UTC) de cada abertura do app com a sessão aberta, no máximo uma vez por hora, por 6 meses, também depois da exclusão da conta, só para cumprir a lei e atender ordem judicial, sem a porta de origem (Política, seções 3.5, 11 e 13). Enzo: C2 e C16.
+- **19. Cloudflare na frente do Supabase.** Adotado: a Política diz que as requisições ao banco podem passar pela rede da Cloudflare, e a transferência internacional inclui a Cloudflare (seção 8). Enzo: conferir a lista de suboperadores (C6).
+- **20. Termos, cláusula 4.** Adotado: mantida.
+- **21. Termos, cláusula 8.** Adotado: mudança só por melhoria, segurança, lei ou limite técnico, com 30 dias de aviso; quem não concorda pode exportar e excluir a conta e, num período pago, pedir a devolução proporcional; se o serviço acabar, devolução do período pago que não puder ser usado.
+- **22. Termos, cláusula 9.** Adotado: o Clarevo responde pelos fornecedores que escolhe, inclusive o serviço de pagamento, e não pelo que a pessoa contrata por conta própria (internet, aparelho, navegador, Telegram).
+- **23. Termos, cláusula 10.** Adotado: mantida.
+- **24. Incidente.** Adotado: aviso à ANPD e às pessoas afetadas em até 3 dias úteis depois de saber que o incidente atingiu dados pessoais, com o que houve, os dados, os riscos e o que fazer, e registro de cada incidente por pelo menos 5 anos (Política, seção 13; Resolução CD/ANPD nº 15/2024). O aviso às empresas clientes fica no contrato com elas.
+- **25. Aceite.** Adotado: a frase acima de "Criar conta", sem caixa de seleção, com a versão e a data guardadas (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6).
+
+**Site, pergunta de origem e NR-1 (seções h, i e j)**
+
+- **26 a 29 e 33. Formulário de contato e Novidades por e-mail.** Fora dos textos: os dois estão desligados, e as seções estão guardadas em `politica-trechos-desligados.md` (pendência A14). As respostas são necessárias antes de ligar qualquer um deles. Para as mensagens que chegam por e-mail, vale a Política, seção 3.11: até 5 anos depois da última mensagem.
+- **30. Transferência (Resend e Brevo).** Adotado: o Resend está na seção 8, com a transferência da pergunta 9. O Brevo não é usado.
+- **31. Estatísticas da Cloudflare.** Adotado: a Política, seção 10, cita as estatísticas do painel, sem script nem cookie, no legítimo interesse, e os cookies técnicos de segurança da Cloudflare. Enzo: C5.
+- **32. Marca e kit de imprensa.** Fora dos textos: o kit continua como está, e a regra é revista quando houver registro no INPI.
+- **34. Pergunta de origem e contagens.** Adotado: (a) legítimo interesse, e não consentimento: a pergunta é opcional, tem "Prefiro não dizer" e "Agora não", serve só para contar, e a pessoa pode mudar a resposta ou pedir que seja apagada (Política, seções 3.6 e 12); assim o tratamento não depende da prova de um consentimento que o app não registra à parte; (b) as contagens são tratadas como dado pessoal agregado, no legítimo interesse (seção 3.7); (c) a regra de esconder de 1 a 4 fica; (d) sim; (e) sem objeto, sem lojas.
+- **35. NR-1 em Para empresas.** Fora dos textos: a página Para empresas não muda com a D-138 e continua para a revisão.
+
+**Contrato com empresas e piloto (seção k)**
+
+- **36 a 40. Minuta, responsabilidade, preço, assinatura e acordo com órgão público.** Fora dos textos: as minutas continuam como rascunho, e a D-138 não as muda.
+- **41. Cópias e exclusão refeita.** Adotado: o caminho (b). A Política diz só que dados apagados podem ficar nas cópias por até 7 dias, sem prometer refazer exclusões.
+- **42. WhatsApp.** Sem objeto: fora do lançamento e do texto (pendência A15).
+- **43. Foto da meta.** Adotado: a Política, seção 3.2, e o aviso na tela.
+- **44. Holerite, boleto e imagem.** Adotado: a Política, seções 4 e 5. Na web, o reconhecimento de texto é do Tesseract, servido pelo próprio endereço do Clarevo; Apple Vision e ML Kit saíram, porque não há app nativo no lançamento.
+- **45. Telegram.** Adotado: (a) o Telegram é um serviço que a pessoa escolhe usar, pelas regras dele, sem contrato com o Clarevo (Política, seções 3.8 e 8); (b) a transferência acontece porque a pessoa escolhe falar com o Clarevo pelo Telegram (art. 33, IX); (c) como está.
+- **46. Inova Simples nas lojas.** Sem objeto no lançamento só na web. O regime e o limite de faturamento ficam com o contador (decisão D2).
+- **47. Assinatura paga.** Adotado: (a) sem objeto, sem lojas; na web, a desistência é pelo botão (pergunta 74); (b) a tela de compra mostra o preço, a renovação, como cancelar e os links dos textos antes do pagamento (Termos, abertura e seção 12); (c) 30 dias de aviso, no app e por e-mail, antes da renovação com o preço novo, que não vale para o período já pago; (d) sim, com a exclusão da conta e as ações que continuam possíveis listadas nos Termos; (e) o Plano Família na seção 12; (f) com o contador (C9): os Termos dizem só que o preço é o valor total e que cada pagamento tem o documento fiscal.
+- **48. RevenueCat.** Sem objeto: saiu dos textos (pendência B16).
+- **49. Investimentos.** Adotado: (a) a frase da Política, seção 3.2, com a mesma base dos outros registros. Fora dos textos: (b), a leitura pela CVM, continua para a revisão, com os avisos das telas.
+- **50. Sentry.** Sem objeto: o relatório de falhas existe só no app nativo, que não está no lançamento, e saiu da Política.
+- **51. Pix.** Adotado: a Política, seção 3.9, e os Termos, seção 12: sem renovação, cada pagamento vale um mês ou 12 meses, o próximo pode ser pago nos últimos 10 dias do mês ou nos últimos 30 dias do ano, e cada pagamento abre o seu prazo de desistência.
+- **52. Níveis.** Adotado: (a) a Política, seção 3.10, no legítimo interesse (seção 6); (b) nada a mais no texto; o aviso antes da queda continua no app.
+- **53. Ficha ampliada dos investimentos.** Adotado: (c) a Política, seção 3.2, como está. Fora dos textos: (a) e (b) continuam para a revisão, com os avisos das telas.
+
+**Indicadores, notícias e versão (seção l)**
+
+- **54 a 58 e 60. Linha editorial, CVM, notícias, textos oficiais, ODbL e retrato da carteira.** Fora dos textos: o site e o app continuam como estão, e a página de notícias continua desligada até a resposta.
+- **59. Newsletter, medição e widgets.** Adotado: a Política, seção 10, continua dizendo que o site não tem newsletter ligada, script de análise nem recurso de terceiros. Ligar qualquer um pede versão nova.
+- **61. Versão da política.** Adotado: tudo entra na Versão 2, com novo aceite (decisão D6). A Versão 1 fica registrada em `versoes.md` como a versão preliminar aceita desde 05/11/2026.
+- **62. Espaço Negócio e versão.** Adotado: (a) na Versão 2; (b) os lançamentos do negócio seguem a base e os prazos dos outros registros, sem pedir dado da empresa (Política, seção 3.3a); (c) os Termos dizem que o Clarevo não faz contabilidade nem cálculo de impostos e não substitui quem cuida dos impostos do negócio (seção 1), e que a pessoa anota dados de outras pessoas só o necessário e responde pelos do negócio (seção 7).
+
+**Plano anual, Negócio, site e venda na web (seção m)**
+
+- **63. Plano anual nos textos.** Adotado: a redação proposta, só com a web, nos Termos, seção 12, e na Política, seção 3.9, na Versão 2.
+- **64. Anual: desistência, cancelamento, preço e teste.** Adotado: (a) devolução integral nos dois meios, pelo botão "Desistir e receber de volta" na tela Assinatura, com confirmação na tela, ou pelo suporte; (b) sem devolução proporcional depois dos 7 dias, dito antes da compra e nos Termos, salvo a mudança que reduza direitos e o fim do serviço (Termos, seção 8); (c) sem objeto, sem lojas; (d) 30 dias de aviso de preço, no app e por e-mail; o aviso antes da renovação do anual sem mudança de preço fica como boa prática para depois; (e) só web, sem diferença entre canais; (f) sim.
+- **65. Espaço Negócio: tipo, limite do MEI, a receber, nota e quem pagou.** Adotado: (a) a leitura (2): para os nomes de clientes e de outras pessoas anotados para a atividade do negócio, quem decide é a pessoa, e o Clarevo os trata em nome dela (Política, seções 1 e 3.3a; Termos, seção 7); (b) a dica na tela, sem aviso ao terceiro; (c) sim; (d) os textos das telas como estão; a data da regra na tela fica como trabalho de produto; (e) a redação proposta para a seção 3.3a, na Versão 2.
+- **66. Negócio com outras pessoas e Contabilidade (Plus).** Fora dos textos: o Plus continua desligado. A redação proposta entra numa versão nova, com o aviso de 30 dias, antes de abrir o Plus.
+- **67. Endereço publicado.** Adotado: o endereço do cartão CNPJ, publicado (decisão D1), na linha "Endereço:" dos três textos e no site. Enzo: preencher o valor no dia (C12).
+- **68. Prazo de resposta.** Adotado: "até 2 dias úteis" (decisão D3), nos Termos, seção 13, em Sobre, em Suporte e na pergunta "Como falo com o suporte?" do site; Suporte separa os pedidos sobre dados, com resposta completa em até 15 dias; cancelar e desistir não dependem do suporte. Enzo: resposta automática que confirma o recebimento (C10).
+- **69. Perguntas frequentes e "Em breve".** Adotado: (a) manter, porque os preços mostrados são os da abertura e "Em breve" some quando a compra abre; (b) sem ajuste.
+- **70. Faixa de confiança e rodapé.** Fora dos textos jurídicos: o site segue as decisões dele (D-137), sem mudança na D-138.
+- **71. Decreto do SAC.** Adotado: (a) tratado como não aplicável, porque o Clarevo não presta serviço regulado pelo Poder Executivo federal, com a ressalva de que o texto do decreto não foi conferido; (b) mesmo assim: cancelamento sozinho, na hora, no mesmo lugar da compra; desistência pelo botão, com confirmação na tela; prazo de resposta publicado; e resposta automática no e-mail (C10). O comprovante por e-mail do cancelamento e da desistência fica como trabalho de produto.
+- **72. Venda na web antes das lojas.** Superada pela D-136 (só web). (a) Sim, a Versão 2 não tem nenhum ponto em aberto. (b) O regime e o limite do Inova Simples ficam com o contador (decisão D2); quem já testa ganha 14 dias a partir do início da cobrança, vê o aceite da Versão 2 no app e recebe o e-mail de fim do teste (C13 e C15); a desistência abre junto com a compra (C14); o endereço e o canal estão nas perguntas 67 e 68.
+
+**Aviso de fim do teste e desistência (seção n)**
+
+- **73. Aviso de fim do teste por e-mail.** Adotado: (a) execução de contrato (Política, seção 6); (b) sim, como comunicação de serviço, sem propaganda; (c) a frase proposta, na Política, seção 3.9; (d) 6 meses; (e) em parte. Enzo: ligar o envio (C13) e desligar o rastreamento no Resend (C3).
+- **74. Desistência em 7 dias pela web.** Adotado: (a) como proposto; (b) até o fim do 7º dia seguinte, sem extensão; (c) a confirmação na tela, na hora, com data e hora, e a resposta automática do suporte para o pedido feito por e-mail (C10); (d) sim para o Pix, não para a renovação do cartão; (e) sem limite; (f) o pedido sai com a conta, e o Asaas guarda o registro da devolução (Política, seção 3.9); (g) sim; (h) até 5 dias úteis, nos Termos (Enzo: C17); (i) sim: os Termos e a página de exclusão lembram de desistir antes de excluir a conta; o lembrete na própria tela de exclusão fica como trabalho de produto; (j) os textos das telas ficam como estão no código.
+
+**Marca e lançamento só na web (seções o e p)**
+
+- **75. A marca no masculino.** Adotado: (a) aplicada nos quatro textos; (b) entra na Versão 2, que já pede novo aceite por outros motivos; (c) a razão social e o CNPJ não mudam; nos textos, "a empresa [RAZÃO SOCIAL]".
+- **76. Lojas nos textos e biometria na web.** Adotado: (a) diferente da proposta, os trechos das lojas e do RevenueCat saíram, para os textos não descreverem uma forma de pagamento que não existe; a Política diz que o Clarevo não tem app nas lojas e que será atualizada antes, se passar a ter (seção 2); (b) a frase proposta, na Política, seção 9; (c) nenhum cuidado novo: a regra da web vale para toda venda.
+
+| Pergunta | Situação em 04/12/2026 | O que ainda falta |
+|---|---|---|
+| 1 a 25 | Fechadas na Versão 2 | Enzo: C1, C2, C6, C7, C11 e C16 |
+| 26 a 35 | Fechadas; 26 a 29, 32, 33 e 35 fora dos textos | Respostas antes de ligar o formulário e as Novidades |
+| 36 a 53 | Fechadas; 36 a 40 e parte de 49 e 53 fora dos textos | Enzo: C9 (contador) |
+| 54 a 62 | Fechadas; 54 a 58 e 60 fora dos textos | Nada para o lançamento |
+| 63 a 72 | Fechadas; 66 e 70 fora dos textos | Enzo: C9, C10, C12, C13, C14 e C15 |
+| 73 e 74 | Fechadas | Enzo: C3, C10, C13, C14 e C17 |
+| 75 e 76 | Fechadas | Nada |

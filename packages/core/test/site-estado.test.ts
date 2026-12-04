@@ -114,12 +114,6 @@ const EXCECOES: { arquivo: RegExp; trecho: string | null; porque: string }[] = [
     trecho: NOTICIAS_TEXT.emBreve,
     porque: 'O "Em breve" das notícias de fontes públicas (D-117) é de outro interruptor, NOTICIAS no painel da Cloudflare, e não do lançamento do app.',
   },
-  {
-    arquivo: /^privacidade\.html$/,
-    trecho: 'previsto para o lançamento',
-    porque:
-      'Texto jurídico de docs/legal (o Sentry "previsto para o lançamento"): não fala de fase de testes nem do acesso, e só muda numa nova versão revisada pelo advogado (A16), fora do gerador; está na lista do dia do lançamento em docs/22_SITE.md, seção 19.1.',
-  },
 ];
 
 /** D-128: texto de fase de testes, ou a demonstração como chamada. Nunca, em nenhum dos dois estados. */

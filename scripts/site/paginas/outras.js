@@ -1,7 +1,7 @@
 'use strict';
 /** Sobre, Suporte (a página de contato que as lojas citam), as páginas legais (de `docs/legal`) e a 404. */
 const path = require('node:path');
-const { PAGINAS_LEGAIS, MAPA_LINKS_SITE, SITE_SRC } = require('../config');
+const { PAGINAS_LEGAIS, MAPA_LINKS_SITE, SITE_SRC, PRAZO_DOS_PEDIDOS_DE_DADOS } = require('../config');
 const { esc, emLinha, contexto, markdownParaHtml, separarTitulo, textoPuro } = require('../texto');
 const { rel } = require('../util');
 const { montarPagina, marcadoresEmHtml, colunaTexto, bloco, listaDeAtalhos } = require('../modelo');
@@ -14,7 +14,7 @@ const { ligado } = require('../formularios');
  * Clarevo existe (o texto que estava em "Bem-estar financeiro, com apoio prático", na página inicial, com a voz da empresa), o que guia o
  * produto, como o Clarevo ganha dinheiro (a assinatura e o benefício pago por empresas, e nada de anúncio, venda de dados ou indicação de
  * produto), como pensamos o produto, os dados da empresa e os canais. O prazo de resposta só aparece quando `ESTADO_DO_PRODUTO.prazoDeResposta`
- * (`config.js`) estiver preenchido: nenhum documento do Clarevo tem um prazo combinado (a política diz "Prazo de resposta: [A DEFINIR]").
+ * (`config.js`) estiver preenchido; desde a D-138 (04/12/2026), é o mesmo dos Termos de Uso, seção 13.
  * "Sede: [ENDEREÇO]" (e não "com sede em [ENDEREÇO]"): com o endereço publicado, "Rio de Janeiro, RJ", a frase antiga lia "com sede em Rio
  * de Janeiro", e o certo seria "no Rio de Janeiro"; com o rótulo, a frase fica certa com a cidade ou com o endereço completo.
  */
@@ -116,7 +116,7 @@ function paginaSuporte({ valores, estado = { prazoDeResposta: '' } }) {
 <h2 id="contato">Como falar com o suporte</h2>
 <ul>
 <li>Suporte do app: [E-MAIL DE SUPORTE]</li>
-<li>Dúvidas sobre dados pessoais (acesso, correção e exclusão): [E-MAIL DE PRIVACIDADE]</li>
+<li>Dúvidas e pedidos sobre dados pessoais (acesso, correção e exclusão): [E-MAIL DE PRIVACIDADE], com resposta completa em até ${PRAZO_DOS_PEDIDOS_DE_DADOS}, como diz a Política de privacidade</li>
 <li>Responsável pelo Clarevo: [RAZÃO SOCIAL], CNPJ [CNPJ]</li>
 <li>Sede: [ENDEREÇO]</li>
 ${estado.prazoDeResposta ? `<li>Prazo de resposta: ${esc(estado.prazoDeResposta)}</li>\n` : ''}</ul>
