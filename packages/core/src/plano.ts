@@ -421,7 +421,9 @@ export const SUBSCRIPTION_SCREEN_TEXT = {
   benefits: [
     { icon: 'registros', text: 'Gastos, recebimentos e contas a pagar' },
     { icon: 'metas', text: 'Metas e a aba Investir, com o CDI e o IPCA' },
-    { icon: 'lembretes', text: 'Lembretes, cartões e a fatura de cada mês' },
+    // QA de 04/12/2026 (D-136): sem os apps das lojas, a web não tem lembretes; os vencimentos vão para o calendário ("Adicionar ao
+    // calendário", em Contas a pagar). Com os apps, como antes.
+    STORE_APPS ? { icon: 'lembretes', text: 'Lembretes, cartões e a fatura de cada mês' } : { icon: 'calendario', text: 'Cartões, a fatura de cada mês e os vencimentos no calendário' },
     { icon: 'analises', text: 'Seu mês em 30 segundos, a Evolução e as Análises' },
     { icon: 'familia', text: `Plano Família: até ${FAMILY_MAX_PEOPLE} pessoas na mesma assinatura` },
   ] as const,

@@ -2033,8 +2033,12 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     const assinatura = cartao('Assinatura e pagamento');
     expect(politica).toContain('A situação do seu acesso: o plano (Individual ou Família), o período (mensal ou anual), até quando ele vale, a forma de pagamento (cartão ou Pix)');
     expect(politica).toContain('Número do cartão, código de segurança, validade, dados do Pix, CPF ou endereço de cobrança. Esses dados ficam com o Asaas, pelas regras dele e da lei.');
-    expect(assinatura).toContain('A situação do seu acesso: o plano, até quando ele vale, por onde foi assinado e um resumo matemático que identifica a assinatura.');
-    expect(assinatura).toContain('Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.');
+    // QA de 04/12/2026 (D-136): sem loja com endereço (o site de agora), toda assinatura é na web, e o cartão diz o mesmo que a política: a
+    // forma de pagamento (cartão ou Pix), não "por onde foi assinado", e os dados de pagamento só com o serviço de pagamento; com loja, como
+    // antes (site-estado.test).
+    expect(assinatura).toContain('A situação do seu acesso: o plano, o período (mensal ou anual), até quando ele vale, a forma de pagamento (cartão ou Pix) e um resumo matemático que identifica a assinatura.');
+    expect(assinatura).toContain('Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com o serviço de pagamento, pelas regras dele.');
+    expect(assinatura).not.toMatch(/loja|por onde/);
     // Anotar por mensagem: a seção 3.8 (opcional; só resumos; nunca o texto, o nome nem o usuário).
     const mensagem = cartao('Anotar por mensagem (opcional)');
     expect(politica).toContain('**Não guardamos o texto das mensagens, o seu nome nem o seu usuário no Telegram.**');
@@ -2045,6 +2049,13 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(mensagem).toContain('Ao desligar, o vínculo é apagado na hora.');
     // A regra vigente do site: nada de preço, "grátis", "14 dias" nem convite a assinar ou cadastrar.
     expect(h).not.toMatch(/R\$\s?\d|gr[áa]tis|14 dias|teste gratuito|assine|cadastre-se|por m[êe]s/i);
+    // Dados técnicos (D-138, Política da Versão 2, seção 3.5): o registro de acesso do Marco Civil, numa frase só, com o que guarda, de
+    // quanto em quanto tempo, para quê e por quanto tempo, também depois da exclusão.
+    const tecnicos = cartao('Dados técnicos');
+    expect(tecnicos).toContain('Quando você exclui a conta, o rastro técnico dela é apagado junto.');
+    expect(tecnicos).toContain(
+      'Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado.',
+    );
     expect(guardamos.match(/<article class="cartao">/g)).toHaveLength(8);
   });
 

@@ -9,14 +9,17 @@ fontes:
   - Segurança e privacidade | seguranca.html
   - Para empresas | empresas/index.html
   - Política de privacidade | privacidade.html
+  - A versão web no celular | web.html
 ---
+> **Atualização de 02/12/2026:** o Clarevo é lançado na versão web, no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app ([veja como](web.html)). Por enquanto, sem aplicativos na App Store e no Google Play. Por isso, dois trechos deste texto mudaram, com o que diziam antes marcado logo abaixo deles.
+
 O Clarevo é uma solução de bem-estar financeiro para pessoas e empresas, apoiada por um aplicativo de finanças pessoais e da família. Cuidar da vida financeira faz parte de cuidar de você. No app, você anota o que recebe e o que paga, e ele mostra quanto entrou, quanto saiu e quanto ainda vai vencer, cada coisa separada da outra.
 
 ## O que dá para fazer
 
 - Ver o mês no Resumo: Recebido, Pago, a diferença entre os dois e o que ainda falta pagar, com a explicação de cada número.
 - Anotar um gasto ou um recebimento em poucos toques, ou ler uma nota fiscal pelo QR Code.
-- Acompanhar contas a pagar, gastos fixos, parcelamentos e contas do ano, como IPVA e IPTU, com lembretes no celular.
+- Acompanhar contas a pagar, gastos fixos, parcelamentos e contas do ano, como IPVA e IPTU, e levar os vencimentos para o calendário do celular ou do computador. *Mudou em 02/12/2026. Antes, dizia: "com lembretes no celular".*
 - Anotar compras no cartão de crédito e ver a fatura e o limite usado.
 - Guardar para metas e para a reserva de imprevistos, com um plano de guardar em etapas.
 - Aprender o essencial sobre juros, taxas e contas do dia a dia, em textos curtos com fonte e data de revisão.
@@ -30,7 +33,9 @@ O Clarevo não é banco e não guarda o seu dinheiro. Não movimenta dinheiro, n
 
 ## Onde usar
 
-A versão web já funciona no navegador. Os aplicativos para iPhone e Android ainda não estão nas lojas: chegam em breve à App Store e ao Google Play. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular.
+A versão web já funciona no navegador. No celular, ela pode ficar na tela inicial, como um app. Na versão web, os vencimentos vão para o calendário por "Adicionar ao calendário", em Contas a pagar, e a nota fiscal pode ser lida pela câmera quando o navegador permite.
+
+*Mudou em 02/12/2026. Antes, dizia: "Os aplicativos para iPhone e Android ainda não estão nas lojas: chegam em breve à App Store e ao Google Play. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular."*
 
 ## Cuidado com os seus dados
 

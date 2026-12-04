@@ -20,13 +20,13 @@ import {
   type IsoMonth,
 } from '@clarevo/core';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AlertCircle } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt, useMoneyMask } from '@/components/money-text';
@@ -94,7 +94,6 @@ const errorText = (code: string) =>
 function BudgetForm({ contextId, category, startMonth, suggestedCents }: { contextId: string; category: string; startMonth: string | undefined; suggestedCents?: string }) {
   const { today } = useSession();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const rows = useCategoryBudgets(contextId);
   const set = useSetCategoryBudget();
   const del = useDeleteCategoryBudget();
@@ -132,9 +131,7 @@ function BudgetForm({ contextId, category, startMonth, suggestedCents }: { conte
     amountDraft ?? (inEffect && inEffect.amountCents !== null ? centsToInput(inEffect.amountCents) : suggested !== null && rows.data ? centsToInput(suggested) : '');
   const dirty = amountDraft !== null;
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
   useEffect(() => {
     if (leaveTo) leaveTo();
   }, [leaveTo]);

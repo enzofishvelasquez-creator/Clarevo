@@ -18,13 +18,13 @@ import {
   type IsoMonth,
 } from '@clarevo/core';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AlertCircle } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MonthStepper } from '@/components/month-stepper';
@@ -71,7 +71,6 @@ const errorText = (code: string) =>
 function LimitForm({ contextId }: { contextId: string }) {
   const { today } = useSession();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const params = useLocalSearchParams<{ mes?: string }>();
   const limits = useCommitmentLimits(contextId);
   const set = useSetCommitmentLimit();
@@ -106,9 +105,7 @@ function LimitForm({ contextId }: { contextId: string }) {
   const percentText = percentDraft ?? (inEffect?.percent != null ? String(inEffect.percent) : '');
   const dirty = percentDraft !== null;
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
   useEffect(() => {
     if (leaveTo) leaveTo();
   }, [leaveTo]);

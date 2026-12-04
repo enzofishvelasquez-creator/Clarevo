@@ -15,7 +15,10 @@ import {
   WITHDRAWAL_BUSINESS_CATEGORY,
   WITHDRAWAL_PERSONAL_CATEGORY,
   budgetCategoriesFor,
+  businessCreatedMonth,
   businessErrorText,
+  businessHasHistory,
+  businessHistoryMonths,
   businessMonth,
   businessMonths,
   businessNameError,
@@ -258,6 +261,40 @@ describe('Seu negócio: entrou, saiu e sobrou', () => {
     expect(businessPeriodText(businessMonths([rec({ amountCents: 500 })], 'neg', '2026-10', 2))).toBe(
       'De setembro a outubro de 2026, só um mês tem anotações. Somando, saiu R$ 5,00 a mais do que entrou.',
     );
+  });
+
+  // QA de 04/12/2026: um negócio recém-criado mostrava seis meses de "R$ 0,00 · Nada anotado", também os de antes de ele existir.
+  it('os últimos meses começam no mês de criação do negócio (ou no primeiro mês anotado, se antes) e, sem anotação, viram uma linha só', () => {
+    // O instante de criação vira mês no fuso da pessoa: 1º/10 às 01h em UTC ainda é 30/09 em São Paulo.
+    expect(businessCreatedMonth('2026-10-01T01:00:00Z', 'America/Sao_Paulo')).toBe('2026-09');
+    expect(businessCreatedMonth('2026-10-01T04:00:00Z', 'America/Sao_Paulo')).toBe('2026-10');
+    expect(businessCreatedMonth('não é data', 'America/Sao_Paulo')).toBeNull();
+
+    // Negócio criado em outubro, sem nada anotado: só outubro, e nenhum mês com histórico.
+    const empty = businessHistoryMonths(businessMonths([], 'neg', '2026-10'), '2026-10');
+    expect(empty.map((m) => m.month)).toEqual(['2026-10']);
+    expect(businessHasHistory(empty)).toBe(false);
+    expect(businessPeriodText(empty)).toBeNull();
+    expect(BUSINESS_TEXT.lastMonthsEmpty).toBe('Nenhum mês com anotação ainda. Cada mês aparece aqui conforme você anota entradas e saídas.');
+
+    // Criado em outubro, com gastos de setembro anotados depois (a data do lançamento vem antes do negócio): de setembro em diante.
+    const six = businessMonths(list, 'neg', '2026-10');
+    expect(six.map((m) => m.month)).toEqual(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']);
+    const since = businessHistoryMonths(six, '2026-10');
+    expect(since.map((m) => m.month)).toEqual(['2026-09', '2026-10']);
+    expect(businessHasHistory(since)).toBe(true);
+    expect(businessPeriodText(since)).toBe(
+      'De setembro a outubro de 2026, entrou mais do que saiu em 1 dos 2 meses com anotações. Somando, entrou R$ 674,01 a mais do que saiu.',
+    );
+    // Criado em julho: de julho em diante, com os meses vazios desde a criação (agosto).
+    expect(businessHistoryMonths(six, '2026-07').map((m) => m.month)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10']);
+    // Criado antes da janela: os seis meses. Sem o mês de criação: todos.
+    expect(businessHistoryMonths(six, '2025-01')).toHaveLength(6);
+    expect(businessHistoryMonths(six, null)).toHaveLength(6);
+    // Olhando um mês de antes da criação, sem nada anotado: nenhum mês, e a linha só.
+    const before = businessHistoryMonths(businessMonths([], 'neg', '2026-08'), '2026-10');
+    expect(before).toEqual([]);
+    expect(businessHasHistory(before)).toBe(false);
   });
 
   it('todos os textos sem termos proibidos, sem travessão e sem julgamento', () => {

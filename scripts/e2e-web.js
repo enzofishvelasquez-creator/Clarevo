@@ -78,6 +78,15 @@ setInterval(async () => {
   // bloco K1 (os cartões do Seu mês) como histórico do navegador e saem da tela; a 1194, fixada pelo Playwright 1.56.1, não.
   const args = ['--disable-features=OverscrollHistoryNavigation'];
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { args });
+  // QA de 04/12/2026 (D-138): com um formulário preenchido, sair da página (recarregar, outro endereço) pede a confirmação do navegador
+  // (`beforeunload`). O roteiro aceita essa confirmação, como quem confirma sair, em todos os contextos; os outros diálogos do navegador
+  // continuam recusados, como o Playwright faz quando não há ouvinte.
+  const newContext = b.newContext.bind(b);
+  b.newContext = async (...options) => {
+    const c = await newContext(...options);
+    c.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));
+    return c;
+  };
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: process.env.REDUZIR_MOVIMENTO ? 'reduce' : 'no-preference' });
   // Só para o roteiro: "outro aparelho" da mesma pessoa. Na demonstração, os dados ficam num repositório em memória; este
   // atalho acha a sessão e o QueryClient na árvore atual do React para gravar como outro aparelho faria (ou simular uma
@@ -374,8 +383,10 @@ setInterval(async () => {
       const bg = (e) => (e ? getComputedStyle(e).backgroundColor : null);
       return { trial: trial ? Math.round(trial.getBoundingClientRect().top) : null, criar: criar && Math.round(criar.top), criarH: criar && Math.round(criar.height), demo: demo && Math.round(demo.top), demoH: demo && Math.round(demo.height), entrar: entrar && Math.round(entrar.top), entrarH: entrar && Math.round(entrar.height), convite: convite && Math.round(convite.top), criarBg: bg(byName('Criar conta')), demoBg: bg(byName('Ver a demonstração')), h: innerHeight, bigButtons: [...document.querySelectorAll('[role=button]')].filter(shown).filter((e) => e.getBoundingClientRect().height >= 50 && e.getBoundingClientRect().width > 200).length };
     });
-    ok('Boas-vindas (D-125): "14 dias grátis, sem cartão" e o que acontece depois do teste, antes do botão "Criar conta"',
-      bv.includes('14 dias grátis, sem cartão') && bv.includes('Depois, sem assinar, você continua vendo e exportando o que anotou.') && bvLayout.trial !== null && bvLayout.trial < bvLayout.criar, JSON.stringify(bvLayout));
+    // QA de 04/12/2026 (D-138): com a compra fechada (SUBSCRIBE_OPEN), a linha abaixo do teste é a mesma da tela Criar conta ("Por enquanto,
+    // o acesso é completo e nada é cobrado."), e não o que acontece depois do teste, que ainda não corre.
+    ok('Boas-vindas (D-125, QA 04/12): "14 dias grátis, sem cartão" e, com a compra fechada, "Por enquanto, o acesso é completo e nada é cobrado.", antes do botão "Criar conta"',
+      bv.includes('14 dias grátis, sem cartão') && bv.includes('Por enquanto, o acesso é completo e nada é cobrado.') && !bv.includes('Depois, sem assinar') && bvLayout.trial !== null && bvLayout.trial < bvLayout.criar, JSON.stringify(bvLayout));
     ok('Boas-vindas (D-125): dois botões grandes, "Criar conta" (o principal, azul) e "Ver a demonstração" (o segundo, suave, logo abaixo), com "Com dados fictícios, sem criar conta."',
       bvLayout.bigButtons === 2 && bvLayout.criar !== null && bvLayout.demo !== null && bvLayout.demo > bvLayout.criar && bvLayout.criarBg === 'rgb(36, 87, 245)' && bvLayout.demoBg !== bvLayout.criarBg && bv.includes('Com dados fictícios, sem criar conta.'), JSON.stringify(bvLayout));
     // D-128 (Enzo, 26/11/2026, revisão da D-126): o título das boas-vindas é o mesmo do site, de novo a frase da marca, sem nenhuma frase
@@ -586,7 +597,7 @@ setInterval(async () => {
   ok('demonstração (D-067): o Resumo, com os Primeiros passos fechados, não pergunta "Como você conheceu o Clarevo?" nem mostra as seis opções', await origemAusente());
 
   // Sair limpa a sessão
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await shot('05_conta');
   await shot('05b_conta_seguranca', true);
   // Ciclo A2 (D-025): na web não há lembretes nem biometria (só no app para celular); "Ocultar valores ao abrir" existe
@@ -639,7 +650,7 @@ setInterval(async () => {
   await waitUntil(async () => (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()), 8000);
   ok('A9: depois de sair e entrar de novo, o "Agora não" foi apagado do aparelho e o card "Primeiros passos" volta, com os passos feitos marcados',
     (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()) && (await visibleCount('button', 'Anotar gasto')) === 1, JSON.stringify(await ppRows()));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
 
   // Primeiros passos numa segunda conta nova: anotar um gasto marca o passo 3; com os três prontos, o card sai de vez.
@@ -756,13 +767,13 @@ setInterval(async () => {
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await waitText('Diferença do mês');
   await waitUntil(async () => !(await headingShown('Primeiros passos')), 8000);
   ok('primeiros passos: com os quatro passos prontos ("Não consigo" conta como resposta), o card sai', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Anotar gasto')) === 1);
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   await btn('Entrar').click(); await waitText('Esqueci minha senha');
   await field('E-mail').fill('bia@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(800);
   ok('primeiros passos concluídos: o card não volta depois de entrar de novo', !(await headingShown('Primeiros passos')));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   // Na demonstração, as contas criadas existem só na memória da página: recarregar volta às boas-vindas e nada de
   // "Primeiros passos" fica gravado no aparelho (uma conta nova nunca herda o "Agora não" de outra com o mesmo identificador).
@@ -798,7 +809,7 @@ setInterval(async () => {
   // "Ver resumo do mês" volta ao Resumo que já está na pilha (dismissTo): um único Resumo montado, nada para voltar,
   // mostrado do topo (o acesso à Conta, no alto do cabeçalho, fica dentro da tela).
   const singleResumo = async (name) => {
-    const top = await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().boundingBox();
+    const top = await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().boundingBox();
     ok(name, (await p.getByText('Diferença do mês', { exact: true }).count()) === 1 && (await p.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).count()) === 0 && top !== null && top.y >= 0, `topo y=${top?.y}`);
   };
   // Telas empilhadas (detalhe, lista) escondem a barra de abas: volta até ela aparecer.
@@ -902,6 +913,57 @@ setInterval(async () => {
   await goResumo();
   await expectTotals('excluir gasto → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
 
+  // QA de 04/12/2026 (D-138): o "voltar" do navegador (e o gesto de voltar do Android, o mesmo "voltar") com o formulário preenchido passa
+  // pela mesma pergunta do "Voltar" do cabeçalho, e fechar a aba ou recarregar pede a confirmação do navegador (lib/web-leave.ts). Sem nada
+  // digitado, voltar não pergunta. Em Anotar gasto (record-form) e em Nova meta (useLeaveGuard). Nada é salvo: os totais continuam.
+  {
+    const formPath = () => { const u = new URL(p.url()); return u.pathname + u.search; };
+    const unloadAsks = () => p.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(400);
+    ok('QA 04/12: Anotar gasto sem nada digitado não pede a confirmação do navegador ao fechar a aba', !(await unloadAsks()));
+    await p.goBack(); await waitText(RESUMO_READY); await p.waitForTimeout(400);
+    ok('QA 04/12: o voltar do navegador com o formulário vazio volta ao Resumo, sem perguntar', new URL(p.url()).pathname === '/' && !(await body()).includes('Descartar o preenchimento?'), p.url());
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(400);
+    const at = formPath();
+    await field('Descrição').fill('Padaria'); await field('Valor em reais').fill('12,50'); await p.waitForTimeout(300);
+    ok('QA 04/12: com o formulário preenchido, fechar a aba ou recarregar pede a confirmação do navegador', await unloadAsks());
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: o voltar do navegador com o formulário preenchido pergunta "Descartar o preenchimento?", com o formulário ainda aberto no mesmo endereço',
+      (await dialogText()).includes('Você tem alterações que ainda não foram salvas em Pessoal') && formPath() === at && (await h1Name()) === 'Anotar gasto', `${formPath()} ${await h1Name()}`);
+    await shot('987_voltar_do_navegador_pergunta');
+    await btn('Continuar editando').click(); await p.waitForTimeout(400);
+    ok('QA 04/12: "Continuar editando" mantém o formulário, os campos e o endereço',
+      formPath() === at && (await field('Descrição').inputValue()) === 'Padaria' && (await field('Valor em reais').inputValue()) === '12,50' && !(await body()).includes('Descartar o preenchimento?'));
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: voltar de novo pergunta de novo', formPath() === at);
+    await btn('Descartar alterações').click(); await waitText(RESUMO_READY); await p.waitForTimeout(500);
+    ok('QA 04/12: "Descartar alterações" volta ao Resumo, sem outra pergunta e sem a confirmação ao fechar a aba',
+      new URL(p.url()).pathname === '/' && !(await body()).includes('Descartar o preenchimento?') && !(await unloadAsks()), p.url());
+    await expectTotals('QA 04/12: descartar pelo voltar do navegador não salva nada → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
+    // A seta "Voltar" do cabeçalho continua com a mesma pergunta.
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await field('Descrição').fill('Padaria'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Descartar o preenchimento?');
+    await btn('Descartar alterações').click(); await waitText(RESUMO_READY); await p.waitForTimeout(400);
+    ok('QA 04/12: a seta "Voltar" do cabeçalho continua perguntando e volta ao Resumo', new URL(p.url()).pathname === '/' && !(await unloadAsks()), p.url());
+    // Nova meta (useLeaveGuard): o mesmo caminho.
+    await p.getByRole('tab', { name: 'Metas' }).filter({ visible: true }).first().click(); await btn('Nova meta').waitFor({ timeout: 8000 }); await p.waitForTimeout(300);
+    const metas = formPath();
+    await btn('Nova meta').click(); await waitText('O que você quer conquistar?'); await p.waitForTimeout(300);
+    await p.goBack(); await p.waitForTimeout(600);
+    ok('QA 04/12: Nova meta vazia: o voltar do navegador volta a Metas, sem perguntar', formPath() === metas && !(await body()).includes('Descartar o preenchimento?'), formPath());
+    await btn('Nova meta').click(); await waitText('O que você quer conquistar?'); await p.waitForTimeout(300);
+    const goalAt = formPath();
+    await field('Valor da meta').fill('150'); await p.waitForTimeout(300);
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: Nova meta preenchida: o voltar do navegador pergunta, com a meta ainda aberta', formPath() === goalAt && (await unloadAsks()), formPath());
+    await btn('Continuar editando').click(); await p.waitForTimeout(300);
+    ok('QA 04/12: Nova meta: "Continuar editando" mantém o valor', (await field('Valor da meta').inputValue()) === '150,00' || (await field('Valor da meta').inputValue()) === '150');
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    await btn('Descartar alterações').click(); await p.waitForTimeout(600);
+    ok('QA 04/12: Nova meta: "Descartar alterações" volta a Metas', formPath() === metas && !(await body()).includes('Descartar o preenchimento?') && !(await unloadAsks()), formPath());
+    await goResumo();
+  }
+
   // D-135 D: "Escreva como no Telegram" em Anotar gasto e Registrar recebimento novos (item 8: o leitor das mensagens do Telegram preenche
   // o formulário, sem salvar) e "Parece que se repete" depois de salvar um gasto anotado (item 9: a regra da importação, com "Anotar como
   // gasto fixo" e "Não sugerir de novo", guardado só no aparelho). Os dois gastos salvos aqui são excluídos: os totais voltam a 3.900 / 2.100.
@@ -955,10 +1017,35 @@ setInterval(async () => {
     t = await body();
     ok('D-135 D: "recebi 1500 salário" em Anotar gasto abre Registrar recebimento com Salário, R$ 1.500,00 e a categoria Salário, sem salvar',
       (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Salário' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await checked('Salário')) &&
-        (await field(W).inputValue()) === 'recebi 1500 salário' && t.includes('Preenchido. Confira os campos e toque em Salvar recebimento.'));
+        (await field(W).inputValue()) === 'recebi 1500 salário' && t.includes('Preenchido. Pelo texto, o formulário passou para Registrar recebimento. Confira os campos e toque em Salvar recebimento.'));
     await shot('985_escreva_recebimento');
+    // QA de 04/12/2026 (D-138): em Registrar recebimento, o texto sem sinal de tipo fica recebimento ("freela 800"), com o exemplo do
+    // próprio formulário; só um sinal claro de gasto ("paguei", "-", a palavra cartão) passa para Anotar gasto, e a troca é dita.
+    ok('QA 04/12: Registrar recebimento tem o exemplo de recebimento no campo ("Ex.: freela 800")', (await field(W).getAttribute('placeholder')) === 'Ex.: freela 800');
+    await fillW('');
+    ok('QA 04/12: "Preencher" vazio em Registrar recebimento mostra exemplos de recebimento e como anotar um gasto',
+      (await body()).includes('Escreva o que foi e o valor, como freela 800, salário 3000 ontem ou reembolso 52,30. Para anotar um gasto, comece com paguei ou gastei: paguei 52,30 mercado.'));
+    await fillW('freela 800'); await p.waitForTimeout(300);
+    t = await body();
+    ok('QA 04/12: "freela 800" em Registrar recebimento continua recebimento (Freela, R$ 800,00), sem trocar de formulário e sem salvar',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00' &&
+        t.includes('Preenchido. Confira os campos e toque em Salvar recebimento.') && !t.includes('Pelo texto, o formulário passou') && !t.includes('Recebimento salvo'), await h1Name());
+    await fillW('aluguel 1500 ontem'); await p.waitForTimeout(300);
+    ok('QA 04/12: "aluguel 1500 ontem" (sem sinal de gasto) também fica recebimento, com a data de ontem',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Aluguel' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await field('Data do recebimento').inputValue()) === '06/10/2026');
+    await fillW('paguei 52,30 mercado'); await waitText('Será salvo em'); await p.waitForTimeout(700);
+    t = await body();
+    ok('QA 04/12: "paguei 52,30 mercado" em Registrar recebimento passa para Anotar gasto e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' &&
+        t.includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.'));
+    ok('QA 04/12: de volta em Anotar gasto, o exemplo do campo é o de gasto', (await field(W).getAttribute('placeholder')) === 'Ex.: mercado 52,30');
+    await fillW('freela 800'); await p.waitForTimeout(500);
+    ok('QA 04/12: em Anotar gasto, "freela 800" continua gasto, como no Telegram', (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00');
+    await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
     await fillW('livro 80 cartão'); await waitText('Será salvo em'); await p.waitForTimeout(700);
-    ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão', (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo'));
+    ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão, e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo') &&
+        (await body()).includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Anotar compra.'));
     // Revisão independente da D-135: com o cartão escolhido pela pessoa, um texto sem a palavra cartão não troca a forma de pagamento.
     await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
     await fillW('pão 9');
@@ -1965,7 +2052,7 @@ setInterval(async () => {
 
   // Sair e entrar de novo na demonstração: as listas são lidas de novo e a geração do dia roda outra vez.
   // Nada do que foi tirado volta (Matrícula de 2026, parcelas do Seguro residencial e do Material escolar).
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   // Ciclo A5: "O que é isso?" ao lado de "Saldo inicial" abre o resumo no lugar; a explicação completa abre por cima e
   // "Voltar para a tarefa" volta para a Conta.
   const saldoHint = p.getByRole('button', { name: 'O que é isso? Saldo inicial', exact: true }).filter({ visible: true }).first();
@@ -2536,7 +2623,7 @@ setInterval(async () => {
   const repoBeforeLinks = await repoSnapshot();
   const writesBeforeLinks = writes.length;
   // Sem Família (D-055) o link vive na tela Família, aberta por Conta (ou pelo "+" do seletor, D-113b).
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
   await btn('Enquanto isso, dividir as contas da casa').click();
   await waitUntil(async () => (await h1Name()) === 'Dividir as contas da casa', 8000);
@@ -2743,7 +2830,7 @@ setInterval(async () => {
   // tela Família (por Conta) explica, sem membros simulados nem botão de anotar
   ok('demonstração (D-133): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+"', (await p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count()) === 1 &&
     (await visibleCount('tab', 'Ver dados de Pessoal')) === 1 && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
   t = await body();
   ok('família sem membros simulados nem botão de anotar', t.includes('Anotar a casa em conjunto') && t.includes('Na demonstração não há Família de exemplo.') && !t.includes('Anotar gasto') && !t.includes('Anotar conta a pagar') && !t.includes('Titular'));
@@ -3533,7 +3620,7 @@ setInterval(async () => {
     ok(`A2 valores ocultos, ${name}: nenhum valor em reais à vista (texto e nomes acessíveis)`, leaks.length === 0, leaks.slice(0, 4).join(' | '));
     ok(`A2 valores ocultos, ${name}: "R$ ••••" na tela e "valor oculto" nos nomes acessíveis`, text.includes('R$ ••••') && (await spokenHidden()) > 0, `${text.includes('R$ ••••')} ${await spokenHidden()}`);
   };
-  const openConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
+  const openConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
   const hideSwitch = () => p.getByRole('switch', { name: 'Ocultar valores ao abrir' }).filter({ visible: true }).first();
 
   await freshDemo();
@@ -3608,7 +3695,7 @@ setInterval(async () => {
     const wlSwitch = () => p.getByRole('switch', { name: 'Pedir biometria ao abrir' }).filter({ visible: true }).first();
     const wlLock = () => p.getByRole('dialog').filter({ hasText: 'Desbloquear o app do Clarevo' });
     const wlLocked = async () => (await wlLock().count()) > 0 && (await p.evaluate(() => document.getElementById('root')?.hasAttribute('inert') === true));
-    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
     // A sessão sai e volta sem entrar de novo (a sessão que o navegador já guardava ao abrir): a sessão e o acesso simulado, achados na árvore do React.
     const wlReopen = () => p.evaluate(async () => {
       const root = document.getElementById('root');
@@ -6033,7 +6120,8 @@ setInterval(async () => {
   const appSearch = [
     ['nota fiscal', 'Escanear nota fiscal', () => urlPath() === '/registro/novo' && new URL(p.url()).searchParams.get('tipo') === 'despesa'],
     ['boleto', 'Contas a pagar', () => urlPath() === '/a-pagar'],
-    ['lembrete', 'Lembretes de vencimento', () => urlPath() === '/conta'],
+    // QA de 04/12/2026 (D-136): sem os apps das lojas, "lembrete" acha o que a web faz (os vencimentos no calendário, em Contas a pagar).
+    ['lembrete', 'Vencimentos no calendário', () => urlPath() === '/a-pagar'],
     ['categoria', 'Pago por categoria', () => urlPath() === '/composicao' && new URL(p.url()).searchParams.get('tipo') === 'pago'],
     ['simular', 'Simular um plano', () => urlPath() === '/simular'],
     ['cartão', 'Cartões', () => urlPath() === '/cartoes'],
@@ -7511,7 +7599,7 @@ setInterval(async () => {
   };
   const g1OpenConta = async () => {
     await goResumo();
-    await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
   };
   const g1Rows = async () => ((await sectionRows('Bancos e carteira')) ?? []).filter((x) => / Abrir para editar\.$/.test(x));
   const g1Row = (name) => p.getByRole('button', { name: new RegExp(`^${name}, .*Abrir para editar\\.$`) }).filter({ visible: true }).first();
@@ -8931,6 +9019,14 @@ setInterval(async () => {
   await newAcct('Ivo Teste', 'ivo@exemplo.com');
   await tabByName('Movimentos').click(); await waitText('Organizar'); await p.waitForTimeout(400);
   ok('I1 conta nova: Movimentos sem registros de exemplo e com a linha "Importar extrato ou fatura"', (await visibleCount('button', SC.importar)) === 1 && (await body()).includes('Nenhum registro em outubro de 2026'));
+  // QA de 04/12/2026: Cartões sem nenhum cartão dizia a mesma frase duas vezes (a explicação do topo e a do cartão vazio). Agora, a do topo
+  // com "Cadastrar cartão" e o cartão vazio só com o título.
+  await p.getByRole('button', { name: /^Cartões, / }).filter({ visible: true }).first().click(); await waitCardsList(); await p.waitForTimeout(500);
+  t1 = await body();
+  ok('I1 conta nova, Cartões sem cartão: a explicação uma vez só, no topo, com "Cadastrar cartão", e o cartão vazio só com "Nenhum cartão cadastrado"',
+    (await h1Name()) === 'Cartões' && t1.split('para anotar as compras na fatura').length === 2 && t1.includes('Cadastre seus cartões para anotar as compras na fatura. Elas só contam em Pago quando você paga a fatura.') &&
+      !t1.includes('Cadastre um cartão para anotar') && t1.includes('Nenhum cartão cadastrado') && (await visibleCount('button', 'Cadastrar cartão')) === 1, t1.slice(0, 600));
+  await btn('Voltar').click(); await waitText('Organizar'); await p.waitForTimeout(400);
   await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await i1Pick(i1Ofx); await waitText('Arquivo lido: extrato.ofx', 12000);
   await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
   t1 = await i1Keep();
@@ -9047,8 +9143,10 @@ setInterval(async () => {
   await p.waitForURL((u) => u.pathname === '/conta/telegram', { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(800);
   ok('primeiro passo (D-125): "Anotar pelo Telegram" cria a conta e abre a tela do Telegram (/conta/telegram), que na demonstração explica', j1Path() === '/conta/telegram' && (await body()).includes('Telegram'), p.url());
   await shot('03c_primeiro_passo_telegram');
-  await btn('Voltar').click(); await waitText('Diferença do mês'); await waitText('Primeiros passos');
-  ok('primeiro passo (D-125): do Telegram, "Voltar" leva ao Resumo da conta nova', j1Path() === '/');
+  // QA de 04/12/2026 (D-138): o voltar do navegador também leva ao Resumo (antes, a tela do primeiro passo tomava o lugar da entrada do
+  // histórico, sem o Resumo embaixo, e o voltar do navegador saía do app). O "Voltar" do cabeçalho fica conferido na importação, acima.
+  await p.goBack(); await waitText('Diferença do mês'); await waitText('Primeiros passos'); await p.waitForTimeout(400);
+  ok('primeiro passo (D-125, QA 04/12): do Telegram, o voltar do navegador leva ao Resumo da conta nova, sem sair do app', j1Path() === '/' && (await headingShown('Primeiros passos')), p.url());
   // Revisão de 26/11/2026: numa conta sem cartão, o Orçamento mostra a regra dos gastos e contas pagas, que vale sem cartão, e não a das
   // compras no cartão.
   await j1Tab('Movimentos do mês').click(); await waitText('Registrar recebimento');
@@ -9345,7 +9443,7 @@ setInterval(async () => {
   await j1Help('Renda comprometida', 'Renda comprometida e limite pessoal', 'Toque em "Informar renda de referência"');
   await btn('Voltar').click(); await waitText('Diferença do mês');
   // Bancos e carteira: Conta › Adicionar banco ou carteira
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await j1Keep(); await scrollTo('Lembretes'); await shot('329_conta_privacidade');
   await btn('Adicionar banco ou carteira').click(); await waitText('Por exemplo: Carteira ou o nome do banco.');
   await j1Help('Bancos e carteira', 'Bancos e carteira', 'Toque no círculo com as suas iniciais', '327_ajuda_contas_de_origem');
@@ -10263,7 +10361,7 @@ setInterval(async () => {
 
   // ---- 12. Conta › "Widget na tela inicial": só no app para celular. Na web, o card sai de Conta (auditoria visual de 18/11/2026: ele
   // aparecia só para dizer que é do celular); D-110: o interruptor "Mostrar valores no widget" vale só no celular. ----
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
   await scrollTo('Privacidade neste aparelho');
   t = await k1Keep();
   const k1StoreW0 = await k1Store();
@@ -10912,7 +11010,7 @@ setInterval(async () => {
     for (let i = 0; i < 5 && (await tab().count()) === 0; i++) { await btn('Voltar').click(); await p.waitForTimeout(400); }
     await tab().first().click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
   };
-  const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
+  const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
   const famSignOut = async () => { await famConta(); await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira'); };
   const famTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const famGoFamilia = async () => { await famConta(); await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(500); };
@@ -15614,6 +15712,10 @@ setInterval(async () => {
       ok('Assinatura, ordem nova (jornada de compra de 27/11/2026): o período, o resumo do contrato aberto (com "Na página de pagamento, você informa nome, CPF, e-mail e os dados do cartão." e os Termos), o botão de cada plano dentro do cartão dele, o Pix como segunda opção e "O que a assinatura libera" depois dos botões',
         crescente(o390) && o390.dentro, JSON.stringify(o390));
       ok('Assinatura, ordem nova: no celular (390 px), o primeiro botão de assinar fica bem mais perto do alto (antes, a 1.852 px)', o390.individual !== null && o390.individual < 1450, JSON.stringify(o390));
+      // QA de 04/12/2026 (D-136): sem os apps das lojas, "O que a assinatura libera" não promete lembretes, que a web não tem; os vencimentos
+      // vão para o calendário (Adicionar ao calendário).
+      ok('Assinatura, "O que a assinatura libera" (D-136, só a web): "Cartões, a fatura de cada mês e os vencimentos no calendário", sem "Lembretes"',
+        t.includes('Cartões, a fatura de cada mês e os vencimentos no calendário') && !/Lembretes, cartões|\blembretes?\b/i.test(t.slice(t.indexOf('O que a assinatura libera'))), t.slice(t.indexOf('O que a assinatura libera'), t.indexOf('O que a assinatura libera') + 400));
       await cp.setViewportSize({ width: 1280, height: 900 }); await cp.waitForTimeout(500);
       const o1280 = await cpOrdem();
       ok('Assinatura, ordem nova, no computador (1280 px): os dois planos lado a lado, cada um com o seu botão na mesma altura, e a mesma ordem',
@@ -16804,7 +16906,7 @@ setInterval(async () => {
       await pg.waitForTimeout(500);
     };
     const tiConta = async (pg) => {
-      await pg.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click();
+      await pg.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click();
       await tiWait(pg, 'Privacidade neste aparelho');
       await pg.waitForTimeout(400);
     };
@@ -16957,7 +17059,7 @@ setInterval(async () => {
       (await p.getByRole('navigation').filter({ visible: true }).count()) === 1 &&
       (await Promise.all(['Resumo', 'Movimentos do mês', 'Metas', 'Investir', 'Aprender e dúvidas'].map((n) => navLink(n).count()))).every((c) => c === 1) &&
       (await p.getByRole('navigation').getByRole('button', { name: 'Anotar gasto' }).filter({ visible: true }).count()) === 1 &&
-      (await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').count()) === 1 && (await visibleTabs()) === 0);
+      (await navLink('Conta: perfil, assinatura, privacidade e segurança').count()) === 1 && (await visibleTabs()) === 0);
     ok('Computador: a área de agora vem marcada (aria-current)', (await navLink('Resumo').getAttribute('aria-current')) === 'page');
     const cols = await p.evaluate(() => {
       const h = (txt) => [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === txt && e.getBoundingClientRect().width > 0);
@@ -16998,8 +17100,8 @@ setInterval(async () => {
     await layoutChecks('Computador, painel do formulário 1280px'); await shot('632_computador_painel_formulario');
     await p.getByRole('button', { name: 'Fechar', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(800);
     ok('Computador: tocar no fundo fecha o formulário', new URL(p.url()).pathname === '/movimentacoes' && (await p.getByRole('dialog').filter({ visible: true }).count()) === 0);
-    await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(500);
-    ok('Computador: a Conta pela barra lateral, marcada', new URL(p.url()).pathname === '/conta' && (await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').getAttribute('aria-current')) === 'page');
+    await navLink('Conta: perfil, assinatura, privacidade e segurança').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(500);
+    ok('Computador: a Conta pela barra lateral, marcada', new URL(p.url()).pathname === '/conta' && (await navLink('Conta: perfil, assinatura, privacidade e segurança').getAttribute('aria-current')) === 'page');
     await navLink('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(500);
     ok('Computador: voltar ao Resumo pela barra lateral fecha a Conta', new URL(p.url()).pathname === '/');
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(600);
@@ -17119,7 +17221,7 @@ setInterval(async () => {
     await p.keyboard.press('Escape'); await p.waitForTimeout(800);
     ok('Paridade 1280 px: Esc fecha o painel', (await p.getByRole('dialog').filter({ visible: true }).count()) === 0);
     // Uma tela cheia (Conta): o cabeçalho compacto também vira cartão.
-    await p.getByRole('navigation').getByRole('link', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança', exact: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(600);
+    await p.getByRole('navigation').getByRole('link', { name: 'Conta: perfil, assinatura, privacidade e segurança', exact: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(600);
     const pdConta = await pdBand();
     ok('Paridade 1280 px: em Conta (destino da barra lateral, sem a seta de voltar no computador), o cabeçalho é um cartão azul com os quatro cantos de 20 px, afastado do alto e da barra lateral', pdConta !== null && pdConta.radii === '20px 20px 20px 20px' && pdConta.top >= 16 && pdConta.left >= 256 + 16, JSON.stringify(pdConta));
     await layoutChecks('Paridade, Conta 1280px'); await shot('664_paridade_conta_1280');
@@ -18563,13 +18665,15 @@ setInterval(async () => {
     // ---- 8. O guia: Contas a pagar, Lembretes e Metas com os passos novos ----
     for (const [id, needles] of [
       ['contas-a-pagar', ['"Adicionar ao calendário"', '"Conta a pagar", sem valor e sem descrição', 'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo.']],
-      ['lembretes', ['"Quando avisar"', '"No dia", "1 dia antes" e "3 dias antes"', 'Sem mudar nada, o aviso chega 1 dia antes.', '"Lembrar de novo em 3 dias"']],
+      // QA de 04/12/2026 (D-136): sem os apps das lojas, a resposta "lembretes" diz só o que a web faz (os vencimentos no calendário).
+      ['lembretes', ['Vencimentos no calendário', 'Em Contas a pagar, no fim da lista, toque em "Adicionar ao calendário".', 'até o fim do terceiro mês seguinte', 'O arquivo baixa no navegador.']],
       ['metas', ['"Guardar para as metas" abre "Lembrete das metas"', '"Pausar este lembrete por 30 dias"']],
     ]) {
       await p.goto(`http://localhost:${PORT}/aprender/guia/${id}`); await waitText('Cuidar da vida financeira');
       await btn('Ver a demonstração').click(); await waitText('Para que serve', 12000).catch(() => {}); await p.waitForTimeout(500);
       t = await c5Keep();
       const missing = needles.filter((n) => !t.includes(n));
+      if (id === 'lembretes') for (const native of ['"Quando avisar"', 'Horário do aviso', 'app para celular', 'os lembretes não chegam']) if (t.includes(native)) missing.push(`sem: ${native}`);
       ok(`D-135 C guia "${id}": os passos novos`, missing.length === 0, missing.join(' | '));
     }
     // ---- Textos e escritas ----
@@ -19028,6 +19132,14 @@ setInterval(async () => {
     ok('Negócio, criar: volta para "Seu negócio", com o aviso, o mês sem anotações e o seletor já no negócio',
       (await h1Name()) === 'Seu negócio' && t.includes('Espaço Negócio criado. Toque no nome dele, no alto da tela, para anotar no negócio.') &&
         t.includes('Nada anotado neste mês. Anote uma venda, um serviço ou um gasto do negócio em Movimentos.'), t.slice(0, 500));
+    // QA de 04/12/2026: negócio recém-criado, sem anotação. "Últimos meses" tinha seis linhas de "R$ 0,00 · Nada anotado", também dos meses
+    // de antes de o negócio existir; agora, uma linha só.
+    {
+      const lm = t.slice(t.indexOf('Últimos meses'), t.indexOf('Maiores saídas do mês'));
+      ok('Negócio recém-criado: "Últimos meses" com uma linha só, sem as linhas de "R$ 0,00 · Nada anotado" dos meses de antes de o negócio existir',
+        lm.includes('Nenhum mês com anotação ainda. Cada mês aparece aqui conforme você anota entradas e saídas.') && !/Nada anotado|\b(mai|jun|jul|ago|set|out)\./i.test(lm) &&
+          !lm.includes('Entrou R$ 0,00 · Saiu R$ 0,00'), lm.slice(0, 400));
+    }
     await btn('Voltar').click(); await p.waitForTimeout(500);
     await ngToResumo();
     ok('Negócio criado: o seletor mostra Pessoal e o nome do negócio (marcado), o "+" fica só para a Família (D-113b) e o Resumo do negócio começa em zero',
@@ -19110,8 +19222,11 @@ setInterval(async () => {
     ok('Negócio, "Seu negócio": entrou R$ 760,00, saiu R$ 418,00 e sobrou R$ 342,00 em outubro, com a frase de fato',
       (await h1Name()) === 'Seu negócio' && t.includes('Entrou') && t.includes('R$ 760,00') && t.includes('Saiu') && t.includes('R$ 418,00') && t.includes('Sobrou') && t.includes('R$ 342,00') &&
         t.includes('Neste mês, na operação, entrou R$ 342,00 a mais do que saiu.') && t.includes('Demonstração · Sacolé da Maria'), t.slice(0, 900));
-    ok('Negócio, "Seu negócio": os últimos meses (de maio a outubro) com a frase do período e as maiores saídas de outubro, Material e mercadoria primeiro',
-      t.includes('Últimos meses') && t.includes('De maio a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, entrou R$ 1.501,00 a mais do que saiu.') &&
+    // QA de 04/12/2026: os últimos meses começam no primeiro mês com anotação (setembro), antes da criação do negócio (outubro, na
+    // demonstração); os meses vazios de antes dele não aparecem.
+    ok('Negócio, "Seu negócio": os últimos meses (de setembro a outubro, sem os meses vazios de antes) com a frase do período e as maiores saídas de outubro, Material e mercadoria primeiro',
+      t.includes('Últimos meses') && t.includes('De setembro a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, entrou R$ 1.501,00 a mais do que saiu.') &&
+        !/Nada anotado|\b(mai|jun|jul|ago)\./i.test(t.slice(t.indexOf('Últimos meses'), t.indexOf('Maiores saídas do mês'))) &&
         t.includes('Maiores saídas do mês') && t.indexOf('Material e mercadoria') < t.indexOf('Funcionários e ajudantes') && t.indexOf('Funcionários e ajudantes') < t.indexOf('Taxas e maquininha') &&
         t.includes('Os valores são os que você anotou. O Clarevo não faz contabilidade nem cálculo de impostos.'), t.slice(t.indexOf('Últimos meses'), t.indexOf('Últimos meses') + 700));
     // Sem cor de alerta: Entrou, Saiu e Sobrou na mesma cor de texto.
@@ -20420,7 +20535,7 @@ setInterval(async () => {
       throw new Error('navegador de rotas não encontrado');
     }, { route, params });
     const npLink = async () => (await body()).match(/https?:\/\/[^\s]+\/convite\/negocio\/[0-9a-f]{32}/)?.[0] ?? null;
-    const npConta = async () => { await npBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    const npConta = async () => { await npBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
     const npH = (level) => p.evaluate((level) => [...document.querySelectorAll(`[role=heading][aria-level="${level}"]`)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent), level);
     // Nada do Plus à vista: a seção, o convite e o campo do link.
     const NP_PLUS = /Pessoas do negócio|Convidar alguém|Tenho um convite para um negócio|Você administra este negócio|\nAdministra\n/;
@@ -20816,7 +20931,7 @@ setInterval(async () => {
       for (let i = 0; i < 6 && (await tab().count()) === 0; i++) { await btn('Voltar').click(); await p.waitForTimeout(400); }
       await tab().first().click(); await p.waitForTimeout(500);
     };
-    const eqConta = async () => { await eqBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400); };
+    const eqConta = async () => { await eqBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400); };
     // Abre um endereço sem recarregar (recarregar zera o acesso simulado): pelo histórico (os convites) ou pelo navegador de rotas (as telas
     // com sessão), como no bloco do negócio compartilhado.
     const eqGo = (path) => p.evaluate((path) => { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
@@ -21019,7 +21134,7 @@ setInterval(async () => {
     ok('Aceitar como Contabilidade (D-133): o negócio acompanhado não entra no seletor de espaço (só a pílula "Pessoal" e o "+"), nem em "Anotar no negócio"',
       JSON.stringify(await eqSpaces()) === JSON.stringify(['Ver dados de Pessoal']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 &&
         (await visibleCount('button', 'Anotar no negócio')) === 0, JSON.stringify(await eqSpaces()));
-    await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
     await p.getByRole('heading', { name: 'Negócios que você acompanha', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(300);
     t = await eqKeep();
     ok('Conta de quem acompanha: o cartão "Negócios que você acompanha" (1 negócio) e o Espaço Negócio continua oferecendo "Criar o espaço Negócio"',
@@ -21101,7 +21216,7 @@ setInterval(async () => {
       const dpWrites = []; dp.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && dpWrites.push(r.url()));
       await dp.goto(`http://localhost:${PORT}/?cenario=negocio-plus-contabilidade`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
       await dp.getByRole('button', { name: 'Ver a demonstração', exact: true }).first().click(); await dp.getByText('Diferença do mês', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
-      await dp.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await dp.getByText('Privacidade neste aparelho').filter({ visible: true }).first().waitFor({ timeout: 10000 });
+      await dp.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await dp.getByText('Privacidade neste aparelho').filter({ visible: true }).first().waitFor({ timeout: 10000 });
       await dp.getByRole('button', { name: 'Ver os negócios que você acompanha', exact: true }).filter({ visible: true }).first().click(); await dp.getByText('Você acompanha estes negócios como Contabilidade').filter({ visible: true }).first().waitFor({ timeout: 10000 }); await dp.waitForTimeout(700);
       await dp.evaluate(AC_SRC);
       const dc = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow(), bg: getComputedStyle(document.body).backgroundColor }));

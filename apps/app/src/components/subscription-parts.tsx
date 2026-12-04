@@ -1,5 +1,5 @@
 import { SUBSCRIPTION_SCREEN_TEXT, TRIAL_DAYS, trialDaysLeft, type Access, type AccessView } from '@clarevo/core';
-import { BadgeCheck, Bell, Gift, Hourglass, LockKeyhole, ReceiptText, Sparkles, Target, Users, type LucideIcon } from 'lucide-react-native';
+import { BadgeCheck, Bell, CalendarDays, Gift, Hourglass, LockKeyhole, ReceiptText, Sparkles, Target, Users, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -146,6 +146,7 @@ const BENEFIT_ICON: Readonly<Record<(typeof T.benefits)[number]['icon'], LucideI
   registros: ReceiptText,
   metas: Target,
   lembretes: Bell,
+  calendario: CalendarDays,
   analises: Sparkles,
   familia: Users,
 };

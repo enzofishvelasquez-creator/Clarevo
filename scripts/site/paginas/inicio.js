@@ -144,6 +144,15 @@ function perguntasDoInicio(estado = estadoEmVigor()) {
   const baixar = lojas.length
     ? `Não é preciso. O Clarevo funciona no navegador do celular e do computador, com a mesma conta. Se preferir, também há o app para ${lojas.map((l) => (l.id === 'appStore' ? 'iPhone, na App Store' : 'Android, no Google Play')).join(', e para ')}.`
     : 'Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.';
+  // QA de 04/12/2026 (D-138): com a assinatura fechada (antes do lançamento), o acesso é completo e nada é cobrado, como dizem as boas-vindas
+  // e a tela de criar conta do app (`ACCESS_TEXT.notOpenYet`) e a linha ao lado dos planos: a resposta começa por aí, e os dias grátis contam
+  // quando o Clarevo passar a ser pago (as palavras da tela Assinatura do app antes do início da cobrança). Sem "em breve" nem "por enquanto",
+  // que as perguntas frequentes não usam (D-137). Com a assinatura aberta, lançado ou não, só o que acontece depois do teste.
+  const semAssinatura = 'a conta fica só para ver e exportar: os seus dados continuam guardados, você vê e exporta tudo e pode excluir a conta, mas não anota nem muda nada. Nada é cobrado sem você assinar.';
+  const depois =
+    estado.lancado || estado.assinaturaAberta
+      ? `Sem assinatura, ${semAssinatura}`
+      : `Enquanto a assinatura não abre, o acesso é completo e nada é cobrado. Quando o Clarevo passar a ser pago, cada conta tem ${PLANOS.diasDeTeste} dias grátis antes de precisar assinar. Depois deles, sem assinatura, ${semAssinatura}`;
   return [
     { id: 'cancelar', pergunta: 'Posso cancelar quando quiser?', resposta: cancelar },
     { id: 'quem-ve', pergunta: 'Quem vê os meus dados?', resposta: 'O seu Pessoal é só seu: ninguém mais no app vê, nem as pessoas da sua Família. Se a sua empresa oferece o Clarevo como benefício, ela vê convites, licenças, datas e contagens, nunca os seus valores, categorias ou metas.' },
@@ -153,7 +162,7 @@ function perguntasDoInicio(estado = estadoEmVigor()) {
     { id: 'meu-banco', pergunta: 'Funciona com o meu banco e o meu cartão?', resposta: 'Sim, com qualquer banco e qualquer cartão. Você digita os gastos, importa o extrato ou a fatura em arquivo ou print, ou manda uma mensagem, e não precisa trocar de banco.' },
     { id: 'familia', pergunta: 'Como funciona o plano Família?', resposta: `Até ${pessoasNaFamilia()} pessoas na mesma assinatura, paga pela pessoa titular. A Família tem as contas da casa em comum, e o Pessoal de cada pessoa continua só dela.` },
     { id: 'mei', pergunta: 'Tenho MEI ou trabalho por conta. Serve para mim?', resposta: 'Sim. O Espaço Negócio vem nos dois planos, sem custo a mais: o dinheiro do negócio fica separado do Pessoal, com a retirada para o Pessoal, o A receber e o limite do MEI. O Clarevo não calcula imposto nem faz contabilidade.' },
-    { id: 'depois', pergunta: `O que acontece depois dos ${PLANOS.diasDeTeste} dias grátis?`, resposta: 'Sem assinatura, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê e exporta tudo e pode excluir a conta, mas não anota nem muda nada. Nada é cobrado sem você assinar.' },
+    { id: 'depois', pergunta: `O que acontece depois dos ${PLANOS.diasDeTeste} dias grátis?`, resposta: depois },
     {
       id: 'suporte',
       pergunta: 'Como falo com o suporte?',

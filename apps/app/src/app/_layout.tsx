@@ -25,6 +25,7 @@ import { initCrashReport } from '@/lib/crash-report';
 import { useWideLayout } from '@/lib/layout';
 import { forgetDevice } from '@/lib/device-forget';
 import { afterLogin, deletedAccountIntent, firstStepTarget, restoreTarget, signOutIntent, signupEntryTarget } from '@/lib/nav';
+import { installWebLeave } from '@/lib/web-leave';
 import { SessionProvider, takeInitialLink, useSession } from '@/state/session';
 import { SpaceStatusContext, type SpaceStatus } from '@/state/space-status';
 import { ViewProvider } from '@/state/view';
@@ -38,6 +39,10 @@ initCrashReport();
 export { RouteError as ErrorBoundary } from '@/components/route-error';
 
 SplashScreen.preventAutoHideAsync();
+
+// Na web, o "voltar" do navegador com um formulário preenchido pergunta antes de descartar (QA de 04/12/2026, lib/web-leave.ts): o ouvinte
+// precisa estar ligado antes do roteador ligar o dele.
+installWebLeave();
 
 // Modo escuro (D-096): as cores do app foram escolhidas ao abrir (theme/tokens.ts) e só trocam na próxima abertura. No celular, o tema do
 // processo fica preso ao mesmo, para teclado, seletores e alertas nativos combinarem com o app mesmo se o aparelho trocar de tema agora.

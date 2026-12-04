@@ -1,24 +1,22 @@
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { Txt } from '@/components/ui';
 import { colors } from '@/theme/tokens';
 
 /**
- * Sair de um formulário com alterações não salvas pede confirmação (voltar, gesto, botão do sistema), como em Anotar
- * gasto e Anotar conta a pagar. `leave(fn)` sai sem perguntar (depois de salvar); `requestCancel` é o "Cancelar" e o
- * "Voltar" do cabeçalho. `fallback` é para onde ir quando não há tela anterior (endereço aberto direto na web).
+ * Sair de um formulário com alterações não salvas pede confirmação (voltar, gesto, botão do sistema e, na web, o "voltar" do navegador e
+ * fechar a aba, `useDiscardGuard`), como em Anotar gasto e Anotar conta a pagar. `leave(fn)` sai sem perguntar (depois de salvar);
+ * `requestCancel` é o "Cancelar" e o "Voltar" do cabeçalho. `fallback` é para onde ir quando não há tela anterior (endereço aberto
+ * direto na web).
  */
 export function useLeaveGuard(dirty: boolean, fallback: string) {
-  const navigation = useNavigation();
   const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
   const [confirmDiscard, setConfirmDiscard] = useState<null | (() => void)>(null);
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();
