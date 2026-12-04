@@ -1,5 +1,15 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_ENTRY_LABEL,
+  APP_SCREENS,
+  CALENDAR_FILE_MONTHS,
+  SUBSCRIPTION_SCREEN_TEXT,
+  guideEntry,
+  guideSummary,
+  searchGuide,
   DEFAULT_REMINDER_HOUR,
   DEMO_TODAY,
   REMINDER_HOURS,
@@ -204,5 +214,50 @@ describe('Lembretes (D-025): plano de avisos', () => {
     expect(plan.map((p) => `${p.date} ${p.count}`)).toEqual(['2026-10-14 1', '2026-10-19 1', '2026-11-04 1', '2026-11-09 2', '2026-11-11 1']);
     const out = JSON.stringify(plan);
     for (const c of list) expect(out).not.toContain(c.description);
+  });
+});
+
+describe('QA de 04/12/2026 (D-136): sem os apps das lojas, os textos dizem só o que a web faz (os vencimentos no calendário)', () => {
+  const readApp = (file: string) => readFileSync(fileURLToPath(new URL(`../../../apps/app/src/${file}`, import.meta.url)), 'utf8');
+  const entry = guideEntry('lembretes')!;
+  const entryText = [entry.title, entry.purpose, ...entry.steps].join(' ');
+
+  it('a resposta "lembretes" do guia é "Vencimentos no calendário", com "Adicionar ao calendário", sem os ajustes do app para celular', () => {
+    expect(STORE_APPS).toBe(false);
+    expect(entry.title).toBe('Vencimentos no calendário');
+    expect(entry.group).toBe('contas-e-cartoes');
+    expect(entry.href).toBe('/a-pagar');
+    expect(guideSummary(entry)).toBe('Leva as contas a pagar em aberto e as faturas dos próximos meses para o calendário do celular ou do computador, com um aviso no dia anterior.');
+    expect(entry.steps[0]).toBe(`Em Contas a pagar, no fim da lista, toque em "${CALENDAR_FILE_TEXT.button}". O mesmo botão fica no "Calendário do mês".`);
+    expect(entry.steps).toContain(CALENDAR_FILE_TEXT.hint.web);
+    expect(entry.steps).toContain(CALENDAR_FILE_TEXT.notUpdated);
+    // "até o fim do terceiro mês seguinte" é o horizonte do arquivo.
+    expect(CALENDAR_FILE_MONTHS).toBe(3);
+    expect(entryText).toContain('até o fim do terceiro mês seguinte');
+    expect(entryText).not.toMatch(/lembrete|app para celular|Quando avisar|Horário do aviso|notifica|não chegam|não existem|não há/i);
+    expect(entryText).not.toMatch(/[–—]/);
+    // Quem procura "lembrete" ou "aviso" acha esta resposta, no guia e na busca de Aprender.
+    expect(searchGuide('lembrete')[0]?.id).toBe('lembretes');
+    expect(searchGuide('aviso')[0]?.id).toBe('lembretes');
+    const screen = APP_SCREENS.find((s) => s.id === 'lembretes')!;
+    expect(screen.title).toBe('Vencimentos no calendário');
+    expect(screen.href).toBe('/a-pagar');
+    expect(`${screen.title} ${screen.caption}`).not.toMatch(/lembrete|app para celular/i);
+  });
+
+  it('"O que a assinatura libera" não lista lembretes; o acesso à Conta não fala em lembretes', () => {
+    const benefits = SUBSCRIPTION_SCREEN_TEXT.benefits.map((b) => b.text);
+    expect(benefits.join(' ')).not.toMatch(/lembrete/i);
+    expect(benefits).toContain('Cartões, a fatura de cada mês e os vencimentos no calendário');
+    expect(ACCOUNT_ENTRY_LABEL).toBe('Conta: perfil, assinatura, privacidade e segurança');
+    for (const file of ['components/header.tsx', 'components/desktop-nav.tsx']) {
+      const src = readApp(file);
+      expect(src, file).toContain('accessibilityLabel={ACCOUNT_ENTRY_LABEL}');
+      expect(src, file).not.toContain('lembretes, privacidade');
+    }
+    // O ícone do benefício existe para os dois casos do interruptor.
+    const parts = readApp('components/subscription-parts.tsx');
+    expect(parts).toContain('lembretes: Bell,');
+    expect(parts).toContain('calendario: CalendarDays,');
   });
 });

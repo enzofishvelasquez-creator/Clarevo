@@ -51,14 +51,14 @@ import {
   type SeriesWrite,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Check, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { AccountPicker } from '@/components/account-picker';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
@@ -118,7 +118,6 @@ export function SeriesEndForm({
   const repo = useRepo();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const end = useEndSeries();
   const pay = usePayCommitment();
   const updateRecord = useUpdateRecord();
@@ -215,9 +214,7 @@ export function SeriesEndForm({
 
   const dirty = !paidDone && JSON.stringify({ choice, otherText, payoff, pay: payDraft }) !== JSON.stringify(initial);
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();

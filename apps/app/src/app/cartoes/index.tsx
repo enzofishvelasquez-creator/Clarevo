@@ -71,10 +71,10 @@ export default function CartoesScreen() {
         ) : overview.isError ? (
           <ErrorState message={ERROR_TEXT.carregar_falhou} onRetry={() => overview.refetch()} />
         ) : list.length === 0 ? (
+          // Sem cartão, a explicação já está no topo, com "Cadastrar cartão": o cartão vazio fica só com o título e o desenho (QA de
+          // 04/12/2026: a mesma frase aparecia duas vezes).
           <Card>
-            <EmptyState title={T.emptyTitle} art="cartoes">
-              {T.emptyBody}
-            </EmptyState>
+            <EmptyState title={T.emptyTitle} art="cartoes" />
           </Card>
         ) : (
           <>

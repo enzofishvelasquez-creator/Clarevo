@@ -1,5 +1,6 @@
 import { createDeletionIntent } from '@clarevo/core';
 import { router, type Href } from 'expo-router';
+import { Platform } from 'react-native';
 
 /**
  * Destino a retomar depois que a sessão expira e a mesma pessoa entra de novo.
@@ -109,13 +110,33 @@ export const summaryTop = {
 const TAB_TARGET = /^\/(movimentacoes|metas|investimentos|aprender)\/?(\?|$)/;
 
 /**
- * Abre uma tela pedida (endereço da versão web ou destino depois de entrar de novo). Abas substituem a pilha;
- * as outras telas ficam por cima do Resumo, para "Voltar" sempre ter para onde ir.
+ * Abre uma tela pedida (endereço da versão web, destino depois de entrar de novo ou o atalho de "Sua primeira conta"). Abas substituem a
+ * pilha; as outras telas ficam por cima do Resumo, para "Voltar" sempre ter para onde ir.
+ *
+ * Na web, o "voltar" do navegador também (QA de 04/12/2026): com as duas trocas no mesmo instante, o roteador da web juntava as duas numa
+ * troca só da entrada do histórico (a de "Sua primeira conta" virava a do Telegram, sem o Resumo embaixo), e o "voltar" do navegador saía
+ * do app. A tela de cima só entra quando o Resumo já assumiu a entrada de baixo (`afterSummaryEntry`): ela vira uma entrada nova, e o
+ * "voltar" leva ao Resumo, como o "Voltar" do cabeçalho. No celular, como antes, de uma vez.
  */
 export function restoreTarget(target: string) {
   if (TAB_TARGET.test(target)) router.replace(target as Href);
   else {
     router.replace('/');
-    router.push(target as Href);
+    afterSummaryEntry(() => router.push(target as Href));
   }
+}
+
+/** Na web, espera o endereço do navegador ser o do Resumo (o roteador já trocou a entrada), por no máximo um segundo; no celular, já. */
+function afterSummaryEntry(fn: () => void) {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    fn();
+    return;
+  }
+  let tries = 0;
+  const step = () => {
+    tries += 1;
+    if (window.location.pathname === '/' || tries >= 60) fn();
+    else setTimeout(step, 16);
+  };
+  setTimeout(step, 16);
 }

@@ -19,6 +19,18 @@ const { arquivoDoTema, SECOES_DO_SITE, REGRA_DO_CLAREVO } = require('./aprender'
  * Toda entrada do guia e todo tema dessas duas seções precisa estar em exatamente um tema: o gerador recusa o que sobrar ou repetir, para
  * uma função nova do app nunca ficar fora da Ajuda sem aviso.
  */
+/**
+ * QA de 04/12/2026 (D-136): sem os apps das lojas, a entrada "lembretes" do guia é "Vencimentos no calendário", de Contas a pagar (grupo
+ * "contas-e-cartoes" do guia): ela fica em Contas e cartões, logo depois de Contas a pagar, e Conta e acesso não fala em lembretes. Com os
+ * apps (`STORE_APPS`), os lembretes do aparelho, em Conta e acesso, como antes. Lido só quando a Ajuda é montada (os dois temas usam
+ * `get`): carregar o catálogo ao abrir este arquivo atrasava as recusas da linha de comando do gerador.
+ */
+let lembretesEmContasGuardado = null;
+const lembretesEmContas = () => {
+  if (lembretesEmContasGuardado === null) lembretesEmContasGuardado = catalogo().GUIA.find((e) => e.id === 'lembretes')?.group === 'contas-e-cartoes';
+  return lembretesEmContasGuardado;
+};
+
 const TEMAS = [
   {
     id: 'comecar',
@@ -37,8 +49,14 @@ const TEMAS = [
   {
     id: 'contas',
     titulo: 'Contas e cartões',
-    descricao: 'Contas a pagar, gastos fixos, parcelamentos, contas do ano, assinaturas, cartões e faturas.',
-    guias: ['contas-a-pagar', 'ler-boleto', 'vencidas', 'gastos-fixos', 'contas-do-ano', 'assinaturas', 'cartoes', 'contas-de-origem'],
+    get descricao() {
+      return lembretesEmContas()
+        ? 'Contas a pagar e os vencimentos no calendário, gastos fixos, parcelamentos, contas do ano, assinaturas, cartões e faturas.'
+        : 'Contas a pagar, gastos fixos, parcelamentos, contas do ano, assinaturas, cartões e faturas.';
+    },
+    get guias() {
+      return ['contas-a-pagar', ...(lembretesEmContas() ? ['lembretes'] : []), 'ler-boleto', 'vencidas', 'gastos-fixos', 'contas-do-ano', 'assinaturas', 'cartoes', 'contas-de-origem'];
+    },
     topicos: ['fatura', 'gasto-fixo', 'estimativa', 'parcelamentos', 'marcar-como-paga'],
   },
   {
@@ -72,9 +90,15 @@ const TEMAS = [
   {
     id: 'conta',
     titulo: 'Conta e acesso',
-    descricao: 'Assinatura e teste grátis, senha, lembretes, o Clarevo na tela inicial, exportar os seus dados e excluir a conta.',
+    get descricao() {
+      return lembretesEmContas()
+        ? 'Assinatura e teste grátis, senha, o Clarevo na tela inicial, exportar os seus dados e excluir a conta.'
+        : 'Assinatura e teste grátis, senha, lembretes, o Clarevo na tela inicial, exportar os seus dados e excluir a conta.';
+    },
     // D-136: "Pôr o Clarevo na tela inicial" logo depois dos lembretes (os dois são do aparelho).
-    guias: ['assinatura', 'nivel-da-conta', 'lembretes', 'tela-inicial', 'exportar', 'excluir-conta'],
+    get guias() {
+      return ['assinatura', 'nivel-da-conta', ...(lembretesEmContas() ? [] : ['lembretes']), 'tela-inicial', 'exportar', 'excluir-conta'];
+    },
     topicos: [],
   },
 ];

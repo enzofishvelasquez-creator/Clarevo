@@ -619,9 +619,26 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     type Faq = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
     const faqPre = dadosEstruturados(texto(pre, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
     const faqLancado = dadosEstruturados(texto(lancado, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
-    const fora = (f: Faq) => f.mainEntity.filter((q) => !['Posso cancelar quando quiser?', 'Preciso baixar algum app?'].includes(q.name));
-    expect(fora(faqPre).length).toBe(7);
+    // QA de 04/12/2026 (D-138): "O que acontece depois dos 14 dias grátis?" também muda com o estado (abaixo).
+    const DEPOIS = `O que acontece depois dos ${TRIAL_DAYS} dias grátis?`;
+    const fora = (f: Faq) => f.mainEntity.filter((q) => !['Posso cancelar quando quiser?', 'Preciso baixar algum app?', DEPOIS].includes(q.name));
+    expect(fora(faqPre).length).toBe(6);
     expect(fora(faqPre)).toEqual(fora(faqLancado));
+    // Antes do lançamento, com a compra fechada, a resposta começa pelo que o app diz (o acesso é completo e nada é cobrado), sem "em breve"
+    // nem "por enquanto" (site.test), e diz que os dias grátis contam quando o Clarevo passar a ser pago; lançado, o que acontece depois do
+    // teste, como antes.
+    const SEM_ASSINATURA = 'a conta fica só para ver e exportar: os seus dados continuam guardados, você vê e exporta tudo e pode excluir a conta, mas não anota nem muda nada. Nada é cobrado sem você assinar.';
+    const depois = (f: Faq) => f.mainEntity.find((q) => q.name === DEPOIS)!.acceptedAnswer.text;
+    expect(depois(faqPre)).toBe(
+      `Enquanto a assinatura não abre, o acesso é completo e nada é cobrado. Quando o Clarevo passar a ser pago, cada conta tem ${TRIAL_DAYS} dias grátis antes de precisar assinar. Depois deles, sem assinatura, ${SEM_ASSINATURA}`,
+    );
+    // A mesma frase do app com a compra fechada (as boas-vindas e Criar conta).
+    expect(ACCESS_TEXT.notOpenYet).toBe('Assinatura em breve. Por enquanto, o acesso é completo e nada é cobrado.');
+    expect(depois(faqPre)).toContain(ACCESS_TEXT.notOpenYet.replace(/^Assinatura em breve\. Por enquanto, /, ''));
+    expect(depois(faqLancado)).toBe(`Sem assinatura, ${SEM_ASSINATURA}`);
+    // Com a compra já aberta e o site ainda antes do lançamento, "por enquanto, nada é cobrado" pode não ser verdade: só o depois do teste.
+    const { perguntasDoInicio: perguntas } = require(join(ROOT, 'scripts', 'site', 'paginas', 'inicio.js')) as { perguntasDoInicio: (e: Estado) => { id: string; resposta: string }[] };
+    expect(perguntas(estadoDoProduto({ simularAssinaturaAberta: true })).find((q) => q.id === 'depois')!.resposta).toBe(`Sem assinatura, ${SEM_ASSINATURA}`);
     expect(faqPre.mainEntity[0]!.acceptedAnswer.text).toBe('Sim. A assinatura no cartão se cancela na tela Assinatura do app. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.');
     expect(faqLancado.mainEntity[0]!.acceptedAnswer.text).toContain('e a das lojas, na App Store ou no Google Play.');
     expect(faqPre.mainEntity[2]).toEqual({ '@type': 'Question', name: 'Preciso baixar algum app?', acceptedAnswer: { '@type': 'Answer', text: 'Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.' } });
@@ -651,6 +668,22 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     const ouNaLoja = '<li>Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app ou na compra pela loja de aplicativos do celular. Nos cartões';
     for (const g of [soWeb, pre]) expect(texto(g, 'seguranca.html')).toContain(soNaPagina);
     expect(texto(lancado, 'seguranca.html')).toContain(ouNaLoja);
+    // QA de 04/12/2026: em "O que guardamos", os dados de pagamento ficam só com o serviço de pagamento sem loja; com loja, também com ela.
+    const soServico = 'CPF nem endereço de cobrança: esses dados ficam com o serviço de pagamento, pelas regras dele.</p>';
+    const comLoja = 'CPF nem endereço de cobrança: esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.</p>';
+    for (const g of [soWeb, pre]) {
+      expect(texto(g, 'seguranca.html')).toContain(soServico);
+      expect(texto(g, 'seguranca.html')).not.toContain(comLoja);
+    }
+    expect(texto(lancado, 'seguranca.html')).toContain(comLoja);
+    // E o que guardamos da assinatura: sem loja, "se foi assinado com cartão ou Pix"; com loja, "por onde foi assinado", como antes.
+    const comoSemLoja = 'o plano, até quando ele vale, se foi assinado com cartão ou Pix e um resumo matemático';
+    const comoComLoja = 'o plano, até quando ele vale, por onde foi assinado e um resumo matemático';
+    for (const g of [soWeb, pre]) {
+      expect(texto(g, 'seguranca.html')).toContain(comoSemLoja);
+      expect(texto(g, 'seguranca.html')).not.toContain(comoComLoja);
+    }
+    expect(texto(lancado, 'seguranca.html')).toContain(comoComLoja);
     // "Como falo com o suporte?": o prazo de resposta do estado só quando existe, como em Suporte e Sobre.
     const { perguntasDoInicio } = require(join(ROOT, 'scripts', 'site', 'paginas', 'inicio.js')) as { perguntasDoInicio: (e: Estado) => { id: string; resposta: string }[] };
     const suporte = (e: Estado) => perguntasDoInicio(e).find((q) => q.id === 'suporte')!.resposta;

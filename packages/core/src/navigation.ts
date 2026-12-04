@@ -152,6 +152,12 @@ export const BAR_TEXT = {
   label: 'Navegação principal',
 } as const;
 
+/**
+ * O nome acessível do acesso à Conta (o avatar do cabeçalho e a Conta da barra lateral no computador), com o que a Conta tem. QA de
+ * 04/12/2026 (D-136): sem os apps das lojas, sem "lembretes", que a web não tem. Com os apps, como antes (D-091, A23).
+ */
+export const ACCOUNT_ENTRY_LABEL = STORE_APPS ? 'Conta: perfil, assinatura, lembretes, privacidade e segurança' : 'Conta: perfil, assinatura, privacidade e segurança';
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Contas a pagar: mês de abertura e seletor local
 // ---------------------------------------------------------------------------------------------------------------------
@@ -413,10 +419,11 @@ export const APP_SCREENS: readonly AppScreen[] = [
     keywords: ['calendário', 'calendario', 'agenda', 'datas', 'datas do mês', 'quando vence', 'vencimentos do mês', 'informe de rendimentos'],
   },
   {
+    // QA de 04/12/2026 (D-136): sem os apps das lojas, só o que a web faz (como a entrada "lembretes" do guia).
     id: 'lembretes',
-    title: 'Lembretes de vencimento',
-    caption: STORE_APPS ? 'Um aviso no dia, 1 ou 3 dias antes, ligado em Conta (no app para celular)' : 'Na versão web, os vencimentos vão para o calendário por Adicionar ao calendário, em Contas a pagar',
-    href: '/conta',
+    title: STORE_APPS ? 'Lembretes de vencimento' : 'Vencimentos no calendário',
+    caption: STORE_APPS ? 'Um aviso no dia, 1 ou 3 dias antes, ligado em Conta (no app para celular)' : 'As contas a pagar no calendário do celular ou do computador, por Adicionar ao calendário',
+    href: STORE_APPS ? '/conta' : '/a-pagar',
     keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'alerta', 'um dia antes', 'no dia', '3 dias antes', 'quando avisar', 'horário do aviso'],
   },
   {

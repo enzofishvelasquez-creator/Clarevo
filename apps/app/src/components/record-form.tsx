@@ -137,8 +137,7 @@ import {
   type ContextKind,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Check, Info } from 'lucide-react-native';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -146,6 +145,7 @@ import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, PixelRatio, Platform
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { STORE_CAPTURE } from '@/lib/capture';
 import { AccountPicker } from '@/components/account-picker';
 import { SettingSwitch } from '@/components/setting-switch';
@@ -317,7 +317,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const fromReview = dayMonth !== null && params.origem === 'retomar';
   const repo = useRepo();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const create = useCreateRecord();
   const update = useUpdateRecord();
   const qc = useQueryClient();
@@ -545,7 +544,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const writtenMode = mode.type === 'novo' && dayMonth === null;
   const [written, setWritten] = useState('');
   /** O que aconteceu no último "Preencher": preenchido (o aviso usa o nome do botão de agora) ou a dica para o texto que não preencheu. */
-  const [writtenResult, setWrittenResult] = useState<{ type: 'preenchido'; space: string | null } | { type: 'dica'; text: string } | null>(null);
+  const [writtenResult, setWrittenResult] = useState<{ type: 'preenchido'; space: string | null; switched?: boolean } | { type: 'dica'; text: string } | null>(null);
   /**
    * O que o texto preencheu e ainda espera: a categoria e o cartão são do espaço (a pílula pode estar passando o formulário para o negócio)
    * e o cartão escolhido pelo nome espera os cartões chegarem.
@@ -627,10 +626,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   /** O espaço do formulário nos endereços dos outros formulários abertos daqui (o que foi digitado vai junto para o mesmo espaço). */
   const spaceParam = { espaco: personal.contextKind };
 
-  // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema e, na web, o "voltar" do navegador e fechar a aba).
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();
@@ -1179,7 +1176,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       paymentTouched.current = true;
       if (handed.card && cardMode) writtenPending.current = { space: personal.contextKind, category: null, setCategory: false, cardHint: w.cardHint };
       setWritten(w.text);
-      setWrittenResult({ type: 'preenchido', space: null });
+      // O texto trocou o formulário de tipo (QA de 04/12/2026): o aviso diz para qual, em vez de só "Preenchido".
+      setWrittenResult({ type: 'preenchido', space: null, switched: true });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1213,7 +1211,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       announceOnIOS(WRITTEN_NOTE_TEXT.businessLoading, { delay: 250 });
       return;
     }
-    const where = { space: personal.contextKind, businessAllowed };
+    // O tipo do formulário (QA de 04/12/2026): em Registrar recebimento, o texto sem sinal de gasto fica recebimento ("freela 800").
+    const where = { space: personal.contextKind, businessAllowed, kind };
     const r = readWrittenNote(written, today, where);
     if (r.type === 'dica') {
       const text = WRITTEN_NOTE_TEXT.hintFor(r.hint, where);
@@ -2218,7 +2217,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                   setWritten(t);
                   if (writtenResult) setWrittenResult(null);
                 }}
-                placeholder={business ? WRITTEN_NOTE_TEXT.businessPlaceholder : WRITTEN_NOTE_TEXT.placeholder}
+                placeholder={WRITTEN_NOTE_TEXT.placeholderFor(kind, personal.contextKind)}
                 hint={WRITTEN_NOTE_TEXT.hint}
                 maxLength={WRITTEN_NOTE_MAX}
                 autoCorrect={false}
@@ -2241,7 +2240,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                       ? writtenResult.text
                       : writtenResult.space
                         ? WRITTEN_NOTE_TEXT.filledIn(writtenResult.space, cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)
-                        : WRITTEN_NOTE_TEXT.filled(cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)}
+                        : writtenResult.switched
+                          ? WRITTEN_NOTE_TEXT.filledSwitched(copy.newTitle, cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)
+                          : WRITTEN_NOTE_TEXT.filled(cardPurchase ? CARDS_TEXT.expense.saveShort : copy.save)}
                   </Txt>
                 </Banner>
               ) : null}

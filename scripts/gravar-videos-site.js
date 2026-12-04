@@ -764,7 +764,7 @@ const ROTEIROS = {
         // Começa na própria tela (D-115, revisão): Conta, no tema escuro; depois, o card Tema. Desde 27/11/2026, sem o selo e já abaixo do
         // cartão do perfil (que, na demonstração, diz "Demonstração: acesso simulado e dados fictícios..."): a legenda do site diz o mesmo.
         preparar: async (c) => {
-          await c.tocar(c.botao('Conta: perfil, assinatura, lembretes, privacidade e segurança'), { antes: 0 });
+          await c.tocar(c.botao('Conta: perfil, assinatura, privacidade e segurança'), { antes: 0 });
           await c.esperar('Privacidade neste aparelho');
           await naCapa(c);
           // O título "Sugestão ou problema" logo abaixo do cabeçalho: o cartão do perfil e o link "O que é a demonstração?" ficam acima.
@@ -791,7 +791,7 @@ const ROTEIROS = {
         esquema: 'dark',
         tema: 'light',
         preparar: async (c) => {
-          await c.tocar(c.botao('Conta: perfil, assinatura, lembretes, privacidade e segurança'), { antes: 0 });
+          await c.tocar(c.botao('Conta: perfil, assinatura, privacidade e segurança'), { antes: 0 });
           await c.esperar('Privacidade neste aparelho');
           await c.pausa(400);
           await c.rolarAte(c.p.getByRole('heading', { name: 'Tema', exact: true }).filter({ visible: true }).first(), 0, 170);
@@ -1050,7 +1050,7 @@ const CAPTURAS = [
     // O painel abre pela Conta, que só existe no layout de celular: a captura começa em 390 pontos e alarga para 960 com o painel aberto.
     nome: 'empresa-painel', tela: PAINEL_CAPTURA, telaInicial: { largura: 390, altura: 844 }, avisoDaEmpresa: true, exigir: ['Empresa Exemplo (demonstração)'],
     ir: async (c) => {
-      await c.botao('Conta: perfil, assinatura, lembretes, privacidade e segurança').click(); await c.esperar('Abrir painel da empresa');
+      await c.botao('Conta: perfil, assinatura, privacidade e segurança').click(); await c.esperar('Abrir painel da empresa');
       await c.botao('Abrir painel da empresa').click(); await c.esperar('Empresa Exemplo (demonstração)');
     },
   },

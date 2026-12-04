@@ -1,5 +1,5 @@
 import type { IsoMonth } from './dates';
-import { addMonths, formatDayMonth, formatMonthName, formatMonthSpanBR, formatMonthYearBR, monthOf, parseDateBR, type IsoDate } from './dates';
+import { addMonths, formatDayMonth, formatMonthName, formatMonthSpanBR, formatMonthYearBR, monthOf, parseDateBR, todayIn, type IsoDate } from './dates';
 import type { Cents } from './money';
 import { MAX_RECORD_CENTS, formatBRL, parseBRL } from './money';
 import type { ContextKind, FinancialRecord, RecordKind } from './records';
@@ -437,6 +437,29 @@ export function businessMonths(records: readonly FinancialRecord[], contextId: s
   return out;
 }
 
+/** O mês em que o negócio foi criado, no fuso da pessoa (`createdAt` é um instante); nulo se o instante não é válido. */
+export function businessCreatedMonth(createdAt: string, timeZone: string): IsoMonth | null {
+  const at = new Date(createdAt);
+  return Number.isNaN(at.getTime()) ? null : monthOf(todayIn(timeZone, at));
+}
+
+/**
+ * Os meses de "Últimos meses" (QA de 04/12/2026): os de `businessMonths`, a partir do mês em que o negócio foi criado ou do primeiro mês com
+ * algo anotado, o que vier antes (um lançamento pode ter data de antes do negócio). Antes, um negócio novo mostrava seis meses de "R$ 0,00 ·
+ * Nada anotado", também os de antes de ele existir. Sem o mês de criação, todos.
+ */
+export function businessHistoryMonths(months: readonly BusinessMonth[], createdMonth: IsoMonth | null): BusinessMonth[] {
+  if (createdMonth === null) return [...months];
+  const firstNoted = months.find((m) => m.recordCount > 0)?.month;
+  const start = firstNoted !== undefined && firstNoted < createdMonth ? firstNoted : createdMonth;
+  return months.filter((m) => m.month >= start);
+}
+
+/** Algum dos meses tem algo anotado? Sem nenhum, "Últimos meses" mostra uma linha só (`BUSINESS_TEXT.lastMonthsEmpty`). */
+export function businessHasHistory(months: readonly BusinessMonth[]): boolean {
+  return months.some((m) => m.recordCount > 0);
+}
+
 /** Uma categoria de saída do mês, com a parte do total (0 a 1). */
 export interface BusinessOutLine {
   category: string;
@@ -707,6 +730,8 @@ export const BUSINESS_TEXT = {
   outsideA11y: (line: BusinessOutsideLine): string => `${line.category}: ${line.kind === 'receita' ? 'entrou' : 'saiu'} ${formatBRL(line.cents)}, fora da operação`,
   lastMonthsTitle: 'Últimos meses',
   lastMonthsNote: 'Entrou, saiu e sobrou da operação em cada mês, sem as retiradas.',
+  /** Sem nenhum mês com anotação (QA de 04/12/2026): uma linha só, no lugar das linhas de "R$ 0,00 · Nada anotado". */
+  lastMonthsEmpty: 'Nenhum mês com anotação ainda. Cada mês aparece aqui conforme você anota entradas e saídas.',
   /** Com valores ocultos (`hidden`), sem o "menos": o nome acessível não revela se o mês ficou negativo (D-113a). */
   monthRowA11y: (m: BusinessMonth, hidden = false): string =>
     `${formatMonthYearBR(m.month)}: entrou ${formatBRL(m.inCents)}, saiu ${formatBRL(m.outCents)}, sobrou ${m.leftCents < 0 && !hidden ? `menos ${formatBRL(-m.leftCents)}` : formatBRL(Math.abs(m.leftCents))}`,

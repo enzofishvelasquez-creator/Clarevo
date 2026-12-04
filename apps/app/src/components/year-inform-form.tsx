@@ -15,14 +15,14 @@ import {
   seriesCaption,
   type CommitmentSeries,
 } from '@clarevo/core';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Info } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
@@ -49,7 +49,6 @@ export function YearInformForm({ series: s, number, contextId }: { series: Commi
   const insets = useSafeAreaInsets();
   // Computador, fora do painel: o rodapé segue a coluna dos cartões (revisão de 23/11/2026).
   const wideFooter = useWideFooter();
-  const navigation = useNavigation();
   const inform = useInformSeriesYear();
   const keys = useSeriesOperationKey();
   const occ = useSeriesOccurrences(s.id, contextId);
@@ -75,9 +74,7 @@ export function YearInformForm({ series: s, number, contextId }: { series: Commi
   const loadFailed = !list && (occ.isError || openOcc.isError);
   const dirty = amountText.trim() !== '';
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();

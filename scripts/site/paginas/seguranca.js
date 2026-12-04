@@ -78,6 +78,13 @@ ${corpo}
 
 function paginaSeguranca({ valores, img, estado = estadoEmVigor() }) {
   const u = (d) => rel(ARQUIVO, d);
+  // QA de 04/12/2026 (D-136): sem loja com endereço, toda assinatura é na web: guardamos se foi com cartão ou Pix (não "por onde"), e os
+  // dados de pagamento ficam só com o serviço de pagamento. Com loja, como antes.
+  const comLoja = lojasPublicadas(estado).length > 0;
+  const comoFoiAssinado = comLoja ? 'por onde foi assinado' : 'se foi assinado com cartão ou Pix';
+  const ondeFicamOsDadosDePagamento = comLoja
+    ? 'esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.'
+    : 'esses dados ficam com o serviço de pagamento, pelas regras dele.';
   const capa = `<h1>Segurança e privacidade</h1>
 <p class="lead">Quem vê os seus dados, como protegemos e o que guardamos, em linguagem simples. O texto completo e com valor de regra é a <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>`;
 
@@ -160,7 +167,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
 </article>
 <article class="cartao">
 <h3>Assinatura e pagamento</h3>
-<p>A situação do seu acesso: o plano, até quando ele vale, por onde foi assinado e um resumo matemático que identifica a assinatura. Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.</p>
+<p>A situação do seu acesso: o plano, até quando ele vale, ${comoFoiAssinado} e um resumo matemático que identifica a assinatura. Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: ${ondeFicamOsDadosDePagamento}</p>
 </article>
 <article class="cartao">
 <h3>Anotar por mensagem (opcional)</h3>

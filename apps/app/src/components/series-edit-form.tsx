@@ -48,14 +48,14 @@ import {
   type SeriesNature,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
@@ -162,7 +162,6 @@ export function SeriesEditForm({
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const categories = useContextCategories(contextId);
-  const navigation = useNavigation();
   const update = useUpdateSeriesFrom();
   const markSubscription = useSetSeriesSubscription();
   const limitWatch = useLimitWatch();
@@ -270,9 +269,7 @@ export function SeriesEditForm({
   const subscriptionDirty = subscribable && subscription !== opened.subscription;
   const dirty = termsDirty || subscriptionDirty;
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();

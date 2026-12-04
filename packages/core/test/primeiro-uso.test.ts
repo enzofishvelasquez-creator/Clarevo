@@ -12,6 +12,7 @@ import {
   FIRST_ACCOUNT_TEXT,
   FIRST_STEPS_TEXT,
   MemoryRepository,
+  SUBSCRIBE_OPEN,
   TAB_LABEL_MAX_FONT_SCALE,
   TRIAL_DAYS,
   WELCOME_TEXT,
@@ -21,6 +22,7 @@ import {
   contaBelow,
   isNoTabArea,
   topicTabFor,
+  welcomeTrialNote,
   type NavState,
 } from '../src';
 import { APP_DIR, createHooksHarness, loadApp } from './app-sandbox';
@@ -65,7 +67,10 @@ describe('boas-vindas (sinal 19)', () => {
   it('diz o teste grátis de 14 dias sem cartão e o que acontece depois, sem pressão', () => {
     expect(TRIAL_DAYS).toBe(14);
     expect(WELCOME_TEXT.trial).toBe('14 dias grátis, sem cartão');
-    expect(WELCOME_TEXT.trialNote).toContain('vendo e exportando');
+    // QA de 04/12/2026 (D-138): com a compra fechada, a mesma frase de Criar conta (o acesso é completo e nada é cobrado); aberta, o depois
+    // do teste (jornada-compra.test).
+    expect(WELCOME_TEXT.trialNote).toBe(welcomeTrialNote(SUBSCRIBE_OPEN));
+    expect(welcomeTrialNote(true)).toContain('vendo e exportando');
     expect(WELCOME_TEXT.demo).toBe('Ver a demonstração');
     expect(WELCOME_TEXT.demoNote).toContain('dados fictícios');
     for (const t of Object.values(WELCOME_TEXT)) expect(t).not.toMatch(FORBIDDEN);
@@ -165,7 +170,7 @@ describe('primeiro passo (Onda 1, item 8)', () => {
   });
 
   /** `lib/nav.ts` de verdade (o roteador é de mentira). */
-  const loadNav = () => loadApp(path.join(SRC, 'lib', 'nav.ts'), { platform: 'ios', mocks: { '@clarevo/core': core, 'expo-router': { router: {} } } });
+  const loadNav = () => loadApp(path.join(SRC, 'lib', 'nav.ts'), { platform: 'ios', mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS: 'ios' } }, 'expo-router': { router: {} } } });
 
   it('o atalho guardado: vale uma vez, e "pending" diz se ainda falta abrir (a oferta da biometria espera)', () => {
     const { firstStepTarget } = loadNav();

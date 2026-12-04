@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_ENTRY_LABEL,
   DEMO_PILL_MAX_FONT_SCALE,
   SPACE_TEXT,
   SUMMARY_NAV_TEXT,
@@ -110,7 +111,7 @@ function BrandRow() {
         {eyeGap !== null ? <HideValuesButton /> : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Conta: perfil, assinatura, lembretes, privacidade e segurança"
+          accessibilityLabel={ACCOUNT_ENTRY_LABEL}
           onPress={() => router.push('/conta')}
           style={(s) => [styles.avatar, (s as { focused?: boolean }).focused && focusOnBrand]}>
           {/* A foto do perfil, se houver, ou as iniciais (pedido do Enzo, 16/11/2026). */}
