@@ -46,7 +46,7 @@ Histórico: em 04/11/2026 eram 103 marcadores; em 05/11/2026, 72; em 16/11/2026,
 | B13 | Perguntas 63 a 72 | Fechadas: `resumo-para-advogado.md`, seção q |
 | B14 | Perguntas 73 e 74 | Fechadas: o aviso de fim do teste (Política, seção 3.9) e a desistência pelo botão "Desistir e receber de volta" (Termos, seção 12) |
 | B15 | Marca no masculino | Feita: "o Clarevo" nos quatro textos e nas páginas geradas; a exceção do teste `marca-masculina.test.ts` saiu |
-| B16 | Lojas e RevenueCat | Fechada: saíram dos textos. A Política diz que o Clarevo não tem app nas lojas e será atualizada antes, se passar a ter (seção 2), e explica "Pedir biometria ao abrir" no navegador (seção 9) |
+| B16 | Lojas e RevenueCat | Fechada: saíram dos textos. A Política diz que o Clarevo não tem app nas lojas e será atualizada antes, se passar a ter (seção 2), e explica "Pedir biometria ao abrir" no navegador (seção 9). **Antes de publicar um app nas lojas:** o app do celular precisa fazer o mesmo registro de acesso da versão web (a chamada `log_app_access` ao abrir e ao voltar para o app, pelo `AppState`; hoje só a versão web chama, em `apps/app/src/components/access-log.tsx`), para a frase da Política sobre o registro (seção 3.5, "abre o app ou volta a ele") valer também lá; e a Política precisa ser atualizada antes, como diz a seção 2, com o aviso de mudança (seção 15) |
 
 ## C. O que ainda depende do Enzo
 

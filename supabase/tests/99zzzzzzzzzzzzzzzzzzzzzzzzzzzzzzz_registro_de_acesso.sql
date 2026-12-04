@@ -1,8 +1,9 @@
 -- Registro de acesso do Marco Civil (A5, D-138; migração 0052): o IP só do cabeçalho cf-connecting-ip (nunca o x-forwarded-for nem um
 -- valor inventado), sem porta; no máximo um registro por pessoa e IP por hora, decidido no banco (a mesma sessão de outro IP na mesma
 -- hora também fica registrada); ninguém do app lê nem grava a tabela direto (nem a chave de serviço); o registro continua depois da
--- exclusão da conta; a limpeza apaga só o que passou de 6 meses, menos o das contas preservadas a pedido de autoridade; a consulta e a
--- preservação da equipe. Pessoas FICTÍCIAS: Lia, Raul, Tom e Ugo. Tudo em uma transação desfeita no fim.
+-- exclusão da conta; a limpeza apaga só o que passou de 6 meses, menos o que uma autoridade pediu para guardar (só os registros
+-- anteriores a cada pedido, até o último dia dele, sem um pedido encurtar outro); a consulta e a preservação da equipe. Pessoas
+-- FICTÍCIAS: Lia, Raul, Tom e Ugo. Tudo em uma transação desfeita no fim.
 \set ON_ERROR_STOP 1
 \set lia  '''00000000-0000-0000-0000-0000000005a1'''
 \set raul '''00000000-0000-0000-0000-0000000005a2'''
@@ -56,7 +57,11 @@ create function pg_temp.age_logs(p_name text, p_by interval) returns void langua
 $$;
 
 create function pg_temp.holds() returns text language sql security definer set search_path = public, pg_temp as $$
-  select coalesce(string_agg(i.name || ':' || h.hold_until::text, ',' order by i.name), '') from public.access_log_holds h join ids i on i.id = h.person_id
+  select coalesce(string_agg(i.name || ':' || h.hold_until::text, ',' order by i.name, h.hold_until), '')
+    from public.access_log_holds h join ids i on i.id = h.person_id
+$$;
+create function pg_temp.hold_id(p_reason text) returns bigint language sql security definer set search_path = public, pg_temp as $$
+  select id from public.access_log_holds where reason = p_reason
 $$;
 
 insert into ids values ('lia', :lia), ('raul', :raul), ('tom', :tom), ('ugo', :ugo);
@@ -80,7 +85,7 @@ begin
      and not has_function_privilege('service_role', 'public.log_app_access()', 'execute'), 'só quem tem sessão registra o próprio acesso';
   foreach f in array array['clarevo_request_ip()', 'clarevo_staff_access_log(uuid, timestamp with time zone, timestamp with time zone)',
                            'clarevo_purge_access_logs(timestamp with time zone)', 'clarevo_staff_hold_access_log(uuid, text, date)',
-                           'clarevo_staff_release_access_log(uuid)'] loop
+                           'clarevo_staff_release_access_log(bigint)'] loop
     foreach r in array array['anon', 'authenticated', 'service_role'] loop
       assert not has_function_privilege(r, 'public.' || f, 'execute'), r || ' não executa ' || f;
     end loop;
@@ -94,6 +99,7 @@ begin
       assert not has_table_privilege(r, 'public.access_log_holds', p), r || ' sem ' || p || ' nas preservações';
     end loop;
     assert not has_sequence_privilege(r, 'public.access_logs_id_seq', 'usage'), r || ' sem a sequência';
+    assert not has_sequence_privilege(r, 'public.access_log_holds_id_seq', 'usage'), r || ' sem a sequência das preservações';
   end loop;
   assert not exists (select 1 from pg_constraint where conrelid = 'public.access_logs'::regclass and contype = 'f'),
     'nenhuma chave estrangeira: nada apaga o registro em cascata';
@@ -206,7 +212,7 @@ select pg_temp.expect_state($q$delete from public.access_logs$q$, '42501');
 select pg_temp.expect_state($q$select * from public.clarevo_staff_access_log(auth.uid())$q$, '42501');
 select pg_temp.expect_state($q$select public.clarevo_purge_access_logs()$q$, '42501');
 select pg_temp.expect_state($q$select public.clarevo_staff_hold_access_log(auth.uid(), 'teste', current_date + 30)$q$, '42501');
-select pg_temp.expect_state($q$select public.clarevo_staff_release_access_log(auth.uid())$q$, '42501');
+select pg_temp.expect_state($q$select public.clarevo_staff_release_access_log(1)$q$, '42501');
 select pg_temp.expect_state($q$select count(*) from public.access_log_holds$q$, '42501');
 reset role;
 set role service_role;
@@ -266,8 +272,9 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 8. Preservação a pedido de autoridade (Marco Civil, art. 15, § 2º): a limpeza pula a conta preservada até o último dia; depois, apaga
---    os registros e a preservação. Só a equipe põe e tira, com motivo e último dia; também de conta já excluída.
+-- 8. Preservação a pedido de autoridade (Marco Civil, art. 15, § 2º): uma linha por pedido; cada pedido guarda só os registros que já
+--    existiam quando foi registrado, até o último dia; um pedido mais curto nunca encurta outro; depois do fim, a limpeza apaga os
+--    registros e o pedido. Só a equipe põe e tira (pelo número do pedido), com motivo e último dia; também de conta já excluída.
 -- ---------------------------------------------------------------------------
 set role authenticated;
 select pg_temp.as_('ugo');
@@ -283,31 +290,49 @@ do $$
 declare
   r jsonb;
   v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_longo bigint;
+  v_curto bigint;
 begin
-  -- Ugo e Raul preservados; os registros dos dois e os da Lia passam de 6 meses.
-  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), ' Ofício 1/2027, 1ª Vara ', v_today + 30);
-  assert r ->> 'hold_until' = (v_today + 30)::text and (r ->> 'registros')::int = 1, 'a preservação do Ugo, com a contagem: ' || r::text;
-  assert (select reason from public.access_log_holds where person_id = pg_temp.id('ugo')) = 'Ofício 1/2027, 1ª Vara', 'o motivo sem espaços nas pontas';
-  -- Pôr de novo troca o último dia (e o motivo).
-  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), 'Ofício 1/2027, 1ª Vara, prorrogado', v_today + 60);
-  assert pg_temp.holds() = 'ugo:' || (v_today + 60)::text, 'uma preservação por conta: ' || pg_temp.holds();
+  -- O pedido longo do Ugo (60 dias), com o motivo sem espaços nas pontas e a contagem do que existe agora.
+  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), ' Ofício 1/2027, 1ª Vara ', v_today + 60);
+  v_longo := (r ->> 'hold_id')::bigint;
+  assert v_longo = pg_temp.hold_id('Ofício 1/2027, 1ª Vara') and r ->> 'hold_until' = (v_today + 60)::text and (r ->> 'registros')::int = 1
+     and (r ->> 'requested_at') is not null, 'o pedido longo do Ugo, com o número e a contagem: ' || r::text;
+  -- Um segundo pedido, mais curto (10 dias), para a mesma conta: outra linha; o longo continua igual.
+  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), 'Ofício 3/2027', v_today + 10);
+  v_curto := (r ->> 'hold_id')::bigint;
+  assert v_curto <> v_longo and pg_temp.holds() = 'ugo:' || (v_today + 10)::text || ',ugo:' || (v_today + 60)::text,
+    'dois pedidos, nenhum encurtado: ' || pg_temp.holds();
+  assert (select reason from public.access_log_holds where id = v_longo) = 'Ofício 1/2027, 1ª Vara', 'o motivo do primeiro continua';
   perform public.clarevo_staff_hold_access_log(pg_temp.id('raul'), 'Ofício 2/2027', v_today);
-  perform pg_temp.age_logs('ugo', interval '7 months');
+  -- Os pedidos do Ugo foram registrados há 8 meses: o registro dele de 9 meses atrás é anterior a eles (fica); um registro de 7 meses
+  -- atrás, feito depois dos pedidos, segue os 6 meses de sempre (sai). Os do Raul (7 meses) são anteriores ao pedido dele (ficam, e o
+  -- último dia vale). Os da Lia (7 meses), sem pedido, saem.
+  perform pg_temp.age_logs('ugo', interval '9 months');
+  update public.access_log_holds set requested_at = requested_at - interval '8 months' where person_id = pg_temp.id('ugo');
+  insert into public.access_logs (person_id, ip, accessed_at) values (pg_temp.id('ugo'), '192.0.2.89', now() - interval '7 months');
   perform pg_temp.age_logs('raul', interval '7 months');
   perform pg_temp.age_logs('lia', interval '7 months');
   r := public.clarevo_purge_access_logs();
-  assert r = '{"access_logs": 3, "holds_ended": 0}'::jsonb, 'só os da Lia saem; Ugo e Raul preservados (o último dia vale): ' || r::text;
-  assert pg_temp.count_of('ugo') = 1 and pg_temp.count_of('raul') > 0 and pg_temp.count_of('lia') = 0, 'a limpeza pulou os preservados';
-  -- Tirar a preservação do Raul antes do fim: a próxima limpeza apaga os registros dele.
-  r := public.clarevo_staff_release_access_log(pg_temp.id('raul'));
-  assert r ->> 'released' = 'true', 'a preservação do Raul saiu: ' || r::text;
-  assert public.clarevo_staff_release_access_log(pg_temp.id('raul')) ->> 'released' = 'false', 'tirar de novo não falha';
+  assert r = '{"access_logs": 4, "holds_ended": 0}'::jsonb, 'saem os 3 da Lia e o do Ugo feito depois dos pedidos: ' || r::text;
+  assert pg_temp.logs('ugo') = '192.0.2.88' and pg_temp.count_of('raul') > 0 and pg_temp.count_of('lia') = 0,
+    'ficam só os registros anteriores aos pedidos: ' || pg_temp.logs('ugo');
+  -- O pedido curto vence antes do longo: sai sozinho, e o longo continua guardando o registro do Ugo.
+  update public.access_log_holds set hold_until = v_today - 1 where id = v_curto;
   r := public.clarevo_purge_access_logs();
-  assert pg_temp.count_of('raul') = 0 and pg_temp.count_of('ugo') = 1, 'sem a preservação, os do Raul saem; os do Ugo ficam: ' || r::text;
-  -- A preservação do Ugo vence (o último dia passou): a limpeza apaga os registros dele e a preservação.
-  update public.access_log_holds set hold_until = v_today - 1 where person_id = pg_temp.id('ugo');
+  assert r = '{"access_logs": 0, "holds_ended": 1}'::jsonb and pg_temp.count_of('ugo') = 1 and pg_temp.holds() like '%ugo:' || (v_today + 60)::text || '%',
+    'o fim do pedido curto não apaga o que o longo guarda: ' || r::text;
+  -- Tirar o pedido do Raul antes do fim, pelo número: a próxima limpeza apaga os registros dele.
+  r := public.clarevo_staff_release_access_log(pg_temp.hold_id('Ofício 2/2027'));
+  assert r ->> 'released' = 'true', 'o pedido do Raul saiu: ' || r::text;
+  assert public.clarevo_staff_release_access_log((r ->> 'hold_id')::bigint) ->> 'released' = 'false', 'tirar de novo não falha';
+  assert public.clarevo_staff_release_access_log(null) ->> 'released' = 'false', 'sem número, nada';
   r := public.clarevo_purge_access_logs();
-  assert r = '{"access_logs": 1, "holds_ended": 1}'::jsonb, 'vencida, a preservação não segura mais: ' || r::text;
+  assert pg_temp.count_of('raul') = 0 and pg_temp.count_of('ugo') = 1, 'sem o pedido, os do Raul saem; o do Ugo fica: ' || r::text;
+  -- O pedido longo vence (o último dia passou): a limpeza apaga o registro do Ugo e o pedido.
+  update public.access_log_holds set hold_until = v_today - 1 where id = v_longo;
+  r := public.clarevo_purge_access_logs();
+  assert r = '{"access_logs": 1, "holds_ended": 1}'::jsonb, 'vencido, o pedido não segura mais: ' || r::text;
   assert pg_temp.count_of('ugo') = 0 and pg_temp.holds() = '', 'nada do Ugo sobra';
 end $$;
 

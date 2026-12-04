@@ -1,11 +1,11 @@
-import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, legalAcceptanceNeeded, lockOnReturn, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, reminderOfferTitle, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
+import { anyMeiReminder, anyRoutineReminder, biometricOfferFits, lockOnReturn, REMINDER_ROUTE, REMINDER_TEXT, offerCaption, reminderOfferTitle, type PersonalSpace, type SeriesWrite } from '@clarevo/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { ConfirmDialog } from '@/components/dialog';
-import { useLegalAcceptance } from '@/components/legal-gate';
+import { useLegalGatePending } from '@/components/legal-gate';
 import { LockScreen } from '@/components/lock-screen';
 import { Banner, Txt } from '@/components/ui';
 import { WebLock } from '@/components/web-lock';
@@ -300,8 +300,9 @@ function NativeFeatures() {
   // abrir sem conexão, não é perguntado), com biometria cadastrada no aparelho, uma vez por pessoa e aparelho, e sem atropelar o aviso
   // dos termos nem a tela de trava. Só no Resumo e sem um atalho do primeiro passo à espera (`biometricOfferFits`, revisão de 26/11/2026):
   // numa conta nova que começou por importar ou pelo Telegram, a pergunta espera a volta ao Resumo, em vez de cobrir a tela pedida.
-  const legal = useLegalAcceptance(status === 'pronto' && !demo);
-  const legalPending = !legal.data || legalAcceptanceNeeded(legal.data);
+  // Só enquanto o aviso dos termos pode aparecer (a mesma regra dele): sem o endereço do site ou sem as datas da Versão 2, ele não aparece
+  // e as ofertas não esperam por ele.
+  const legalPending = useLegalGatePending(status === 'pronto' && !demo);
   const [bioOffer, setBioOffer] = useState(false);
   const [bioBusy, setBioBusy] = useState(false);
   const [bioMsg, setBioMsg] = useState<string | null>(null);

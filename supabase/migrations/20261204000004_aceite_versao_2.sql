@@ -10,7 +10,7 @@
 -- V1. A versão VIGENTE para quem já tem conta (clarevo_legal_version(), o `current` de my_legal_acceptance) continua 1. Ela agora mora
 --     em legal_settings (uma linha só) e só sobe pela função da equipe clarevo_staff_set_legal_version, chamada pela migração 0057
 --     (20261204000006_versao_2_vigente.sql), que só faz alguma coisa no dia da vigência ou depois. O app de hoje, que pede `current`,
---     não muda nada para ninguém com esta migração.
+--     não muda nada para ninguém com esta migração. Um gatilho recusa descer a vigente ou apagar a linha, mesmo direto no SQL Editor.
 -- V2. A versão MAIS NOVA que o banco aceita (clarevo_legal_max_version()) é a 2. O cadastro (clarevo_legal_from_signup) e o aceite
 --     no app (accept_legal_terms) aceitam de 1 até ela: quem se cadastra a partir do aviso aceita a 2, e ninguém fica travado por
 --     mandar a 2 antes de ela valer para quem já tinha conta.
@@ -160,6 +160,29 @@ begin
 end;
 $$;
 
+-- V1 também fora da função da equipe: um update direto que desce a vigente, ou um delete (ou truncate) da linha, é recusado. Subir
+-- direto continua possível, mas o caminho é a 0057. Depois de restaurar uma cópia de segurança de antes da vigência, rodar a 0057 de
+-- novo (docs/05, passo 12ax).
+create or replace function public.clarevo_legal_settings_guard()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op in ('DELETE', 'TRUNCATE') then
+    raise exception 'versao_nao_sai' using errcode = 'PT409';
+  end if;
+  if new.current_version < old.current_version then
+    raise exception 'versao_nao_desce' using errcode = 'PT409';
+  end if;
+  return new;
+end;
+$$;
+create trigger legal_settings_guard before update or delete on public.legal_settings
+  for each row execute function public.clarevo_legal_settings_guard();
+create trigger legal_settings_guard_truncate before truncate on public.legal_settings
+  for each statement execute function public.clarevo_legal_settings_guard();
+
 -- Privilégios: os mesmos da 0024; a tabela e as funções novas, de ninguém de fora.
 alter table public.legal_settings enable row level security;
 revoke all on public.legal_settings from anon, authenticated;
@@ -167,6 +190,7 @@ revoke all on function public.clarevo_legal_version() from public, anon, authent
 revoke all on function public.clarevo_legal_max_version() from public, anon, authenticated;
 revoke all on function public.clarevo_legal_from_signup() from public, anon, authenticated;
 revoke all on function public.clarevo_staff_set_legal_version(integer, date) from public, anon, authenticated;
+revoke all on function public.clarevo_legal_settings_guard() from public, anon, authenticated;
 revoke all on function public.accept_legal_terms(integer, text) from public, anon, authenticated;
 do $$
 declare
@@ -175,7 +199,8 @@ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     execute 'revoke all on public.legal_settings from service_role';
     foreach f in array array['clarevo_legal_version()', 'clarevo_legal_max_version()', 'clarevo_legal_from_signup()',
-                             'clarevo_staff_set_legal_version(integer, date)', 'accept_legal_terms(integer, text)'] loop
+                             'clarevo_staff_set_legal_version(integer, date)', 'clarevo_legal_settings_guard()',
+                             'accept_legal_terms(integer, text)'] loop
       execute format('revoke all on function public.%s from service_role', f);
     end loop;
   end if;

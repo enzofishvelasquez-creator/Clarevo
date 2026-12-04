@@ -142,7 +142,10 @@ async function setup(over: Partial<World> = {}) {
           return null;
         },
       },
-      '@/components/legal-gate': { useLegalAcceptance: () => ({ data: world.legal }) },
+      // A mesma regra do aviso dos termos (legalGateNeeded), sem as datas da Versão 2 e com o endereço do site.
+      '@/components/legal-gate': {
+        useLegalGatePending: () => !world.legal || core.legalGateNeeded(world.legal as core.LegalAcceptance, null, '2026-10-07', true),
+      },
       '@/components/ui': { Banner: () => null, Button: () => null, Txt: () => null },
       '@/lib/auth': { signInMark: { count: () => (world.signedIn === true ? 1 : 0) } },
       '@/lib/device-lock': { deviceLock: { set: lockSet } },

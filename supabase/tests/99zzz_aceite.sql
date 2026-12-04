@@ -10,7 +10,9 @@
 
 begin;
 -- Antes da vigência da Versão 2 (0057), qualquer que seja a data escrita nela: o teste não depende do dia em que roda.
+alter table public.legal_settings disable trigger legal_settings_guard;
 update public.legal_settings set current_version = 1, changed_at = null;
+alter table public.legal_settings enable trigger legal_settings_guard;
 set local clarevo.today = '2026-11-05';
 
 create function pg_temp.expect_code(p_sql text, p_code text, p_state text) returns void language plpgsql as $$
