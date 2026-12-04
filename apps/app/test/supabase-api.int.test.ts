@@ -9,6 +9,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 
 import {
   BUDGET_CATEGORIES,
+  LEGAL_LATEST_VERSION,
   LEGAL_VERSION,
   DEFAULT_SEARCH,
   MemoryRepository,
@@ -331,12 +332,18 @@ describe('API real: espaço pessoal, registros e permissões', () => {
   it('assinatura (D-083) e aceite dos termos (A1) pela API: acesso completo antes do início da cobrança; aceite só da versão vigente', async () => {
     expect(await ana.getMyAccess()).toEqual({ status: 'pre_lancamento', plan: null, until: null, canWrite: true });
     const before = await bruno.getLegalAcceptance();
-    expect(before).toEqual({ current: LEGAL_VERSION, version: null, acceptedAt: null });
-    expect(await err(bruno.acceptLegalTerms(newOperationKey(), LEGAL_VERSION + 1))).toBe('versao_invalida');
+    // A mais nova que o banco conhece (a 2, migração 0055); o app aceita a que pede (`LEGAL_VERSION`, pelo interruptor da Versão 2).
+    expect(before).toEqual({ current: LEGAL_LATEST_VERSION, version: null, acceptedAt: null });
+    expect(await err(bruno.acceptLegalTerms(newOperationKey(), LEGAL_LATEST_VERSION + 1))).toBe('versao_invalida');
     const after = await bruno.acceptLegalTerms(newOperationKey(), LEGAL_VERSION);
     expect(after.version).toBe(LEGAL_VERSION);
     expect(Number.isNaN(Date.parse(after.acceptedAt ?? ''))).toBe(false);
     expect(await bruno.getLegalAcceptance()).toEqual(after);
+  });
+
+  it('registro de acesso (A5, migração 0052) pela API: a própria pessoa registra, sem resposta e sem ler nada', async () => {
+    await expect(bruno.logAppAccess()).resolves.toBeUndefined();
+    await expect(bruno.logAppAccess()).resolves.toBeUndefined();
   });
 
   it('e-mail não confirmado não cria espaço', async () => {

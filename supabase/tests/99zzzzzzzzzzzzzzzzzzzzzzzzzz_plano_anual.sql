@@ -110,8 +110,8 @@ begin
   assert has_function_privilege('authenticated', 'public.my_access()', 'execute') and not has_function_privilege('anon', 'public.my_access()', 'execute'),
     'my_access continua só do app';
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 130,
-    'nenhuma função nova para o app (130)';
+           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 131,
+    'nenhuma função nova para o app (130; 131 com log_app_access, da 0052)';
   assert (select count(*) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m
            where c.conname = 'record_operations_action_check') = 105, 'nenhuma ação nova em record_operations (105)';
 end $$;

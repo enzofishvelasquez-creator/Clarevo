@@ -71,6 +71,7 @@ export * from './avisos-email';
 export * from './welcome';
 export * from './app-lock';
 export * from './plano-escolhido';
+export * from './inicio-cobranca';
 export * from './budget';
 export * from './accounts';
 export * from './search';

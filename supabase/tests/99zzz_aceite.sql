@@ -65,7 +65,8 @@ begin
   assert not has_table_privilege('authenticated', 'public.legal_acceptances', 'select')
      and not has_table_privilege('authenticated', 'public.legal_acceptances', 'insert')
      and not has_table_privilege('service_role', 'public.legal_acceptances', 'select'), 'sem acesso direto à tabela';
-  assert public.clarevo_legal_version() = 1, 'versão vigente 1';
+  -- A mais nova é a Versão 2 desde a 0055 (A10, D-138); o cadastro e o app ainda aceitam a 1 (testes da 0055).
+  assert public.clarevo_legal_version() = 2, 'versão mais nova: 2';
   assert 'aceitar_termos' = any (public.clarevo_write_free_actions()), 'aceitar vale mesmo em só leitura';
 end $$;
 
@@ -97,17 +98,17 @@ declare
 begin
   perform pg_temp.as_('dora');
   r := public.my_legal_acceptance();
-  assert r ->> 'current' = '1' and r ->> 'version' = '1' and (r ->> 'accepted_at')::timestamptz = '2026-11-01 15:30:00-03', 'Dora lê o próprio aceite: ' || r::text;
+  assert r ->> 'current' = '2' and r ->> 'version' = '1' and (r ->> 'accepted_at')::timestamptz = '2026-11-01 15:30:00-03', 'Dora lê o próprio aceite: ' || r::text;
   perform pg_temp.as_('edu');
   r := public.my_legal_acceptance();
-  assert r ->> 'current' = '1' and r ->> 'version' is null and r ->> 'accepted_at' is null, 'Edu ainda sem aceite: ' || r::text;
+  assert r ->> 'current' = '2' and r ->> 'version' is null and r ->> 'accepted_at' is null, 'Edu ainda sem aceite: ' || r::text;
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Aceite no app: só a versão vigente, idempotente pela chave, sem contar como anotação.
+-- 3. Aceite no app: só uma versão que existe (de 1 até a mais nova, 0055), idempotente pela chave, sem contar como anotação.
 -- ---------------------------------------------------------------------------
 select pg_temp.as_('edu');
-select pg_temp.expect_code($q$select public.accept_legal_terms(2, 'ac-edu-0001')$q$, 'versao_invalida', '22023');
+select pg_temp.expect_code($q$select public.accept_legal_terms(3, 'ac-edu-0001')$q$, 'versao_invalida', '22023');
 select pg_temp.expect_code($q$select public.accept_legal_terms(null, 'ac-edu-0002')$q$, 'versao_invalida', '22023');
 do $$
 declare

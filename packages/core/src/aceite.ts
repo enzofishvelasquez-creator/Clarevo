@@ -9,11 +9,30 @@ import { formatDateBR, type IsoDate } from './dates';
 // ---------------------------------------------------------------------------
 
 /**
- * Versão vigente dos termos de uso e da política de privacidade: a mesma de `clarevo_legal_version()` no banco (o teste confere a
- * última migração). Vai nos metadados do cadastro, e o banco grava o aceite quando a pessoa entra pela primeira vez. Muda só quando os
- * textos mudarem de um jeito que peça novo aceite (A5), junto com uma migração nova.
+ * A Versão 2 dos termos e da política (A10, D-138, decisão D6): **o interruptor do dia do lançamento**. Desligado (o padrão), o app pede e
+ * manda a versão 1, a "Versão preliminar", como antes. Ligado, quem já tem conta aceita a Versão 2 no próximo acesso, antes de usar o
+ * app (`legal-gate.tsx`), e o cadastro manda a 2. O banco já aceita as duas (migração 0055), então a troca no dia é só esta linha e uma
+ * nova publicação do app. Ligar só depois de o site publicar os textos da Versão 2 (com `EXPO_PUBLIC_SITE_URL` no app, para os links).
+ * A demonstração nunca mostra o aceite.
  */
-export const LEGAL_VERSION = 1;
+export const LEGAL_VERSION_2_ON = false;
+
+/**
+ * A versão mais nova que o banco conhece: a mesma de `clarevo_legal_version()` (o teste confere a última migração). É o `current` que
+ * `my_legal_acceptance` devolve; o app decide pela versão que pede (`LEGAL_VERSION`), não por ela.
+ */
+export const LEGAL_LATEST_VERSION = 2;
+
+/** A versão que o app pede: a 2 com o interruptor ligado, a 1 sem ele. Os testes passam os dois estados. */
+export function legalVersionRequired(v2On: boolean = LEGAL_VERSION_2_ON): number {
+  return v2On ? 2 : 1;
+}
+
+/**
+ * A versão que o app pede e aceita agora (`legalVersionRequired()`): vai nos metadados do cadastro, e o banco grava o aceite quando a
+ * pessoa entra pela primeira vez. Muda só pelo interruptor (`LEGAL_VERSION_2_ON`); uma Versão 3 pediria uma migração nova.
+ */
+export const LEGAL_VERSION = legalVersionRequired();
 
 /** O aceite da própria pessoa, como `my_legal_acceptance` devolve: a versão vigente, a última aceita (nula se nenhuma) e quando. */
 export interface LegalAcceptance {
@@ -35,9 +54,21 @@ export function parseLegalAcceptance(raw: unknown): LegalAcceptance {
   return { current, version: version as number | null, acceptedAt: acceptedAt as string | null };
 }
 
-/** Se a pessoa precisa aceitar a versão vigente: nunca aceitou, ou aceitou uma versão anterior. */
-export function legalAcceptanceNeeded(a: LegalAcceptance): boolean {
-  return a.version === null || a.version < a.current;
+/** Se a pessoa precisa aceitar a versão que o app pede (`required`, por padrão `LEGAL_VERSION`): nunca aceitou, ou aceitou uma anterior. */
+export function legalAcceptanceNeeded(a: LegalAcceptance, required: number = LEGAL_VERSION): boolean {
+  return a.version === null || a.version < required;
+}
+
+/**
+ * O que o aviso de aceite mostra (`legal-gate.tsx`): `primeiro` para quem nunca aceitou (contas de antes do registro do aceite), com a
+ * idade; `atualizado` para quem aceitou uma versão anterior (a Versão 2, A10); nulo quando não há o que aceitar. `site`: se o app tem o
+ * endereço do site (`EXPO_PUBLIC_SITE_URL`). Sem ele, a versão nova não é pedida (nulo): o aviso pede para ler os dois textos, e não
+ * haveria link para eles (A7); o pedido espera o app ser publicado de novo com o endereço. O primeiro aceite continua como antes.
+ */
+export function legalGateMode(a: LegalAcceptance, required: number = LEGAL_VERSION, site: boolean = true): 'primeiro' | 'atualizado' | null {
+  if (!legalAcceptanceNeeded(a, required)) return null;
+  if (a.version === null) return 'primeiro';
+  return site ? 'atualizado' : null;
 }
 
 /** O aviso de aceite: aparece uma vez, por cima do app, até a pessoa aceitar (ou sair da conta). */
@@ -45,12 +76,14 @@ export const LEGAL_ACCEPT_TEXT = {
   title: 'Termos de uso e política de privacidade',
   /** Quem ainda não tem aceite guardado (contas criadas antes do registro do aceite). */
   first: 'Para continuar, confirme que tem 18 anos ou mais e que concorda com os termos de uso e a política de privacidade do Clarevo.',
-  /** Versão nova que pede novo aceite (A5). */
+  /** Versão nova que pede novo aceite (A5; a Versão 2, A10, D-138). */
   updated:
-    'Os termos de uso e a política de privacidade mudaram. Leia o que mudou e confirme que concorda para continuar usando o Clarevo.',
+    'Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.',
   terms: 'Ler os termos de uso',
   privacy: 'Ler a política de privacidade',
-  accept: 'Concordar e continuar',
+  /** Na versão nova: a página de versões do site, com o resumo do que mudou. */
+  changes: 'Ver o que mudou',
+  accept: 'Aceitar e continuar',
   signOut: 'Sair da conta',
   /** Quem não concorda (Termos, seção 8). */
   disagree: 'Se não concordar, você pode exportar os seus dados e excluir a conta.',
