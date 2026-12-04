@@ -22,14 +22,22 @@
  * de ela fechar, antes de o navegador voltar à entrada dele; guardar a entrada nesse momento guardava a da tela de cima, e o "voltar"
  * seguinte era parado sem a pessoa ter pedido. Até lá a guarda fica armada só para fechar a aba; ela se arma a cada desenho do formulário,
  * quando ele volta a ficar à vista e depois de cada "voltar" ou "avançar" que o roteador tratou.
+ *
+ * O "avançar" do navegador com o formulário à vista (revisão independente da D-138): com a posição das entradas (`navigation.currentEntry`,
+ * a Navigation API dos navegadores), a guarda volta à entrada do formulário (`history.go`, sem o roteador ver as duas trocas) e só então
+ * pergunta; "Descartar alterações" segue para a tela da frente e "Continuar editando" deixa o histórico como estava. Antes, a cópia da
+ * entrada do formulário ia para depois da tela da frente, e um "voltar" seguido de "Descartar" levava a ela, não à tela de trás. Sem a
+ * Navigation API, o "avançar" segue como o "voltar" (a cópia depois da entrada aberta).
  */
 
 /** O que a guarda usa da janela: os ouvintes, o histórico e o endereço. Nos testes, uma janela de mentira. */
 export interface LeaveWindow {
   addEventListener(type: 'popstate' | 'beforeunload', listener: (event: any) => void, options?: boolean | { capture?: boolean }): void;
   removeEventListener(type: 'popstate' | 'beforeunload', listener: (event: any) => void, options?: boolean | { capture?: boolean }): void;
-  history: { state: unknown; pushState(state: unknown, unused: string, url?: string): void; back(): void };
+  history: { state: unknown; pushState(state: unknown, unused: string, url?: string): void; back(): void; go(delta: number): void };
   location: { pathname: string; search: string; hash: string };
+  /** A Navigation API: a posição da entrada aberta, para saber se o navegador foi para trás ou para a frente. Sem ela, como para trás. */
+  navigation?: { currentEntry?: { index: number } | null };
 }
 
 export interface WebLeaveGuard {
@@ -47,7 +55,10 @@ export interface GuardOptions {
   isFocused: () => boolean;
   /** O endereço do formulário pelo roteador (sem a busca), ou null se ainda não se sabe: a entrada só é guardada com o navegador nele. */
   path: () => string | null;
-  /** O "voltar" do navegador foi parado; `leave` sai de verdade (volta uma entrada), depois que a pessoa confirma e a guarda já saiu. */
+  /**
+   * O "voltar" (ou o "avançar") do navegador foi parado; `leave` sai de verdade, até a entrada que o navegador abriu, depois que a pessoa
+   * confirma e a guarda já saiu.
+   */
   onBack: (leave: () => void) => void;
 }
 
@@ -77,12 +88,27 @@ interface Active {
   state: unknown;
   id: string | null;
   url: string;
+  /** A posição da entrada do formulário no histórico (null sem a Navigation API). */
+  index: number | null;
+  /**
+   * Depois de um "avançar" parado, enquanto a guarda volta à entrada do formulário: quantas entradas a pessoa avançou e quando. A volta
+   * chega em milissegundos; passado `RETURN_MS`, a marca não vale (o "voltar" do roteador que chega à entrada do formulário é dele).
+   */
+  returning: { ahead: number; at: number } | null;
 }
+
+/** Quanto tempo a guarda espera a volta à entrada do formulário depois de um "avançar" parado. */
+const RETURN_MS = 1000;
 
 /** Liga o ouvinte do "voltar" na janela (antes do roteador) e devolve quem liga as guardas dos formulários. */
 export function createWebLeave(win: LeaveWindow, later: (fn: () => void) => void = (fn) => setTimeout(fn, 0)): WebLeave {
   const here = () => `${win.location.pathname}${win.location.search}${win.location.hash}`;
   const guards: Active[] = [];
+  /** A posição da entrada aberta (Navigation API), ou null. */
+  const position = (): number | null => {
+    const index = win.navigation?.currentEntry?.index;
+    return typeof index === 'number' && index >= 0 ? index : null;
+  };
 
   /** Guarda a entrada do formulário, se ele está à vista e o navegador já está no endereço dele. */
   const arm = (g: Active) => {
@@ -93,6 +119,7 @@ export function createWebLeave(win: LeaveWindow, later: (fn: () => void) => void
     g.state = win.history.state;
     g.id = id;
     g.url = here();
+    g.index = position();
   };
 
   const onPopState = (event: { state?: unknown; stopImmediatePropagation(): void }) => {
@@ -101,12 +128,30 @@ export function createWebLeave(win: LeaveWindow, later: (fn: () => void) => void
       const g = guards[i]!;
       // Sem a entrada do formulário guardada, ou com outra tela por cima, o roteador cuida do "voltar".
       if (g.id === null || !g.opts.isFocused()) continue;
+      const arrived = entryId(event.state ?? win.history.state);
+      // De volta à entrada do formulário depois de um "avançar" parado: o roteador não viu as duas trocas, e a pergunta aparece agora.
+      // "Descartar alterações" avança de novo, até a tela que a pessoa abriu.
+      const back = g.returning;
+      g.returning = null;
+      if (back !== null && arrived === g.id && Date.now() - back.at < RETURN_MS) {
+        event.stopImmediatePropagation();
+        g.opts.onBack(() => win.history.go(back.ahead));
+        return;
+      }
       // Chegando à entrada do formulário (o fechar de uma tela de cima): é do roteador.
-      if (entryId(event.state ?? win.history.state) === g.id) return;
+      if (arrived === g.id) return;
       event.stopImmediatePropagation();
-      // A entrada do formulário volta ao histórico logo depois da que o navegador abriu (para trás ou para a frente): sair de verdade é
-      // voltar uma entrada, até ela.
+      // "Avançar": volta à entrada do formulário, que continua no lugar, sem mexer nas entradas da frente.
+      const now = position();
+      if (g.index !== null && now !== null && now > g.index) {
+        g.returning = { ahead: now - g.index, at: Date.now() };
+        win.history.go(g.index - now);
+        return;
+      }
+      // "Voltar" (ou sem a posição das entradas): a entrada do formulário volta ao histórico logo depois da que o navegador abriu; sair de
+      // verdade é voltar uma entrada, até ela.
       win.history.pushState(g.state, '', g.url);
+      g.index = position();
       g.opts.onBack(() => win.history.back());
       return;
     }
@@ -125,7 +170,7 @@ export function createWebLeave(win: LeaveWindow, later: (fn: () => void) => void
 
   return {
     guard(opts) {
-      const g: Active = { opts, state: null, id: null, url: '' };
+      const g: Active = { opts, state: null, id: null, url: '', index: null, returning: null };
       arm(g);
       guards.push(g);
       // A confirmação ao fechar vale enquanto há formulário preenchido, à vista ou não (um ouvinte de `beforeunload` sempre ligado tira a
@@ -141,6 +186,7 @@ export function createWebLeave(win: LeaveWindow, later: (fn: () => void) => void
           if (entryId(win.history.state) === g.id) {
             g.state = win.history.state;
             g.url = here();
+            g.index = position();
           }
         },
         release() {

@@ -968,7 +968,8 @@ setInterval(async () => {
   // Revisão independente da D-138: a guarda do "voltar" do navegador só guarda a entrada do formulário com ele à vista e o navegador já
   // no endereço dele (lib/web-leave.ts). Antes, a conta nova de "Gerenciar bancos e carteira", escolhida no gasto com a tela Conta por
   // cima, fazia a guarda guardar a entrada de /conta: o "voltar" seguinte ia para /conta, com a pergunta por cima do gasto. E o "avançar"
-  // do navegador com o gasto preenchido pergunta; "Descartar alterações" segue para a tela da frente. Num contexto à parte (a conta nova
+  // do navegador com o gasto preenchido pergunta, sem entrada nova no histórico; "Descartar alterações" segue para a tela da frente, e
+  // "Continuar editando" seguido do voltar e do descarte leva ao Resumo. Num contexto à parte (a conta nova
   // não entra nos dados do resto do roteiro). Nada vai à rede.
   {
     const rvCtx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -988,6 +989,7 @@ setInterval(async () => {
     const rvPath = () => new URL(rv.url()).pathname;
     const rvAsks = async () => (await rv.getByText('Descartar o preenchimento?').filter({ visible: true }).count()) > 0;
     const rvUnload = () => rv.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    const rvLength = () => rv.evaluate(() => history.length);
     const rvChecked = async (name) => (await rv.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true';
     const rvUntil = async (pred, timeout = 5000) => { for (const end = Date.now() + timeout; Date.now() < end && !(await pred());) await rv.waitForTimeout(100); };
     // O seletor de banco ou carteira aparece com "Dinheiro, débito ou Pix".
@@ -1019,8 +1021,23 @@ setInterval(async () => {
       await rvBtn('Cadastrar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(400);
       await rvBtn('Voltar').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(600);
       ok('D-138 revisão: a seta "Voltar" da tela da conta volta ao gasto preenchido, sem pergunta', rvPath() === '/registro/novo' && !(await rvAsks()) && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      const rvLength0 = await rvLength();
       await rv.goForward(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
-      ok('D-138 revisão: o avançar do navegador com o gasto preenchido pergunta, com o gasto ainda aberto no endereço dele', rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      ok('D-138 revisão: o avançar do navegador com o gasto preenchido pergunta, com o gasto ainda aberto no endereço dele, sem entrada nova no histórico',
+        rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria' && (await rvLength()) === rvLength0, `${rv.url()} ${rvLength0} ${await rvLength()}`);
+      // "Continuar editando" e depois o voltar: "Descartar alterações" volta ao Resumo (antes, a cópia do gasto ficava depois da tela da
+      // conta, e o descarte levava a /contas/nova).
+      await rvBtn('Continuar editando').click(); await rv.waitForTimeout(400);
+      await rv.goBack(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: avançar, "Continuar editando" e voltar: pergunta de novo, com o gasto no endereço dele', rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      await rvBtn('Descartar alterações').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: e "Descartar alterações" volta ao Resumo, não à tela da conta', rvPath() === '/' && !(await rvAsks()), rv.url());
+      // O mesmo caminho até o avançar, agora com "Descartar alterações" logo na primeira pergunta.
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvField('Descrição').fill('Padaria'); await rvAccounts();
+      await rvBtn('Cadastrar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(400);
+      await rvBtn('Voltar').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(600);
+      await rv.goForward(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
       await rvBtn('Descartar alterações').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(500);
       ok('D-138 revisão: depois do avançar, "Descartar alterações" segue para a tela da frente (a da conta), sem outra pergunta', rvPath() === '/contas/nova' && !(await rvAsks()), rv.url());
       ok('D-138 revisão: nada vai à rede e a página não dá erro', rvFora.length === 0 && rvErrors.length === 0, `${rvFora.join(' | ')} ${rvErrors.join(' | ')}`);

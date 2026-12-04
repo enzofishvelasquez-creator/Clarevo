@@ -18,9 +18,15 @@ type Listener = { fn: (e: any) => void; capture: boolean };
  * ligado depois do roteador não rodava antes dele). Por isso o ouvinte da guarda é ligado antes (`createWebLeave`, ao carregar o app) e o
  * do roteador depois (`withRouter`).
  */
-function fakeWindow(entries: { id: string; url: string }[], at = entries.length - 1) {
+/**
+ * `nav`: a janela tem a Navigation API (`navigation.currentEntry.index`), como o Chromium, o Safari e o Firefox de 2026. `later`: o
+ * `history.back()` e o `history.go()` do app chegam depois (como no navegador, num evento à parte), quando o teste chama `settle`.
+ */
+function fakeWindow(entries: { id: string; url: string }[], at = entries.length - 1, opts: { nav?: boolean; later?: boolean } = {}) {
   const list = entries.map((e) => ({ state: { id: e.id } as unknown, url: e.url }));
   let index = at;
+  const pending: number[] = [];
+  const traverse = (delta: number) => (opts.later ? pending.push(delta) : go(delta));
   const listeners: Record<'popstate' | 'beforeunload', Listener[]> = { popstate: [], beforeunload: [] };
   const routerSaw: string[] = [];
   const split = (url: string) => {
@@ -49,9 +55,21 @@ function fakeWindow(entries: { id: string; url: string }[], at = entries.length 
         list[index] = { state, url: url ?? list[index]!.url };
       },
       back() {
-        go(-1);
+        traverse(-1);
+      },
+      go(delta: number) {
+        traverse(delta);
       },
     },
+    ...(opts.nav
+      ? {
+          navigation: {
+            get currentEntry() {
+              return { index };
+            },
+          },
+        }
+      : {}),
     get location() {
       return split(list[index]!.url);
     },
@@ -75,15 +93,17 @@ function fakeWindow(entries: { id: string; url: string }[], at = entries.length 
   const unload = () => dispatch('beforeunload', { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
   /** O ouvinte do roteador da web (sem captura), como o de `createMemoryHistory`, ligado quando o app monta. */
   const withRouter = () => win.addEventListener('popstate', () => routerSaw.push(list[index]!.url));
-  return { win, go, unload, withRouter, routerSaw, url: () => list[index]!.url, length: () => list.length, index: () => index, listeners };
+  /** O navegador termina as voltas e avanços que o app pediu. */
+  const settle = () => pending.splice(0).forEach((delta) => go(delta));
+  return { win, go, settle, unload, withRouter, routerSaw, url: () => list[index]!.url, urls: () => list.map((e) => e.url), length: () => list.length, index: () => index, listeners };
 }
 
 /**
  * A janela, o ouvinte da guarda (ao carregar o app) e depois o do roteador. `flush` roda o que a guarda deixou para depois do roteador
  * (o `setTimeout` do app).
  */
-function setup(entries: { id: string; url: string }[], at = entries.length - 1) {
-  const w = fakeWindow(entries, at);
+function setup(entries: { id: string; url: string }[], at = entries.length - 1, opts: { nav?: boolean; later?: boolean } = {}) {
+  const w = fakeWindow(entries, at, opts);
   const queue: (() => void)[] = [];
   const hub = mod.createWebLeave(w.win, (fn: () => void) => queue.push(fn));
   w.withRouter();
@@ -264,6 +284,100 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
     leave!();
     expect(w.routerSaw).toEqual(['/contas/nova']);
     expect(w.url()).toBe('/contas/nova');
+  });
+
+  // Revisão independente da D-138: sem saber a direção, o "avançar" parado punha a cópia da entrada do formulário depois da tela da frente
+  // ([/, formulário, /contas/nova, cópia]); "Continuar editando", "voltar" e "Descartar alterações" levavam a /contas/nova, não ao Resumo.
+  // Com a Navigation API, a guarda volta à entrada do formulário e o histórico fica como estava.
+  const FORWARD = [
+    { id: 'resumo', url: '/' },
+    { id: 'form', url: '/registro/novo?tipo=despesa' },
+    { id: 'banco', url: '/contas/nova' },
+  ];
+
+  it('"avançar", "Continuar editando", "voltar" e "Descartar alterações" levam ao Resumo, sem cópia do formulário depois da tela da frente', () => {
+    const w = setup(FORWARD, 1, { nav: true, later: true });
+    const leaves: (() => void)[] = [];
+    const guard = w.hub.guard(form('/registro/novo', (go) => leaves.push(go)));
+    w.go(1);
+    // A pergunta espera a volta à entrada do formulário, que o roteador não vê.
+    expect(leaves).toHaveLength(0);
+    w.settle();
+    expect(leaves).toHaveLength(1);
+    expect(w.routerSaw).toEqual([]);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    expect(w.urls()).toEqual(['/', '/registro/novo?tipo=despesa', '/contas/nova']);
+    // "Continuar editando" não faz nada. O "voltar" pergunta de novo, e "Descartar alterações" volta ao Resumo.
+    w.go(-1);
+    expect(leaves).toHaveLength(2);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    guard.release();
+    leaves[1]!();
+    w.settle();
+    expect(w.url()).toBe('/');
+    expect(w.routerSaw).toEqual(['/']);
+  });
+
+  it('"avançar" e "Descartar alterações" seguem para a tela que a pessoa abriu, também avançando duas de uma vez', () => {
+    const w = setup(FORWARD, 1, { nav: true, later: true });
+    let leave: (() => void) | null = null;
+    const guard = w.hub.guard(form('/registro/novo', (go) => (leave = go)));
+    w.go(1);
+    w.settle();
+    guard.release();
+    leave!();
+    w.settle();
+    expect(w.url()).toBe('/contas/nova');
+    expect(w.routerSaw).toEqual(['/contas/nova']);
+    expect(w.length()).toBe(3);
+    // Duas de uma vez (a lista do botão de avançar).
+    const v = setup([...FORWARD, { id: 'cartao', url: '/cartoes/novo' }], 1, { nav: true, later: true });
+    let leave2: (() => void) | null = null;
+    const guard2 = v.hub.guard(form('/registro/novo', (go) => (leave2 = go)));
+    v.go(2);
+    v.settle();
+    expect(leave2).not.toBeNull();
+    expect(v.url()).toBe('/registro/novo?tipo=despesa');
+    guard2.release();
+    leave2!();
+    v.settle();
+    expect(v.url()).toBe('/cartoes/novo');
+    expect(v.routerSaw).toEqual(['/cartoes/novo']);
+  });
+
+  it('com a Navigation API, o "voltar" segue como antes (a entrada do formulário volta logo depois da aberta), também voltando duas de uma vez', () => {
+    const w = setup([{ id: 'resumo', url: '/' }, { id: 'movimentos', url: '/movimentacoes' }, { id: 'form', url: '/registro/novo?tipo=despesa' }], 2, { nav: true, later: true });
+    const leaves: (() => void)[] = [];
+    const guard = w.hub.guard(form('/registro/novo', (go) => leaves.push(go)));
+    w.go(-2);
+    expect(leaves).toHaveLength(1);
+    expect(w.urls()).toEqual(['/', '/registro/novo?tipo=despesa']);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    // A posição guardada é a da nova entrada: outro "voltar" é "voltar", não "avançar".
+    w.go(-1);
+    expect(leaves).toHaveLength(2);
+    expect(w.urls()).toEqual(['/', '/registro/novo?tipo=despesa']);
+    guard.release();
+    leaves[1]!();
+    w.settle();
+    expect(w.url()).toBe('/');
+    expect(w.routerSaw).toEqual(['/']);
+  });
+
+  it('a volta depois de um "avançar" parado só vale logo em seguida: mais tarde, chegar à entrada do formulário é do roteador', () => {
+    vi.useFakeTimers();
+    try {
+      const w = setup(FORWARD, 1, { nav: true, later: true });
+      const onBack = vi.fn();
+      w.hub.guard(form('/registro/novo', onBack));
+      w.go(1);
+      vi.advanceTimersByTime(1500);
+      w.settle();
+      expect(onBack).not.toHaveBeenCalled();
+      expect(w.routerSaw).toEqual(['/registro/novo?tipo=despesa']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fechar a aba ou recarregar com o formulário preenchido pede a confirmação do navegador; sem a guarda, não', () => {
