@@ -10,7 +10,7 @@ Histórico: em 04/11/2026 eram 103 marcadores; em 05/11/2026, 72; em 16/11/2026,
 
 | # | Assunto | Situação em 04/12/2026 (D-138) |
 |---|---|---|
-| A1 | Forma do aceite e registro da versão e da data | Feita em 05/11/2026 (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6). Pronto no código: a migração 0055 passa `clarevo_legal_version()` para 2, e no dia da vigência liga-se `LEGAL_VERSION_2_ON` (`packages/core/src/aceite.ts`), que leva `LEGAL_VERSION` a 2 |
+| A1 | Forma do aceite e registro da versão e da data | Feita em 05/11/2026 (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6), com o aviso pelo menos 30 dias antes. Pronto no código: a migração 0055 deixa o banco aceitar a 2 (a vigente continua 1); no dia do lançamento, marcam-se `LEGAL_V2_NOTICE_ON` e `LEGAL_V2_EFFECTIVE_ON` (`packages/core/src/aceite.ts`) e a mesma data na 0057, aplicada no dia da vigência (`docs/05_SUPABASE.md`, 12av a 12ax) |
 | A2 | Declaração de idade | Feita: a frase do cadastro (Termos, seção 3; Política, seção 14) |
 | A3 | Cobrança | Fechada: Termos, seção 12, com os planos Individual e Família, mensal e anual, os preços de `plano-precos.ts`, o teste de 14 dias, a assinatura durante o teste, o cartão com renovação, o Pix sem renovação, a mudança de preço, o cancelamento, a desistência e o Plano Família. Política, seções 3.9 e 8, com o Asaas |
 | A4 | Disponibilidade | Feita: sem compromisso formal, com aviso das manutenções planejadas (Termos, seção 8) |
@@ -75,8 +75,8 @@ Estes pontos não mudam o texto, mas o texto afirma algo que só fica verdadeiro
 
 ## D. Equipe
 
-1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: a migração 0055 (depois de publicar o app novo) passa `clarevo_legal_version()` a 2; no dia da vigência, ligar `LEGAL_VERSION_2_ON` leva `LEGAL_VERSION` a 2, com o novo aceite no primeiro acesso.
-2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026 (`LEGAL_NEXT`, em `packages/core/src/aceite.ts`). O e-mail de aviso aos usuários é mandado pela equipe.
+1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: a migração 0055 (a qualquer momento) deixa o banco aceitar a 2, com a vigente em 1; do dia do aviso (`LEGAL_V2_NOTICE_ON`) em diante, o cadastro aceita a 2; no dia da vigência (`LEGAL_V2_EFFECTIVE_ON`), a migração 0057 sobe a vigente para 2, e quem já tem conta aceita a 2 no primeiro acesso.
+2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026; para a Versão 2, o aviso no Resumo vale do dia do aviso até a véspera da vigência, com os links dos textos novos (`LEGAL_NEXT`, das duas datas, em `packages/core/src/aceite.ts`). O e-mail de aviso aos usuários é mandado pelo Enzo no dia do aviso (o texto e a consulta dos endereços estão nas notas do lançamento).
 3. Apagar do aparelho as preferências da conta ao sair (A9). Feito em 05/11/2026.
 4. Tirar do texto publicado as seções do que está desligado (A14, A15). Feito em 05/11/2026.
 5. Página de licenças de código aberto. Feita em 05/11/2026 (`node scripts/gerar-licencas.js`, `licencas.html`).

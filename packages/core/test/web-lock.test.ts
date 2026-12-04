@@ -433,7 +433,7 @@ describe('components/web-lock.tsx: trava na volta (visibilitychange)', () => {
 });
 
 describe('components/web-lock.tsx: a oferta logo depois de entrar', () => {
-  const accepted = { version: core.LEGAL_VERSION, current: core.LEGAL_VERSION };
+  const accepted = { version: 1, current: 1 };
   const fresh = { biometricLock: false, webLockCredential: null, biometricOffered: false };
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

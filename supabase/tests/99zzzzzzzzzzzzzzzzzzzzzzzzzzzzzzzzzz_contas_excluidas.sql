@@ -1,12 +1,15 @@
 -- Lista de contas excluídas (A19, D-138; migração 0054): a exclusão pelo app e a do painel anotam só o identificador e a hora; ninguém
 -- de fora lê a lista; a limpeza apaga o que passou de 30 dias; depois de restaurar uma cópia, a equipe refaz as exclusões com a lista
 -- copiada antes (a conta que voltou sai de novo; a que já não existe é contada; uma recusa não desfaz as outras). Pessoas FICTÍCIAS: Nina
--- (exclui pelo app), Otto (excluído pelo painel), Pia (titular de uma Família com o Quim) e Quim. Tudo em uma transação desfeita no fim.
+-- (exclui pelo app), Otto (excluído pelo painel), Pia (titular de uma Família com o Quim), Quim, Rui (titular de uma Família com a Sol)
+-- e Sol. Tudo em uma transação desfeita no fim.
 \set ON_ERROR_STOP 1
 \set nina '''00000000-0000-0000-0000-0000000008a1'''
 \set otto '''00000000-0000-0000-0000-0000000008a2'''
 \set pia  '''00000000-0000-0000-0000-0000000008a3'''
 \set quim '''00000000-0000-0000-0000-0000000008a4'''
+\set rui  '''00000000-0000-0000-0000-0000000008a5'''
+\set sol  '''00000000-0000-0000-0000-0000000008a6'''
 
 begin;
 
@@ -45,18 +48,20 @@ create function pg_temp.restore_user(p_name text, p_email text) returns void lan
   insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values (pg_temp.id(p_name), p_email, now(), '{"display_name":"De volta"}');
 $$;
 
-insert into ids values ('nina', :nina), ('otto', :otto), ('pia', :pia), ('quim', :quim);
+insert into ids values ('nina', :nina), ('otto', :otto), ('pia', :pia), ('quim', :quim), ('rui', :rui), ('sol', :sol);
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   (:nina, 'nina.excluida@exemplo.test', now(), '{"display_name":"Nina"}'),
   (:otto, 'otto.excluido@exemplo.test', now(), '{"display_name":"Otto"}'),
   (:pia,  'pia.titular@exemplo.test',   now(), '{"display_name":"Pia"}'),
-  (:quim, 'quim.membro@exemplo.test',   now(), '{"display_name":"Quim"}');
+  (:quim, 'quim.membro@exemplo.test',   now(), '{"display_name":"Quim"}'),
+  (:rui,  'rui.titular@exemplo.test',    now(), '{"display_name":"Rui"}'),
+  (:sol,  'sol.membro@exemplo.test',    now(), '{"display_name":"Sol"}');
 set role authenticated;
 do $$
 declare
   p text;
 begin
-  foreach p in array array['nina', 'otto', 'pia', 'quim'] loop
+  foreach p in array array['nina', 'otto', 'pia', 'quim', 'rui', 'sol'] loop
     perform pg_temp.as_(p);
     perform public.ensure_personal_space('Conta principal');
   end loop;
@@ -148,6 +153,82 @@ begin
   assert pg_temp.listed('nina') and pg_temp.listed('otto'), 'anotadas de novo na lista';
   assert exists (select 1 from auth.users where id = pg_temp.id('pia')) and not pg_temp.listed('pia'), 'a recusa da Pia não mudou nada dela';
   assert public.clarevo_staff_redo_deletions(null) = '{"redone": 0, "already_gone": 0, "failed": []}'::jsonb, 'sem lista, nada';
+end $$;
+
+-- O passo à mão do docs/05 (12au) para a titular recusada: na cópia de antes, a Família tinha o Quim como titular (a Pia tinha passado a
+-- titularidade antes de excluir). O mesmo bloco do docs/05, como dono do banco, passa a titularidade em nome da Pia; depois, refazer vale.
+do $$
+declare
+  v_pessoa uuid := pg_temp.id('pia');
+  v_nova uuid := pg_temp.id('quim');
+  v_familia uuid;
+begin
+  select c.id into v_familia from public.financial_contexts c
+   where c.owner_person_id = v_pessoa and c.kind = 'familia' and c.ended_at is null;
+  perform set_config('request.jwt.claim.sub', v_pessoa::text, true);
+  perform public.transfer_family_ownership(v_familia, v_nova, 'refazer-' || gen_random_uuid()::text);
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+do $$
+declare
+  r jsonb;
+begin
+  r := public.clarevo_staff_redo_deletions(array[pg_temp.id('pia')]);
+  assert r = '{"redone": 1, "already_gone": 0, "failed": []}'::jsonb, 'com a titularidade passada, a exclusão da Pia é refeita: ' || r::text;
+  assert not exists (select 1 from auth.users where id = pg_temp.id('pia')), 'a conta da Pia saiu';
+  assert exists (select 1 from public.financial_contexts c where c.owner_person_id = pg_temp.id('quim') and c.kind = 'familia' and c.ended_at is null),
+    'a Família continua, com o Quim titular';
+end $$;
+
+-- O outro caso do docs/05 (12au): a Família não está nos titulares copiados (foi encerrada depois da cópia). O Rui, titular com a Sol, é
+-- recusado; o outro bloco do docs/05 tira as outras pessoas da Família em nome dele, e refazer vale (titular sozinho, a exclusão encerra
+-- a Família, como no app). A Sol continua, com o Pessoal dela.
+set role authenticated;
+do $$
+declare
+  fam uuid;
+  r jsonb;
+begin
+  perform pg_temp.as_('rui');
+  fam := (public.create_family('Casa do Rui', 'lista-fam-rui') #>> '{context,id}')::uuid;
+  r := public.create_family_invite(fam, 'membro', 'lista-inv-rui');
+  perform pg_temp.as_('sol');
+  perform public.accept_family_invite(r ->> 'code', 'lista-acc-sol');
+end $$;
+reset role;
+do $$
+declare
+  r jsonb;
+begin
+  r := public.clarevo_staff_redo_deletions(array[pg_temp.id('rui')]);
+  assert r = jsonb_build_object('redone', 0, 'already_gone', 0, 'failed', jsonb_build_array(pg_temp.id('rui'))), 'o Rui é recusado: ' || r::text;
+end $$;
+do $$
+declare
+  v_pessoa uuid := pg_temp.id('rui');
+  v_familia uuid;
+  v_outra uuid;
+begin
+  select c.id into v_familia from public.financial_contexts c
+   where c.owner_person_id = v_pessoa and c.kind = 'familia' and c.ended_at is null;
+  perform set_config('request.jwt.claim.sub', v_pessoa::text, true);
+  for v_outra in select m.person_id from public.context_memberships m
+                  where m.context_id = v_familia and m.role <> 'titular' and m.revoked_at is null loop
+    perform public.remove_family_member(v_familia, v_outra, 'refazer-' || gen_random_uuid()::text);
+  end loop;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+do $$
+declare
+  r jsonb;
+begin
+  r := public.clarevo_staff_redo_deletions(array[pg_temp.id('rui')]);
+  assert r = '{"redone": 1, "already_gone": 0, "failed": []}'::jsonb, 'com a Família encerrada, a exclusão do Rui é refeita: ' || r::text;
+  assert not exists (select 1 from auth.users where id = pg_temp.id('rui')), 'a conta do Rui saiu';
+  assert exists (select 1 from public.persons where id = pg_temp.id('sol') and deleted_at is null), 'a Sol continua, com o Pessoal dela';
+  assert not exists (select 1 from public.financial_contexts c join public.context_memberships m on m.context_id = c.id
+                      where m.person_id = pg_temp.id('sol') and c.kind = 'familia' and c.ended_at is null and m.revoked_at is null),
+    'e sem a Família do Rui';
 end $$;
 
 -- Só a linha de persons voltou (sem a de auth.users; a guarda da 0015 recusaria criá-la pelo app, então o teste a desliga): sai também.

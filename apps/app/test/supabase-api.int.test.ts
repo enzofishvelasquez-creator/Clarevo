@@ -10,7 +10,6 @@ import { createHmac, randomUUID } from 'node:crypto';
 import {
   BUDGET_CATEGORIES,
   LEGAL_LATEST_VERSION,
-  LEGAL_VERSION,
   DEFAULT_SEARCH,
   MemoryRepository,
   NO_CATEGORY_LABEL,
@@ -329,14 +328,14 @@ describe('API real: espaço pessoal, registros e permissões', () => {
     await bruno.ensurePersonalSpace('Conta do Bruno');
   });
 
-  it('assinatura (D-083) e aceite dos termos (A1) pela API: acesso completo antes do início da cobrança; aceite só da versão vigente', async () => {
+  it('assinatura (D-083) e aceite dos termos (A1) pela API: acesso completo antes do início da cobrança; aceite de 1 até a mais nova', async () => {
     expect(await ana.getMyAccess()).toEqual({ status: 'pre_lancamento', plan: null, until: null, canWrite: true });
     const before = await bruno.getLegalAcceptance();
-    // A mais nova que o banco conhece (a 2, migração 0055); o app aceita a que pede (`LEGAL_VERSION`, pelo interruptor da Versão 2).
-    expect(before).toEqual({ current: LEGAL_LATEST_VERSION, version: null, acceptedAt: null });
+    // A vigente para quem já tem conta continua 1 até a migração 0057; o banco aceita de 1 até a mais nova (a 2, migração 0055).
+    expect(before).toEqual({ current: 1, version: null, acceptedAt: null });
     expect(await err(bruno.acceptLegalTerms(newOperationKey(), LEGAL_LATEST_VERSION + 1))).toBe('versao_invalida');
-    const after = await bruno.acceptLegalTerms(newOperationKey(), LEGAL_VERSION);
-    expect(after.version).toBe(LEGAL_VERSION);
+    const after = await bruno.acceptLegalTerms(newOperationKey(), 1);
+    expect(after.version).toBe(1);
     expect(Number.isNaN(Date.parse(after.acceptedAt ?? ''))).toBe(false);
     expect(await bruno.getLegalAcceptance()).toEqual(after);
   });

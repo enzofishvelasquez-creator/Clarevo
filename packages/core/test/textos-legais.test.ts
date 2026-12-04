@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LEGAL_ACCEPT_TEXT, LEGAL_LATEST_VERSION, LEGAL_NOTICE_DAYS, LEGAL_VERSION, LEGAL_VERSION_2_ON, legalVersionRequired } from '../src/aceite';
+import { LEGAL_ACCEPT_TEXT, LEGAL_LATEST_VERSION, LEGAL_NOTICE_DAYS, legalNextVersion } from '../src/aceite';
 import { WEB_WITHDRAWAL_TEXT } from '../src/assinatura-web/desistencia-app';
 import { WITHDRAWAL_DAYS } from '../src/assinatura-web/desistencia';
 import { WEB_SUBSCRIPTION_TEXT } from '../src/assinatura-web/app';
@@ -70,8 +70,8 @@ describe('textos jurídicos, Versão 2 (D-138)', () => {
     for (const md of [termos, politica, exclusao]) expect(md).toContain('Endereço: [ENDEREÇO].');
   });
 
-  it('a Versão 2 está no topo de cada texto e é a vigente na página de versões; o app e o banco conhecem a mesma versão, e o aceite dela é uma constante', () => {
-    // A versão dos textos é a mais nova que o núcleo conhece, a mesma da última clarevo_legal_version() das migrações (0055, aceite.test).
+  it('a Versão 2 está no topo de cada texto e é a vigente na página de versões; o app e o banco conhecem a mesma versão, e as datas dela são constantes', () => {
+    // A versão dos textos é a mais nova que o núcleo conhece, a mesma de clarevo_legal_max_version() nas migrações (0055, aceite.test).
     const vigente = LEGAL_LATEST_VERSION;
     expect(vigente).toBe(2);
     for (const md of [termos, politica, exclusao]) expect(md.split('\n')[2]).toBe(`Versão ${vigente}. Vigência: [DATA DE VIGÊNCIA].`);
@@ -80,11 +80,13 @@ describe('textos jurídicos, Versão 2 (D-138)', () => {
     expect(versoes.match(/\(vigente\)/g)).toHaveLength(1);
     // O pedido de novo aceite (D6) nomeia a mesma versão.
     expect(LEGAL_ACCEPT_TEXT.updated).toContain(`Versão ${vigente}.`);
-    // O dia da troca (A10): ligar LEGAL_VERSION_2_ON, e só ele, faz o app pedir a versão destes textos; desligado, pede a anterior.
-    // O estado do interruptor fica preso num lugar só (aceite.test), para a troca no dia continuar sendo uma linha.
-    expect(legalVersionRequired(true)).toBe(vigente);
-    expect(legalVersionRequired(false)).toBe(vigente - 1);
-    expect(LEGAL_VERSION).toBe(legalVersionRequired(LEGAL_VERSION_2_ON));
+    // As duas datas da troca (A10): marcadas, a versão anunciada é a destes textos (o estado das datas fica preso em aceite.test).
+    expect(legalNextVersion('2026-12-05', '2027-01-15')?.version).toBe(vigente);
+    // A página de versões conta as duas fases: o cadastro a partir do aviso, e quem já tinha conta a partir da vigência, no app.
+    const v2 = secao(versoes, `Versão ${vigente} (vigente)`);
+    expect(v2).toContain(`com pelo menos ${LEGAL_NOTICE_DAYS} dias de antecedência`);
+    expect(v2).toContain('Contas criadas a partir do aviso aceitam a Versão 2 no cadastro.');
+    expect(v2).toContain('Quem já tinha conta continua na Versão 1 até a vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.');
   });
 
   it('Termos, seção 12: os quatro preços são os do núcleo (plano-precos.ts), e nenhum outro valor em reais aparece nos textos', () => {

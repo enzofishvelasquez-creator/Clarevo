@@ -1,11 +1,13 @@
 -- Registro de acesso do Marco Civil (A5, D-138; migração 0052): o IP só do cabeçalho cf-connecting-ip (nunca o x-forwarded-for nem um
--- valor inventado), sem porta; no máximo um registro por pessoa por hora, decidido no banco; ninguém do app lê nem grava a tabela direto
--- (nem a chave de serviço); o registro continua depois da exclusão da conta; a limpeza apaga só o que passou de 6 meses; a consulta da
--- equipe. Pessoas FICTÍCIAS: Lia, Raul e Tom. Tudo em uma transação desfeita no fim.
+-- valor inventado), sem porta; no máximo um registro por pessoa e IP por hora, decidido no banco (a mesma sessão de outro IP na mesma
+-- hora também fica registrada); ninguém do app lê nem grava a tabela direto (nem a chave de serviço); o registro continua depois da
+-- exclusão da conta; a limpeza apaga só o que passou de 6 meses, menos o das contas preservadas a pedido de autoridade; a consulta e a
+-- preservação da equipe. Pessoas FICTÍCIAS: Lia, Raul, Tom e Ugo. Tudo em uma transação desfeita no fim.
 \set ON_ERROR_STOP 1
 \set lia  '''00000000-0000-0000-0000-0000000005a1'''
 \set raul '''00000000-0000-0000-0000-0000000005a2'''
 \set tom  '''00000000-0000-0000-0000-0000000005a3'''
+\set ugo  '''00000000-0000-0000-0000-0000000005a4'''
 
 begin;
 
@@ -53,11 +55,16 @@ create function pg_temp.age_logs(p_name text, p_by interval) returns void langua
   update public.access_logs set accessed_at = accessed_at - p_by where person_id = pg_temp.id(p_name)
 $$;
 
-insert into ids values ('lia', :lia), ('raul', :raul), ('tom', :tom);
+create function pg_temp.holds() returns text language sql security definer set search_path = public, pg_temp as $$
+  select coalesce(string_agg(i.name || ':' || h.hold_until::text, ',' order by i.name), '') from public.access_log_holds h join ids i on i.id = h.person_id
+$$;
+
+insert into ids values ('lia', :lia), ('raul', :raul), ('tom', :tom), ('ugo', :ugo);
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   (:lia,  'lia.acesso@exemplo.test',  now(), '{"display_name":"Lia","terms_version":"1"}'),
   (:raul, 'raul.acesso@exemplo.test', now(), '{"display_name":"Raul","terms_version":"1"}'),
-  (:tom,  'tom.acesso@exemplo.test',  now(), '{"display_name":"Tom","terms_version":"1"}');
+  (:tom,  'tom.acesso@exemplo.test',  now(), '{"display_name":"Tom","terms_version":"1"}'),
+  (:ugo,  'ugo.acesso@exemplo.test',  now(), '{"display_name":"Ugo","terms_version":"1"}');
 
 -- ---------------------------------------------------------------------------
 -- 1. Privilégios: o app só chama log_app_access; ninguém de fora lê, grava nem executa o resto; sem chave estrangeira.
@@ -72,16 +79,19 @@ begin
      and not has_function_privilege('anon', 'public.log_app_access()', 'execute')
      and not has_function_privilege('service_role', 'public.log_app_access()', 'execute'), 'só quem tem sessão registra o próprio acesso';
   foreach f in array array['clarevo_request_ip()', 'clarevo_staff_access_log(uuid, timestamp with time zone, timestamp with time zone)',
-                           'clarevo_purge_access_logs(timestamp with time zone)'] loop
+                           'clarevo_purge_access_logs(timestamp with time zone)', 'clarevo_staff_hold_access_log(uuid, text, date)',
+                           'clarevo_staff_release_access_log(uuid)'] loop
     foreach r in array array['anon', 'authenticated', 'service_role'] loop
       assert not has_function_privilege(r, 'public.' || f, 'execute'), r || ' não executa ' || f;
     end loop;
   end loop;
   assert (select relrowsecurity from pg_class where oid = 'public.access_logs'::regclass), 'RLS ligada';
-  assert not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'access_logs'), 'nenhuma política';
+  assert (select relrowsecurity from pg_class where oid = 'public.access_log_holds'::regclass), 'RLS ligada nas preservações';
+  assert not exists (select 1 from pg_policies where schemaname = 'public' and tablename in ('access_logs', 'access_log_holds')), 'nenhuma política';
   foreach r in array array['anon', 'authenticated', 'service_role'] loop
     foreach p in array array['select', 'insert', 'update', 'delete', 'truncate'] loop
       assert not has_table_privilege(r, 'public.access_logs', p), r || ' sem ' || p || ' na tabela';
+      assert not has_table_privilege(r, 'public.access_log_holds', p), r || ' sem ' || p || ' nas preservações';
     end loop;
     assert not has_sequence_privilege(r, 'public.access_logs_id_seq', 'usage'), r || ' sem a sequência';
   end loop;
@@ -116,7 +126,17 @@ do $$ begin
   assert (select accessed_at from public.access_logs where person_id = pg_temp.id('lia')) = now(), 'a hora do acesso (UTC no banco)';
 end $$;
 
--- Na mesma hora, nenhuma linha nova, mesmo de outro IP (o limite é do banco, não do app).
+-- Na mesma hora e do mesmo IP, nenhuma linha nova (o limite é do banco, não do app).
+set role authenticated;
+select pg_temp.as_('lia');
+select public.log_app_access();
+select public.log_app_access();
+reset role;
+do $$ begin
+  assert pg_temp.count_of('lia') = 1, 'no máximo um por hora do mesmo IP: ' || pg_temp.logs('lia');
+end $$;
+
+-- Na mesma hora, de OUTRO IP (por exemplo, uma sessão roubada usada de outro lugar), uma linha nova, uma só; o IPv6 vale.
 set role authenticated;
 select pg_temp.as_('lia');
 select pg_temp.headers('{"cf-connecting-ip":"2001:db8::1"}');
@@ -124,23 +144,23 @@ select public.log_app_access();
 select public.log_app_access();
 reset role;
 do $$ begin
-  assert pg_temp.count_of('lia') = 1, 'no máximo um por hora: ' || pg_temp.logs('lia');
+  assert pg_temp.logs('lia') = '203.0.113.7,2001:db8::1', 'o outro IP na mesma hora fica registrado, uma vez: ' || pg_temp.logs('lia');
 end $$;
 
--- Passada a hora (59 minutos ainda não), um registro novo; o IPv6 vale.
+-- Passada a hora (59 minutos ainda não), um registro novo do mesmo IP.
 select pg_temp.age_logs('lia', interval '59 minutes');
 set role authenticated;
 select pg_temp.as_('lia');
 select public.log_app_access();
 reset role;
-do $$ begin assert pg_temp.count_of('lia') = 1, 'com 59 minutos, ainda o mesmo registro'; end $$;
+do $$ begin assert pg_temp.count_of('lia') = 2, 'com 59 minutos, ainda os mesmos registros'; end $$;
 select pg_temp.age_logs('lia', interval '2 minutes');
 set role authenticated;
 select pg_temp.as_('lia');
 select public.log_app_access();
 reset role;
 do $$ begin
-  assert pg_temp.logs('lia') = '203.0.113.7,2001:db8::1', 'depois de uma hora, o segundo registro, com o IPv6: ' || pg_temp.logs('lia');
+  assert pg_temp.logs('lia') = '203.0.113.7,2001:db8::1,2001:db8::1', 'depois de uma hora, um registro novo: ' || pg_temp.logs('lia');
 end $$;
 
 -- Sem o cf-connecting-ip, ou com um valor que não é um endereço, o acesso é registrado sem IP: nunca o x-forwarded-for.
@@ -166,6 +186,13 @@ begin
   assert pg_temp.count_of('raul') = i and pg_temp.logs('raul') = array_to_string(array_fill('sem-ip'::text, array[i]), ','),
     'sem o cabeçalho certo, o IP fica nulo: ' || pg_temp.logs('raul');
   assert not exists (select 1 from public.access_logs where ip = '198.51.100.250'), 'o x-forwarded-for nunca é gravado';
+  -- Sem IP na mesma hora: o nulo conta como um IP (uma linha por hora), e um IP de verdade depois dele fica registrado.
+  perform pg_temp.headers('');
+  perform public.log_app_access();
+  assert pg_temp.count_of('raul') = i, 'sem IP de novo na mesma hora, nenhuma linha nova';
+  perform pg_temp.headers('{"cf-connecting-ip":"192.0.2.77"}');
+  perform public.log_app_access();
+  assert pg_temp.count_of('raul') = i + 1, 'com IP depois de um sem IP, na mesma hora, uma linha nova';
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -178,10 +205,15 @@ select pg_temp.expect_state($q$insert into public.access_logs (person_id, ip) va
 select pg_temp.expect_state($q$delete from public.access_logs$q$, '42501');
 select pg_temp.expect_state($q$select * from public.clarevo_staff_access_log(auth.uid())$q$, '42501');
 select pg_temp.expect_state($q$select public.clarevo_purge_access_logs()$q$, '42501');
+select pg_temp.expect_state($q$select public.clarevo_staff_hold_access_log(auth.uid(), 'teste', current_date + 30)$q$, '42501');
+select pg_temp.expect_state($q$select public.clarevo_staff_release_access_log(auth.uid())$q$, '42501');
+select pg_temp.expect_state($q$select count(*) from public.access_log_holds$q$, '42501');
 reset role;
 set role service_role;
 select pg_temp.expect_state($q$select count(*) from public.access_logs$q$, '42501');
 select pg_temp.expect_state($q$select * from public.clarevo_staff_access_log(null)$q$, '42501');
+select pg_temp.expect_state($q$select public.clarevo_staff_hold_access_log(null, 'teste', current_date + 30)$q$, '42501');
+select pg_temp.expect_state($q$select count(*) from public.access_log_holds$q$, '42501');
 reset role;
 
 -- ---------------------------------------------------------------------------
@@ -207,8 +239,8 @@ do $$
 declare
   n int;
 begin
-  assert (select string_agg(host(ip), ',' order by accessed_at) from public.clarevo_staff_access_log(pg_temp.id('lia'))) = '203.0.113.7,2001:db8::1',
-    'os dois registros da Lia, em ordem';
+  assert (select string_agg(host(ip), ',' order by accessed_at) from public.clarevo_staff_access_log(pg_temp.id('lia'))) = '203.0.113.7,2001:db8::1,2001:db8::1',
+    'os três registros da Lia, em ordem';
   select count(*) into n from public.clarevo_staff_access_log(pg_temp.id('lia'), now() - interval '30 minutes', now() + interval '1 minute');
   assert n = 1, 'só o do período: ' || n;
   assert (select count(*) from public.clarevo_staff_access_log(pg_temp.id('tom'))) = 1, 'também de conta excluída';
@@ -228,9 +260,55 @@ begin
   perform pg_temp.age_logs('tom', interval '6 months 1 day');
   perform pg_temp.age_logs('lia', interval '5 months 29 days');
   r := public.clarevo_purge_access_logs();
-  assert r = '{"access_logs": 1}'::jsonb, 'uma linha apagada, só a contagem: ' || r::text;
+  assert r = '{"access_logs": 1, "holds_ended": 0}'::jsonb, 'uma linha apagada, só a contagem: ' || r::text;
   assert pg_temp.count_of('tom') = 0, 'o registro do Tom saiu depois de 6 meses';
   assert pg_temp.count_of('lia') = before_lia, 'os da Lia, com menos de 6 meses, ficam';
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 8. Preservação a pedido de autoridade (Marco Civil, art. 15, § 2º): a limpeza pula a conta preservada até o último dia; depois, apaga
+--    os registros e a preservação. Só a equipe põe e tira, com motivo e último dia; também de conta já excluída.
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select pg_temp.as_('ugo');
+select pg_temp.headers('{"cf-connecting-ip":"192.0.2.88"}');
+select public.log_app_access();
+reset role;
+select pg_temp.expect_code($q$select public.clarevo_staff_hold_access_log(null, 'Ofício 1/2027', current_date + 30)$q$, 'pessoa_invalida', '22023');
+select pg_temp.expect_code($q$select public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), '  ', current_date + 30)$q$, 'motivo_invalido', '22023');
+select pg_temp.expect_code($q$select public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), null, current_date + 30)$q$, 'motivo_invalido', '22023');
+select pg_temp.expect_code($q$select public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), 'Ofício 1/2027', null)$q$, 'prazo_invalido', '22023');
+select pg_temp.expect_code($q$select public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), 'Ofício 1/2027', current_date - 400)$q$, 'prazo_invalido', '22023');
+do $$
+declare
+  r jsonb;
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  -- Ugo e Raul preservados; os registros dos dois e os da Lia passam de 6 meses.
+  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), ' Ofício 1/2027, 1ª Vara ', v_today + 30);
+  assert r ->> 'hold_until' = (v_today + 30)::text and (r ->> 'registros')::int = 1, 'a preservação do Ugo, com a contagem: ' || r::text;
+  assert (select reason from public.access_log_holds where person_id = pg_temp.id('ugo')) = 'Ofício 1/2027, 1ª Vara', 'o motivo sem espaços nas pontas';
+  -- Pôr de novo troca o último dia (e o motivo).
+  r := public.clarevo_staff_hold_access_log(pg_temp.id('ugo'), 'Ofício 1/2027, 1ª Vara, prorrogado', v_today + 60);
+  assert pg_temp.holds() = 'ugo:' || (v_today + 60)::text, 'uma preservação por conta: ' || pg_temp.holds();
+  perform public.clarevo_staff_hold_access_log(pg_temp.id('raul'), 'Ofício 2/2027', v_today);
+  perform pg_temp.age_logs('ugo', interval '7 months');
+  perform pg_temp.age_logs('raul', interval '7 months');
+  perform pg_temp.age_logs('lia', interval '7 months');
+  r := public.clarevo_purge_access_logs();
+  assert r = '{"access_logs": 3, "holds_ended": 0}'::jsonb, 'só os da Lia saem; Ugo e Raul preservados (o último dia vale): ' || r::text;
+  assert pg_temp.count_of('ugo') = 1 and pg_temp.count_of('raul') > 0 and pg_temp.count_of('lia') = 0, 'a limpeza pulou os preservados';
+  -- Tirar a preservação do Raul antes do fim: a próxima limpeza apaga os registros dele.
+  r := public.clarevo_staff_release_access_log(pg_temp.id('raul'));
+  assert r ->> 'released' = 'true', 'a preservação do Raul saiu: ' || r::text;
+  assert public.clarevo_staff_release_access_log(pg_temp.id('raul')) ->> 'released' = 'false', 'tirar de novo não falha';
+  r := public.clarevo_purge_access_logs();
+  assert pg_temp.count_of('raul') = 0 and pg_temp.count_of('ugo') = 1, 'sem a preservação, os do Raul saem; os do Ugo ficam: ' || r::text;
+  -- A preservação do Ugo vence (o último dia passou): a limpeza apaga os registros dele e a preservação.
+  update public.access_log_holds set hold_until = v_today - 1 where person_id = pg_temp.id('ugo');
+  r := public.clarevo_purge_access_logs();
+  assert r = '{"access_logs": 1, "holds_ended": 1}'::jsonb, 'vencida, a preservação não segura mais: ' || r::text;
+  assert pg_temp.count_of('ugo') = 0 and pg_temp.holds() = '', 'nada do Ugo sobra';
 end $$;
 
 -- Sem o pg_cron (banco local), a migração não agenda nada e não falha; no Supabase, o agendamento tem o nome da limpeza.

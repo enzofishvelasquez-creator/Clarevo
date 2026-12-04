@@ -9,6 +9,8 @@
 \set gil   '''00000000-0000-0000-0000-0000000000d4'''
 
 begin;
+-- Antes da vigência da Versão 2 (0057), qualquer que seja a data escrita nela: o teste não depende do dia em que roda.
+update public.legal_settings set current_version = 1, changed_at = null;
 set local clarevo.today = '2026-11-05';
 
 create function pg_temp.expect_code(p_sql text, p_code text, p_state text) returns void language plpgsql as $$
@@ -65,8 +67,9 @@ begin
   assert not has_table_privilege('authenticated', 'public.legal_acceptances', 'select')
      and not has_table_privilege('authenticated', 'public.legal_acceptances', 'insert')
      and not has_table_privilege('service_role', 'public.legal_acceptances', 'select'), 'sem acesso direto à tabela';
-  -- A mais nova é a Versão 2 desde a 0055 (A10, D-138); o cadastro e o app ainda aceitam a 1 (testes da 0055).
-  assert public.clarevo_legal_version() = 2, 'versão mais nova: 2';
+  -- Desde a 0055 (A10, D-138), a mais nova é a 2 e a vigente continua a 1 até a 0057, no dia da vigência (testes da 0055).
+  assert public.clarevo_legal_version() = 1, 'vigente: 1';
+  assert public.clarevo_legal_max_version() = 2, 'mais nova: 2';
   assert 'aceitar_termos' = any (public.clarevo_write_free_actions()), 'aceitar vale mesmo em só leitura';
 end $$;
 
@@ -98,10 +101,10 @@ declare
 begin
   perform pg_temp.as_('dora');
   r := public.my_legal_acceptance();
-  assert r ->> 'current' = '2' and r ->> 'version' = '1' and (r ->> 'accepted_at')::timestamptz = '2026-11-01 15:30:00-03', 'Dora lê o próprio aceite: ' || r::text;
+  assert r ->> 'current' = '1' and r ->> 'version' = '1' and (r ->> 'accepted_at')::timestamptz = '2026-11-01 15:30:00-03', 'Dora lê o próprio aceite: ' || r::text;
   perform pg_temp.as_('edu');
   r := public.my_legal_acceptance();
-  assert r ->> 'current' = '2' and r ->> 'version' is null and r ->> 'accepted_at' is null, 'Edu ainda sem aceite: ' || r::text;
+  assert r ->> 'current' = '1' and r ->> 'version' is null and r ->> 'accepted_at' is null, 'Edu ainda sem aceite: ' || r::text;
 end $$;
 
 -- ---------------------------------------------------------------------------
