@@ -30,7 +30,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useBrowseBarInset } from '@/lib/bar-inset';
+import { useBarInset } from '@/lib/bar-inset';
 import { STORE_CAPTURE } from '@/lib/capture';
 import { WIDE_GUTTER, WIDE_TAB_MAX, useWideLayout } from '@/lib/layout';
 import { HIDDEN_MONEY, HIDDEN_MONEY_A11Y, maskMoneyLabel, maskMoneyText, spokenText, useValuesHidden } from '@/lib/privacy';
@@ -148,14 +148,15 @@ export function FitMoney({ cents, color = colors.text, maxSize = 36, minSize = 2
 }
 
 /**
- * Estilo do conteúdo de uma tela que rola (`Screen` e `ScreenList`): limite de largura, respiro de baixo com a área segura e,
- * nas telas de consulta, o espaço da barra inferior sobreposta ao fim da tela.
+ * Estilo do conteúdo de uma tela que rola (`Screen` e `ScreenList`): limite de largura, respiro de baixo com a área segura e, nas abas e
+ * nas telas de consulta, o espaço da barra de baixo flutuante, sobreposta ao fim da tela (D-138).
  */
 function useScreenContentStyle(contentStyle: StyleProp<ViewStyle> | undefined, bottomInset: boolean, wide: boolean | undefined) {
   const insets = useSafeAreaInsets();
-  // Barra das telas de consulta (sobreposta ao fim da tela): já inclui a área segura de baixo. Soma-se ao respiro de baixo que a
-  // tela já tem (o `padding` de `contentStyle` ou o padrão), por último, para nada ficar atrás da barra.
-  const barInset = useBrowseBarInset();
+  // Barra flutuante (a das abas nas telas das abas, a das telas de consulta nas outras): já inclui a área segura de baixo e o respiro
+  // da barra. Soma-se ao respiro de baixo que a tela já tem (o `padding` de `contentStyle` ou o padrão), por último, para o último item
+  // rolar até ficar inteiro acima da barra.
+  const barInset = useBarInset();
   const own = StyleSheet.flatten(contentStyle) as ViewStyle | undefined;
   const ownBottom = own?.paddingBottom ?? own?.paddingVertical ?? own?.padding;
   const underBar = bottomInset && barInset > 0 ? { paddingBottom: barInset + (typeof ownBottom === 'number' ? ownBottom : space[10]) } : null;
