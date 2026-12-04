@@ -26,8 +26,9 @@
  * seletor, só de meses já fechados, com a própria base no subtítulo), de Acessibilidade (D-062 item 5: o pacote, o contraste, os
  * nomes, os alvos de toque, a letra grande, "reduzir movimento" e a lista com 500 lançamentos) e de Hierarquia de títulos (D-063 item 2:
  * no máximo um título de nível 1 por tela e nenhum salto de nível, conferidos em toda leitura de tela do roteiro e nas 63 telas) e do Modo
- * escuro (D-096: as telas principais com o navegador no tema escuro, o fundo, o contraste e a largura) na versão web, em modo demonstração
- * (acesso simulado).
+ * escuro (D-096: as telas principais com o navegador no tema escuro, o fundo, o contraste e a largura) e da Barra flutuante (D-138: a pílula
+ * de vidro afastada das bordas, a versão opaca com "reduzir transparência", o contraste sobre o conteúdo e o último item acima dela) na
+ * versão web, em modo demonstração (acesso simulado).
  * Uso: npm run test:web   (gera a versão web, sobe um servidor local e percorre os fluxos)
  * Capturas de tela vão para docs/telas/ (ou para a pasta do 1º argumento). Navegador: Chromium do Playwright, ou CHROMIUM_PATH (outra
  * versão do Chromium, como a pré-instalada em /opt/pw-browsers/chromium quando a rede não baixa a fixada).
@@ -1234,9 +1235,9 @@ setInterval(async () => {
   const movFirst = await p.evaluate(() => {
     for (const e of document.querySelectorAll('div')) if (e.scrollTop > 0) e.scrollTop = 0;
     const vis = (e) => e.getBoundingClientRect().width > 0;
-    // A barra de abas na web não tem o papel tablist: o topo das abas (role=tab) marca onde ela começa (fora as abas do seletor de espaço,
-    // "Ver dados de ...", que ficam no cabeçalho azul, D-113b).
-    const bar = [...document.querySelectorAll('[role=tab]')].find((e) => vis(e) && !/^Ver dados d/.test(e.getAttribute('aria-label') || ''));
+    // A barra flutua por cima do conteúdo (D-138): o alto da pílula de vidro ("Navegação principal") marca onde ela começa. Antes, o alto
+    // das abas, 4 px abaixo da borda da barra (as abas do seletor de espaço, "Ver dados de ...", ficam no cabeçalho azul, D-113b).
+    const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(vis);
     const row = [...document.querySelectorAll('[role=button]')].find((e) => vis(e) && /, (Pago|Recebido) · \d{2}\/\d{2}\/\d{4}/.test(e.getAttribute('aria-label') || ''));
     return row && bar ? { row: Math.round(row.getBoundingClientRect().bottom), bar: Math.round(bar.getBoundingClientRect().top), h: window.innerHeight } : null;
   });
@@ -5829,20 +5830,36 @@ setInterval(async () => {
   const MOV_TAB = 'Movimentos do mês';
   const tabLabel = (name) => (name === 'Movimentos' ? MOV_TAB : name === 'Aprender' ? 'Aprender e dúvidas' : name);
   const tabByName = (name) => p.getByRole('tab', { name: tabLabel(name), exact: true }).filter({ visible: true }).first();
-  // Estado da barra inferior: as cinco abas visíveis (D-093: Investir entre Metas e Aprender), onde terminam e qual está marcada.
+  // Estado da barra inferior: as cinco abas visíveis (D-093: Investir entre Metas e Aprender), onde terminam e qual está marcada, e a pílula
+  // flutuante que as contém (D-138): os afastamentos da borda de baixo e dos lados, a altura, os cantos, o vidro e o tamanho dos rótulos.
   const barState = () => p.evaluate(() => {
     const names = ['Resumo', 'Movimentos do mês', 'Metas', 'Investir', 'Aprender e dúvidas'];
     const tabs = [...document.querySelectorAll('[role=tab]')].filter((e) => names.includes(e.getAttribute('aria-label')) && e.getBoundingClientRect().width > 0);
     const rects = tabs.map((e) => e.getBoundingClientRect());
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((e) => e.getBoundingClientRect().width > 0);
+    const pr = pill ? pill.getBoundingClientRect() : null;
+    const tenth = (x) => Math.round(x * 10) / 10;
+    const labels = tabs.map((e) => [...e.querySelectorAll('div,span')].find((x) => x.childElementCount === 0 && (x.textContent || '').trim()));
     return {
       n: tabs.length,
       selected: tabs.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.getAttribute('aria-label')),
       bottom: rects.length ? Math.round(Math.max(...rects.map((r) => r.bottom))) : 0,
       top: rects.length ? Math.round(Math.min(...rects.map((r) => r.top))) : 0,
       minH: rects.length ? Math.round(Math.min(...rects.map((r) => r.height))) : 0,
+      maxH: rects.length ? Math.round(Math.max(...rects.map((r) => r.height))) : 0,
       out: rects.filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
       // Rótulo cortado (reticências): com cinco abas (D-093), "Movimentos" precisa caber inteiro.
       cut: tabs.filter((e) => [...e.querySelectorAll('*')].some((c) => c.scrollWidth > c.clientWidth + 1)).map((e) => e.textContent),
+      // As abas dentro da pílula, que fica afastada do fim e dos lados da tela.
+      pill: pr ? {
+        top: Math.round(pr.top), h: tenth(pr.height), gapBottom: tenth(window.innerHeight - pr.bottom), gapLeft: tenth(pr.left), gapRight: tenth(window.innerWidth - pr.right),
+        radius: getComputedStyle(pill).borderTopLeftRadius, glass: pill.dataset.barra || null,
+        inside: rects.every((r) => r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && r.top >= pr.top - 0.5 && r.bottom <= pr.bottom + 0.5),
+      } : null,
+      // Tamanho dos rótulos e os que encolheram para caber (o FitTxt da web encolhe com zoom).
+      fonts: labels.map((l) => (l ? getComputedStyle(l).fontSize : null)),
+      shrunk: labels.filter((l) => l && l.style.zoom && l.style.zoom !== '1').map((l) => l.textContent),
+      w: window.innerWidth,
       h: window.innerHeight,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     };
@@ -5853,7 +5870,17 @@ setInterval(async () => {
     for (const [w, h] of SMALL_SCREENS) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450); await fn(w, h); }
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(350);
   };
-  const barOk = (s) => s.n === 5 && s.cut.length === 0 && s.bottom <= s.h + 1 && s.bottom >= s.h - 40 && s.out === 0 && s.minH >= 44 && !s.overflow;
+  // Barra flutuante (D-138): a pílula fica a 12 px do fim da tela e a 12 px dos lados (8 abaixo de 360 px de largura), com 56 px de altura,
+  // os cantos redondos e o vidro; as abas, de 48 px, ficam dentro dela (antes: a barra encostada no fim, com abas de 56 px). Com o celular
+  // deitado (mais largo que alto e menos de 500 px de altura), a 6 px do fim, centrada com até 560 px, com 50 px e abas de 44.
+  const floatOk = (s) => {
+    const f = s.pill; if (!f) return false;
+    const short = s.w > s.h && s.h < 500;
+    const near = (a, b) => Math.abs(a - b) < 0.6;
+    const sides = short ? f.gapLeft >= 11.5 && near(f.gapLeft, f.gapRight) : near(f.gapLeft, s.w < 360 ? 8 : 12) && near(f.gapRight, s.w < 360 ? 8 : 12);
+    return near(f.gapBottom, short ? 6 : 12) && sides && near(f.h, short ? 50 : 56) && s.minH === (short ? 44 : 48) && s.maxH === s.minH && f.inside && f.radius === '999px' && f.glass === 'vidro';
+  };
+  const barOk = (s) => s.n === 5 && s.cut.length === 0 && s.bottom <= s.h + 1 && s.bottom >= s.h - 40 && s.out === 0 && s.minH >= 44 && !s.overflow && floatOk(s);
   const checkBar = (label, selected = null) => atWidths(async (w) => {
     const s = await barState();
     ok(`${label} (${w}px): barra inferior à vista, com as 5 abas${selected ? ` e "${selected}" marcada` : ''}`, barOk(s) && (selected === null || (s.selected.length === 1 && s.selected[0] === tabLabel(selected))), JSON.stringify(s));
@@ -6042,12 +6069,13 @@ setInterval(async () => {
   t = await body();
   ok('nav Contas a pagar: o seletor percorre os meses (setembro, outubro, novembro) e mostra "Previsto para novembro"', t.includes('Pessoal · Novembro de 2026') && t.includes('Previsto para novembro de 2026'));
   await btn('Voltar para outubro de 2026').click(); await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(300);
-  // O primeiro "Já paguei" fica à vista, acima da barra inferior, também em 360 × 640 e 320 × 640 (sem rolar).
+  // O primeiro "Já paguei" fica à vista, acima da barra inferior, também em 360 × 640 e 320 × 640 (sem rolar). A barra é a pílula de vidro
+  // flutuante (D-138): o alto dela, não o das abas, 4 px abaixo.
   const firstPayBox = () => p.evaluate(() => {
     const b = [...document.querySelectorAll('[role=button]')].find((e) => (e.getAttribute('aria-label') || '').startsWith('Já paguei ') && e.getBoundingClientRect().width > 0);
     const r = b ? b.getBoundingClientRect() : null;
-    const tabs = [...document.querySelectorAll('[role=tab]')].filter((e) => e.getBoundingClientRect().width > 0);
-    return { top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), barTop: tabs.length ? Math.round(Math.min(...tabs.map((e) => e.getBoundingClientRect().top))) : null, h: window.innerHeight };
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((e) => e.getBoundingClientRect().width > 0);
+    return { top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), barTop: pill ? Math.round(pill.getBoundingClientRect().top) : null, h: window.innerHeight };
   });
   await atWidths(async (w) => {
     const f = await firstPayBox();
@@ -6132,8 +6160,9 @@ setInterval(async () => {
     const later = box('[role=button]', (x) => x.textContent === 'Responder depois');
     const calc = box('[role=button]', (x) => x.textContent === 'Calcular minha reserva');
     const reserve = box('[role=heading]', (x) => x.textContent === 'Reserva para imprevistos');
-    const tabs = [...document.querySelectorAll('[role=tab]')].filter((x) => x.getBoundingClientRect().width > 0 && ['Resumo', 'Metas'].includes(x.getAttribute('aria-label')));
-    const barTop = tabs.length ? Math.min(...tabs.map((x) => x.getBoundingClientRect().top)) : window.innerHeight;
+    // O alto da pílula de vidro da barra flutuante (D-138).
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((x) => x.getBoundingClientRect().width > 0);
+    const barTop = pill ? pill.getBoundingClientRect().top : window.innerHeight;
     return {
       askHeight: title && later ? Math.round(later.bottom - title.top) : null,
       sameRow: yes && no ? Math.abs(yes.top - no.top) < 2 && no.left > yes.right - 1 : null,
@@ -6229,6 +6258,212 @@ setInterval(async () => {
   await learnBox().fill('');
   ok('nav Aprender: a busca não registra nada (nenhuma requisição nem gravação, nada no aparelho)', (await storage()) === navStorageBefore && writes.length === navWritesBefore, `${writes.length - navWritesBefore} gravações`);
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await p.waitForTimeout(500);
+
+  // ==================================================================================================================
+  // Barra flutuante (D-138, pedido de 04/12/2026: "o instagram atualizou a barra de funcionalidades deles de feed. verifica e vamos
+  // aplicar no nosso app"). No celular e na web estreita, a barra de baixo é uma pílula de vidro que flutua por cima do conteúdo. Confere:
+  // a posição e as medidas em 320, 360, 390 e 430 px, numa aba e numa tela de consulta; a aba marcada com o realce em pílula; o toque fora
+  // da pílula indo para o conteúdo; o último item de Movimentos e de telas de consulta longas rolando até ficar inteiro acima da barra; o
+  // vidro e a versão opaca com "reduzir transparência" (`prefers-reduced-transparency`, emulada pelo CDP, porque o `emulateMedia` do
+  // Playwright não a tem); e o contraste dos rótulos (4,5:1) e dos ícones (3:1) medido nos pixels da tela, com o cartão azul, o azul mais
+  // escuro, o preto, o branco e as fotos das metas passando por trás, de vidro e opaca, nos temas claro e escuro.
+  // ==================================================================================================================
+  {
+    const D138_BAR = '[role=tablist][aria-label="Navegação principal"]';
+    const d138Nav = (route, params = {}) => p.evaluate(({ route, params }) => {
+      const root = document.getElementById('root');
+      const key = Object.keys(root).find((x) => x.startsWith('__reactContainer$'));
+      const stack = [root[key].stateNode.current];
+      while (stack.length > 0) {
+        const f = stack.pop();
+        const v = f.memoizedProps?.value;
+        if (v && typeof v === 'object' && typeof v.getRootState === 'function' && typeof v.navigate === 'function') { v.navigate(route, params); return; }
+        if (f.sibling) stack.push(f.sibling);
+        if (f.child) stack.push(f.child);
+      }
+      throw new Error('navegador não encontrado');
+    }, { route, params });
+    // As preferências do navegador emuladas pelo CDP (a sessão `cdp` do roteiro): enquanto valem, ficam por cima das do Playwright, por
+    // isso a lista leva também o tema e o movimento; no fim do bloco, a lista vazia as desfaz e o `emulateMedia` manda as do Playwright de novo.
+    const d138Media = (transparency, scheme) => cdp.send('Emulation.setEmulatedMedia', { media: '', features: [
+      { name: 'prefers-reduced-transparency', value: transparency }, { name: 'prefers-color-scheme', value: scheme },
+      { name: 'prefers-reduced-motion', value: process.env.REDUZIR_MOVIMENTO ? 'reduce' : 'no-preference' }] });
+    const d138Glass = () => p.evaluate((sel) => {
+      const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0);
+      if (!e) return null;
+      const cs = getComputedStyle(e);
+      return { glass: e.dataset.barra || null, bg: cs.backgroundColor, filter: cs.backdropFilter, reduce: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+        dark: matchMedia('(prefers-color-scheme: dark)').matches, still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+    }, D138_BAR);
+    const d138Marked = () => p.evaluate((sel) => {
+      const tabs = [...document.querySelectorAll(`${sel} [role=tab]`)].filter((e) => e.getBoundingClientRect().width > 0);
+      return tabs.map((e) => { const cs = getComputedStyle(e); return [e.getAttribute('aria-selected') === 'true', cs.backgroundColor, cs.borderTopLeftRadius]; });
+    }, D138_BAR);
+
+    // ---- 1. Posição e medidas: numa aba e numa tela de consulta, em 320, 360, 390 e 430 px ----
+    await demoHome();
+    const D138_FONT = { 320: '10px', 360: '11px', 390: '12px', 430: '12px' };
+    for (const [w, h] of [[320, 640], [360, 640], [390, 844], [430, 932]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450);
+      for (const where of ['Resumo', 'Contas a pagar']) {
+        if (where === 'Contas a pagar') { await btn('Ver contas a pagar').click(); await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(500); }
+        const s = await barState();
+        ok(`D-138 barra flutuante, ${where} (${w} × ${h}): a pílula de vidro de 56 px a 12 px do fim e a ${w < 360 ? 8 : 12} px dos lados, com os cantos redondos, as abas de 48 px dentro dela e os rótulos de ${D138_FONT[w]} inteiros, sem encolher`,
+          barOk(s) && s.pill.top === h - 68 && s.fonts.length === 5 && s.fonts.every((f) => f === D138_FONT[w]) && s.shrunk.length === 0 && s.selected.length === 1, JSON.stringify(s));
+        if (where === 'Contas a pagar') { await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(400); }
+      }
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    const d138Light = await d138Marked();
+    ok('D-138 barra flutuante: só a aba marcada tem o realce, uma pílula azul-clara (brandTint) de cantos redondos; as outras ficam sem fundo',
+      d138Light.length === 5 && d138Light.every(([sel, bg, rad]) => (sel ? bg === 'rgb(234, 240, 255)' && rad === '999px' : bg === 'rgba(0, 0, 0, 0)')) && d138Light.filter(([sel]) => sel).length === 1, JSON.stringify(d138Light));
+
+    // ---- 2. O conteúdo passa por baixo da barra, e só a pílula recebe o toque ----
+    await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(500);
+    const d138Under = await p.evaluate((sel) => {
+      const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? Boolean(e.closest(sel)) : null; };
+      const scrollers = [...document.querySelectorAll('div')].filter((e) => { const cs = getComputedStyle(e); return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.clientHeight > 200 && e.getBoundingClientRect().width > 0; });
+      const main = scrollers.sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
+      return { side: at(4, innerHeight - 40), below: at(innerWidth / 2, innerHeight - 5), inside: at(innerWidth / 2, innerHeight - 40), scrollBottom: main ? Math.round(main.getBoundingClientRect().bottom) : null, h: innerHeight };
+    }, D138_BAR);
+    ok('D-138 barra flutuante: em Movimentos, a lista rola até o fim da tela, por baixo da pílula, e o toque ao lado e abaixo da pílula vai para o conteúdo (só a pílula é da barra)',
+      d138Under.scrollBottom === d138Under.h && d138Under.side === false && d138Under.below === false && d138Under.inside === true, JSON.stringify(d138Under));
+
+    // ---- 3. O último item de cada tela rola até ficar inteiro acima da barra ----
+    const d138Last = () => p.evaluate(async (sel) => {
+      const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const scrollers = [...document.querySelectorAll('div')].filter((e) => { const cs = getComputedStyle(e); return shown(e) && (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 200; });
+      const sc = scrollers.sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
+      const bar = [...document.querySelectorAll(sel)].find(shown);
+      if (!sc || !bar) return null;
+      // Rola até o fim, de novo enquanto a lista virtualizada monta mais linhas.
+      for (let i = 0, last = -1; i < 40 && sc.scrollHeight !== last; i++) { last = sc.scrollHeight; sc.scrollTop = sc.scrollHeight; await new Promise((r) => setTimeout(r, 250)); }
+      sc.scrollTop = sc.scrollHeight; await new Promise((r) => setTimeout(r, 400));
+      const items = [...sc.querySelectorAll('*')].filter((e) => shown(e) && !e.closest('svg') && ((e.childElementCount === 0 && (e.textContent || '').trim()) || e.matches('[role=button],[role=link],[data-card]')));
+      const lastEl = items.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+      const lb = lastEl.getBoundingClientRect().bottom; const top = bar.getBoundingClientRect().top;
+      return { last: (lastEl.getAttribute('aria-label') || lastEl.textContent || '').slice(0, 50), lastBottom: Math.round(lb), barTop: Math.round(top), gap: Math.round(top - lb), atEnd: Math.abs(sc.scrollTop + sc.clientHeight - sc.scrollHeight) < 2 };
+    }, D138_BAR);
+    const D138_LONG = [['aprender/guia/index', {}, 'Como usar o app do Clarevo', 'o guia de Aprender'], ['aprender/guia/[id]', { id: 'cartoes' }, 'Como usar', 'a entrada "Cartões e faturas" do guia'], ['a-pagar/index', {}, 'Ainda a pagar neste mês', 'Contas a pagar']];
+    for (const [w, h] of [[390, 844], [320, 640]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450);
+      await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(500);
+      let r = await d138Last();
+      ok(`D-138 Movimentos (${w} × ${h}): rolando até o fim, o último item fica inteiro acima da barra, com pelo menos 16 px de folga`, r !== null && r.atEnd && r.gap >= 16, JSON.stringify(r));
+      for (const [route, params, wait, name] of D138_LONG) {
+        await d138Nav(route, params); await waitText(wait, 15000); await p.waitForTimeout(700);
+        r = await d138Last();
+        ok(`D-138 ${name}, tela de consulta longa (${w} × ${h}): rolando até o fim, o último item fica inteiro acima da barra, com pelo menos 16 px de folga`, r !== null && r.atEnd && r.gap >= 16, JSON.stringify(r));
+        await tabByName('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
+      }
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+
+    // ---- 4. Vidro e opaca: "reduzir transparência" deixa a barra opaca, ligado antes ou com o app aberto ----
+    let g = await d138Glass();
+    ok('D-138 vidro (tema claro): a pílula translúcida, branca a 86%, com o desfoque do que passa por trás', g !== null && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)' && /blur\(20px\)/.test(g.filter) && !g.reduce, JSON.stringify(g));
+    await d138Media('reduce', 'light'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" ligado com o app aberto: a barra fica opaca (branca) e sem desfoque, na hora', g !== null && g.reduce && g.glass === 'opaca' && g.bg === 'rgb(255, 255, 255)' && g.filter === 'none', JSON.stringify(g));
+    await demoHome();
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" já ligado ao abrir o app: a barra vem opaca', g !== null && g.reduce && g.glass === 'opaca' && g.bg === 'rgb(255, 255, 255)' && g.filter === 'none', JSON.stringify(g));
+    await d138Media('no-preference', 'light'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" desligado: o vidro volta', g !== null && !g.reduce && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)', JSON.stringify(g));
+
+    // ---- 5. Contraste medido nos pixels, com o conteúdo passando por trás da barra ----
+    // Um fundo posto atrás da pílula (por cima do conteúdo da tela); com o rótulo e o ícone de cada aba escondidos, a tela é fotografada e
+    // o pior pixel da caixa de cada rótulo e de cada ícone é comparado com a cor do rótulo (a mesma do ícone).
+    const d138PhotoDir = path.join(DIST, 'assets', 'assets', 'metas');
+    const d138Photos = fs.existsSync(d138PhotoDir) ? fs.readdirSync(d138PhotoDir).filter((f) => /\.(jpe?g|png|webp)$/.test(f)).sort() : [];
+    const D138_BACKDROPS = [['o cartão azul (#2457F5)', 'background:#2457F5'], ['o azul escuro (#1E4BD8)', 'background:#1E4BD8'], ['preto', 'background:#000'], ['branco', 'background:#fff'],
+      ...d138Photos.map((f) => [`a foto ${f.split('.')[0]}`, `background:url(/assets/assets/metas/${f}) center/cover`])];
+    const d138Contrast = async (css) => {
+      const boxes = await p.evaluate(({ sel, css }) => {
+        const bar = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0);
+        const wrap = bar.parentElement;
+        document.getElementById('__d138fundo')?.remove();
+        const d = document.createElement('div'); d.id = '__d138fundo'; d.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:140px;${css}`;
+        wrap.parentElement.insertBefore(d, wrap);
+        const out = [];
+        for (const t of bar.querySelectorAll('[role=tab]')) {
+          const label = [...t.querySelectorAll('div,span')].find((x) => x.childElementCount === 0 && (x.textContent || '').trim());
+          const svg = t.querySelector('svg');
+          const lr = label.getBoundingClientRect(); const ir = svg.getBoundingClientRect();
+          out.push({ name: t.getAttribute('aria-label'), color: getComputedStyle(label).color, label: [lr.left, lr.top, lr.width, lr.height], icon: [ir.left, ir.top, ir.width, ir.height] });
+          label.dataset.d138 = `${label.style.getPropertyValue('color')}|${label.style.getPropertyPriority('color')}`;
+          label.style.setProperty('color', 'transparent', 'important'); svg.style.visibility = 'hidden';
+        }
+        const r = bar.getBoundingClientRect();
+        return { out, clip: { x: r.left, y: r.top, width: r.width, height: r.height } };
+      }, { sel: D138_BAR, css });
+      await p.waitForTimeout(250);
+      const png = await p.screenshot({ clip: boxes.clip });
+      const res = await p.evaluate(async ({ b64, boxes }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; const cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+        const data = cx.getImageData(0, 0, cv.width, cv.height).data; const k = cv.width / boxes.clip.width;
+        const ch = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = (r, g, b) => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+        const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const worst = (rect, fg) => {
+          let m = 99;
+          const x0 = Math.max(0, Math.floor((rect[0] - boxes.clip.x) * k)), y0 = Math.max(0, Math.floor((rect[1] - boxes.clip.y) * k));
+          const x1 = Math.min(cv.width, Math.ceil((rect[0] + rect[2] - boxes.clip.x) * k)), y1 = Math.min(cv.height, Math.ceil((rect[1] + rect[3] - boxes.clip.y) * k));
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * cv.width + x) * 4; m = Math.min(m, ratio(fg, lum(data[i], data[i + 1], data[i + 2]))); }
+          return Math.round(m * 100) / 100;
+        };
+        return boxes.out.map((t) => { const c = t.color.match(/\d+/g).map(Number); const fg = lum(c[0], c[1], c[2]); return { name: t.name, color: t.color, label: worst(t.label, fg), icon: worst(t.icon, fg) }; });
+      }, { b64: png.toString('base64'), boxes });
+      await p.evaluate(() => {
+        for (const x of document.querySelectorAll('[data-d138]')) { const [v, pr] = x.dataset.d138.split('|'); x.style.removeProperty('color'); if (v) x.style.setProperty('color', v, pr); delete x.dataset.d138; }
+        for (const s of document.querySelectorAll('[role=tab] svg')) s.style.visibility = '';
+        document.getElementById('__d138fundo')?.remove();
+      });
+      return res;
+    };
+    const d138ContrastAll = async (scheme) => {
+      const all = []; const colors = new Set();
+      for (const [mode, reduce] of [['vidro', 'no-preference'], ['opaca', 'reduce']]) {
+        await d138Media(reduce, scheme); await p.waitForTimeout(400);
+        for (const [bg, css] of D138_BACKDROPS) {
+          const res = await d138Contrast(css);
+          colors.add(res.map((x) => x.color).join(','));
+          for (const x of res) all.push({ mode, bg, ...x });
+        }
+      }
+      await d138Media('no-preference', scheme); await p.waitForTimeout(400);
+      const min = (pred, key) => { const xs = all.filter(pred); return xs.length ? Math.min(...xs.map((x) => x[key])) : null; };
+      return {
+        n: all.length, colors: colors.size, label: min(() => true, 'label'), icon: min(() => true, 'icon'),
+        blue: min((x) => x.mode === 'vidro' && x.bg.startsWith('o cartão azul'), 'label'), photos: min((x) => x.mode === 'vidro' && x.bg.startsWith('a foto'), 'label'),
+        solid: min((x) => x.mode === 'opaca', 'label'), bad: all.filter((x) => x.label < 4.5 || x.icon < 3).slice(0, 4),
+      };
+    };
+    let c = await d138ContrastAll('light');
+    ok(`D-138 contraste (tema claro), medido nos pixels: os rótulos com 4,5:1 ou mais e os ícones com 3:1 ou mais, com o cartão azul, o azul escuro, o preto, o branco e as ${d138Photos.length} fotos das metas por trás, de vidro e opaca`,
+      d138Photos.length >= 10 && c.n === D138_BACKDROPS.length * 2 * 5 && c.colors === 1 && c.label >= 4.5 && c.icon >= 3, JSON.stringify(c));
+
+    // Tema escuro: o tema é lido ao abrir a página.
+    await d138Media('no-preference', 'dark'); await demoHome();
+    g = await d138Glass();
+    ok('D-138 vidro (tema escuro): a pílula translúcida, azul-marinho da superfície a 90%, com o desfoque', g !== null && g.glass === 'vidro' && g.bg === 'rgba(29, 43, 84, 0.9)' && /blur\(20px\)/.test(g.filter), JSON.stringify(g));
+    const d138Dark = await d138Marked();
+    ok('D-138 tema escuro: a aba marcada com o realce em pílula (#283B70), as outras sem fundo', d138Dark.length === 5 && d138Dark.every(([sel, bg, rad]) => (sel ? bg === 'rgb(40, 59, 112)' && rad === '999px' : bg === 'rgba(0, 0, 0, 0)')), JSON.stringify(d138Dark));
+    await d138Media('reduce', 'dark'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 tema escuro com "reduzir transparência": a barra opaca, na cor da superfície', g !== null && g.glass === 'opaca' && g.bg === 'rgb(29, 43, 84)' && g.filter === 'none', JSON.stringify(g));
+    c = await d138ContrastAll('dark');
+    ok(`D-138 contraste (tema escuro), medido nos pixels: os rótulos com 4,5:1 ou mais e os ícones com 3:1 ou mais, com o cartão azul, o azul escuro, o preto, o branco e as ${d138Photos.length} fotos das metas por trás, de vidro e opaca`,
+      d138Photos.length >= 10 && c.n === D138_BACKDROPS.length * 2 * 5 && c.colors === 1 && c.label >= 4.5 && c.icon >= 3, JSON.stringify(c));
+    // De volta às preferências do Playwright: a lista vazia desfaz as do CDP, e o `emulateMedia` manda a lista do Playwright inteira de novo.
+    await cdp.send('Emulation.setEmulatedMedia', { media: '', features: [] }); await p.emulateMedia({ colorScheme: null }); await demoHome();
+    g = await d138Glass();
+    ok('D-138: de volta às preferências do roteiro (navegador claro, sem "reduzir transparência", o movimento como estava), a barra é de vidro de novo',
+      g !== null && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)' && !g.reduce && !g.dark && g.still === Boolean(process.env.REDUZIR_MOVIMENTO), JSON.stringify(g));
+  }
 
   // ==================================================================================================================
   // Ciclo F1 · Plano para quitar dívidas (D-040, docs/08 §5 item 10). Calculadora educativa em /calcular/plano-dividas: nada é
@@ -18528,7 +18763,8 @@ setInterval(async () => {
       const top = (re) => { const e = [...document.querySelectorAll('[role=button]')].find((x) => vis(x) && re.test(x.getAttribute('aria-label') || '')); return e ? e.getBoundingClientRect() : null; };
       const pill = top(/^Análises do mês\. /), row = top(/, (Pago|Recebido) · \d{2}\/\d{2}\/\d{4}/);
       const title = [...document.querySelectorAll('[role=heading][aria-level="1"]')].find((h) => vis(h) && h.textContent === 'Movimentos');
-      const bar = [...document.querySelectorAll('[role=tab]')].find((e) => vis(e) && !/^Ver dados d/.test(e.getAttribute('aria-label') || ''));
+      // O alto da pílula de vidro da barra flutuante (D-138).
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(vis);
       return pill && row && title && bar ? { pill: Math.round(pill.top), pillH: Math.round(pill.height), titleTop: Math.round(title.getBoundingClientRect().top), row: Math.round(row.bottom), bar: Math.round(bar.getBoundingClientRect().top) } : null;
     });
     ok('D-105 Movimentos: a pílula "Análises" fica na linha do título, acima da lista, com 44 px, e o primeiro movimento continua à vista sem rolar em 390 × 844',
@@ -19433,7 +19669,8 @@ setInterval(async () => {
     const ngShortcut = await p.evaluate(() => {
       const byName = (n) => [...document.querySelectorAll('[role=button]')].find((x) => (x.getAttribute('aria-label') || x.textContent) === n && x.getBoundingClientRect().width > 0);
       const a = byName('Anotar gasto'), b = byName('Anotar no negócio');
-      const bar = [...document.querySelectorAll('[role=tab]')].find((x) => x.getAttribute('aria-label') === 'Resumo' && x.getBoundingClientRect().width > 0);
+      // O alto da pílula de vidro da barra flutuante (D-138).
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((x) => x.getBoundingClientRect().width > 0);
       if (!a || !b || !bar) return null;
       const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
       return { gap: Math.round(rb.top - ra.bottom), h: Math.round(rb.height), bottom: Math.round(rb.bottom), bar: Math.round(bar.getBoundingClientRect().top) };
@@ -21882,10 +22119,14 @@ setInterval(async () => {
       const main = scrollers.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
       const mr = main ? main.getBoundingClientRect() : null;
       const top = band ? band.getBoundingClientRect().bottom : 0;
-      const bottom = tr.length ? Math.min(...tr.map((r) => r.top)) - 4 : innerHeight;
+      // A barra flutua por cima do conteúdo (D-138): o conteúdo à vista vai até o alto da pílula de vidro.
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(shown);
+      const br = bar ? bar.getBoundingClientRect() : null;
+      const bottom = br ? br.top : innerHeight;
       const mid = (r) => (r.top + r.bottom) / 2;
       return {
         bandH: band ? Math.round(band.getBoundingClientRect().height) : null,
+        barGap: br ? Math.round((innerHeight - br.bottom) * 10) / 10 : null, barH: br ? Math.round(br.height * 10) / 10 : null,
         sameRow: Boolean(h1 && pill) && Math.abs(mid(h1.getBoundingClientRect()) - mid(pill.getBoundingClientRect())) < 12,
         tabs: tabs.length, tabMinH: tr.length ? Math.round(Math.min(...tr.map((r) => r.height))) : 0, tabMaxH: tr.length ? Math.round(Math.max(...tr.map((r) => r.height))) : 0,
         // Ícone ao lado do rótulo: o desenho e o texto da aba na mesma altura.
@@ -21893,8 +22134,8 @@ setInterval(async () => {
         free: mr ? Math.round(Math.min(bottom, mr.bottom) - Math.max(top, mr.top)) : 0, h: innerHeight,
       };
     });
-    ok('Tamanhos, celular deitado (844 × 390): o cabeçalho de Cartões numa linha só (título e pílula lado a lado, faixa de até 72 px), a barra de baixo com as cinco abas, o ícone ao lado do rótulo e 44 a 50 px de alvo, e pelo menos 65% da altura para o conteúdo',
-      szLand.bandH !== null && szLand.bandH <= 72 && szLand.sameRow && szLand.tabs === 5 && szLand.tabMinH >= 44 && szLand.tabMaxH <= 50 && szLand.side && szLand.free >= szLand.h * 0.65, JSON.stringify(szLand));
+    ok('Tamanhos, celular deitado (844 × 390): o cabeçalho de Cartões numa linha só (título e pílula lado a lado, faixa de até 72 px), a barra de baixo flutuante (D-138: a pílula de 50 px a 6 px do fim) com as cinco abas, o ícone ao lado do rótulo e 44 px de alvo, e pelo menos 65% da altura para o conteúdo acima dela',
+      szLand.bandH !== null && szLand.bandH <= 72 && szLand.sameRow && szLand.tabs === 5 && szLand.tabMinH === 44 && szLand.tabMaxH === 44 && szLand.barGap === 6 && szLand.barH === 50 && szLand.side && szLand.free >= szLand.h * 0.65, JSON.stringify(szLand));
     await sp.screenshot({ path: `${OUT}/891_tamanho_celular_deitado.png` });
     await sp.getByRole('button', { name: /^Como usar/ }).filter({ visible: true }).first().click(); await sp.waitForTimeout(700);
     const szSheet = await sp.evaluate(() => {

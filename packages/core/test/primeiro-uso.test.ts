@@ -319,10 +319,11 @@ describe('letra grande (sinal 20): as abas continuam com o rótulo (revisão de 
         },
         'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
         '@/components/ui': { FitTxt },
-        '@/lib/bar-inset': { setBrowseBarInset: vi.fn() },
+        '@/lib/bar-glass': { useBarGlass: () => false },
+        '@/lib/bar-inset': { setBrowseBarInset: vi.fn(), setTabBarInset: vi.fn() },
         '@/lib/layout': { useShortLandscape: () => short, useWideLayout: () => false },
         '@/lib/nav-state': { contaBelow: core.contaBelow, useNavState: () => undefined },
-        '@/theme/tokens': { colors: {}, fonts: {}, radius: {} },
+        '@/theme/tokens': { colors: {}, fonts: {}, radius: {}, floatShadowOpacity: 0 },
       },
     });
     const app = harness.mount(() => {
@@ -354,7 +355,8 @@ describe('letra grande (sinal 20): as abas continuam com o rótulo (revisão de 
     const standing = mountBar('android');
     for (const t of standing.tabs) {
       expect(flat(t).flexDirection).toBeUndefined();
-      expect(flat(t).minHeight).toBe(56);
+      // Barra flutuante (D-138): a aba em pé ficou mais baixa (era 56 px), ainda acima do alvo mínimo de 44 (barra-flutuante.test.ts).
+      expect(flat(t).minHeight).toBe(48);
     }
     standing.app.unmount();
   });
