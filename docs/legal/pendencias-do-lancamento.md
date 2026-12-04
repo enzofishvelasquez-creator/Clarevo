@@ -76,7 +76,7 @@ Estes pontos não mudam o texto, mas o texto afirma algo que só fica verdadeiro
 ## D. Equipe
 
 1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: a migração 0055 (a qualquer momento) deixa o banco aceitar a 2, com a vigente em 1; do dia do aviso (`LEGAL_V2_NOTICE_ON`) em diante, o cadastro aceita a 2; no dia da vigência (`LEGAL_V2_EFFECTIVE_ON`), a migração 0057 sobe a vigente para 2, e quem já tem conta aceita a 2 no primeiro acesso.
-2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026; para a Versão 2, o aviso no Resumo vale do dia do aviso até a véspera da vigência, com os links dos textos novos (`LEGAL_NEXT`, das duas datas, em `packages/core/src/aceite.ts`). O e-mail de aviso aos usuários é mandado pelo Enzo no dia do aviso (o texto e a consulta dos endereços estão nas notas do lançamento).
+2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026; para a Versão 2, o aviso no Resumo vale do dia do aviso até a véspera da vigência, com os links dos textos novos (`LEGAL_NEXT`, das duas datas, em `packages/core/src/aceite.ts`). O e-mail de aviso a quem usa o Clarevo é mandado pelo Enzo no dia do aviso (o texto e a consulta dos endereços estão em `docs/05_SUPABASE.md`, logo depois de "A ordem da Versão 2").
 3. Apagar do aparelho as preferências da conta ao sair (A9). Feito em 05/11/2026.
 4. Tirar do texto publicado as seções do que está desligado (A14, A15). Feito em 05/11/2026.
 5. Página de licenças de código aberto. Feita em 05/11/2026 (`node scripts/gerar-licencas.js`, `licencas.html`).

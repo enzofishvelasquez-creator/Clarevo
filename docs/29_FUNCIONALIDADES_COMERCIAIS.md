@@ -32,7 +32,7 @@
 
 | Funcionalidade | Situação | Para dizer |
 |---|---|---|
-| Anotar gasto e recebimento | Hoje | Poucos toques, com rascunho guardado; escolha como pagou e de onde saiu (gravação P11 pronta) |
+| Anotar gasto e recebimento | Hoje | Poucos toques, com um aviso antes de descartar o que você preencheu, inclusive ao voltar pelo navegador (D-138); escolha como pagou e de onde saiu (gravação P11 pronta) |
 | Importar extrato e fatura | Hoje | Importe o arquivo OFX, CSV ou PDF do seu banco e confira linha por linha antes de gravar; na tela do cartão, "Importar fatura" entende parcelas como "3/4" (D-089 B). Não é conexão com o banco |
 | Anotar pelo Telegram | Hoje | Uma mensagem para o @ClarevoBot, como "mercado 52,30" ou "farmácia 41 cartão", depois de ligar a conta em Conta, Telegram (D-081, D-089 C). Conversa com o bot só com conta de teste de nome fictício (`docs/44`) |
 | Evolução e análises | Hoje | Recebido e Pago mês a mês, com média e mediana; categorias em barras ou bolhas; próximos meses sempre como "previsto" |

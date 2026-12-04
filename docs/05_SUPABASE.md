@@ -150,7 +150,37 @@ Não consegui abrir a documentação do Supabase deste ambiente (acesso bloquead
 
 12ax. **Só no dia da vigência da Versão 2 (a [DATA DE VIGÊNCIA] do site, `LEGAL_V2_EFFECTIVE_ON` em `packages/core/src/aceite.ts`), depois da 0055.** Numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000006_versao_2_vigente.sql` (migração 0057, uma linha de SQL: `select public.clarevo_staff_set_legal_version(2, date 'AAAA-MM-DD');`, com a data da vigência, que entra no arquivo no dia do lançamento, junto com a constante) e rode. A resposta diz o que aconteceu: `{"resultado": "vigente", "versao_vigente": 2}` (mudou agora: quem tem a Versão 1 passa a ver o aceite da Versão 2 ao abrir o app novo); `ja_vigente` (já tinha mudado); `antes_da_data` (ainda não é o dia, no horário de Brasília: nada mudou, rode de novo no dia); `data_nao_marcada` (o arquivo ainda está com `null`: nada mudou, a data não foi marcada no lançamento). Sem a 0055, dá erro (a função não existe) e nada muda. Ela nunca desce a versão. Confira (21ap).
 
-**A ordem da Versão 2 (A10, D-138), segura em qualquer ordem.** (1) **Antes do lançamento, em qualquer ordem:** 0052, 0053, 0054, 0055 e 0056 (passos 12as a 12aw), cada uma segura com o app de antes e com o novo. (2) **No dia do lançamento, que é o dia do aviso:** o site publicado com os textos da Versão 2 (`--final`, com a [DATA DE VIGÊNCIA] pelo menos 30 dias depois); no código, `LEGAL_V2_NOTICE_ON` com o dia de hoje e `LEGAL_V2_EFFECTIVE_ON` com a data da vigência, e a mesma data na 0057 (os testes conferem as três); o app publicado com `EXPO_PUBLIC_SITE_URL`. A partir daí, quem se cadastra aceita a Versão 2, e quem já tem conta vê no Resumo "Os termos de uso e a política de privacidade mudam em <data>." com os links, sem travar nada. No mesmo dia, o Enzo manda o e-mail de aviso (o texto e a consulta dos endereços estão nas notas do lançamento). (3) **Antes da vigência, obrigatório:** o aviso de fim do teste por e-mail no modo `ligado` (`docs/53_AVISOS_POR_EMAIL.md`): a Versão 2 promete esse e-mail (conferência 21ap). (4) **No dia da vigência:** a 0057 (12ax). O app só pede o aceite da Versão 2 quando a data chegou **e** o banco diz 2; sem um dos dois, nada aparece, e ninguém fica travado. Se faltar o endereço do site no app, nem o aviso nem o aceite novo aparecem (o cadastro continua com a Versão 1). Limite conhecido: uma aba do navegador aberta desde antes da publicação do dia do lançamento (mais de 30 dias sem recarregar) ainda tem o app de antes; depois da 0057, ela também pede o aceite da Versão 2, com o texto de antes ("Os termos de uso e a política de privacidade mudaram."), o que já é o certo nesse dia. Ao recarregar, vale o app novo.
+**A ordem da Versão 2 (A10, D-138), segura em qualquer ordem.** (1) **Antes do lançamento, em qualquer ordem:** 0052, 0053, 0054, 0055 e 0056 (passos 12as a 12aw), cada uma segura com o app de antes e com o novo. (2) **No dia do lançamento, que é o dia do aviso:** o site publicado com os textos da Versão 2 (`--final`, com a [DATA DE VIGÊNCIA] pelo menos 30 dias depois); no código, `LEGAL_V2_NOTICE_ON` com o dia de hoje e `LEGAL_V2_EFFECTIVE_ON` com a data da vigência, e a mesma data na 0057 (os testes conferem as três); o app publicado com `EXPO_PUBLIC_SITE_URL`. A partir daí, quem se cadastra aceita a Versão 2, e quem já tem conta vê no Resumo "Os termos de uso e a política de privacidade mudam em <data>." com os links, sem travar nada. No mesmo dia, o Enzo manda o e-mail de aviso (o texto e a consulta dos endereços estão logo abaixo). (3) **Antes da vigência, obrigatório:** o aviso de fim do teste por e-mail no modo `ligado` (`docs/53_AVISOS_POR_EMAIL.md`): a Versão 2 promete esse e-mail (conferência 21ap). (4) **No dia da vigência:** a 0057 (12ax). O app só pede o aceite da Versão 2 quando a data chegou **e** o banco diz 2; sem um dos dois, nada aparece, e ninguém fica travado. Se faltar o endereço do site no app, nem o aviso nem o aceite novo aparecem (o cadastro continua com a Versão 1). Limite conhecido: uma aba do navegador aberta desde antes da publicação do dia do lançamento (mais de 30 dias sem recarregar) ainda tem o app de antes; depois da 0057, ela também pede o aceite da Versão 2, com o texto de antes ("Os termos de uso e a política de privacidade mudaram."), o que já é o certo nesse dia. Ao recarregar, vale o app novo.
+
+**O e-mail de aviso da Versão 2 (dia do lançamento, pelo Enzo).** Os Termos da Versão 1 (seção 8) prometem o aviso no app e por e-mail com 30 dias. Mande em cópia oculta (Cco), em grupos pequenos (por exemplo, 50 por vez, uma estimativa para não passar do limite do provedor de e-mail), da caixa do suporte. Troque `<data>` pela [DATA DE VIGÊNCIA] em dd/mm/aaaa e `<site>` pelo endereço do site.
+
+> Assunto: Os termos do Clarevo mudam em <data>
+>
+> Olá,
+>
+> Os termos de uso e a política de privacidade do Clarevo mudam em <data>. O que muda, em resumo: assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.
+>
+> Você pode ler os textos novos e o resumo completo do que muda:
+> Termos de uso: <site>/termos
+> Política de privacidade: <site>/privacidade
+> O que muda: <site>/versoes
+>
+> Até essa data, nada muda na sua conta. A partir dela, no seu próximo acesso, o app pede que você leia e aceite a nova versão. Se não concordar, você pode exportar os seus dados e excluir a conta, em Conta, no app.
+>
+> Se tiver dúvidas, é só responder este e-mail.
+>
+> Equipe do Clarevo
+
+A lista de endereços (SQL Editor, só leitura: e-mail confirmado, conta não excluída e sem aceite da Versão 2; os endereços nunca vão para o chat nem para o Claude Chrome):
+
+```sql
+select u.email
+  from auth.users u
+  join public.persons p on p.id = u.id and p.deleted_at is null
+ where u.email_confirmed_at is not null
+   and not exists (select 1 from public.legal_acceptances a where a.person_id = u.id and a.version >= 2)
+ order by u.email;
+```
 
 **Antes do merge, sem exceção (12af, 12ag, 12ah e 12ai).** As quatro migrações precisam estar aplicadas em produção (`clarevo-producao`), na ordem 0039, 0040, 0041 e 0042, cada uma numa consulta nova e seguida de `notify pgrst, 'reload schema';`, **antes** do merge do pull request da rodada de 17/11/2026 (D-103 a D-114). O motivo: o workflow "Atualizar o app de teste" publica o app novo pelo ar a cada merge no `main` (D-100, `docs/50_ATUALIZACOES.md`), e a web também é publicada sozinha. O app novo com o banco antigo falha ao salvar um gasto com subcategoria, ao trocar entre gasto e recebimento, ao ligar um gasto a uma conta a pagar, a uma parcela ou a uma fatura e ao registrar um recebimento como rendimento de investimento (as funções com os parâmetros novos não existem); sem a 0039, a taxa com data de fim e a descrição do investimento são ignoradas pelo banco, sem a 0041 o nível não desce, e sem a 0042 criar o espaço Negócio, a retirada e mover um lançamento falham (as funções não existem). O contrário é seguro: o app antigo funciona com o banco novo (os parâmetros novos vêm no fim, com valor padrão, `my_account_marks` sem parâmetro devolve os marcos como antes, e o app antigo nunca lê o espaço `negocio`).
 
