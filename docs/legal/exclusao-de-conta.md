@@ -19,7 +19,7 @@ O caminho é o mesmo no computador e no celular, no navegador.
 1. Abra o Clarevo e entre na sua conta.
 2. Toque no círculo com as suas iniciais, no canto superior direito. Abre a tela Conta.
 3. Role até o último item, "Excluir minha conta", e toque em "Ver o que é apagado".
-4. Leia a tela. Ela mostra o que é apagado e o que acontece com a sua Família.
+4. Leia a tela. Ela mostra o que é apagado, o que continua guardado por um prazo e o que acontece com a sua Família.
 5. Digite a palavra EXCLUIR (maiúsculas ou minúsculas) e toque em "Excluir minha conta".
 
 Ao terminar, a sua sessão acaba e o app mostra "Sua conta foi excluída". O seu e-mail fica livre para uma conta nova, que começa vazia.
@@ -34,7 +34,7 @@ Tudo o que está no seu Pessoal e no seu espaço Negócio, de verdade, e não ap
 - metas e movimentos, investimentos, cartões, lançamentos, faturas e notas, orçamento, limite e renda de referência;
 - bancos e carteira, assinaturas, importações, a revisão dos últimos meses e as respostas do plano de guardar e de "Como você conheceu o Clarevo?";
 - a situação da sua assinatura, os pagamentos por Pix e os pedidos de desistência guardados pelo Clarevo;
-- o histórico de operações e de atividade da sua conta (o rastro técnico);
+- o histórico de operações e de atividade da sua conta (o rastro técnico), menos o registro de acesso que a lei manda guardar (veja "O que pode continuar depois da exclusão?");
 - o vínculo com o Telegram, se você o ligou;
 - o seu cadastro: e-mail, nome de apresentação e login;
 - o que o app guardava no aparelho em que você faz a exclusão: preferências e memórias de lojas e nomes. Em outro aparelho onde a sua sessão ainda esteja aberta, o que ficou lá continua até você sair da conta nele ou limpar os dados do site no navegador.
@@ -65,6 +65,7 @@ A empresa nunca vê as suas finanças.
 - O registro de acesso exigido pelo Marco Civil da Internet: o identificador da conta, o endereço IP e a data e a hora das entradas no app. Cada registro é guardado por 6 meses, mesmo depois da exclusão, porque a lei obriga, e depois é apagado automaticamente. Ele só é usado para cumprir a lei e atender ordem judicial ([Política de Privacidade](politica-de-privacidade.md), seção 3.5).
 - Os registros técnicos dos fornecedores, como o registro de auditoria da autenticação, com o e-mail e o IP das entradas, pelo prazo de cada um (Política de Privacidade, seção 3.5).
 - As cópias de segurança do banco de dados: uma por dia, guardada por 7 dias. Dados já apagados podem ficar nelas por até 7 dias, até elas serem descartadas.
+- A lista de contas excluídas: só o identificador da conta e a hora da exclusão, por 30 dias. Ela serve para refazer a exclusão se for preciso restaurar uma cópia de segurança, e depois cada linha é apagada automaticamente (Política de Privacidade, seção 3.5).
 - As mensagens que você trocou com o suporte ou com a privacidade, por até 5 anos depois da última mensagem (Política de Privacidade, seção 3.11).
 - Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.
 

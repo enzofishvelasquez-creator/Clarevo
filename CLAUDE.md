@@ -1,7 +1,7 @@
 # Clarevo · orientações para o Claude
 
 - Responder e escrever textos do produto em português do Brasil, linguagem neutra de gênero, sem travessões longos e sem a expressão "fazer sentido".
-- A marca é masculina (D-134, 30/11/2026, substitui a D-068): "o Clarevo", "do Clarevo", "no Clarevo", "ao Clarevo", "pelo Clarevo", com a concordância ("o Clarevo é gratuito", "ele"). O teste `packages/core/test/marca-masculina.test.ts` recusa o feminino nos textos públicos. Os textos jurídicos em `docs/legal` (Termos, Política, Exclusão de conta e Versões) continuam no feminino até o advogado aplicar a troca (pendência B15).
+- A marca é masculina (D-134, 30/11/2026, substitui a D-068): "o Clarevo", "do Clarevo", "no Clarevo", "ao Clarevo", "pelo Clarevo", com a concordância ("o Clarevo é gratuito", "ele"). O teste `packages/core/test/marca-masculina.test.ts` recusa o feminino nos textos públicos. Os textos jurídicos em `docs/legal` (Termos, Política, Exclusão de conta e Versões) também estão no masculino desde a Versão 2 (D-138, pendência B15 resolvida), e o teste vale para eles.
 - Produto novo: não usar marca, ativos, dados ou código do Bíos.
 - Referências vigentes em `docs/referencias/`. Em divergência, prevalecem as decisões mais recentes de Enzo e o "Primeiro ciclo" (`CLAREVO_Primeiro_Ciclo_para_Claude_v1.0.md`). Registrar novas decisões em `docs/00_VISAO_E_DECISOES.md`.
 - Identidade: azul #2457F5, lima #D4F05B, texto #17223B. Logotipo oficial "clarevo." (minúsculas com ponto lima) nos cabeçalhos; símbolo C aberto só como ícone (`docs/marca/`, não redesenhar). Seguir as telas originais em `docs/referencias/` e preservar a estrutura do Resumo.

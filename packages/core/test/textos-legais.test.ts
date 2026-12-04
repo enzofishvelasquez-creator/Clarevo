@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LEGAL_NOTICE_DAYS, LEGAL_VERSION } from '../src/aceite';
+import { LEGAL_ACCEPT_TEXT, LEGAL_LATEST_VERSION, LEGAL_NOTICE_DAYS, LEGAL_VERSION, LEGAL_VERSION_2_ON, legalVersionRequired } from '../src/aceite';
 import { WEB_WITHDRAWAL_TEXT } from '../src/assinatura-web/desistencia-app';
 import { WITHDRAWAL_DAYS } from '../src/assinatura-web/desistencia';
 import { WEB_SUBSCRIPTION_TEXT } from '../src/assinatura-web/app';
@@ -70,13 +70,21 @@ describe('textos jurídicos, Versão 2 (D-138)', () => {
     for (const md of [termos, politica, exclusao]) expect(md).toContain('Endereço: [ENDEREÇO].');
   });
 
-  it('a Versão 2 está no topo de cada texto e é a vigente na página de versões; o número do aceite no app não passa dela', () => {
-    for (const md of [termos, politica, exclusao]) expect(md.split('\n')[2]).toBe('Versão 2. Vigência: [DATA DE VIGÊNCIA].');
-    expect(versoes).toContain('## Versão 2 (vigente)\n\n- Vigência: a partir de [DATA DE VIGÊNCIA].');
-    expect(versoes).toContain('## Versão 1\n');
+  it('a Versão 2 está no topo de cada texto e é a vigente na página de versões; o app e o banco conhecem a mesma versão, e o aceite dela é uma constante', () => {
+    // A versão dos textos é a mais nova que o núcleo conhece, a mesma da última clarevo_legal_version() das migrações (0055, aceite.test).
+    const vigente = LEGAL_LATEST_VERSION;
+    expect(vigente).toBe(2);
+    for (const md of [termos, politica, exclusao]) expect(md.split('\n')[2]).toBe(`Versão ${vigente}. Vigência: [DATA DE VIGÊNCIA].`);
+    expect(versoes).toContain(`## Versão ${vigente} (vigente)\n\n- Vigência: a partir de [DATA DE VIGÊNCIA].`);
+    expect(versoes).toContain(`## Versão ${vigente - 1}\n`);
     expect(versoes.match(/\(vigente\)/g)).toHaveLength(1);
-    // O novo aceite de quem já tem conta (D6) sobe LEGAL_VERSION para 2, com a migração de clarevo_legal_version(), em outra frente.
-    expect(LEGAL_VERSION).toBeLessThanOrEqual(2);
+    // O pedido de novo aceite (D6) nomeia a mesma versão.
+    expect(LEGAL_ACCEPT_TEXT.updated).toContain(`Versão ${vigente}.`);
+    // O dia da troca (A10): ligar LEGAL_VERSION_2_ON, e só ele, faz o app pedir a versão destes textos; desligado, pede a anterior.
+    // O estado do interruptor fica preso num lugar só (aceite.test), para a troca no dia continuar sendo uma linha.
+    expect(legalVersionRequired(true)).toBe(vigente);
+    expect(legalVersionRequired(false)).toBe(vigente - 1);
+    expect(LEGAL_VERSION).toBe(legalVersionRequired(LEGAL_VERSION_2_ON));
   });
 
   it('Termos, seção 12: os quatro preços são os do núcleo (plano-precos.ts), e nenhum outro valor em reais aparece nos textos', () => {

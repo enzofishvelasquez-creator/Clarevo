@@ -1485,7 +1485,7 @@ setInterval(async () => {
   ok('"Quem vê estes dados?": "Quem vê" e "Quem não vê" (títulos de nível 2), o Pessoal só da pessoa (com gastos fixos, parcelamentos e contas do ano), a equipe e a empresa que não vê nada disso, nem somado',
     JSON.stringify((await headingList()).filter((h) => h.startsWith('2:'))) === JSON.stringify(['2:Quem vê', '2:Quem não vê', '2:Se você excluir a conta']) &&
     (await body()).includes('Única pessoa do app que vê, anota, edita e exclui registros em Pessoal. Vale também para gastos fixos, parcelamentos, contas do ano (como IPVA, IPTU e matrícula), renda de referência, renda comprometida, metas, simulações e o plano de guardar.') &&
-    (await body()).includes('A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.') &&
+    (await body()).includes('A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.') &&
     (await body()).includes('gastos fixos, parcelamentos, contas do ano, renda, simulações') && (await body()).includes('nem somados aos de outras pessoas') &&
     ((await body()).match(/A empresa que oferece o benefício/g) ?? []).length === 2 && ((await body()).match(/[Nn]ão vê valores/g) ?? []).length === 1, JSON.stringify(await headingList()));
   ok('"Quem vê estes dados?": as outras pessoas do app não veem o Pessoal, a data da última anotação, a revisão nem o plano de guardar', (await body()).includes('Não veem o seu Pessoal, nem a data da sua última anotação, as suas escolhas na revisão dos últimos meses, a sua resposta ao plano de guardar ou as datas em que essa pergunta volta.'));
@@ -13038,7 +13038,11 @@ setInterval(async () => {
   ok('Excluir: título, introdução (perde o acesso na hora, não é possível desfazer, e-mail livre, conta nova vazia) e as duas listas', (await famH1()) === 'Excluir minha conta' &&
     t.includes('Ao excluir, você perde o acesso na hora e não é possível desfazer. O seu e-mail fica livre para uma conta nova, que começa vazia.') && t.includes('O que é apagado') && t.includes('O que continua') &&
     t.includes('Os dados são apagados de verdade, não ficam só escondidos.') && t.includes('Se você usa o Clarevo como benefício da empresa, o benefício termina na hora.') && t.includes('A empresa vê só que a licença terminou.') &&
-    t.includes('Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.'), t.slice(0, 900));
+    // O que continua (D-138): cada item com o prazo, o mesmo da página de exclusão de conta.
+    t.includes('Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.') &&
+    t.includes('A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente.') && t.includes('A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias.') &&
+    t.includes('As cópias de segurança do banco de dados, uma por dia, guardadas por 7 dias.') && t.includes('Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.') &&
+    !t.includes('Nada da sua conta fica guardado para uso depois.'), t.slice(0, 1600));
   ok('Excluir sem Família: diz que não está em nenhuma Família e explica o que acontece em cada papel', t.includes('Você não está em nenhuma Família.') && t.includes('Quem anota ou só vê sai da Família, e o que anotou fica lá com o nome "Pessoa que saiu".') &&
     t.includes('Quem é titular e tem outras pessoas na Família precisa passar a titularidade antes. Se a Família tem só a pessoa titular, a Família é apagada junto.'), t.slice(900, 1800));
   ok('Excluir: oferece "Exportar meus dados antes" e pede a palavra EXCLUIR; o botão final está desligado e não há alerta de erro', t.includes('Depois de excluir, não há como recuperar.') && (await visibleCount('button', 'Exportar meus dados antes')) === 1 &&

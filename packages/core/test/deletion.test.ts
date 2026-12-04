@@ -167,9 +167,11 @@ describe('textos de excluir a conta (D-058)', () => {
     expect(DELETE_TEXT.erased.join(' ')).toContain('apagados de verdade, não ficam só escondidos');
     // Revisão de textos (31/10/2026): sem "movimentos" nem "respostas do plano de guardar", e nenhum item começa uma lista com dois-pontos.
     expect(DELETE_TEXT.erased.join(' ')).not.toMatch(/movimentos|respostas do plano/);
-    for (const line of [...DELETE_TEXT.erased, DELETE_TEXT.keptNone, DELETE_TEXT.familyGeneral]) expect(line).not.toContain(':');
+    for (const line of [...DELETE_TEXT.erased, DELETE_TEXT.keptIntro, ...DELETE_TEXT.kept, DELETE_TEXT.familyGeneral]) expect(line).not.toContain(':');
     expect(DELETE_TEXT.erased.join(' ')).toContain('A empresa vê só que a licença terminou');
-    expect(DELETE_TEXT.keptNone).toBe('Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.');
+    // O que continua (D-138): cada item com o prazo, o mesmo de docs/legal/exclusao-de-conta.md (conferido em d138-reconciliacao.test.ts).
+    expect(DELETE_TEXT.keptIntro).toBe('Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.');
+    expect(DELETE_TEXT.kept).toHaveLength(7);
     expect(DELETE_TEXT.familyGeneral).toContain('"Pessoa que saiu"');
     expect(DELETE_TEXT.exportButton).toBe('Exportar meus dados antes');
     expect(DELETE_TEXT.submit).toBe('Excluir minha conta');

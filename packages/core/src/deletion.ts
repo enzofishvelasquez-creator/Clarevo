@@ -16,7 +16,11 @@ import type { RepoErrorCode } from './repository';
  *    Titular sozinha ou sozinho: a Família é encerrada e os dados dela são apagados como no Pessoal. Membro ou leitor sai da Família, e
  *    o que anotou continua como histórico da casa, com a autoria "Pessoa que saiu" (nome e e-mail apagados).
  * 4. Benefício pela empresa: a licença ativa termina no ato (a empresa vê só que terminou) e os direitos ao plano são apagados.
- * 5. Nada é mantido por garantia além do item 3. O rastro técnico da pessoa (P-010) sai junto.
+ * 5. Nada é mantido por garantia além do item 3 e do que continua por um prazo, pela lei ou para a exclusão valer (`DELETE_TEXT.kept`,
+ *    a mesma lista de "O que pode continuar depois da exclusão?" em `docs/legal/exclusao-de-conta.md` e da Política, seção 11): o
+ *    registro de acesso (6 meses, migração 0052), a lista de contas excluídas (30 dias, migração 0054), as cópias de segurança (7 dias),
+ *    os registros dos fornecedores, as mensagens ao suporte, os dados de pagamento no Asaas e o e-mail do convite da empresa. O rastro
+ *    técnico da pessoa (P-010) sai junto.
  *
  * Nada aqui lê dados da pessoa nem grava. A tela mostra o que o banco vai fazer; quem decide é o banco.
  */
@@ -90,11 +94,24 @@ export const DELETE_TEXT = {
     'Tudo o que você anotou no seu Pessoal e no seu espaço Negócio, se tiver um, como gastos, recebimentos, contas a pagar, gastos fixos, parcelamentos e contas do ano. Os dados são apagados de verdade, não ficam só escondidos.',
     'As metas e o que você guardou ou retirou delas, e os investimentos e o que você registrou neles. Também os cartões, as compras e as faturas, as notas fiscais, o orçamento, o limite e a renda de referência.',
     'Bancos e carteira, as assinaturas, as importações e a revisão dos últimos meses. Também o que você respondeu sobre guardar dinheiro por mês e em "Como você conheceu o Clarevo?".',
-    'O histórico de operações e de uso da sua conta.',
+    'O histórico de operações e de atividade da sua conta, menos o registro de acesso que a lei manda guardar.',
     'Se você usa o Clarevo como benefício da empresa, o benefício termina na hora. A empresa vê só que a licença terminou.',
   ],
   keptTitle: 'O que continua',
-  keptNone: 'Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.',
+  /**
+   * O que continua depois da exclusão, cada item pelo seu prazo (D-138): o mesmo de `docs/legal/exclusao-de-conta.md` e da Política de
+   * Privacidade (seções 3.5, 3.9, 3.11 e 11). A Família de outras pessoas vem logo abaixo, em "Sua Família".
+   */
+  keptIntro: 'Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.',
+  kept: [
+    'O registro de acesso exigido pelo Marco Civil da Internet, com o identificador da conta, o endereço IP e a data e a hora das entradas no app. A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente.',
+    'Os registros técnicos dos fornecedores, como o das entradas no serviço de autenticação, com o e-mail e o endereço IP, pelo prazo de cada um.',
+    'As cópias de segurança do banco de dados, uma por dia, guardadas por 7 dias. Os dados apagados podem ficar nelas até elas serem descartadas.',
+    'A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias. Ela serve para refazer a exclusão se for preciso restaurar uma cópia de segurança.',
+    'As mensagens que você trocou com o suporte ou com a privacidade, por até 5 anos depois da última.',
+    'Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.',
+    'Se você recebeu o Clarevo como benefício, o e-mail que a empresa informou no convite continua na licença encerrada, como registro da empresa.',
+  ],
   /** A Família de quem excluiu, conforme o papel. */
   familyTitle: 'Sua Família',
   familyNone: 'Você não está em nenhuma Família.',

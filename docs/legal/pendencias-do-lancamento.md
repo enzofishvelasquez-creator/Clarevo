@@ -10,7 +10,7 @@ Histórico: em 04/11/2026 eram 103 marcadores; em 05/11/2026, 72; em 16/11/2026,
 
 | # | Assunto | Situação em 04/12/2026 (D-138) |
 |---|---|---|
-| A1 | Forma do aceite e registro da versão e da data | Feita em 05/11/2026 (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6); o código passa `LEGAL_VERSION` e `clarevo_legal_version()` para 2 |
+| A1 | Forma do aceite e registro da versão e da data | Feita em 05/11/2026 (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6). Pronto no código: a migração 0055 passa `clarevo_legal_version()` para 2, e no dia da vigência liga-se `LEGAL_VERSION_2_ON` (`packages/core/src/aceite.ts`), que leva `LEGAL_VERSION` a 2 |
 | A2 | Declaração de idade | Feita: a frase do cadastro (Termos, seção 3; Política, seção 14) |
 | A3 | Cobrança | Fechada: Termos, seção 12, com os planos Individual e Família, mensal e anual, os preços de `plano-precos.ts`, o teste de 14 dias, a assinatura durante o teste, o cartão com renovação, o Pix sem renovação, a mudança de preço, o cancelamento, a desistência e o Plano Família. Política, seções 3.9 e 8, com o Asaas |
 | A4 | Disponibilidade | Feita: sem compromisso formal, com aviso das manutenções planejadas (Termos, seção 8) |
@@ -75,7 +75,7 @@ Estes pontos não mudam o texto, mas o texto afirma algo que só fica verdadeiro
 
 ## D. Equipe
 
-1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: `LEGAL_VERSION` e `clarevo_legal_version()` passam a 2, com o novo aceite no primeiro acesso a partir da vigência.
+1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: a migração 0055 (depois de publicar o app novo) passa `clarevo_legal_version()` a 2; no dia da vigência, ligar `LEGAL_VERSION_2_ON` leva `LEGAL_VERSION` a 2, com o novo aceite no primeiro acesso.
 2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026 (`LEGAL_NEXT`, em `packages/core/src/aceite.ts`). O e-mail de aviso aos usuários é mandado pela equipe.
 3. Apagar do aparelho as preferências da conta ao sair (A9). Feito em 05/11/2026.
 4. Tirar do texto publicado as seções do que está desligado (A14, A15). Feito em 05/11/2026.

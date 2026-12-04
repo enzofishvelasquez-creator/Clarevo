@@ -345,7 +345,7 @@ export const FAMILY_TEXT = {
   end: 'Encerrar a Família',
   endTitle: 'Encerrar a Família?',
   endBody:
-    'A Família deixa de existir para todas as pessoas. Os registros ficam guardados, sem que ninguém possa ler, até a regra de guarda de dados. O Pessoal de cada pessoa não muda.',
+    'A Família deixa de existir para todas as pessoas. Os registros ficam guardados, sem que ninguém possa ler, por 6 meses, e depois são apagados de vez. O Pessoal de cada pessoa não muda.',
   endConfirm: 'Encerrar a Família',
   ended: 'Família encerrada.',
   endBlocked: 'Para encerrar, remova antes as outras pessoas ou passe a titularidade.',

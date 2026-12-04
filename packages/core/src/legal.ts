@@ -7,8 +7,8 @@
  * cadastro sai sem link e a seção "Privacidade e termos" de Conta não é desenhada. A variável só é configurada quando o site estiver
  * publicado, depois da revisão do advogado.
  *
- * Os textos aqui são rascunho para o advogado (`docs/legal/resumo-para-advogado.md`, perguntas 14 e 25): o app nunca mostra marcadores
- * como `[A DEFINIR]`, então usa a redação que a política de privacidade propõe.
+ * Os textos aqui seguem a Política de Privacidade da Versão 2 (D-138, `docs/legal/politica-de-privacidade.md`): a frase da equipe diz as
+ * mesmas quatro situações da seção 7, e o teste `textos-legais.test.ts` confere que elas continuam lá.
  */
 
 /** E-mail de suporte: o mesmo de "E-MAIL DE SUPORTE" em `site/dados-da-empresa.json` (D-070; teste em legal.test). */
@@ -80,10 +80,10 @@ export const LEGAL_TEXT = {
     deletion: 'Excluir conta: como funciona',
     openFailed: 'Não foi possível abrir a página agora. Tente de novo em instantes.',
   },
-  /** "Quem vê estes dados?": o Pessoal e a equipe do Clarevo (redação proposta na política, seção 7; pergunta 14 ao advogado). */
+  /** "Quem vê estes dados?": o Pessoal e a equipe do Clarevo (Política de Privacidade, seção 7, com as quatro situações em que a equipe acessa). */
   whoSees: {
     personal: 'Única pessoa do app que vê, anota, edita e exclui registros em Pessoal.',
-    team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+    team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.',
     security:
       'Seus registros ficam protegidos por permissões no servidor: entre as pessoas do app, só você vê o espaço Pessoal. Na Família, cada pessoa vê o que o papel dela permite.',
   },
