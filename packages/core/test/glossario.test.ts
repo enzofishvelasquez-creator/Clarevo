@@ -19,10 +19,9 @@ const APOSENTADOS: readonly { nome: RegExp; usar: string; exceto?: RegExp }[] = 
   { nome: /Suas contas/u, usar: 'Bancos e carteira' },
   { nome: /Gerenciar contas/u, usar: 'Gerenciar bancos e carteira' },
   { nome: /[Cc]onta de destino/u, usar: 'Banco ou carteira' },
-  // Decisão de 16/11/2026: de onde sai o dinheiro é "Bancos e carteira" ("conta" ficava parecido com "conta a pagar").
-  // A política de privacidade e a exclusão de conta (docs/legal, revisadas com o advogado) ainda dizem "conta de origem": mudam
-  // só numa nova versão dos documentos.
-  { nome: /[Cc]ontas? de origem/u, usar: 'Bancos e carteira', exceto: /^site\/(privacidade|excluir-conta)\.html$/ },
+  // Decisão de 16/11/2026: de onde sai o dinheiro é "Bancos e carteira" ("conta" ficava parecido com "conta a pagar"). Desde a Versão 2
+  // dos textos jurídicos (D-138, 04/12/2026), a política de privacidade e a exclusão de conta também, sem exceção.
+  { nome: /[Cc]ontas? de origem/u, usar: 'Bancos e carteira' },
   { nome: /\b[Cc]onta Conta principal/u, usar: 'Conta principal, sem repetir "conta"' },
   { nome: new RegExp(`${DENTRO}[Cc]ontextos?${FORA}`, 'u'), usar: 'espaço (Pessoal ou Família)' },
   { nome: new RegExp(`${DENTRO}[Ee]sconder${FORA}`, 'u'), usar: 'Ocultar' },

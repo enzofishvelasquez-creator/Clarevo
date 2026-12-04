@@ -1491,9 +1491,11 @@ describe('site público: textos jurídicos propostos e documentação (D-066)', 
     expect(trechos).toContain('- **Brevo** (Novidades por e-mail');
   });
 
-  it('a seção de cookies cita as estatísticas do painel da Cloudflare, sem script, como proposta para o advogado', () => {
+  it('a seção de cookies cita as estatísticas do painel da Cloudflare, sem script, com a base legal (Versão 2, D-138: o texto final, sem proposta)', () => {
     const s = secao(politica, '## 10. Cookies e rastreadores');
-    expect(s).toContain('[PROPOSTA: para saber quantas pessoas visitam o site, usamos só as estatísticas de tráfego que a própria Cloudflare mostra no painel');
+    expect(s).toContain('Para saber quantas pessoas visitam o site, usamos só as estatísticas de tráfego que a própria Cloudflare mostra no painel');
+    expect(s).toContain('(legítimo interesse, LGPD, art. 7º, IX)');
+    expect(s).not.toMatch(/\[(?:PROPOSTA|A DEFINIR)/);
     expect(s).toContain('sem script na página e sem cookie');
     expect(s).toContain('não usamos cookies próprios, script de análise de acesso nem recurso de terceiros carregado no navegador');
   });

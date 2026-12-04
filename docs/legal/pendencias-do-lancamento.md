@@ -1,70 +1,84 @@
-# Pendências dos textos legais para o lançamento (04/11/2026)
+# Pendências dos textos jurídicos para o lançamento
 
-O site só sai da "versão preliminar" quando `node scripts/gerar-site.js --final` passa. Em 16/11/2026 ele recusa por **69 marcadores**, com o endereço e o responsável pelo canal já preenchidos; antes eram **72 marcadores** (05/11/2026, depois da A1, A2, A4 a A11 (a A10 em parte), A14, A15 e A16; eram 103 antes da seção de preço e da seção da assinatura, em 04/11/2026) na política de privacidade, nos termos de uso e na página de exclusão de conta, mais as frases de rascunho e as duas seções de formulários desligados. Este documento separa os marcadores em quatro grupos, para cada um ir a quem decide. O resumo para o advogado (`resumo-para-advogado.md`, perguntas 1 a 46) continua valendo; aqui está o que falta **no texto**.
+**Situação em 04/12/2026 (D-138).** Os Termos de Uso, a Política de Privacidade, a página de exclusão de conta e a página de versões estão fechados na Versão 2. Todos os itens das seções A, B e D abaixo foram fechados em 04/12/2026, na D-138, com a resposta adotada na última coluna. O Enzo decidiu publicar sem a revisão jurídica prévia (decisão D5): os itens que eram do advogado foram fechados pela equipe com a resposta mais protetora para quem usa o Clarevo, e a revisão, quando houver, confirma ou corrige pelo `resumo-para-advogado.md`, seção q.
 
-## A. Decisões do Enzo (produto), com a recomendação da equipe
+Nos textos, sobram só os marcadores de dados, trocados na geração do site. Com `site/dados-da-empresa.json` como está, falta um valor: `DATA DE VIGÊNCIA`, que o Enzo preenche no dia da publicação (decisão D4). Com uma data de teste, o `node scripts/gerar-site.js --final` recusou em 04/12/2026 só o retrato dos indicadores (16 dias; o limite é 7), que se atualiza no dia com `--atualizar-indicadores`. O que ainda depende do Enzo, fora do texto, está na seção C.
 
-**Aprovadas em 04/11/2026 (D-083)**, com a A3 trocada pela assinatura paga.
+Histórico: em 04/11/2026 eram 103 marcadores; em 05/11/2026, 72; em 16/11/2026, 69; em 26/11/2026, 60 `[A DEFINIR]` e 17 `[PROPOSTA]`; em 04/12/2026, nenhum.
 
-O advogado confere depois; se o Enzo aprovar, a equipe troca os marcadores pelo texto e implementa o que for do app.
+## A. Decisões do Enzo (produto)
 
-| # | Marcador (onde) | Recomendação |
+| # | Assunto | Situação em 04/12/2026 (D-138) |
 |---|---|---|
-| A1 | Forma do aceite e registro da versão e da data (termos, política) | Manter a frase acima de "Criar conta" (sem caixa de seleção) e **passar a registrar no banco a versão dos termos e da política aceita e a data**, no cadastro e a cada versão nova. A equipe implementa |
-| A2 | Forma da declaração de idade (termos, política, P-002) | A mesma frase do cadastro: "ao criar a conta, você confirma ter 18 anos ou mais" |
-| A3 | O que o plano inclui e se haverá cobrança (termos, P-005) | **Substituída pela D-083 (04/11/2026):** a Clarevo é paga, R$ 29,90 por mês, com 14 dias grátis sem cartão; depois, só ver e exportar. Os termos ganham a seção de preço, pagamento, renovação, cancelamento e arrependimento (CDC, art. 49), e a política, os serviços de pagamento (Apple, Google e o da web). Vai ao advogado |
-| A4 | Compromisso de disponibilidade (termos) | Sem compromisso formal: "fazemos o possível para o app funcionar sem interrupções e avisamos as manutenções planejadas" |
-| A5 | Prazo e forma do aviso de mudança dos termos e da política (termos, política) | Aviso **30 dias antes**, no app e por e-mail; mudança que reduza direitos pede novo aceite no app. A equipe faz o aviso no app |
-| A6 | Regras de suspensão e de encerramento por descumprimento (termos) | Só por uso que ponha outras pessoas ou o serviço em risco ou por descumprimento grave; aviso por e-mail com **10 dias** para a pessoa responder e exportar os dados, salvo risco imediato ou ordem legal |
-| A7 | Prazo para apagar de vez o que foi marcado como excluído (P-010, política, exclusão) | **6 meses** |
-| A8 | Contas sem uso (política) | Não apagar contas por inatividade no lançamento; revisar em 2027 |
-| A9 | Apagar ao sair da conta (política, seção 9) | **Sim**: ao sair, o app apaga do aparelho as preferências e memórias da conta (hoje ficam até excluir a conta). A equipe implementa |
-| A10 | Encarregado de dados (política) | Manter o canal privacidade@clarevo.app.br e indicar o Enzo como responsável pelo canal; o advogado confirma se a Clarevo é agente de pequeno porte, que a Resolução CD/ANPD nº 2/2022 dispensa de nomear encarregado |
-| A11 | Backup automático do Android (política) | Já decidido em 03/11/2026: desligado (`allowBackup: false`). A equipe troca o marcador pelo texto |
-| A12 | Endereço publicado (todas as páginas) | O endereço do cartão CNPJ. Se for residencial, perguntar ao advogado se basta publicar cidade e UF com os e-mails |
-| A13 | Data de vigência (política, termos, exclusão) | O dia da publicação final |
-| A14 | Seções 3.6 (contato pelo site) e 3.7 (Novidades por e-mail) | Os dois formulários ficam **desligados** no lançamento: a equipe tira as duas seções e os trechos ligados a elas (Resend do formulário, Brevo) do texto publicado e guarda num arquivo à parte, para quando ligar |
-| A15 | Seção 3.10 (WhatsApp) e trechos da Meta | O WhatsApp fica fora no lançamento (`docs/36`): a equipe tira a seção e os trechos da Meta do texto publicado e guarda à parte |
-| A16 | Versões anteriores da política | Ficam publicadas no site, numa página de versões, em vez de "mediante pedido" |
+| A1 | Forma do aceite e registro da versão e da data | Feita em 05/11/2026 (migração 0024). A Versão 2 pede novo aceite no app, no primeiro acesso a partir da vigência (decisão D6); o código passa `LEGAL_VERSION` e `clarevo_legal_version()` para 2 |
+| A2 | Declaração de idade | Feita: a frase do cadastro (Termos, seção 3; Política, seção 14) |
+| A3 | Cobrança | Fechada: Termos, seção 12, com os planos Individual e Família, mensal e anual, os preços de `plano-precos.ts`, o teste de 14 dias, a assinatura durante o teste, o cartão com renovação, o Pix sem renovação, a mudança de preço, o cancelamento, a desistência e o Plano Família. Política, seções 3.9 e 8, com o Asaas |
+| A4 | Disponibilidade | Feita: sem compromisso formal, com aviso das manutenções planejadas (Termos, seção 8) |
+| A5 | Aviso de mudança | Feita: 30 dias, no app e por e-mail; mudança que reduza direitos pede novo aceite (Termos, seções 8 e 12; Política, seção 15). Novo: devolução proporcional para quem não concorda durante um período pago, e devolução do período pago se o serviço acabar |
+| A6 | Suspensão e encerramento | Feita: só por risco ou descumprimento grave, com 10 dias de aviso, salvo risco imediato ou ordem legal (Termos, seções 4 e 11) |
+| A7 | Apagar de vez o que foi excluído | Feita: 6 meses, pela rotina diária (Política, seção 11) |
+| A8 | Contas sem uso | Feita: o Clarevo não apaga contas por falta de uso (Política, seção 11) |
+| A9 | Apagar ao sair da conta | Feita (Política, seção 9) |
+| A10 | Encarregado | Fechada: o Enzo é o encarregado (decisão D10), pelo e-mail de privacidade (Política, seção 1). Falta o ato de nomeação por escrito (seção C) |
+| A11 | Backup automático do Android | Sem objeto: o lançamento é só na web (D-136), e a Política não fala de app de celular |
+| A12 | Endereço publicado | Fechada (decisão D1): o endereço do cartão CNPJ, publicado. Os três textos dizem "Endereço: [ENDEREÇO]." Falta o valor em `site/dados-da-empresa.json`, que hoje diz só "Rio de Janeiro, RJ" (seção C) |
+| A13 | Data de vigência | Fechada (decisão D4): o marcador fica até o dia da publicação |
+| A14 | Formulário de contato e Novidades por e-mail | Feita: desligados, fora do texto, guardados em `politica-trechos-desligados.md` |
+| A15 | WhatsApp | Feita: fora do lançamento e do texto, guardado à parte |
+| A16 | Versões anteriores | Fechada com ajuste: `versoes.md` publica o período e o resumo de cada versão; o texto completo de uma versão anterior é enviado a pedido, pelo e-mail de privacidade, em até 15 dias. O texto da Versão 1 tinha marcadores de rascunho e não pode ser publicado como página |
 
-## B. Advogado
+## B. Itens que eram do advogado (fechados pela equipe, decisão D5)
 
-| # | Assunto | Marcadores |
+| # | Assunto | Situação em 04/12/2026 (D-138) |
 |---|---|---|
-| B1 | Bases legais de cada uso (seção 6 da política): cadastro, registros, Família, empresa, "Como você conheceu a Clarevo?", contagens da equipe, Telegram, funções do aparelho | 9 |
-| B2 | Fornecedores: papel (operador ou não), país, contrato e transferência internacional (LGPD, art. 33) de Supabase, Cloudflare, Resend, Zoho, Expo, Apple, Google e Telegram | 10 |
-| B3 | Registros de acesso (Marco Civil da Internet, art. 15): o que guardar, onde e por quanto tempo | 2 |
-| B4 | Incidente de segurança (LGPD, art. 48): prazo e forma de comunicar | 1 |
-| B5 | Regra interna de quem da equipe acessa dados e em que situações, com registro desses acessos. **Rascunho em 16/11/2026:** `regra-de-acesso-a-dados.md`, para o advogado conferir | 2 |
-| B6 | Pedido de autoridade: procedimento e aviso à pessoa | 1 |
-| B7 | Pedidos do titular: como confirmar a identidade (proposta: responder ao e-mail cadastrado, sem pedir documento) | 2 |
-| B8 | Cláusula de limitação de responsabilidade compatível com o CDC (termos) | 1 |
-| B9 | Categoria e descrição livre frente aos dados sensíveis da LGPD | 1 |
-| B10 | Guarda por obrigação legal e defesa de direitos | 2 |
-| B11 | Telegram (pergunta 45), Inova Simples nas lojas (pergunta 46) e assinatura paga (pergunta 47: arrependimento nas lojas, renovação, preço, só leitura, Plano Família, tributos e nota fiscal) | 7 |
-| B12 | Tirar as frases "Rascunho preparado pela equipe... Não é parecer jurídico" depois da revisão | 3 |
-| B13 | Rodada de 20 a 26/11/2026 (`resumo-para-advogado.md`, seção m, perguntas 63 a 72): plano anual nos Termos e na Política, arrependimento e cancelamento do anual, Espaço Negócio, Plus, endereço publicado, prazo de resposta, perguntas frequentes, rodapé, Decreto do SAC e venda na web antes das lojas. **Bloqueiam a abertura da venda na web: 63, 64, 65, 67, 71 e 72**; 68, 69 e 70 vêm antes de publicar o site, com saída provisória (tirar o trecho); a 66 espera a abertura do Plus | Nenhum novo: a redação proposta está nas perguntas, e os textos publicados não mudaram |
-| B14 | Rodada de 27/11/2026 (`resumo-para-advogado.md`, seção n, perguntas 73 e 74): o aviso único de fim do teste por e-mail e a desistência em 7 dias pela web, os dois prontos e desligados; e o registro de que o site entrou no Google com os textos legais fora da busca. **A 74 bloqueia, junto com a 64, a abertura da venda na web; a 73 bloqueia só ligar o aviso** | Nenhum novo: a redação proposta está nas perguntas, e os textos publicados não mudaram |
-| B15 | Marca no masculino (D-134, 30/11/2026; `resumo-para-advogado.md`, seção o, pergunta 75): aplicar "o Clarevo", com a concordância, nos Termos, na Política, na página de exclusão de conta e no histórico de versões, junto da versão final. Só mudança de redação. Até lá, o teste `marca-masculina.test.ts` deixa essas quatro páginas de fora; quando o texto final chegar no masculino, a conferência da exceção falha de propósito e a exceção sai. | Nenhum novo: é só redação, e os textos publicados ainda não mudaram |
-| B16 | Lançamento só pela web (D-136, 02/12/2026; `resumo-para-advogado.md`, seção p, pergunta 76): como ficam nos Termos, na Política e na exclusão de conta os trechos que citam a App Store, o Google Play e o RevenueCat, e uma frase sobre a trava por biometria na web. | A versão final dos textos para o lançamento |
+| B1 | Bases legais | Fechada: Política, seção 6, uma base para cada uso. Contrato (art. 7º, V) para conta, registros, Família, Negócio, benefício, Telegram, assinatura e e-mails do serviço; obrigação legal (art. 7º, II) para o registro de acesso e o documento fiscal; legítimo interesse (art. 7º, IX) para segurança, histórico da Família, e-mail do convite da empresa, pergunta de origem, contagens, nível e estatísticas do site; exercício regular de direitos (art. 7º, VI) para ordem judicial e mensagens ao suporte |
+| B2 | Fornecedores e transferência internacional | Fechada: Política, seção 8, com Supabase, Cloudflare, Resend, Zoho, Asaas e Telegram, o país e a base da transferência (art. 33, II, b, e IX). Expo, Apple, Google, RevenueCat e Sentry saíram, porque não recebem dados no lançamento só na web. Falta guardar os contratos de tratamento (seção C) |
+| B3 | Registro de acesso (Marco Civil, art. 15) | Fechada: o Clarevo guarda o identificador da conta, o IP e a data e a hora (UTC) a cada abertura do app, no máximo uma vez por hora, por 6 meses, também depois da exclusão da conta, só para a lei e ordem judicial (Política, seções 3.5, 11 e 13; exclusão de conta). Depende de o registro estar no ar na vigência (seção C) |
+| B4 | Incidente de segurança | Fechada: aviso à ANPD e às pessoas afetadas em até 3 dias úteis, com registro de cada incidente por pelo menos 5 anos (Política, seção 13) |
+| B5 | Acesso da equipe | Fechada: quatro situações (pedido da pessoa, lei ou ordem judicial, incidente ou uso de risco, falha técnica), sempre o mínimo (Política, seção 7; `regra-de-acesso-a-dados.md`). A Política também diz o que a equipe vê no painel do Asaas (seção 3.9) |
+| B6 | Pedido de autoridade | Fechada: só os dados exigidos, depois de conferir a validade, com aviso à pessoa quando a lei permitir (Política, seção 7) |
+| B7 | Identidade nos pedidos | Fechada: resposta ao e-mail cadastrado; documento só se houver dúvida séria, apagado depois (Política, seção 12; exclusão de conta) |
+| B8 | Responsabilidade | Fechada: o Clarevo responde nos termos da lei e do CDC, inclusive pelos fornecedores que escolhe; nada limita direito garantido por lei (Termos, seção 9) |
+| B9 | Dados sensíveis em categoria e descrição | Fechada: Política, seção 3.2. O Clarevo não pede dado sensível; o que a pessoa escrever em categoria, subcategoria ou descrição é tratado só para mostrar os registros a ela e a quem ela deu acesso |
+| B10 | Guarda por obrigação legal | Fechada: só o mínimo, pelo tempo necessário (Política, seção 11, último item) |
+| B11 | Telegram, Inova Simples nas lojas e assinatura paga | Fechada: Telegram na Política, seção 3.8, com a transferência por iniciativa da pessoa (art. 33, IX); Inova Simples nas lojas sem objeto (sem lojas); assinatura nos Termos, seção 12. Tributos: os Termos dizem que o preço é o valor total, sem acréscimo, e que cada pagamento tem o documento fiscal; o resto é do contador (decisão D2, seção C) |
+| B12 | Frases de rascunho | Feita: saíram dos quatro textos publicados, deste documento, do LEIAME e do resumo |
+| B13 | Perguntas 63 a 72 | Fechadas: `resumo-para-advogado.md`, seção q |
+| B14 | Perguntas 73 e 74 | Fechadas: o aviso de fim do teste (Política, seção 3.9) e a desistência pelo botão "Desistir e receber de volta" (Termos, seção 12) |
+| B15 | Marca no masculino | Feita: "o Clarevo" nos quatro textos e nas páginas geradas; a exceção do teste `marca-masculina.test.ts` saiu |
+| B16 | Lojas e RevenueCat | Fechada: saíram dos textos. A Política diz que o Clarevo não tem app nas lojas e será atualizada antes, se passar a ter (seção 2), e explica "Pedir biometria ao abrir" no navegador (seção 9) |
 
-## C. Conferência em painel (Enzo, uns 15 minutos; a equipe manda o roteiro)
+## C. O que ainda depende do Enzo
 
-| # | O quê | Onde |
-|---|---|---|
-| C1 | Prazo das cópias de segurança (no plano Pro, previsto em 7 dias) | Supabase, Database, Backups |
-| C2 | Prazo de guarda dos registros de envio e país | Resend, configurações da conta |
-| C3 | País do tratamento da caixa de e-mail (conta criada em zoho.com) | Zoho Mail, dados da conta |
-| C4 | Se a hospedagem define cookie e onde processa os acessos; Web Analytics desligado | Cloudflare, projetos `clarevo`, `clarevo-demo` e `clarevo-site` |
-| C5 | Se a Cloudflare fica na frente do Supabase (lista de suboperadores) | Página de suboperadores do Supabase |
-| C6 | O que o componente de leitura de código do Google (ML Kit) envia | Documentação do ML Kit (a equipe lê, se a rede deixar) |
+Estes pontos não mudam o texto, mas o texto afirma algo que só fica verdadeiro com eles. Cada um diz onde conferir.
 
-## D. Equipe (sem depender de ninguém, depois das decisões A)
+| # | O quê | Onde | Trecho que depende |
+|---|---|---|---|
+| C1 | Cópias de segurança diárias, guardadas por 7 dias (exige o plano Pro) | Supabase, Database, Backups | Política, seção 11; exclusão de conta |
+| C2 | Registro de auditoria da autenticação: se guarda IP e por quanto tempo | Supabase, Authentication, Logs, e a tabela `auth.audit_log_entries` | Política, seção 3.5; exclusão de conta. Recomendação: apagar o que passar de 6 meses |
+| C3 | Resend: prazo dos registros de envio, região de São Paulo e rastreamento de abertura e de cliques desligado | Resend, configurações do domínio e da conta | Política, seções 3.9 e 8 |
+| C4 | Zoho: país do data center das caixas | Zoho Mail, dados da organização | Política, seção 8 |
+| C5 | Cloudflare: cookies técnicos de segurança, Web Analytics desligado, Rocket Loader e Email Obfuscation desligados | Cloudflare, zona do domínio e projetos do Pages | Política, seção 10 |
+| C6 | Supabase: lista de suboperadores (a Cloudflare na borda) | Página de suboperadores do Supabase | Política, seção 8 |
+| C7 | Contratos de tratamento (DPA) de Supabase, Cloudflare, Resend e Zoho, guardados em PDF, e se trazem as cláusulas-padrão da ANPD; contrato do Asaas | Painel ou site de cada fornecedor | Política, seção 8, "Transferência internacional" |
+| C8 | Asaas em produção: recibo por e-mail ligado, sem cobrança por SMS; o que o painel mostra à equipe | Asaas, notificações e cobranças | Política, seção 3.9 |
+| C9 | Documento fiscal a cada pagamento (NFS-e) e o preço como valor total | Contador e Asaas, notas fiscais | Termos, seção 12; Política, seção 3.9 |
+| C10 | Resposta automática em suporte@ e privacidade@, confirmando o recebimento (também do pedido de desistência pelo suporte) | Zoho Mail, regras de resposta | Termos, seções 12 e 13 |
+| C11 | Ato de nomeação do encarregado, por escrito e datado | Documento interno da empresa | Política, seção 1 |
+| C12 | Endereço do cartão CNPJ em `ENDEREÇO` e a data em `DATA DE VIGÊNCIA` | `site/dados-da-empresa.json`, no dia | Os três textos e o site |
+| C13 | Ligar o e-mail de fim do teste antes de o primeiro teste terminar depois da vigência | Roteiro de `docs/53`, seção 4 | Política, seção 3.9; Termos, seção 13 |
+| C14 | Ligar a desistência pelo botão junto com a compra (`WITHDRAWAL_OPEN` antes ou junto de `SUBSCRIBE_OPEN`) | Código, com os testes do sandbox do Asaas | Termos, seção 12 |
+| C15 | Marcar o início da cobrança no dia da vigência ou depois | Supabase, SQL Editor | Termos, seção 12, "Teste grátis" |
+| C16 | Registro de acesso no ar na vigência, sem leitura pelo app | Código e migração | Política, seções 3.5 e 13 |
+| C17 | Conferir as desistências pendentes pelo menos a cada dia útil, para cumprir "até 5 dias úteis" | Consulta de `docs/39` | Termos, seção 12, "Como desistir" |
+| C18 | Apagar as mensagens das caixas de suporte e de privacidade com mais de 5 anos | Zoho Mail, uma vez por ano | Política, seções 3.11 e 11 |
 
-1. Registro da versão aceita dos termos e da política e da data (A1), com migração e testes. **Feito em 05/11/2026** (migração 0024, aviso de aceite no app, termos e política sem os marcadores da A1, A2 e A5). Aplicada em produção no mesmo dia.
-2. Aviso de mudança dos textos no app (A5). **Feito em 05/11/2026:** aviso no Resumo enquanto a próxima versão anunciada (`LEGAL_NEXT`, em `packages/core/src/aceite.ts`) não vale, com o link para a página de versões; o novo aceite aparece quando a versão nova passa a valer. O e-mail aos usuários é mandado pela equipe.
-3. Apagar do aparelho as preferências da conta ao sair (A9). **Feito em 05/11/2026**, com a política (seção 9) e a A11 no texto.
-4. Tirar do texto publicado as seções do que está desligado (A14, A15) e guardar à parte. **Feito em 05/11/2026:** saíram as seções 3.6, 3.7 e 3.10 e os trechos ligados a elas (guardados em `politica-trechos-desligados.md`); as seções seguintes foram renumeradas (3.6 a 3.9).
-5. Página de licenças de código aberto (termos, seção de propriedade intelectual): lista gerada dos pacotes que vão no app, publicada no site e com link no app. **Feito em 05/11/2026:** `node scripts/gerar-licencas.js` grava `site-src/licencas.json` (620 pacotes, do package-lock.json), publicada como `licencas.html`, com link no rodapé, nos termos e em Conta ("Privacidade e termos"); o teste do site confere se a lista está em dia.
-6. Página de versões anteriores da política (A16). **Feito em 05/11/2026** (`docs/legal/versoes.md`, publicada como `versoes.html`, com link no rodapé e na política).
-7. Trocar os marcadores decididos pelo texto e rodar o `--final`. **Em 05/11/2026:** trocados os da A1, A2, A4, A5, A6, A8, A9, A11, A14, A15 e A16 (A10 ficou só com o nome de quem responde pelo canal e a confirmação do advogado). A A7 também, com a rotina que apaga de vez (migração 0025, aplicada em produção e agendada pelo pg_cron em 05/11/2026, docs/05 passo 12o). Faltam a A12 (endereço) e a A13 (data de vigência, no dia da publicação). **Em 16/11/2026:** o Enzo informou que o endereço do cartão CNPJ é residencial, e o site publica só "Rio de Janeiro, RJ" até o advogado dizer se basta (A12, em `site/dados-da-empresa.json`) e o nome que responde pelo canal (A10, Enzo Velasquez); da A10 fica só a confirmação do advogado sobre o pequeno porte.
+## D. Equipe
+
+1. Registro da versão aceita e da data (A1). Feito em 05/11/2026 (migração 0024). Para a Versão 2: `LEGAL_VERSION` e `clarevo_legal_version()` passam a 2, com o novo aceite no primeiro acesso a partir da vigência.
+2. Aviso de mudança dos textos no app (A5). Feito em 05/11/2026 (`LEGAL_NEXT`, em `packages/core/src/aceite.ts`). O e-mail de aviso aos usuários é mandado pela equipe.
+3. Apagar do aparelho as preferências da conta ao sair (A9). Feito em 05/11/2026.
+4. Tirar do texto publicado as seções do que está desligado (A14, A15). Feito em 05/11/2026.
+5. Página de licenças de código aberto. Feita em 05/11/2026 (`node scripts/gerar-licencas.js`, `licencas.html`).
+6. Página de versões (A16). Feita em 05/11/2026 e refeita em 04/12/2026 com a Versão 2.
+7. Trocar os marcadores pelo texto e rodar o `--final`. Feito em 04/12/2026 (D-138): nenhum `[A DEFINIR]`, `[PROPOSTA]` ou `[A RETIRAR]` nos textos publicados; sobram só os marcadores de dados. O teste `textos-legais.test.ts` impede que voltem.

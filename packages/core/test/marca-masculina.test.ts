@@ -12,8 +12,9 @@ import { topicBySlug } from '../src';
  * o pronome no feminino diante de "Clarevo". Comentários de código ficam de fora (não vão para o público), assim como o nome dos arquivos e os
  * identificadores (o tema `o-que-a-clarevo-nao-faz` mantém o endereço).
  *
- * Os textos jurídicos (`docs/legal`: Termos, Política, Exclusão de conta e Versões) estão com o advogado e continuam no feminino até ele
- * aplicar a troca (pendência B15): ficam fora da varredura, assim como as páginas do site geradas deles.
+ * Desde a D-138 (04/12/2026, Versão 2 dos textos jurídicos), os Termos, a Política, a Exclusão de conta e as Versões (`docs/legal`) também
+ * estão no masculino e entram na varredura, assim como as páginas do site geradas deles (a pendência B15 fechou). As minutas e os documentos
+ * internos de `docs/legal` (contratos, acordo de sócios, resumo para o advogado) ficam fora: não vão ao público.
  */
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -66,7 +67,9 @@ function achados(caminho: string): string[] {
   return saida;
 }
 
-/** As páginas do site geradas dos textos jurídicos (`docs/legal`), que continuam no feminino até o advogado (pendência B15). */
+/** Os textos jurídicos publicados no site (D-138): só estes quatro de `docs/legal` vão ao público. */
+const TEXTOS_JURIDICOS = ['termos-de-uso.md', 'politica-de-privacidade.md', 'exclusao-de-conta.md', 'versoes.md'];
+/** As páginas do site geradas deles. */
 const PAGINAS_JURIDICAS = /^site\/(termos|privacidade|excluir-conta|versoes)\.html$/;
 
 describe('a marca no masculino (D-134)', () => {
@@ -133,20 +136,21 @@ describe('a marca no masculino (D-134)', () => {
     expect(acha('O Clarevo não é banco, nem corretora, nem um produto financeiro.')).toEqual([]);
   });
 
-  it('o site gerado (páginas, scripts e dados) também não, fora as páginas dos textos jurídicos, e a ficha das lojas usa o título no masculino', () => {
-    const gerados = arquivos(join(ROOT, 'site'), ['.html', '.js', '.json', '.xml', '.css', '.txt'])
-      .filter((c) => !PAGINAS_JURIDICAS.test(relative(ROOT, c)))
-      .flatMap(achados);
-    expect(gerados).toEqual([]);
+  it('o site gerado (páginas, scripts e dados), inclusive as páginas dos textos jurídicos, também não, e a ficha das lojas usa o título no masculino', () => {
+    const todos = arquivos(join(ROOT, 'site'), ['.html', '.js', '.json', '.xml', '.css', '.txt']);
+    expect(todos.filter((c) => PAGINAS_JURIDICAS.test(relative(ROOT, c)))).toHaveLength(4);
+    expect(todos.flatMap(achados)).toEqual([]);
     const ficha = readFileSync(join(ROOT, 'docs', 'lojas', 'ficha.md'), 'utf8');
     expect(ficha).not.toMatch(/O QUE VOCÊ FAZ NA CLAREVO/);
     expect(ficha).toContain('O QUE VOCÊ FAZ NO CLAREVO');
   });
 
-  it('enquanto o advogado não aplica a troca (B15), só as páginas dos textos jurídicos ainda falam no feminino', () => {
-    // Quando o texto final chegar no masculino, esta conferência falha de propósito: aí é tirar a exceção acima e este teste.
-    const juridicas = arquivos(join(ROOT, 'site'), ['.html']).filter((c) => PAGINAS_JURIDICAS.test(relative(ROOT, c)));
-    expect(juridicas.length).toBe(4);
-    expect(juridicas.some((c) => achados(c).length > 0)).toBe(true);
+  it('os textos jurídicos de docs/legal (Termos, Política, Exclusão de conta e Versões) tratam o Clarevo no masculino (D-138, pendência B15)', () => {
+    const textos = TEXTOS_JURIDICOS.map((n) => join(ROOT, 'docs', 'legal', n));
+    expect(textos.flatMap(achados)).toEqual([]);
+    // O masculino de fato: o artigo e a contração diante da marca, em cada texto.
+    for (const t of textos) expect(readFileSync(t, 'utf8'), t).toMatch(/(?:^|\s)(?:o|do|no|ao|pelo|O|Do|No|Ao|Pelo) Clarevo\b/);
+    // A razão social começa com "CLAREVO": "a [RAZÃO SOCIAL]" viraria "a CLAREVO ..." no site; os textos usam "a empresa [RAZÃO SOCIAL]".
+    for (const t of textos) expect(readFileSync(t, 'utf8'), t).not.toMatch(/(?:^|[^\p{L}])(?:a|à|da|na|pela|A|À|Da|Na|Pela) \[RAZÃO SOCIAL\]/u);
   });
 });
