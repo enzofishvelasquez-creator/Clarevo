@@ -42,11 +42,14 @@ function carregarTs(ts, entradas) {
   }
 }
 
-/** Carrega (uma vez) `learn`, `guide`, as calculadoras, as datas, os planos da assinatura, os indicadores e as fontes de notícias do core. */
+/**
+ * Carrega (uma vez) `learn`, `guide`, as calculadoras, as datas, os planos da assinatura, os indicadores, as fontes de notícias e as respostas do
+ * bot de mensagens do core.
+ */
 function catalogo() {
   if (guardado) return guardado;
   const ts = carregarTypescript();
-  const [learn, guide, calc, datas, plano, indicadores, mercado, noticias, dinheiro, boasVindas, telaInicial] = carregarTs(ts, [
+  const [learn, guide, calc, datas, plano, indicadores, mercado, noticias, dinheiro, boasVindas, telaInicial, mensagem, respostas, contas] = carregarTs(ts, [
     'learn/index.ts',
     'guide/index.ts',
     'calculators/index.ts',
@@ -58,6 +61,9 @@ function catalogo() {
     'money.ts',
     'welcome.ts',
     'tela-inicial.ts',
+    'whatsapp/mensagem.ts',
+    'whatsapp/respostas.ts',
+    'accounts.ts',
   ]);
   const publicados = learn.publishedTopics().filter((t) => !t.legacy);
   guardado = {
@@ -113,6 +119,17 @@ function catalogo() {
       diferencaDoAnual: plano.PLAN_PERIOD_TEXT.saving,
       notaDoAnual: plano.PLAN_PERIOD_TEXT.noteSite,
       cobrancaAnual: plano.PLAN_PERIOD_TEXT.optionHint.anual,
+      /** "No mensal: R$ 29,90 por mês": a outra opção, em letra menor, no anual dos cartões (`PLAN_PERIOD_TEXT.other`, como a tela Assinatura). */
+      outroPeriodo: plano.PLAN_PERIOD_TEXT.other,
+      /**
+       * A escolha entre mensal e anual dos cartões dos planos (D-137), com as palavras da tela Assinatura do app: o nome do grupo ("Período
+       * da assinatura"), o nome de cada opção ("Mensal", "Anual"), a ordem e o período já marcado (o mensal primeiro e marcado, decisão do
+       * Enzo de 27/11/2026, `PLAN_PERIOD_ORDER` e `PLAN_PERIOD_DEFAULT`).
+       */
+      escolhaDoPeriodo: plano.PLAN_PERIOD_TEXT.choiceLabel,
+      opcaoDoPeriodo: plano.PLAN_PERIOD_TEXT.option,
+      ordemDosPeriodos: plano.PLAN_PERIOD_ORDER,
+      periodoPadrao: plano.PLAN_PERIOD_DEFAULT,
       /**
        * O preço em centavos de cada plano em cada período (`PLAN_PERIOD_PRICE_CENTS` de `plano-precos.ts`, o mesmo lugar dos preços do app e
        * da função da assinatura na web), os períodos na ordem do app e o nome de cada um ("mensal", "anual"): os dados estruturados dos
@@ -135,6 +152,12 @@ function catalogo() {
      * Conta no app (`tela-inicial.ts`).
      */
     TELA_INICIAL: { passos: telaInicial.HOME_SCREEN_STEPS, texto: telaInicial.HOME_SCREEN_TEXT },
+    /**
+     * Anotar por mensagem (D-076 e D-080), para o exemplo de conversa de "Como funciona" no início (D-137): a leitura da mensagem
+     * (`readWhatsAppMessage`), a resposta de verdade do bot para o resultado do banco (`whatsappOutcomeReply`, com o canal `telegram`) e o nome da
+     * conta que todo espaço novo ganha (`DEFAULT_ACCOUNT_NAME`, "Conta principal"). O site nunca escreve a resposta à mão.
+     */
+    CONVERSA: { lerMensagem: mensagem.readWhatsAppMessage, resposta: respostas.whatsappOutcomeReply, contaPadrao: contas.DEFAULT_ACCOUNT_NAME },
     /** Indicadores oficiais e páginas de mercado (D-106): os códigos, as contas e os textos de cada número, e o texto das páginas. */
     INDICADORES: indicadores,
     MERCADO: mercado,

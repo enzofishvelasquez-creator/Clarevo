@@ -164,6 +164,16 @@ function noCelular(estado) {
 }
 
 /**
+ * A frase "sem baixar app" da capa do início (D-137, 03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre), logo abaixo da linha curta
+ * das chamadas: só sem loja com endereço (D-136), quando o Clarevo é só a versão web. Com loja, nada (a capa volta a "Conheça o app" e aos
+ * selos das lojas).
+ */
+const SEM_BAIXAR_APP = 'Funciona no navegador do celular e do computador, sem baixar app.';
+function semBaixarApp(estado) {
+  return lojasPublicadas(estado).length ? '' : SEM_BAIXAR_APP;
+}
+
+/**
  * A linha curta embaixo das chamadas da capa (início, Comece aqui, MEI e Use no navegador). Antes do lançamento, a assinatura em breve, com
  * as condições do teste; depois, só as condições.
  */
@@ -213,24 +223,34 @@ function assineAqui(arquivo, estado, { plano = null, periodo = null } = {}) {
   return { href: arquivo === 'index.html' ? '#planos' : rel(arquivo, 'planos.html'), texto: 'Assine aqui', externo: false };
 }
 
-/** As chamadas secundárias (D-128): a página O app ou a página da versão web. A demonstração não é chamada. */
+/**
+ * As chamadas secundárias (D-128): a página O app ou a página da versão web. A demonstração não é chamada. Desde a D-137 (03/12/2026), também
+ * "Usar no celular", para "Use como app no celular" de Use no navegador (`web.html#como-app`): a capa do início sem loja com endereço (D-136).
+ * `ancora`: a seção da página, quando a chamada leva a uma.
+ */
 const SECUNDARIAS = {
   app: { pagina: 'app/index.html', texto: 'Conheça o app' },
   web: { pagina: 'web.html', texto: 'Use no navegador' },
+  celular: { pagina: 'web.html', ancora: 'como-app', texto: 'Usar no celular' },
 };
+
+/** O botão de uma chamada secundária, ou nada na própria página dela. Recusa o nome que não existe. */
+function botaoSecundario(arquivo, secundaria) {
+  const s = SECUNDARIAS[secundaria];
+  if (!s) throw new Error(`a chamada secundária "${secundaria}" não existe (use ${Object.keys(SECUNDARIAS).join(', ')})`);
+  if (s.pagina === arquivo) return null;
+  return `<a class="botao botao-suave" href="${rel(arquivo, s.pagina)}${s.ancora ? `#${s.ancora}` : ''}">${esc(s.texto)}</a>`;
+}
 
 /**
  * As chamadas de uma capa ou de uma chamada final, no máximo dois botões (D-128): "Assine aqui" e, se pedida, a secundária (`secundaria`:
- * `app`, "Conheça o app", ou `web`, "Use no navegador"). `arquivo`: a página, para o caminho relativo.
+ * `app`, "Conheça o app"; `web`, "Use no navegador"; ou `celular`, "Usar no celular"). `arquivo`: a página, para o caminho relativo.
  */
 function chamadas(arquivo, estado, { secundaria = null, plano = null, periodo = null } = {}) {
   const principal = assineAqui(arquivo, estado, { plano, periodo });
   const botoes = [`<a class="botao botao-principal" href="${esc(principal.href)}"${principal.externo ? ' rel="noopener noreferrer"' : ''}>${esc(principal.texto)}</a>`];
-  if (secundaria) {
-    const s = SECUNDARIAS[secundaria];
-    if (!s) throw new Error(`a chamada secundária "${secundaria}" não existe (use app ou web)`);
-    if (s.pagina !== arquivo) botoes.push(`<a class="botao botao-suave" href="${rel(arquivo, s.pagina)}">${esc(s.texto)}</a>`);
-  }
+  const outro = secundaria ? botaoSecundario(arquivo, secundaria) : null;
+  if (outro) botoes.push(outro);
   return `<div class="acoes">\n${botoes.join('\n')}\n</div>`;
 }
 
@@ -294,14 +314,13 @@ function chamadasDosPlanos(arquivo, estado, { plano = null, periodo = null } = {
 }
 
 /**
- * Os dois botões do convite, antes do lançamento: "Criar conta grátis" e "Conheça o app" (`secundaria`, como em `chamadas`: `app` ou `web`;
+ * Os dois botões do convite, antes do lançamento: "Criar conta grátis" e "Conheça o app" (`secundaria`, como em `chamadas`: `app`, `web` ou `celular`;
  * a da própria página não aparece). Para as capas dos planos e a chamada final de Use no navegador. Lançado, recusa (use `chamadas`).
  */
 function chamadasDoConvite(arquivo, estado, { secundaria = 'app', plano = null } = {}) {
   const botoes = [botaoDoConvite(estado, { plano })];
-  const s = SECUNDARIAS[secundaria];
-  if (!s) throw new Error(`a chamada secundária "${secundaria}" não existe (use app ou web)`);
-  if (s.pagina !== arquivo) botoes.push(`<a class="botao botao-suave" href="${rel(arquivo, s.pagina)}">${esc(s.texto)}</a>`);
+  const outro = botaoSecundario(arquivo, secundaria);
+  if (outro) botoes.push(outro);
   return `<div class="acoes">\n${botoes.join('\n')}\n</div>`;
 }
 
@@ -395,6 +414,8 @@ module.exports = {
   textoDoAcesso,
   ondeUsar,
   noCelular,
+  semBaixarApp,
+  SEM_BAIXAR_APP,
   linhaDaCapa,
   fitaEmBreve,
   emBreveNoTitulo,

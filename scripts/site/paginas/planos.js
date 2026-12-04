@@ -20,7 +20,8 @@
  * para a grade fechar as linhas: uma coluna no celular, duas no tablet e três no computador.
  *
  * Desde 27/11/2026 (D-127), cada cartão e cada capa mostram também o preço anual, logo abaixo do mensal, com o equivalente por mês dito
- * como equivalente ("ou R$ 269,90 por ano (equivale a R$ 22,49 por mês)"), e a assinatura diz que o anual é uma cobrança só.
+ * como equivalente ("ou R$ 269,90 por ano (equivale a R$ 22,49 por mês)"), e a assinatura diz que o anual é uma cobrança só. Desde 03/12/2026
+ * (D-137), os cartões têm em cima a escolha "Mensal" ou "Anual", só CSS (`escolhaDoPeriodo` e `precosDoCartao`); a capa de cada plano não.
  *
  * Desde 26/11/2026 (D-128, pedido do Enzo), antes do lançamento cada cartão de plano leva a fita vermelha "Em breve" na diagonal do canto de
  * cima (`fitaEmBreve`, só CSS, com o "em breve" também no título do cartão para o leitor de tela) e a capa de cada plano, a etiqueta "Em
@@ -70,6 +71,49 @@ function linhaDoAnual(plano, classe = 'preco-anual') {
   // Desde 27/11/2026 (jornada de compra, item S6), com a diferença para 12 mensalidades, como a tela Assinatura do app: "(equivale a R$ 22,49
   // por mês, R$ 88,90 a menos que 12 mensalidades)". A ordem é a da D-131 (B): o mensal primeiro e em destaque, e o anual logo abaixo.
   return `<p class="${classe}">ou <span class="preco-valor-anual">${esc(PLANOS.precoAnual(plano))}</span>${esc(PLANOS.porAno)} (${esc(equivale)}, ${esc(PLANOS.diferencaDoAnual(plano))})</p>`;
+}
+
+/**
+ * A escolha entre mensal e anual dos cartões dos planos (D-137, 03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre), na seção Planos
+ * do início e em `planos.html`: só CSS, sem JavaScript. Um `fieldset` com a `legend` ("Período da assinatura", o nome do grupo na tela
+ * Assinatura do app) e dois `radio`, "Mensal" (marcado: o mensal primeiro e marcado, decisão do Enzo de 27/11/2026, `PLAN_PERIOD_DEFAULT`) e
+ * "Anual", logo antes da grade dos cartões. O estilo (`estilo.css`) mostra em cada cartão só o preço do período escolhido
+ * (`.periodo-planos:has(input[value="anual"]:checked) ~ .grade`), com `display: none` no outro, para o leitor de tela também ler só o que
+ * aparece; as setas do teclado trocam a opção, como em todo grupo de `radio`. Sem `:has` no navegador, a escolha some e cada cartão fica como
+ * antes: o mensal e, embaixo, o anual. Os dados estruturados (`dadosDoApp`) não mudam.
+ *
+ * A capa da página de cada plano (`preco-capa`, `preco-capa-anual`) fica sem a escolha: ela tem um preço só, já com o mensal e o anual à vista
+ * um embaixo do outro, na capa azul, entre o título e as chamadas; um controle ali só trocaria uma linha pela outra, sem cartões para
+ * comparar, e empurraria as chamadas para baixo.
+ */
+function escolhaDoPeriodo() {
+  const { PLANOS } = catalogo();
+  const opcoes = PLANOS.ordemDosPeriodos.map((periodo) => {
+    if (!PLANOS.opcaoDoPeriodo[periodo]) throw new Error(`a escolha do período não tem o nome de "${periodo}" (PLAN_PERIOD_TEXT.option, no núcleo)`);
+    const marcado = periodo === PLANOS.periodoPadrao ? ' checked' : '';
+    return `<label class="periodo-opcao"><input type="radio" name="periodo-dos-planos" value="${periodo}"${marcado}><span>${esc(PLANOS.opcaoDoPeriodo[periodo])}</span></label>`;
+  });
+  return `<fieldset class="periodo-planos">\n<legend>${esc(PLANOS.escolhaDoPeriodo)}</legend>\n<div class="periodo-opcoes">${opcoes.join('')}</div>\n</fieldset>`;
+}
+
+/**
+ * O preço de um cartão de plano nos dois períodos (D-137), um bloco para cada um (`data-periodo`), e a escolha de cima (`escolhaDoPeriodo`)
+ * esconde o outro: no mensal, o preço por mês e, embaixo, em letra menor, o anual (`linhaDoAnual`, como desde a D-127); no anual, o preço por
+ * ano e, embaixo, o equivalente por mês, a diferença para 12 mensalidades e "Uma cobrança por ano.", os textos da tela Assinatura do app,
+ * e, em letra menor, o mensal ("No mensal: R$ 29,90 por mês.", `PLAN_PERIOD_TEXT.other`): os dois preços sempre à vista, como no app.
+ */
+function precosDoCartao(plano) {
+  const { PLANOS } = catalogo();
+  const detalhe = `${PLANOS.equivalente(plano)}, ${PLANOS.diferencaDoAnual(plano)}. ${PLANOS.cobrancaAnual}.`;
+  return `<div class="preco-periodo" data-periodo="mensal">
+<p class="preco"><span class="preco-valor">${esc(PLANOS.preco(plano))}</span>${esc(PLANOS.porMes)}</p>
+${linhaDoAnual(plano)}
+</div>
+<div class="preco-periodo" data-periodo="anual">
+<p class="preco"><span class="preco-valor">${esc(PLANOS.precoAnual(plano))}</span>${esc(PLANOS.porAno)}</p>
+<p class="preco-detalhe">${esc(detalhe)}</p>
+<p class="preco-outro">${esc(PLANOS.outroPeriodo(plano, 'anual'))}.</p>
+</div>`;
 }
 
 /**
@@ -399,14 +443,13 @@ function paginaPlanos({ valores, estado = estadoEmVigor() }) {
   const t = PLANOS.texto;
   const fita = fitaEmBreve(estado);
 
-  // Um link só por cartão, que cobre o cartão inteiro (como na página inicial): nada interativo dentro de outro. Antes do lançamento, a fita
-  // "Em breve" no canto de cima (D-128).
+  // Um link só por cartão, que cobre o cartão inteiro (como na página inicial): nada interativo dentro de outro (a escolha do período fica
+  // fora dos cartões, antes da grade, D-137). Antes do lançamento, a fita "Em breve" no canto de cima (D-128).
   const cartoes = t.plans
     .map(
       (p) => `<article class="cartao plano plano-link${fita ? ' com-fita' : ''}">
 ${fita ? `${fita}\n` : ''}<h3>${esc(PLANOS.nome[p.plan])}${emBreveNoTitulo(estado)}</h3>
-<p class="preco"><span class="preco-valor">${esc(PLANOS.preco(p.plan))}</span>${esc(PLANOS.porMes)}</p>
-${linhaDoAnual(p.plan)}
+${precosDoCartao(p.plan)}
 <p>${esc(p.who)}</p>
 <p>${esc(oQueMuda(p.plan))}</p>
 <p class="ver-plano"><a href="${u(PAGINA_DO_PLANO[p.plan])}">Ver o plano ${esc(PLANOS.nome[p.plan])}</a></p>
@@ -422,6 +465,7 @@ ${chamadasDosPlanos(ARQUIVO, estado)}`;
   const brutas = [
     bloco(
       `<h2 id="comparar">Os dois planos</h2>
+${escolhaDoPeriodo()}
 <div class="grade">
 ${cartoes}
 </div>
@@ -449,4 +493,4 @@ function paginasPlanos(ctx) {
   return [paginaPlanos(ctx), paginaDoPlano('individual', ctx), paginaDoPlano('familiar', ctx)];
 }
 
-module.exports = { paginasPlanos, paginaPlanos, paginaDoPlano, gruposDeRecursos, dadosDoApp, pessoasNaFamilia, linhaDoAnual, linhaDosPlanos, familiaCustaMenosAPartirDe, linhaDaFamiliaPorCasa, LEAD_DA_FAMILIA, ARQUIVO_PLANOS: ARQUIVO, PAGINA_DO_PLANO };
+module.exports = { paginasPlanos, paginaPlanos, paginaDoPlano, gruposDeRecursos, dadosDoApp, pessoasNaFamilia, linhaDoAnual, linhaDosPlanos, escolhaDoPeriodo, precosDoCartao, familiaCustaMenosAPartirDe, linhaDaFamiliaPorCasa, LEAD_DA_FAMILIA, ARQUIVO_PLANOS: ARQUIVO, PAGINA_DO_PLANO };

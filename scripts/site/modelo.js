@@ -47,6 +47,13 @@ ${entrar ? `${link(entrar, 'menu-entrar')}\n` : ''}${link(cta, 'menu-cta')}
 </nav>`;
 }
 
+/**
+ * A frase contra golpes do rodapé de todas as páginas (D-137), antes do link "Saiba mais sobre golpes". Sem Pix nem cartão (revisão
+ * independente da D-137): a página de pagamento pede os dados do cartão, e um aviso de cobrança do serviço de pagamento pode trazer um link
+ * de pagamento; senha e código de SMS, o Clarevo nunca pede fora do app (`blocoDeGolpes`, `paginas/seguranca.js`).
+ */
+const AVISO_DE_GOLPES = 'O Clarevo nunca liga para você nem pede senha ou código de SMS por mensagem.';
+
 /** O aviso do rodapé das páginas de mercado (indicadores, glossário, explicações, notícias e resumo semanal, D-106 e D-117), do núcleo. */
 function avisoDeMercado() {
   return require('./catalogo').catalogo().INDICADORES.INDICADORES_TEXT.avisoMercado;
@@ -76,10 +83,15 @@ function rodapeHtml(arquivo, valores, { aviso = false } = {}) {
     opcao('claro', 'Claro', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
     opcao('escuro', 'Escuro', '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   ].join('')}</div></fieldset>`;
+  // D-137 (03/12/2026): uma frase curta contra golpes em nome do Clarevo, em todas as páginas, com o link para o bloco de Segurança e
+  // privacidade (`#golpes`, `blocoDeGolpes` em `paginas/seguranca.js`, onde cada frase foi conferida). Vai no fim do parágrafo da marca,
+  // junto do que o Clarevo não faz ("Sem anúncios, sem venda de dados..."): num parágrafo à parte, o rodapé crescia três linhas no celular
+  // e Para empresas passava das nove telas do limite do teste (`scripts/e2e-site.js`, bloco 7c13); assim, cresce duas, e nada no computador.
+  const golpes = `<span class="rodape-golpes">${esc(AVISO_DE_GOLPES)} <a href="${rel(arquivo, 'seguranca.html')}#golpes">Saiba mais sobre golpes</a>.</span>`;
   return `<footer class="rodape">
 <div class="miolo">
 <nav class="rodape-grade" aria-label="Rodapé">
-<div class="rodape-marca"><a href="${rel(arquivo, 'index.html')}" aria-label="Clarevo, página inicial"><img src="${rel(arquivo, 'marca/clarevo-logotipo-reverso.svg')}" alt="" width="130" height="26"></a><p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros.</p></div>
+<div class="rodape-marca"><a href="${rel(arquivo, 'index.html')}" aria-label="Clarevo, página inicial"><img src="${rel(arquivo, 'marca/clarevo-logotipo-reverso.svg')}" alt="" width="130" height="26"></a><p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros. ${golpes}</p></div>
 ${colunas}
 </nav>
 <div class="rodape-fim">${aviso ? `<p class="rodape-aviso">${esc(avisoDeMercado())}</p>` : ''}<div class="rodape-linha"><p>${legal}</p>${tema}</div></div>
@@ -297,4 +309,4 @@ function telaLarga(img, arquivo, { textoLegenda = null, classe = '' } = {}) {
   return `<figure class="larga${classe ? ` ${classe}` : ''}"><div class="larga-moldura">${imagemDaTela(img, arquivo, 'lazy')}</div><figcaption>${esc(textoLegenda || LEGENDA_DEMO)}</figcaption></figure>`;
 }
 
-module.exports = { SCRIPT_DO_TEMA, FRASES_DA_CONFIANCA, montarPagina, marcadoresEmHtml, colunaTexto, bloco, celular, telaLarga, faixaDeConfianca, icone, listaDeAtalhos, dominioDe, urlDoSite };
+module.exports = { SCRIPT_DO_TEMA, FRASES_DA_CONFIANCA, AVISO_DE_GOLPES, montarPagina, marcadoresEmHtml, colunaTexto, bloco, celular, telaLarga, faixaDeConfianca, icone, listaDeAtalhos, dominioDe, urlDoSite };

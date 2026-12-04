@@ -362,6 +362,8 @@ a.cartao:hover h3,a.cartao:hover .titulo-cartao{text-decoration:underline}
 .destaque p:last-child,.destaque ul:last-child{margin-bottom:0}
 .nao-e{list-style:none;padding:0;display:grid;gap:.75rem}
 .nao-e li{background:var(--superficie);border:1px solid var(--linha);border-radius:14px;padding:.75rem 1rem;margin:0}
+/* Num bloco de fundo alternado (Segurança, "Como reconhecer um golpe", D-137), cada item um degrau abaixo, como os cartões. */
+.bloco-alt .nao-e li{background:var(--fundo)}
 .etiqueta{display:inline-block;padding:.1rem .65rem;border-radius:999px;background:var(--lima-claro);color:var(--texto);border:1px solid var(--lima);font-size:.875rem;font-weight:700;line-height:1.6}
 .etiqueta-azul{background:var(--azul-claro);border-color:var(--link)}
 
@@ -893,6 +895,76 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
 .pagar-web{max-width:46rem}
 .pagar-web h2 .etiqueta{vertical-align:middle;margin-left:.5rem;font-size:.875rem}
 
+/* D-137 (03/12/2026): cinco melhorias aprovadas pelo Enzo. */
+/* A capa do início sem loja com endereço (D-136): "Funciona no navegador do celular e do computador, sem baixar app.", logo embaixo da linha
+   curta das chamadas, no mesmo tom dela. */
+.capa .sem-baixar{margin:-.5rem 0 1rem;color:var(--sobre-topo-suave);font-size:.9375rem;font-weight:700;line-height:1.45}
+/* A escolha "Mensal" ou "Anual" dos cartões dos planos (início e planos.html), só CSS: um grupo de opções de verdade (fieldset, legend e dois
+   radio), com o desenho de um seletor em pílula; a opção marcada no azul dos botões. Cada opção tem 44 px de altura; o foco aparece na
+   pílula. O preço do período que não está escolhido fica com display: none (o leitor de tela também não o lê). Sem :has no navegador, a
+   escolha some e o cartão fica como antes: o mensal e, embaixo, o anual. */
+.periodo-planos{min-width:0;margin:0 0 1.25rem;padding:0;border:0}
+.periodo-planos legend{padding:0;margin:0 0 .5rem;font-size:.9375rem;font-weight:700;color:var(--texto-2)}
+.periodo-opcoes{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--contorno);border-radius:999px;background:var(--superficie)}
+.bloco-alt .periodo-opcoes{background:var(--fundo)}
+.periodo-opcao{position:relative;display:flex}
+.periodo-opcao input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.periodo-opcao span{display:flex;align-items:center;justify-content:center;min-width:6.5rem;min-height:44px;padding:0 1.25rem;border-radius:999px;font-weight:800;color:var(--texto)}
+.periodo-opcao:hover input:not(:checked)+span{background:var(--azul-claro)}
+.periodo-opcao input:checked+span{background:var(--botao);color:var(--sobre-botao)}
+.periodo-opcao input:focus-visible+span{outline:3px solid var(--foco);outline-offset:2px}
+/* O último parágrafo de cada bloco de preço perde a margem de baixo (`.cartao p:last-child`): o respiro até "Para você." fica no bloco. */
+.plano .preco-periodo{margin:0 0 .75rem}
+.preco-periodo[data-periodo="anual"]{display:none}
+.periodo-planos:has(input[value="anual"]:checked)~.grade .preco-periodo[data-periodo="mensal"]{display:none}
+.periodo-planos:has(input[value="anual"]:checked)~.grade .preco-periodo[data-periodo="anual"]{display:block}
+@supports not selector(:has(*)){.periodo-planos{display:none}}
+.plano .preco-detalhe{margin:-.25rem 0 .75rem;color:var(--texto-2)}
+/* No anual, o mensal em letra menor, para os dois preços ficarem à vista, como na tela Assinatura do app. */
+.plano .preco-outro{margin:-.25rem 0 .75rem;font-size:.9375rem;color:var(--texto-2)}
+/* O exemplo de conversa pelo Telegram no primeiro passo de "Como funciona" do início: um quadro de conversa com as cores do site (sem
+   logotipo nem cores do Telegram), a mensagem da pessoa à direita, no azul dos botões, e a resposta do Clarevo à esquerda, no cartão, com o
+   texto de verdade do bot. No celular, o quadro ocupa a largura toda do passo, embaixo do número também. */
+.conversa{margin:1rem 0 0;max-width:24rem}
+.passos-lista li>.conversa{grid-column:1/-1}
+@media (min-width:40rem){.passos-lista li>.conversa{grid-column:2}}
+.conversa-tela{padding:.75rem;border:1px solid var(--linha);border-radius:20px;background:var(--azul-claro)}
+.conversa-topo{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem;font-size:.9375rem;font-weight:800;line-height:1.3;color:var(--texto)}
+.conversa-avatar{display:flex;flex:none;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:50%;background:var(--botao);color:var(--sobre-botao)}
+.conversa-mensagens{display:flex;flex-direction:column;gap:.6rem}
+.balao{margin:0;padding:.55rem .8rem;border-radius:16px;font-size:.9375rem;line-height:1.45}
+.balao-pessoa{align-self:flex-end;max-width:85%;border-bottom-right-radius:4px;background:var(--botao);color:var(--sobre-botao);font-weight:700}
+.conversa-resposta{position:relative;align-self:flex-start;max-width:94%}
+.balao-clarevo{border:1px solid var(--linha);border-bottom-left-radius:4px;background:var(--superficie);color:var(--texto)}
+.balao-clarevo p{margin:0}
+.balao-clarevo p+p{margin-top:.6rem}
+/* O "digitando": três pontos num balão pequeno, só desenho (aria-hidden), no lugar onde a resposta vai aparecer. Parado, não aparece. */
+.balao-digitando{display:none;position:absolute;top:0;left:0;align-items:center;gap:.3rem;padding:.75rem .85rem;border:1px solid var(--linha);border-bottom-left-radius:4px;background:var(--superficie)}
+.balao-digitando span{width:.45rem;height:.45rem;border-radius:50%;background:var(--texto-2)}
+.balao-digitando span:nth-child(2){opacity:.7}
+.balao-digitando span:nth-child(3){opacity:.45}
+.conversa figcaption{margin-top:.6rem;font-size:.875rem;color:var(--texto-2)}
+/* A animação, só CSS e só com movimento: a conversa acontece enquanto o quadro entra na tela, presa à rolagem (animation-timeline: view()).
+   Primeiro a mensagem da pessoa, depois um momento de "digitando" e então a resposta; rolando de volta, ela se desfaz. Nada se mexe sozinho
+   (WCAG 2.2.2) e nada acontece fora da tela: uma animação por tempo já teria acabado quando a pessoa chegasse aqui, e uma em repetição
+   precisaria de um botão de pausar. Sem esse recurso no navegador, com movimento reduzido e na impressão, as duas mensagens ficam à vista,
+   paradas. */
+@media screen and (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .conversa-tela{view-timeline:--conversa block}
+    .balao-pessoa,.balao-digitando,.balao-clarevo{animation-duration:1ms;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:--conversa;animation-range:entry 25% contain 45%}
+    .balao-pessoa{animation-name:conversa-pessoa}
+    .balao-digitando{display:flex;animation-name:conversa-digitando}
+    .balao-clarevo{animation-name:conversa-clarevo}
+  }
+}
+@keyframes conversa-pessoa{0%,8%{opacity:0;transform:translateY(.5rem)}22%,100%{opacity:1;transform:none}}
+@keyframes conversa-digitando{0%,28%{opacity:0;transform:translateY(.35rem)}36%,58%{opacity:1;transform:none}66%,100%{opacity:0;transform:none}}
+@keyframes conversa-clarevo{0%,62%{opacity:0;transform:translateY(.5rem)}78%,100%{opacity:1;transform:none}}
+/* A frase contra golpes do rodapé de todas as páginas, no fim do parágrafo da marca, com o link para Segurança e privacidade (#golpes). O
+   link fica no texto, com a área de toque de 44 px de altura sem mudar a altura da linha. */
+.rodape .rodape-golpes a{display:inline-block;min-height:0;padding:.6rem 0;margin:-.6rem 0}
+
 /* Rodapé */
 .rodape{background:var(--rodape);color:var(--sobre-rodape-2);padding:2.5rem 0 2rem;font-size:.9375rem;margin-top:0}
 .rodape-grade{display:grid;gap:1.5rem 1.25rem;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:1.5rem}
@@ -929,11 +1001,11 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
 }
 
 @media print{
-  .pular,.menu,.busca,.rodape-grade,.acoes,.tema-site,.confianca svg,.recurso-acao,.fita-em-breve{display:none!important}
+  .pular,.menu,.busca,.rodape-grade,.acoes,.tema-site,.confianca svg,.recurso-acao,.fita-em-breve,.periodo-planos{display:none!important}
   body{background:#fff;color:#000}
   .topo,.capa{background:#fff;color:#000;border-radius:0}
   .capa::before{display:none}
-  .capa h1,.capa .lead,.capa .sobretitulo,.capa .frase-apoio,.capa .estado-produto,.capa .link-demo a,.capa a,.meta-tema,.migalha,.migalha a,.preco-capa,.preco-capa .preco-valor,.preco-capa-anual,.preco-capa-anual .preco-valor-anual{color:#000}
+  .capa h1,.capa .lead,.capa .sobretitulo,.capa .frase-apoio,.capa .estado-produto,.capa .sem-baixar,.capa .link-demo a,.capa a,.meta-tema,.migalha,.migalha a,.preco-capa,.preco-capa .preco-valor,.preco-capa-anual,.preco-capa-anual .preco-valor-anual{color:#000}
   .marca .logo-tela{display:none}
   .marca .logo-papel{display:block}
   .rodape{background:#fff;color:#000}
@@ -941,4 +1013,7 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
   .chamada-final{background:#fff;color:#000;border:1px solid #000}
   .chamada-final h2,.chamada-final p,.chamada-final a{color:#000}
   details.conta ol{display:block}
+  /* A conversa do início no papel: a mensagem da pessoa sem o fundo azul (que não sai na impressão), em preto, com contorno; sem o ícone. */
+  .balao-pessoa{background:#fff;color:#000;border:1px solid #000}
+  .conversa-avatar{display:none}
 }

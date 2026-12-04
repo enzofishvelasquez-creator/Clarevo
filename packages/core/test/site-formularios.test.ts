@@ -863,7 +863,9 @@ describe('site público: formulários prontos e desligados', () => {
       expect(texto(v), nome).not.toMatch(/<form\b|<textarea\b|<select\b|\/api\/(contato|newsletter)/);
       // D-115: a página do feed RSS tem o endereço num campo só de leitura, sem formulário e sem envio.
       // D-115: e o tema do site no rodapé, três opções sem formulário e sem envio.
-      for (const m of texto(v).matchAll(/<input\b[^>]*>/g)) expect(/^<input type="radio" name="tema-site" /.test(m[0]) || (nome === 'novidades/rss.html' ? /type="text" readonly/.test(m[0]) : m[0].includes('type="search"')), `${nome}: ${m[0]}`).toBe(true);
+      // D-137: e o período dos planos (Mensal ou Anual) no início e na página de planos, só CSS, sem formulário e sem envio.
+      const periodo = (nome === 'index.html' || nome === 'planos.html') ? /^<input type="radio" name="periodo-dos-planos" / : /$^/;
+      for (const m of texto(v).matchAll(/<input\b[^>]*>/g)) expect(/^<input type="radio" name="tema-site" /.test(m[0]) || periodo.test(m[0]) || (nome === 'novidades/rss.html' ? /type="text" readonly/.test(m[0]) : m[0].includes('type="search"')), `${nome}: ${m[0]}`).toBe(true);
     }
     expect(h(desligado, 'empresas/index.html')).toContain('escreva para <a href="mailto:contato@exemplo.test">contato@exemplo.test</a>');
     expect(h(desligado, 'novidades/index.html')).not.toContain('Receber as Novidades por e-mail');
