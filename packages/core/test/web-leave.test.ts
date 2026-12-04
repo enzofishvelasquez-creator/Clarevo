@@ -78,13 +78,21 @@ function fakeWindow(entries: { id: string; url: string }[], at = entries.length 
   return { win, go, unload, withRouter, routerSaw, url: () => list[index]!.url, length: () => list.length, index: () => index, listeners };
 }
 
-/** A janela, o ouvinte da guarda (ao carregar o app) e depois o do roteador. */
-function setup(entries: { id: string; url: string }[]) {
-  const w = fakeWindow(entries);
-  const hub = mod.createWebLeave(w.win);
+/**
+ * A janela, o ouvinte da guarda (ao carregar o app) e depois o do roteador. `flush` roda o que a guarda deixou para depois do roteador
+ * (o `setTimeout` do app).
+ */
+function setup(entries: { id: string; url: string }[], at = entries.length - 1) {
+  const w = fakeWindow(entries, at);
+  const queue: (() => void)[] = [];
+  const hub = mod.createWebLeave(w.win, (fn: () => void) => queue.push(fn));
   w.withRouter();
-  return { ...w, hub };
+  const flush = () => queue.splice(0).forEach((fn) => fn());
+  return { ...w, hub, flush, queued: () => queue.length };
 }
+
+/** As opções da guarda de um formulário no endereço `path` (sem a busca), à vista salvo se `isFocused` disser outra coisa. */
+const form = (path: string, onBack: (leave: () => void) => void, isFocused: () => boolean = () => true) => ({ isFocused, path: () => path, onBack });
 
 describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido', () => {
   it('é parado antes do roteador, a entrada do formulário volta (mesmo id e endereço) e a pergunta aparece', () => {
@@ -93,7 +101,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/registro/novo?tipo=despesa' },
     ]);
     const onBack = vi.fn();
-    w.hub.guard({ isFocused: () => true, onBack });
+    w.hub.guard(form('/registro/novo', onBack));
     w.go(-1);
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(w.routerSaw).toEqual([]);
@@ -108,7 +116,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/registro/novo?tipo=despesa' },
     ]);
     let leave: (() => void) | null = null;
-    const guard = w.hub.guard({ isFocused: () => true, onBack: (go: () => void) => (leave = go) });
+    const guard = w.hub.guard(form('/registro/novo', (go: () => void) => (leave = go)));
     w.go(-1);
     expect(leave).not.toBeNull();
     // Como o formulário faz: confirmar tira a guarda (`leaveTo`) antes de sair.
@@ -124,7 +132,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/a-pagar/nova' },
     ]);
     const onBack = vi.fn();
-    w.hub.guard({ isFocused: () => true, onBack });
+    w.hub.guard(form('/a-pagar/nova', onBack));
     w.go(-1);
     w.go(-1);
     expect(onBack).toHaveBeenCalledTimes(2);
@@ -137,7 +145,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'resumo', url: '/' },
       { id: 'form', url: '/registro/novo?tipo=despesa' },
     ]);
-    const guard = w.hub.guard({ isFocused: () => true, onBack: () => {} });
+    const guard = w.hub.guard(form('/registro/novo', () => {}));
     // O roteador troca o endereço da mesma entrada (`replaceState` com o mesmo id), como ao mudar o espaço pela pílula.
     w.win.history.replaceState({ id: 'form' }, '', '/registro/novo?tipo=despesa&espaco=negocio');
     guard.refresh();
@@ -153,7 +161,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
     const at = { focused: true };
     const onBack = vi.fn();
     // A guarda foi ligada com o formulário à vista; depois, "Cadastrar cartão" abre por cima (o roteador empilha uma entrada).
-    w.hub.guard({ isFocused: () => at.focused, onBack });
+    w.hub.guard(form('/registro/novo', onBack, () => at.focused));
     at.focused = false;
     w.win.history.pushState({ id: 'cartao' }, '', '/cartoes/novo');
     w.win.history.pushState({ id: 'banco' }, '', '/contas/nova');
@@ -172,9 +180,95 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
     expect(w.url()).toBe('/registro/novo?tipo=despesa');
   });
 
+  // Revisão independente da D-138: a conta nova de "Cadastrar banco ou carteira" já vem escolhida no formulário (`record-form.tsx`), que
+  // fica preenchido com a tela da conta por cima; guardar a entrada nessa hora guardava a dela, e o "voltar" seguinte era parado, o
+  // endereço ia para /contas/nova e "Descartar o preenchimento?" aparecia sem a pessoa pedir.
+  it('preenchido com outra tela por cima, a guarda espera o formulário à vista no endereço dele para guardar a entrada', () => {
+    const w = setup([
+      { id: 'resumo', url: '/' },
+      { id: 'form', url: '/registro/novo?tipo=despesa' },
+      { id: 'banco', url: '/contas/nova' },
+    ]);
+    const at = { focused: false };
+    const onBack = vi.fn();
+    const guard = w.hub.guard(form('/registro/novo', onBack, () => at.focused));
+    // Fechar a aba já pede confirmação, mesmo antes de a guarda guardar a entrada.
+    expect(w.unload().defaultPrevented).toBe(true);
+    // A tela da conta fecha: o formulário volta à vista antes de o navegador voltar à entrada dele.
+    at.focused = true;
+    guard.refresh();
+    // O "voltar" que chega à entrada do formulário é do roteador.
+    w.go(-1);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(w.routerSaw).toEqual(['/registro/novo?tipo=despesa']);
+    // De volta à vista (o aviso de foco do formulário), a guarda se arma.
+    guard.refresh();
+    // O "voltar" que sai do formulário pergunta, e o endereço fica no do formulário (não em /contas/nova).
+    w.go(-1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    expect(w.win.history.state).toEqual({ id: 'form' });
+    expect(w.routerSaw).toEqual(['/registro/novo?tipo=despesa']);
+  });
+
+  it('à vista, mas com o navegador ainda na entrada da tela que fechou, a guarda se arma depois do "voltar" que o roteador tratou', () => {
+    const w = setup([
+      { id: 'resumo', url: '/' },
+      { id: 'form', url: '/registro/novo?tipo=despesa' },
+      { id: 'banco', url: '/contas/nova' },
+    ]);
+    const onBack = vi.fn();
+    w.hub.guard(form('/registro/novo', onBack));
+    // O `history.go(-1)` do roteador, depois de fechar a tela da conta.
+    w.go(-1);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(w.routerSaw).toEqual(['/registro/novo?tipo=despesa']);
+    expect(w.queued()).toBe(1);
+    w.flush();
+    w.go(-1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    // Armada, a guarda não deixa mais nada para depois.
+    w.go(-1);
+    expect(w.queued()).toBe(0);
+  });
+
+  it('o endereço do navegador e o do roteador se comparam sem os escapes e sem a barra do fim', () => {
+    const w = setup([
+      { id: 'resumo', url: '/' },
+      { id: 'form', url: '/neg%C3%B3cio/novo/?espaco=negocio' },
+    ]);
+    const onBack = vi.fn();
+    w.hub.guard(form('/negócio/novo', onBack));
+    w.go(-1);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(w.url()).toBe('/neg%C3%B3cio/novo/?espaco=negocio');
+  });
+
+  it('"avançar" do navegador com o formulário preenchido: pergunta, e "Descartar alterações" segue para a tela da frente', () => {
+    const w = setup(
+      [
+        { id: 'resumo', url: '/' },
+        { id: 'form', url: '/registro/novo?tipo=despesa' },
+        { id: 'banco', url: '/contas/nova' },
+      ],
+      1,
+    );
+    let leave: (() => void) | null = null;
+    const guard = w.hub.guard(form('/registro/novo', (go) => (leave = go)));
+    w.go(1);
+    expect(leave).not.toBeNull();
+    expect(w.routerSaw).toEqual([]);
+    expect(w.url()).toBe('/registro/novo?tipo=despesa');
+    guard.release();
+    leave!();
+    expect(w.routerSaw).toEqual(['/contas/nova']);
+    expect(w.url()).toBe('/contas/nova');
+  });
+
   it('fechar a aba ou recarregar com o formulário preenchido pede a confirmação do navegador; sem a guarda, não', () => {
     const w = setup([{ id: 'form', url: '/registro/novo?tipo=receita' }]);
-    const guard = w.hub.guard({ isFocused: () => true, onBack: () => {} });
+    const guard = w.hub.guard(form('/registro/novo', () => {}));
     const e = w.unload();
     expect(e.defaultPrevented).toBe(true);
     expect(e.returnValue).toBe('');
@@ -191,10 +285,10 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/registro/novo' },
     ]);
     const semId = { ...w.win, history: { get state() { return null; }, pushState: w.win.history.pushState, back: w.win.history.back } };
-    const hub = mod.createWebLeave(semId);
+    const hub = mod.createWebLeave(semId, () => {});
     w.withRouter();
     const onBack = vi.fn();
-    hub.guard({ isFocused: () => true, onBack });
+    hub.guard(form('/registro/novo', onBack));
     w.go(-1);
     expect(onBack).not.toHaveBeenCalled();
     expect(w.routerSaw).toEqual(['/']);
@@ -208,7 +302,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
     // Como era antes: um ouvinte de captura ligado depois do roteador roda depois dele, e o formulário já tinha fechado.
     w.withRouter();
     const late = mod.createWebLeave(w.win);
-    late.guard({ isFocused: () => true, onBack: () => {} });
+    late.guard(form('/registro/novo', () => {}));
     w.go(-1);
     expect(w.routerSaw).toEqual(['/']);
     // Com o ouvinte ligado antes do roteador, a guarda do formulário que abre depois para o "voltar".
@@ -217,7 +311,7 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/a-pagar/nova' },
     ]);
     const onBack = vi.fn();
-    v.hub.guard({ isFocused: () => true, onBack });
+    v.hub.guard(form('/a-pagar/nova', onBack));
     v.go(-1);
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(v.routerSaw).toEqual([]);
@@ -230,11 +324,11 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
     ]);
     const below = vi.fn();
     const at = { belowFocused: true };
-    w.hub.guard({ isFocused: () => at.belowFocused, onBack: below });
+    w.hub.guard(form('/registro/novo', below, () => at.belowFocused));
     at.belowFocused = false;
     w.win.history.pushState({ id: 'cartao' }, '', '/cartoes/novo');
     const top = vi.fn();
-    w.hub.guard({ isFocused: () => true, onBack: top });
+    w.hub.guard(form('/cartoes/novo', top));
     w.go(-1);
     expect(top).toHaveBeenCalledTimes(1);
     expect(below).not.toHaveBeenCalled();
@@ -247,8 +341,8 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
       { id: 'form', url: '/registro/novo' },
     ]);
     expect(w.listeners.beforeunload.length).toBe(0);
-    const a = w.hub.guard({ isFocused: () => true, onBack: () => {} });
-    const b = w.hub.guard({ isFocused: () => true, onBack: () => {} });
+    const a = w.hub.guard(form('/registro/novo', () => {}));
+    const b = w.hub.guard(form('/registro/novo', () => {}));
     expect(w.listeners.beforeunload.length).toBe(1);
     a.release();
     expect(w.unload().defaultPrevented).toBe(true);
@@ -262,6 +356,6 @@ describe('lib/web-leave.ts: o "voltar" do navegador com o formulário preenchido
 
   it('fora do navegador (sem window), nenhuma guarda', () => {
     mod.installWebLeave();
-    expect(mod.guardWebLeave({ isFocused: () => true, onBack: () => {} })).toBeNull();
+    expect(mod.guardWebLeave({ isFocused: () => true, path: () => '/registro/novo', onBack: () => {} })).toBeNull();
   });
 });

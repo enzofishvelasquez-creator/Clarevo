@@ -964,6 +964,72 @@ setInterval(async () => {
     await goResumo();
   }
 
+  // Revisão independente da D-138: a guarda do "voltar" do navegador só guarda a entrada do formulário com ele à vista e o navegador já
+  // no endereço dele (lib/web-leave.ts). Antes, a conta nova de "Gerenciar bancos e carteira", escolhida no gasto com a tela Conta por
+  // cima, fazia a guarda guardar a entrada de /conta: o "voltar" seguinte ia para /conta, com a pergunta por cima do gasto. E o "avançar"
+  // do navegador com o gasto preenchido pergunta; "Descartar alterações" segue para a tela da frente. Num contexto à parte (a conta nova
+  // não entra nos dados do resto do roteiro). Nada vai à rede.
+  {
+    const rvCtx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const rvFora = [];
+    await rvCtx.route('**/*', (r) => {
+      const u = new URL(r.request().url());
+      if (u.hostname === 'localhost' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+      rvFora.push(r.request().url());
+      return r.abort();
+    });
+    const rv = await rvCtx.newPage();
+    const rvErrors = [];
+    rv.on('pageerror', (e) => rvErrors.push(e.message));
+    const rvBtn = (name) => rv.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+    const rvField = (name) => rv.getByLabel(name, { exact: true }).filter({ visible: true }).first();
+    const rvWait = (t, timeout = 10000) => rv.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
+    const rvPath = () => new URL(rv.url()).pathname;
+    const rvAsks = async () => (await rv.getByText('Descartar o preenchimento?').filter({ visible: true }).count()) > 0;
+    const rvUnload = () => rv.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    const rvChecked = async (name) => (await rv.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true';
+    const rvUntil = async (pred, timeout = 5000) => { for (const end = Date.now() + timeout; Date.now() < end && !(await pred());) await rv.waitForTimeout(100); };
+    // O seletor de banco ou carteira aparece com "Dinheiro, débito ou Pix".
+    const rvAccounts = async () => {
+      if ((await rv.getByRole('button', { name: 'Gerenciar bancos e carteira', exact: true }).filter({ visible: true }).count()) === 0) {
+        await rv.getByRole('radio', { name: 'Dinheiro, débito ou Pix', exact: true }).filter({ visible: true }).first().click(); await rv.waitForTimeout(300);
+      }
+    };
+    try {
+      await rv.goto(`http://localhost:${PORT}/`); await rvWait('Cuidar da vida financeira');
+      await rvBtn('Ver a demonstração').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(800);
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvAccounts();
+      ok('D-138 revisão: Anotar gasto sem nada digitado não pede a confirmação do navegador ao fechar a aba', !(await rvUnload()));
+      await rvBtn('Gerenciar bancos e carteira').click(); await rvBtn('Adicionar banco ou carteira').waitFor({ timeout: 8000 });
+      await rvBtn('Adicionar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.');
+      await rvField('Nome').fill('Banco Revisão'); await rvBtn('Adicionar').click();
+      await rvUntil(async () => rvPath() === '/conta'); await rv.waitForTimeout(800);
+      await rv.goBack(); await rvWait('Será salvo em'); await rvUntil(() => rvChecked('Banco Revisão')); await rv.waitForTimeout(500);
+      ok('D-138 revisão: com a conta nova de "Gerenciar bancos e carteira" já escolhida no gasto, o voltar do navegador até ele não pergunta, e o gasto conta como preenchido (fechar a aba pede confirmação)',
+        rvPath() === '/registro/novo' && !(await rvAsks()) && (await rvChecked('Banco Revisão')) && (await rvUnload()), rv.url());
+      await rv.goBack(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: o voltar seguinte pergunta, com o gasto ainda aberto no endereço dele (antes, o endereço ia para /conta)', rvPath() === '/registro/novo', rv.url());
+      await rvBtn('Descartar alterações').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: "Descartar alterações" volta ao Resumo, sem outra pergunta', rvPath() === '/' && !(await rvAsks()) && !(await rvUnload()), rv.url());
+      // O "avançar": o gasto preenchido, "Cadastrar banco ou carteira" e a seta "Voltar" da tela da conta; o avançar voltaria a ela.
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvField('Descrição').fill('Padaria'); await rvAccounts();
+      await rvBtn('Cadastrar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(400);
+      await rvBtn('Voltar').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(600);
+      ok('D-138 revisão: a seta "Voltar" da tela da conta volta ao gasto preenchido, sem pergunta', rvPath() === '/registro/novo' && !(await rvAsks()) && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      await rv.goForward(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: o avançar do navegador com o gasto preenchido pergunta, com o gasto ainda aberto no endereço dele', rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      await rvBtn('Descartar alterações').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: depois do avançar, "Descartar alterações" segue para a tela da frente (a da conta), sem outra pergunta', rvPath() === '/contas/nova' && !(await rvAsks()), rv.url());
+      ok('D-138 revisão: nada vai à rede e a página não dá erro', rvFora.length === 0 && rvErrors.length === 0, `${rvFora.join(' | ')} ${rvErrors.join(' | ')}`);
+    } catch (e) {
+      ok('D-138 revisão: o roteiro da guarda do voltar terminou', false, e.message.split('\n')[0]);
+    } finally {
+      await rvCtx.close();
+    }
+  }
+
   // D-135 D: "Escreva como no Telegram" em Anotar gasto e Registrar recebimento novos (item 8: o leitor das mensagens do Telegram preenche
   // o formulário, sem salvar) e "Parece que se repete" depois de salvar um gasto anotado (item 9: a regra da importação, com "Anotar como
   // gasto fixo" e "Não sugerir de novo", guardado só no aparelho). Os dois gastos salvos aqui são excluídos: os totais voltam a 3.900 / 2.100.
@@ -1033,14 +1099,27 @@ setInterval(async () => {
     await fillW('aluguel 1500 ontem'); await p.waitForTimeout(300);
     ok('QA 04/12: "aluguel 1500 ontem" (sem sinal de gasto) também fica recebimento, com a data de ontem',
       (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Aluguel' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await field('Data do recebimento').inputValue()) === '06/10/2026');
+    // Revisão independente da D-138: com "cartão", a descrição de recebimento continua recebimento (a venda paga no cartão), e a descrição só
+    // de gasto ("mercado 52,30") passa para Anotar gasto, como Anotar gasto faz com "salário 3000".
+    await fillW('venda 300 cartão'); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-138 revisão: "venda 300 cartão" em Registrar recebimento continua recebimento (Venda, R$ 300,00, Renda extra), sem compra no cartão e sem troca',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Venda' && (await field('Valor em reais').inputValue()) === '300,00' && (await checked('Renda extra')) &&
+        !t.includes('Compra no cartão') && !t.includes('Pelo texto, o formulário passou'), `${await h1Name()} ${t.slice(0, 300)}`);
+    await fillW('mercado 52,30'); await waitText('Será salvo em'); await p.waitForTimeout(700);
+    t = await body();
+    ok('D-138 revisão: "mercado 52,30" em Registrar recebimento passa para Anotar gasto, com a categoria Mercado, e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' && (await checked('Mercado')) &&
+        t.includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.'), await h1Name());
+    ok('QA 04/12: de volta em Anotar gasto, o exemplo do campo é o de gasto', (await field(W).getAttribute('placeholder')) === 'Ex.: mercado 52,30');
+    await fillW('freela 800'); await p.waitForTimeout(500);
+    ok('QA 04/12: em Anotar gasto, "freela 800" continua gasto, como no Telegram', (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00');
+    await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
     await fillW('paguei 52,30 mercado'); await waitText('Será salvo em'); await p.waitForTimeout(700);
     t = await body();
     ok('QA 04/12: "paguei 52,30 mercado" em Registrar recebimento passa para Anotar gasto e diz a troca',
       (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' &&
         t.includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.'));
-    ok('QA 04/12: de volta em Anotar gasto, o exemplo do campo é o de gasto', (await field(W).getAttribute('placeholder')) === 'Ex.: mercado 52,30');
-    await fillW('freela 800'); await p.waitForTimeout(500);
-    ok('QA 04/12: em Anotar gasto, "freela 800" continua gasto, como no Telegram', (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00');
     await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
     await fillW('livro 80 cartão'); await waitText('Será salvo em'); await p.waitForTimeout(700);
     ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão, e diz a troca',
