@@ -1177,7 +1177,7 @@ export interface RecordsRepository {
    */
   setMyPhoto(base64: string | null, expectedVersion: number): Promise<ProfilePhotoState>;
   /**
-   * accept_legal_terms: aceita uma versão que existe (de 1 até a mais nova, 0055; o app manda `LEGAL_VERSION`). Idempotente pela chave;
+   * accept_legal_terms: aceita uma versão que existe (de 1 até a mais nova, 0055; o app manda `legalGateVersion`). Idempotente pela chave;
    * versao_invalida fora disso; sem_permissao sem o Pessoal.
    * Vale mesmo em só leitura e não conta como anotação.
    */

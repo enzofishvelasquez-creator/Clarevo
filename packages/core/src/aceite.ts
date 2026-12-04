@@ -9,30 +9,72 @@ import { formatDateBR, type IsoDate } from './dates';
 // ---------------------------------------------------------------------------
 
 /**
- * A Versão 2 dos termos e da política (A10, D-138, decisão D6): **o interruptor do dia do lançamento**. Desligado (o padrão), o app pede e
- * manda a versão 1, a "Versão preliminar", como antes. Ligado, quem já tem conta aceita a Versão 2 no próximo acesso, antes de usar o
- * app (`legal-gate.tsx`), e o cadastro manda a 2. O banco já aceita as duas (migração 0055), então a troca no dia é só esta linha e uma
- * nova publicação do app. Ligar só depois de o site publicar os textos da Versão 2 (com `EXPO_PUBLIC_SITE_URL` no app, para os links).
- * A demonstração nunca mostra o aceite.
+ * A Versão 2 dos termos e da política (A10, D-138, decisão D6): **as duas datas do lançamento**, uma constante cada, marcadas no dia do
+ * lançamento (docs/05, passo 12ax; o teste aceite.test confere as duas). Os Termos da Versão 1 (seção 8) prometem o aviso de mudança com
+ * pelo menos 30 dias de antecedência, no app e por e-mail. Por isso a troca tem duas fases:
+ * - `LEGAL_V2_NOTICE_ON`, o dia do aviso (o do lançamento): dele em diante, quem se cadastra aceita a Versão 2 no cadastro, e quem já tem
+ *   conta com a Versão 1 vê no Resumo o aviso "os termos mudam em <data>", com os links dos textos novos (`legal-notice.tsx`), sem travar
+ *   nada. O e-mail de aviso é mandado pela equipe nesse dia.
+ * - `LEGAL_V2_EFFECTIVE_ON`, o dia da vigência (pelo menos `LEGAL_NOTICE_DAYS` depois do aviso, o mesmo de [DATA DE VIGÊNCIA] no site):
+ *   dele em diante, quem já tem conta aceita a Versão 2 no app, antes de usar (`legal-gate.tsx`), assim que o banco também disser que ela
+ *   vale (a migração 0057, aplicada nesse dia: o app pede a menor entre as duas, `legalGateVersion`).
+ * As duas nulas (o padrão, e também com uma só marcada): nada muda, e o app pede e manda a 1. Nada aparece sem o endereço do site no app
+ * (`EXPO_PUBLIC_SITE_URL`, para os links), e a demonstração nunca mostra nada disso.
  */
-export const LEGAL_VERSION_2_ON = false;
+export const LEGAL_V2_NOTICE_ON: IsoDate | null = null;
+export const LEGAL_V2_EFFECTIVE_ON: IsoDate | null = null;
 
 /**
- * A versão mais nova que o banco conhece: a mesma de `clarevo_legal_version()` (o teste confere a última migração). É o `current` que
- * `my_legal_acceptance` devolve; o app decide pela versão que pede (`LEGAL_VERSION`), não por ela.
+ * A versão mais nova que o banco aceita: a mesma de `clarevo_legal_max_version()` (o teste confere a migração 0055). Não é a que vale
+ * para quem já tem conta: essa é o `current` de `my_legal_acceptance` (1 até a 0057).
  */
 export const LEGAL_LATEST_VERSION = 2;
 
-/** A versão que o app pede: a 2 com o interruptor ligado, a 1 sem ele. Os testes passam os dois estados. */
-export function legalVersionRequired(v2On: boolean = LEGAL_VERSION_2_ON): number {
-  return v2On ? 2 : 1;
+/** O resumo do que muda na Versão 2, no aviso do app e no e-mail (docs/legal/versoes.md tem o resumo completo). */
+export const LEGAL_V2_SUMMARY =
+  'Assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.';
+
+/** Antecedência mínima do aviso, em dias (A5; Termos, seção 8). */
+export const LEGAL_NOTICE_DAYS = 30;
+
+/** A próxima versão dos textos: a versão, o dia do aviso, o dia em que passa a valer e um resumo curto do que muda. */
+export interface LegalNextVersion {
+  version: number;
+  noticeOn: IsoDate;
+  effectiveOn: IsoDate;
+  summary: string;
+}
+
+/** A Versão 2 com as duas datas; nula se faltar uma delas (nada muda). */
+export function legalNextVersion(noticeOn: IsoDate | null, effectiveOn: IsoDate | null): LegalNextVersion | null {
+  if (!noticeOn || !effectiveOn) return null;
+  return { version: 2, noticeOn, effectiveOn, summary: LEGAL_V2_SUMMARY };
+}
+
+/** A mudança marcada (das duas constantes acima), ou nula. */
+export const LEGAL_NEXT: LegalNextVersion | null = legalNextVersion(LEGAL_V2_NOTICE_ON, LEGAL_V2_EFFECTIVE_ON);
+
+/** Em que fase da troca o dia está: `antes` do aviso (ou sem mudança marcada), no `aviso` (a vigência ainda não chegou) ou `vigente`. */
+export type LegalPhase = 'antes' | 'aviso' | 'vigente';
+
+export function legalPhase(next: LegalNextVersion | null, today: IsoDate): LegalPhase {
+  if (!next || today < next.noticeOn) return 'antes';
+  return today < next.effectiveOn ? 'aviso' : 'vigente';
 }
 
 /**
- * A versão que o app pede e aceita agora (`legalVersionRequired()`): vai nos metadados do cadastro, e o banco grava o aceite quando a
- * pessoa entra pela primeira vez. Muda só pelo interruptor (`LEGAL_VERSION_2_ON`); uma Versão 3 pediria uma migração nova.
+ * A versão que o cadastro manda (o banco grava o aceite quando a pessoa entra pela primeira vez): a nova a partir do aviso, com o endereço
+ * do site no app (`site`, para o cadastro ter os links dos textos novos); antes, ou sem ele, a 1. Se o banco ainda não conhecer a nova
+ * (migração 0055 não aplicada), nada é gravado e a pessoa aceita no app a vigente, sem travar.
  */
-export const LEGAL_VERSION = legalVersionRequired();
+export function legalSignupVersion(next: LegalNextVersion | null, today: IsoDate, site: boolean): number {
+  return next && site && legalPhase(next, today) !== 'antes' ? next.version : 1;
+}
+
+/** A versão que as datas do app pedem a quem já tem conta: a nova a partir da vigência; antes, a 1. */
+export function legalRequiredVersion(next: LegalNextVersion | null, today: IsoDate): number {
+  return next && legalPhase(next, today) === 'vigente' ? next.version : 1;
+}
 
 /** O aceite da própria pessoa, como `my_legal_acceptance` devolve: a versão vigente, a última aceita (nula se nenhuma) e quando. */
 export interface LegalAcceptance {
@@ -54,18 +96,31 @@ export function parseLegalAcceptance(raw: unknown): LegalAcceptance {
   return { current, version: version as number | null, acceptedAt: acceptedAt as string | null };
 }
 
-/** Se a pessoa precisa aceitar a versão que o app pede (`required`, por padrão `LEGAL_VERSION`): nunca aceitou, ou aceitou uma anterior. */
-export function legalAcceptanceNeeded(a: LegalAcceptance, required: number = LEGAL_VERSION): boolean {
+/**
+ * A versão que o aviso de aceite pede e manda: a menor entre a que as datas do app pedem e a vigente do banco (`current`). Assim o
+ * aceite da Versão 2 só aparece com as duas de acordo (a data chegou e a 0057 foi aplicada), em qualquer ordem: nunca se pede uma versão
+ * que o banco ainda não aceita.
+ */
+export function legalGateVersion(a: LegalAcceptance, next: LegalNextVersion | null, today: IsoDate): number {
+  return Math.min(legalRequiredVersion(next, today), a.current);
+}
+
+/**
+ * Se a pessoa precisa aceitar a versão pedida (`required`, por padrão a vigente do banco): nunca aceitou, ou aceitou uma anterior. Com o
+ * padrão, é o que segura as outras ofertas (biometria, lembretes) enquanto o aviso de aceite pode aparecer.
+ */
+export function legalAcceptanceNeeded(a: LegalAcceptance, required: number = a.current): boolean {
   return a.version === null || a.version < required;
 }
 
 /**
  * O que o aviso de aceite mostra (`legal-gate.tsx`): `primeiro` para quem nunca aceitou (contas de antes do registro do aceite), com a
- * idade; `atualizado` para quem aceitou uma versão anterior (a Versão 2, A10); nulo quando não há o que aceitar. `site`: se o app tem o
- * endereço do site (`EXPO_PUBLIC_SITE_URL`). Sem ele, a versão nova não é pedida (nulo): o aviso pede para ler os dois textos, e não
- * haveria link para eles (A7); o pedido espera o app ser publicado de novo com o endereço. O primeiro aceite continua como antes.
+ * idade; `atualizado` para quem aceitou uma versão anterior (a Versão 2, A10); nulo quando não há o que aceitar. `required`: a versão
+ * pedida (`legalGateVersion`). `site`: se o app tem o endereço do site (`EXPO_PUBLIC_SITE_URL`). Sem ele, a versão nova não é pedida
+ * (nulo): o aviso pede para ler os dois textos, e não haveria link para eles (A7); o pedido espera o app ser publicado de novo com o
+ * endereço. O primeiro aceite continua como antes.
  */
-export function legalGateMode(a: LegalAcceptance, required: number = LEGAL_VERSION, site: boolean = true): 'primeiro' | 'atualizado' | null {
+export function legalGateMode(a: LegalAcceptance, required: number, site: boolean): 'primeiro' | 'atualizado' | null {
   if (!legalAcceptanceNeeded(a, required)) return null;
   if (a.version === null) return 'primeiro';
   return site ? 'atualizado' : null;
@@ -94,25 +149,17 @@ export const LEGAL_ACCEPT_TEXT = {
 } as const;
 
 /**
- * Próxima versão dos textos, anunciada com pelo menos 30 dias de antecedência (A5): a versão, o dia em que passa a valer e um resumo
- * curto do que muda. `null` quando não há mudança marcada. Junto com a troca, a equipe manda o aviso por e-mail.
+ * O aviso no Resumo (A5), só na fase do aviso e só para quem aceitou uma versão anterior à nova (`accepted`; quem se cadastrou com a nova,
+ * ou sem aceite lido, não vê). Nulo fora disso. O app mostra só com o endereço do site, com os links dos textos (`LEGAL_NOTICE_LINKS`).
  */
-export interface LegalNextVersion {
-  version: number;
-  effectiveOn: IsoDate;
-  summary: string;
-}
-
-export const LEGAL_NEXT: LegalNextVersion | null = null;
-
-/** Antecedência mínima do aviso, em dias (A5). */
-export const LEGAL_NOTICE_DAYS = 30;
-
-/** O aviso no Resumo enquanto a próxima versão não vale; nulo sem mudança marcada ou depois que ela passa a valer. */
-export function legalChangeNotice(next: LegalNextVersion | null, today: IsoDate): string | null {
-  if (!next || today >= next.effectiveOn) return null;
+export function legalChangeNotice(next: LegalNextVersion | null, today: IsoDate, accepted: number | null): string | null {
+  if (!next || legalPhase(next, today) !== 'aviso' || accepted === null || accepted >= next.version) return null;
   return `Os termos de uso e a política de privacidade mudam em ${formatDateBR(next.effectiveOn)}. ${next.summary}`;
 }
 
-/** O link do aviso: a página de versões do site. */
-export const LEGAL_NOTICE_LINK = 'Ver o que muda';
+/** Os links do aviso: os textos novos e a página de versões do site, com o que muda. */
+export const LEGAL_NOTICE_LINKS = {
+  terms: LEGAL_ACCEPT_TEXT.terms,
+  privacy: LEGAL_ACCEPT_TEXT.privacy,
+  changes: 'Ver o que muda',
+} as const;

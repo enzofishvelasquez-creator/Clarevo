@@ -1,4 +1,4 @@
-import { LEGAL_ACCEPT_TEXT, legalGateMode, newOperationKey, type LegalAcceptance } from '@clarevo/core';
+import { LEGAL_ACCEPT_TEXT, legalGateMode, legalGateVersion, newOperationKey, type LegalAcceptance } from '@clarevo/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { AlertCircle, ExternalLink, FileDown, Trash2 } from 'lucide-react-native';
@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Banner, Button, LinkButton, Txt } from '@/components/ui';
-import { LEGAL_PREVIEW, LEGAL_PREVIEW_SITE, LEGAL_REQUIRED_VERSION } from '@/lib/capture';
+import { APP_LEGAL_NEXT, LEGAL_PREVIEW, LEGAL_PREVIEW_SITE } from '@/lib/capture';
 import { useDeviceLocked } from '@/lib/device-lock';
 import { signOutIntent } from '@/lib/nav';
 import { SITE_URL, openLegalVersionsPage, openSitePage } from '@/lib/site';
@@ -27,16 +27,17 @@ export function useLegalAcceptance(enabled: boolean) {
 }
 
 /**
- * Aceite dos termos e da política (A1): por cima do app, uma vez, para quem ainda não aceitou a versão que o app pede
- * (`LEGAL_REQUIRED_VERSION`: contas criadas antes do registro do aceite e, com o interruptor da Versão 2 ligado, quem aceitou a Versão 1,
- * A10, D-138). "Aceitar e continuar" ou "Sair da conta"; quem não concorda pode exportar os dados e excluir a conta (Termos, seção 8), e
- * nessas duas telas o aviso sai da frente. Os links abrem as páginas do site (quando há endereço do site); na versão nova, também a página
- * de versões, com o que mudou. Espera o app destravar (biometria). Se a leitura do aceite falhar, nada aparece: o aceite não pode travar o
- * app por uma falha de rede. A demonstração nunca mostra o aceite (só o roteiro de telas, com a marca dele, `LEGAL_PREVIEW`).
+ * Aceite dos termos e da política (A1): por cima do app, uma vez, para quem ainda não aceitou a versão pedida (`legalGateVersion`: a
+ * menor entre a que as datas do app pedem e a vigente do banco). São as contas criadas antes do registro do aceite e, do dia da vigência
+ * da Versão 2 em diante (com a migração 0057 aplicada), quem aceitou a Versão 1 (A10, D-138). "Aceitar e continuar" ou "Sair da conta";
+ * quem não concorda pode exportar os dados e excluir a conta (Termos, seção 8), e nessas duas telas o aviso sai da frente. Os links abrem
+ * as páginas do site (quando há endereço do site); na versão nova, também a página de versões, com o que mudou. Espera o app destravar
+ * (biometria). Se a leitura do aceite falhar, nada aparece: o aceite não pode travar o app por uma falha de rede. A demonstração nunca
+ * mostra o aceite (só o roteiro de telas, com as marcas dele, `LEGAL_PREVIEW`).
  */
 export function LegalGate({ active }: { active: boolean }) {
   const locked = useDeviceLocked();
-  const { repo, user, auth, signOut } = useSession();
+  const { repo, user, auth, signOut, today } = useSession();
   const demo = auth.mode === 'demo' && !LEGAL_PREVIEW;
   const qc = useQueryClient();
   const acceptance = useLegalAcceptance(active && !demo);
@@ -59,7 +60,8 @@ export function LegalGate({ active }: { active: boolean }) {
   const a = acceptance.data;
   // O endereço do site (no roteiro de telas, o do roteiro). Sem ele, a versão nova espera (`legalGateMode`).
   const site = SITE_URL ?? LEGAL_PREVIEW_SITE;
-  const mode = a ? legalGateMode(a, LEGAL_REQUIRED_VERSION, site !== null) : null;
+  const required = a ? legalGateVersion(a, APP_LEGAL_NEXT, today) : 1;
+  const mode = a ? legalGateMode(a, required, site !== null) : null;
   if (!active || demo || locked || !a || !mode) return null;
   const open = async (page: 'termos' | 'privacidade' | 'versoes') => {
     setOpenFailed(false);
@@ -124,9 +126,9 @@ export function LegalGate({ active }: { active: boolean }) {
               busyLabel="Guardando…"
               onPress={() => {
                 setError(null);
-                // A versão que o app pede, não a mais nova do banco: com o interruptor desligado, o banco já conhece a 2 (migração 0055),
-                // mas a pessoa leu e aceita a 1.
-                accept.mutate(LEGAL_REQUIRED_VERSION);
+                // A versão pedida, não a mais nova do banco: antes da vigência, o banco já conhece a 2 (migração 0055), mas a vigente
+                // é a 1, e é ela que a pessoa aceita.
+                accept.mutate(required);
               }}
             />
           </View>

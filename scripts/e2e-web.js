@@ -15978,17 +15978,21 @@ setInterval(async () => {
   }
 
   // ==================================================================================================================
-  // O aceite da Versão 2 dos termos e da política (A10, D-138) e a trava da compra sem o endereço do site (A7), em contextos à parte.
-  // Com a marca do roteiro `__clarevoTesteAceite` (apps/app/src/lib/capture.ts), a demonstração pede o aceite da Versão 2 como uma conta com
-  // a Versão 1 aceita o verá no dia em que o interruptor `LEGAL_VERSION_2_ON` for ligado: o texto, os links dos dois textos e do que mudou
-  // (abrem o endereço do site; o roteiro só anota), "Aceitar e continuar" e "Sair da conta". Sem a marca, a demonstração nunca mostra o
-  // aceite. Com `__clarevoTesteCompra = 'sem-site'`, a tela Assinatura com `?assinar=teste` fica como num app publicado sem
-  // EXPO_PUBLIC_SITE_URL: nenhum botão de assinar ou pagar e a frase calma no lugar. A demonstração nunca pede o registro de acesso (A5).
-  // Nada vai à rede.
+  // A Versão 2 dos termos e da política em duas fases (A10, D-138) e a trava da compra sem o endereço do site (A7), em contextos à parte.
+  // Com as marcas do roteiro `__clarevoTesteAceite` (o endereço do site) e `__clarevoTesteFase` (apps/app/src/lib/capture.ts), a
+  // demonstração faz de conta que as duas datas da Versão 2 estão marcadas em volta do dia dela. Na fase do aviso: no Resumo, "Os termos de
+  // uso e a política de privacidade mudam em <data>." com o resumo e os links dos textos novos, sem travar nada. Na da vigência: nada antes
+  // de o banco dizer 2 (o roteiro muda o `current` do repositório em memória, como a migração 0057); depois, o aceite da Versão 2 por cima
+  // do app, com os links (abrem o endereço do site; o roteiro só anota), "Aceitar e continuar" e "Sair da conta". Sem as marcas, a
+  // demonstração nunca mostra o aviso nem o aceite. Com `__clarevoTesteCompra = 'sem-site'`, a tela Assinatura com `?assinar=teste` fica
+  // como num app publicado sem EXPO_PUBLIC_SITE_URL: nenhum botão de assinar ou pagar e a frase calma no lugar. A demonstração nunca pede o
+  // registro de acesso (A5). Nada vai à rede.
   // ==================================================================================================================
   {
     const SITE = 'https://clarevo.app.br';
     const V2 = 'Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.';
+    // O dia da demonstração (07/10/2026) mais 30 dias: a vigência de mentira da fase do aviso.
+    const AVISO_V2 = 'Os termos de uso e a política de privacidade mudam em 06/11/2026. Assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.';
     const SEM_SITE = 'A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde.';
     const lcNovo = async (marcas) => {
       const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -16020,6 +16024,12 @@ setInterval(async () => {
         window.__lc = {
           aceite: async () => { const r = await find().session.auth.demoRepo; return (await r.getLegalAcceptance()).version; },
           acessos: async () => (await find().session.auth.demoRepo).accessLogCalls,
+          // O banco passa a dizer que a Versão 2 vale para quem já tem conta (o que a migração 0057 faz no dia da vigência).
+          vigente: async () => {
+            const { session, client } = find();
+            (await session.auth.demoRepo).opts.legalCurrent = 2;
+            await client.invalidateQueries();
+          },
           // O teste grátis da demonstração passa a contar do início da cobrança (o dia da demonstração), como o de uma conta antiga.
           contaAntiga: async () => {
             const { session, client } = find();
@@ -16057,13 +16067,46 @@ setInterval(async () => {
     };
     const lcNada = (c) => JSON.stringify({ fora: c.fora.slice(0, 3), gravacoes: c.gravacoes.slice(0, 3), erros: c.erros.slice(0, 3) });
 
-    // 1. Com a marca do roteiro: o aceite da Versão 2 por cima do app, com os dois textos, o que mudou e as duas saídas.
-    let c = await lcNovo({ __clarevoTesteAceite: SITE });
+    // 1. Fase do aviso: no Resumo, o aviso com a data, o resumo e os links dos textos novos; nada trava, e o aceite continua a Versão 1.
+    let c = await lcNovo({ __clarevoTesteAceite: SITE, __clarevoTesteFase: 'aviso' });
     try {
-      await lcOpen(c.pg, '/', V2);
+      await lcOpen(c.pg, '/', 'Os termos de uso e a política de privacidade mudam em');
+      const t = await lcBody(c.pg);
+      ok('Aviso da Versão 2 (A10, D-138): na fase do aviso, quem tem a Versão 1 vê no Resumo "Os termos de uso e a política de privacidade mudam em 06/11/2026. Assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.", com "Ler os termos de uso", "Ler a política de privacidade" e "Ver o que muda", sem nada por cima do app',
+        t.includes(AVISO_V2) && !t.includes(V2) && (await c.pg.getByRole('dialog').filter({ visible: true }).count()) === 0 &&
+          (await lcCount(c.pg, 'button', 'Ler os termos de uso')) === 1 && (await lcCount(c.pg, 'button', 'Ler a política de privacidade')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Ver o que muda')) === 1 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 900));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/629_resumo_aviso_versao_2.png`, fullPage: true });
+      for (const nome of ['Ler os termos de uso', 'Ler a política de privacidade', 'Ver o que muda']) {
+        await c.pg.getByRole('button', { name: nome, exact: true }).filter({ visible: true }).first().click(); await c.pg.waitForTimeout(300);
+      }
+      const abertas = await c.pg.evaluate(() => window.__abertas);
+      ok('Aviso da Versão 2 (A10): os links abrem os termos, a política e a página de versões do site (o roteiro só anota o endereço)',
+        JSON.stringify(abertas) === JSON.stringify([`${SITE}/termos.html`, `${SITE}/privacidade.html`, `${SITE}/versoes.html`]), JSON.stringify(abertas));
+      ok('Aviso da Versão 2 (A10) e registro de acesso (A5): o aceite continua a Versão 1, nenhuma chamada do registro de acesso, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.aceite())) === 1 && (await c.pg.evaluate(() => window.__lc.acessos())) === 0 &&
+          c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 2. Fase da vigência: nada enquanto o banco diz 1; com o banco dizendo 2, o aceite da Versão 2 por cima do app, com os dois textos, o
+    // que mudou e as duas saídas.
+    c = await lcNovo({ __clarevoTesteAceite: SITE, __clarevoTesteFase: 'vigente' });
+    try {
+      await lcOpen(c.pg, '/', 'Resumo');
+      await c.pg.waitForTimeout(1200);
       let t = await lcBody(c.pg);
       const dialogo = c.pg.getByRole('dialog', { name: 'Termos de uso e política de privacidade' }).filter({ visible: true });
-      ok('Aceite da Versão 2 (A10, D-138): quem aceitou a Versão 1 vê, por cima do app, "Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.", os links dos dois textos e do que mudou, "Aceitar e continuar" e "Sair da conta"',
+      ok('Aceite da Versão 2 (A10, D-138): no dia da vigência, enquanto o banco ainda diz que a vigente é a 1 (sem a migração 0057), nada aparece: nem o aceite nem o aviso',
+        !t.includes(V2) && !t.includes('mudam em') && (await dialogo.count()) === 0 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 600));
+      await c.pg.evaluate(() => window.__lc.vigente());
+      await lcWait(c.pg, V2);
+      await c.pg.waitForTimeout(500);
+      t = await lcBody(c.pg);
+      ok('Aceite da Versão 2 (A10, D-138): com o banco dizendo 2, quem aceitou a Versão 1 vê, por cima do app, "Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.", os links dos dois textos e do que mudou, "Aceitar e continuar" e "Sair da conta"',
         (await dialogo.count()) === 1 && t.includes(V2) && !t.includes('18 anos ou mais') &&
           (await lcCount(c.pg, 'button', 'Ler os termos de uso')) === 1 && (await lcCount(c.pg, 'button', 'Ler a política de privacidade')) === 1 &&
           (await lcCount(c.pg, 'button', 'Ver o que mudou')) === 1 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 1 &&
@@ -16100,7 +16143,8 @@ setInterval(async () => {
       await c.ctx.close();
     }
 
-    // 2. Sem a marca do aceite (e com a do roteiro da compra sem o endereço do site): nenhum aceite na demonstração, e a compra travada.
+    // 3. Sem as marcas do aceite (e com a do roteiro da compra sem o endereço do site): nenhum aviso nem aceite na demonstração, e a compra
+    // travada.
     c = await lcNovo({ __clarevoTesteCompra: 'sem-site' });
     try {
       await lcOpen(c.pg, '/conta/assinatura?assinar=teste', SEM_SITE);
@@ -16118,6 +16162,19 @@ setInterval(async () => {
       await c.pg.waitForTimeout(300);
       ok('Compra sem o endereço do site (A7) e registro de acesso (A5): nenhuma chamada do registro na demonstração, nada vai à rede e nenhum erro na página',
         (await c.pg.evaluate(() => window.__lc.acessos())) === 0 && c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 4. Só com a marca do endereço do site, sem a da fase: o Resumo da demonstração sem aviso e sem aceite.
+    c = await lcNovo({ __clarevoTesteAceite: SITE });
+    try {
+      await lcOpen(c.pg, '/', 'Resumo');
+      await c.pg.waitForTimeout(1200);
+      const t = await lcBody(c.pg);
+      ok('Demonstração (A10): sem a marca da fase, o Resumo não mostra o aviso da Versão 2 nem o aceite',
+        !t.includes('mudam em') && !t.includes(V2) && (await lcCount(c.pg, 'button', 'Ver o que muda')) === 0 &&
+          (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 && c.fora.length === 0 && c.erros.length === 0, t.slice(0, 600));
     } finally {
       await c.ctx.close();
     }

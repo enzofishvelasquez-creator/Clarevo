@@ -1,28 +1,54 @@
--- Clarevo · migração 0055 · Versão 2 dos termos de uso e da política de privacidade, com novo aceite de quem já tem conta (A10, D-138,
--- decisão D6). Depois de 20261204000003_contas_excluidas.sql.
--- Quem tem conta aceitou a "Versão preliminar" (versão 1). Os textos finais são a Versão 2 (docs/legal/versoes.md), e quem já tem conta
--- aceita a Versão 2 no próximo acesso, antes de usar o app; quem se cadastra depois da troca aceita a Versão 2 no cadastro, como hoje.
+-- Clarevo · migração 0055 · Versão 2 dos termos de uso e da política de privacidade: o banco passa a conhecer a Versão 2, sem ela valer
+-- ainda para quem já tem conta (A10, D-138, decisão D6). Depois de 20261204000003_contas_excluidas.sql.
+-- Quem tem conta aceitou a "Versão preliminar" (versão 1). Os textos finais são a Versão 2 (docs/legal/versoes.md). Os Termos da Versão
+-- 1 (seção 8) prometem o aviso de mudança com pelo menos 30 dias de antecedência, no app e por e-mail. Por isso a troca tem duas fases:
+-- - do dia do lançamento (o aviso) em diante, quem se cadastra aceita a Versão 2 no cadastro, e quem já tem conta vê o aviso no app,
+--   sem travar nada;
+-- - do dia da vigência em diante (pelo menos 30 dias depois do aviso), quem já tem conta aceita a Versão 2 no app, antes de usar.
 --
--- O que muda em relação à 0024 (L1 e L4):
--- V1. clarevo_legal_version() passa a ser a versão mais nova que existe (2), e não mais a versão que o app pede. Qual versão o app pede é
---     uma constante só, no núcleo (LEGAL_VERSION_2_ON em packages/core/src/aceite.ts), desligada até o dia do lançamento. Assim esta
---     migração pode ser aplicada antes do dia: com o app deste ramo publicado e a constante desligada, o app continua pedindo e mandando a
---     versão 1, e nada muda para ninguém; no dia, a troca é só a do app.
+-- Por isso o banco separa duas coisas:
+-- V1. A versão VIGENTE para quem já tem conta (clarevo_legal_version(), o `current` de my_legal_acceptance) continua 1. Ela agora mora
+--     em legal_settings (uma linha só) e só sobe pela função da equipe clarevo_staff_set_legal_version, chamada pela migração 0057
+--     (20261204000006_versao_2_vigente.sql), que só faz alguma coisa no dia da vigência ou depois. O app de hoje, que pede `current`,
+--     não muda nada para ninguém com esta migração.
+-- V2. A versão MAIS NOVA que o banco aceita (clarevo_legal_max_version()) é a 2. O cadastro (clarevo_legal_from_signup) e o aceite
+--     no app (accept_legal_terms) aceitam de 1 até ela: quem se cadastra a partir do aviso aceita a 2, e ninguém fica travado por
+--     mandar a 2 antes de ela valer para quem já tinha conta.
+-- V3. accept_legal_terms continua igual no resto: idempotente pela chave, vale em só leitura e não conta como anotação. Fora de 1 até a
+--     mais nova, versao_invalida.
+-- V4. my_legal_acceptance continua igual: current (a vigente, 1 até a 0057), version (a maior aceita) e accepted_at. O app pede a menor
+--     entre a versão que as datas dele exigem e `current` (packages/core/src/aceite.ts, legalGateVersion).
 --
--- ORDEM (importa): aplicar só DEPOIS de publicar o app deste ramo, e ANTES de publicar o app com a constante ligada.
---   - Antes de publicar o app deste ramo, NÃO: o app publicado hoje pede a versão `current` de my_legal_acceptance; com esta migração, ele
---     pediria a todo mundo um novo aceite com o texto antigo e gravaria a versão 2 sem os textos da Versão 2 publicados.
---   - Ligar a constante antes desta migração, NÃO: o aceite da 2 seria recusado (versao_invalida) e o aviso não sairia da frente.
--- V2. accept_legal_terms(p_version, p_key) aceita qualquer versão de 1 até a mais nova (antes, só a vigente). Fora disso, versao_invalida.
---     O resto continua: idempotente pela chave, vale em só leitura e não conta como anotação.
--- V3. O cadastro (clarevo_legal_from_signup, 0024) já grava uma versão de 1 até clarevo_legal_version(): sem mudança.
--- V4. my_legal_acceptance continua igual: current (agora a mais nova, 2), version (a maior aceita) e accepted_at. O app decide pelo que
---     pede (a constante), não por current.
+-- ORDEM: segura em qualquer ordem em relação ao app. Com o app de hoje, nada muda (current continua 1, e aceitar a 1 continua valendo);
+-- com o app novo antes desta migração, quem se cadastra mandando a 2 fica sem aceite gravado e aceita no app a vigente (1), sem trava.
+-- A 0057 sem esta migração falha (a função da equipe não existe) e não muda nada.
 --
 -- Aplicar no SQL Editor depois da 0054 (docs/05, passo 12av). Testes em
 -- supabase/tests/99zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_aceite_versao_2.sql (e os da 0024, ajustados, em 99zzz_aceite.sql).
 
+create table public.legal_settings (
+  id boolean primary key default true check (id),
+  current_version integer not null default 1 check (current_version between 1 and 1000),
+  changed_at timestamptz
+);
+comment on table public.legal_settings is
+  'A versão dos termos e da política vigente para quem já tem conta (A10, D-138). Uma linha só, mudada só por '
+  'clarevo_staff_set_legal_version (migração 0057, no dia da vigência).';
+insert into public.legal_settings (id) values (true) on conflict do nothing;
+
+-- A vigente (V1): a da linha de legal_settings, ou 1 sem ela.
 create or replace function public.clarevo_legal_version()
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select s.current_version from public.legal_settings s where s.id), 1);
+$$;
+
+-- A mais nova que existe (V2).
+create or replace function public.clarevo_legal_max_version()
 returns integer
 language sql
 immutable
@@ -31,7 +57,28 @@ as $$
   select 2;
 $$;
 
--- A função da 0024, com a versão de 1 até a mais nova (V2).
+-- O cadastro da 0024, com a versão de 1 até a mais nova (V2).
+create or replace function public.clarevo_legal_from_signup()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_meta text;
+  v_created timestamptz;
+begin
+  select u.raw_user_meta_data ->> 'terms_version', u.created_at into v_meta, v_created from auth.users u where u.id = new.id;
+  if v_meta ~ '^[0-9]{1,4}$' and v_meta::integer between 1 and public.clarevo_legal_max_version() then
+    insert into public.legal_acceptances (person_id, version, accepted_at, origin)
+    values (new.id, v_meta::integer, coalesce(v_created, now()), 'cadastro')
+    on conflict do nothing;
+  end if;
+  return null;
+end;
+$$;
+
+-- O aceite da 0024, com a versão de 1 até a mais nova (V3).
 create or replace function public.accept_legal_terms(p_version integer, p_key text)
 returns jsonb
 language plpgsql
@@ -65,7 +112,7 @@ begin
   if v_ctx is null then
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
-  if p_version is null or p_version < 1 or p_version > public.clarevo_legal_version() then
+  if p_version is null or p_version < 1 or p_version > public.clarevo_legal_max_version() then
     raise exception 'versao_invalida' using errcode = '22023';
   end if;
 
@@ -76,14 +123,61 @@ begin
 end;
 $$;
 
--- Privilégios: os mesmos da 0024.
+-- ---------------------------------------------------------------------------
+-- Equipe (V1): a versão nova passa a valer para quem já tem conta, só no dia da vigência ou depois (o dia de Brasília). Nunca desce.
+-- Devolve o que aconteceu, para quem roda no SQL Editor ler: 'vigente' (mudou agora), 'ja_vigente', 'antes_da_data' (nada mudou),
+-- 'data_nao_marcada' (nada mudou) ou 'versao_invalida' (nada mudou). É o que a 0057 chama:
+--   select public.clarevo_staff_set_legal_version(2, date '2027-01-15');
+-- ---------------------------------------------------------------------------
+create or replace function public.clarevo_staff_set_legal_version(p_version integer, p_effective_on date)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_current integer;
+begin
+  perform 1 from public.legal_settings where id for update;
+  v_current := public.clarevo_legal_version();
+  if p_version is null or p_version < 1 or p_version > public.clarevo_legal_max_version() then
+    return jsonb_build_object('resultado', 'versao_invalida', 'versao_vigente', v_current);
+  end if;
+  if p_version <= v_current then
+    return jsonb_build_object('resultado', 'ja_vigente', 'versao_vigente', v_current);
+  end if;
+  if p_effective_on is null then
+    return jsonb_build_object('resultado', 'data_nao_marcada', 'versao_vigente', v_current);
+  end if;
+  if v_today < p_effective_on then
+    return jsonb_build_object('resultado', 'antes_da_data', 'versao_vigente', v_current, 'vigencia', p_effective_on);
+  end if;
+  insert into public.legal_settings (id, current_version, changed_at) values (true, p_version, now())
+  on conflict (id) do update set current_version = excluded.current_version, changed_at = excluded.changed_at;
+  return jsonb_build_object('resultado', 'vigente', 'versao_vigente', p_version);
+end;
+$$;
+
+-- Privilégios: os mesmos da 0024; a tabela e as funções novas, de ninguém de fora.
+alter table public.legal_settings enable row level security;
+revoke all on public.legal_settings from anon, authenticated;
 revoke all on function public.clarevo_legal_version() from public, anon, authenticated;
+revoke all on function public.clarevo_legal_max_version() from public, anon, authenticated;
+revoke all on function public.clarevo_legal_from_signup() from public, anon, authenticated;
+revoke all on function public.clarevo_staff_set_legal_version(integer, date) from public, anon, authenticated;
 revoke all on function public.accept_legal_terms(integer, text) from public, anon, authenticated;
 do $$
+declare
+  f text;
 begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    execute 'revoke all on function public.clarevo_legal_version() from service_role';
-    execute 'revoke all on function public.accept_legal_terms(integer, text) from service_role';
+    execute 'revoke all on public.legal_settings from service_role';
+    foreach f in array array['clarevo_legal_version()', 'clarevo_legal_max_version()', 'clarevo_legal_from_signup()',
+                             'clarevo_staff_set_legal_version(integer, date)', 'accept_legal_terms(integer, text)'] loop
+      execute format('revoke all on function public.%s from service_role', f);
+    end loop;
   end if;
 end $$;
 grant execute on function public.accept_legal_terms(integer, text) to authenticated;

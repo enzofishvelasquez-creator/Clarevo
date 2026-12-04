@@ -1,4 +1,4 @@
-import { LEGAL_VERSION, legalVersionRequired, normalizeSiteUrl } from '@clarevo/core';
+import { DEMO_TODAY, LEGAL_NEXT, LEGAL_NOTICE_DAYS, addDays, legalNextVersion, normalizeSiteUrl, type LegalNextVersion } from '@clarevo/core';
 import { Platform } from 'react-native';
 
 /**
@@ -27,15 +27,24 @@ export const PURCHASE_PREVIEW_NO_SITE = 'sem-site';
 export const PURCHASE_PREVIEW: boolean = PURCHASE_PREVIEW_SITE !== null || (Platform.OS === 'web' && previewSite === PURCHASE_PREVIEW_NO_SITE);
 
 /**
- * Só para o roteiro de telas (`scripts/e2e-web.js`, A10, D-138): com `__clarevoTesteAceite` na página (o endereço do site que os links usam
- * no roteiro), a demonstração pede o aceite da Versão 2 dos termos e da política como uma conta de verdade com a Versão 1 aceita o verá no
- * dia em que o interruptor (`LEGAL_VERSION_2_ON`, `packages/core/src/aceite.ts`) for ligado. É o jeito de o roteiro conferir a tela antes
- * do dia, sem ligar o interruptor. Nenhuma pessoa tem essa marca: a demonstração nunca mostra o aceite. Lida uma vez, ao carregar o app.
+ * Só para o roteiro de telas (`scripts/e2e-web.js`, A10, D-138): com `__clarevoTesteAceite` na página (o endereço do site que os links
+ * usam no roteiro) e `__clarevoTesteFase` (`'aviso'` ou `'vigente'`), a demonstração faz de conta que as duas datas da Versão 2
+ * (`LEGAL_V2_NOTICE_ON` e `LEGAL_V2_EFFECTIVE_ON`, `packages/core/src/aceite.ts`) estão marcadas em volta do dia da demonstração: na fase
+ * do aviso, o aviso no Resumo; na da vigência, o aceite da Versão 2, assim que o banco também disser (o roteiro muda o `current` do
+ * repositório em memória, como a migração 0057). É o jeito de o roteiro conferir as duas fases antes do dia, sem marcar as datas. Sem as
+ * duas marcas, a demonstração nunca mostra nada disso. Nenhuma pessoa tem essas marcas. Lidas uma vez, ao carregar o app.
  */
 const legalPreviewSite = (globalThis as { __clarevoTesteAceite?: unknown }).__clarevoTesteAceite;
+const legalPreviewPhase = (globalThis as { __clarevoTesteFase?: unknown }).__clarevoTesteFase;
 export const LEGAL_PREVIEW_SITE: string | null =
-  Platform.OS === 'web' && typeof legalPreviewSite === 'string' ? normalizeSiteUrl(legalPreviewSite) : null;
+  Platform.OS === 'web' && typeof legalPreviewSite === 'string' && (legalPreviewPhase === 'aviso' || legalPreviewPhase === 'vigente')
+    ? normalizeSiteUrl(legalPreviewSite)
+    : null;
 export const LEGAL_PREVIEW: boolean = LEGAL_PREVIEW_SITE !== null;
 
-/** A versão dos termos que o aviso de aceite pede: a do interruptor (`LEGAL_VERSION`) e, no roteiro de telas (`LEGAL_PREVIEW`), a 2. */
-export const LEGAL_REQUIRED_VERSION: number = LEGAL_PREVIEW ? legalVersionRequired(true) : LEGAL_VERSION;
+/** As datas da Versão 2 que o app usa: as do núcleo (`LEGAL_NEXT`) e, no roteiro de telas (`LEGAL_PREVIEW`), as da fase marcada. */
+export const APP_LEGAL_NEXT: LegalNextVersion | null = !LEGAL_PREVIEW
+  ? LEGAL_NEXT
+  : legalPreviewPhase === 'aviso'
+    ? legalNextVersion(DEMO_TODAY, addDays(DEMO_TODAY, LEGAL_NOTICE_DAYS))
+    : legalNextVersion(addDays(DEMO_TODAY, -LEGAL_NOTICE_DAYS), DEMO_TODAY);

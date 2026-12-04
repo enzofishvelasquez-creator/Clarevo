@@ -12,7 +12,7 @@ Esta página guarda as versões dos Termos de Uso e da Política de Privacidade 
 ## Versão 2 (vigente)
 
 - Vigência: a partir de [DATA DE VIGÊNCIA].
-- Quem já tinha conta passa a seguir a Versão 2 quando a aceita, no app, no primeiro acesso a partir dessa data. Contas criadas a partir dessa data aceitam a Versão 2 no cadastro.
+- Aviso: publicada nesta página com pelo menos 30 dias de antecedência, com aviso no app e por e-mail para quem já tinha conta. Contas criadas a partir do aviso aceitam a Versão 2 no cadastro. Quem já tinha conta continua na Versão 1 até a vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.
 - Textos: [Termos de Uso](termos-de-uso.md), [Política de Privacidade](politica-de-privacidade.md) e [Como excluir a sua conta](exclusao-de-conta.md).
 
 O que mudou em relação à Versão 1, em resumo:
@@ -32,5 +32,5 @@ O que mudou em relação à Versão 1, em resumo:
 
 ## Versão 1
 
-- Período: aceita no cadastro ou no app de 05/11/2026 até o dia anterior à vigência da Versão 2.
+- Período: valeu de 05/11/2026 até o dia anterior à vigência da Versão 2. No cadastro, foi aceita até o dia anterior ao aviso da Versão 2.
 - Era a versão inicial, preliminar, mostrada no cadastro enquanto a revisão dos textos não terminava. Ela já previa a assinatura mensal, o teste grátis de 14 dias e os direitos de cancelamento e de arrependimento. Não há versões anteriores a ela.
