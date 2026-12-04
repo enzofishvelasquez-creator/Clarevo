@@ -151,7 +151,7 @@ begin
   assert (select pg_get_constraintdef(oid) from pg_constraint where conname = 'chat_messages_outcome_check') like '%''sem_negocio''%', 'o resultado novo';
   assert position('familia:c:' in pg_get_functiondef('public.clarevo_own_business_locked(uuid)'::regprocedure)) > 0, 'a trava de end_business';
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 130, 'funções do app: 130, como antes';
+           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 131, 'funções do app: 130, como antes (131 com log_app_access, da 0052)';
   assert (select count(*) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m
            where c.conname = 'record_operations_action_check') = 105, 'ações de record_operations: 105, como antes';
 end $$;

@@ -78,6 +78,12 @@ export interface Access {
    * com o banco de antes da 0047 (a tela então não diz o período).
    */
   period?: BillingPeriod | null;
+  /**
+   * O início da cobrança, em ISO 8601, para quem já tinha conta nesse dia e está no teste grátis contado a partir dele (A11, D-138, migração
+   * 0053). Ausente nas outras situações, para quem se cadastrou depois do início e com o banco de antes da 0053. Só para o aviso do início da
+   * cobrança (`billingStartNotice`).
+   */
+  billingFrom?: string;
 }
 
 const STATUSES: readonly AccessStatus[] = ['assinatura', 'beneficio', 'cortesia', 'familia', 'pre_lancamento', 'teste', 'leitura'];
@@ -114,7 +120,9 @@ export function parseAccess(raw: unknown): Access {
   const provider = typeof r.provider === 'string' && (PROVIDERS as readonly string[]).includes(r.provider) ? (r.provider as AccessProvider) : null;
   // O período só vale para a assinatura (o banco o devolve nulo nas outras situações).
   const period = status === 'assinatura' ? parseBillingPeriod(r.period) : null;
-  return { status: status as AccessStatus, plan, until, canWrite: r.can_write, provider, period };
+  // O início da cobrança só vale no teste (a 0053 só o manda lá); fora do formato, é como se não viesse.
+  const billingFrom = status === 'teste' && typeof r.billing_from === 'string' && !Number.isNaN(Date.parse(r.billing_from)) ? r.billing_from : null;
+  return { status: status as AccessStatus, plan, until, canWrite: r.can_write, provider, period, ...(billingFrom ? { billingFrom } : {}) };
 }
 
 /** O período da assinatura em vigor; sem ele (banco de antes da 0047 ou outra situação), mensal. */
@@ -302,6 +310,11 @@ export const ACCESS_TEXT = {
   notOpenYet: 'Assinatura em breve. Por enquanto, o acesso é completo e nada é cobrado.',
   notOpenYetShort: 'Assinatura em breve.',
   /**
+   * Na web, no lugar dos botões de assinar, quando o app foi publicado sem o endereço do site (A7, D-138, `webPurchaseArea`): sem ele, a
+   * tela de compra ficaria sem os links dos Termos de uso e da Política de privacidade. Calma, sem culpar a pessoa e sem prazo.
+   */
+  webUnavailable: 'A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde.',
+  /**
    * Na demonstração, no lugar de como pagar e dos botões (revisão de 26/11/2026, diretriz 3.1.1 da App Store: o app das lojas abre a
    * demonstração da web, que não pode levar a um pagamento fora da loja).
    */
@@ -341,6 +354,29 @@ export function storePurchaseOffered({
   storeApps = STORE_APPS,
 }: { subscribeOpen?: boolean; storeTest?: boolean; storeApps?: boolean } = {}): boolean {
   return storeApps && (subscribeOpen || storeTest);
+}
+
+/**
+ * A compra na web na tela dos planos (D-084; A7, D-138). `botoes`: os botões de assinar (cartão e Pix) com o resumo do contrato, que leva os
+ * links dos Termos de uso e da Política de privacidade (Decreto 7.962/2013, art. 4º); `sem_site`: o app foi publicado sem o endereço do
+ * site (`EXPO_PUBLIC_SITE_URL`), então nada de botão, e no lugar a frase calma `ACCESS_TEXT.webUnavailable`; nulo quando a compra não é
+ * oferecida (fechada sem o teste da equipe, ou `eligible` falso: fora da web, na demonstração, quem não pode assinar ou logo depois de
+ * pagar). `site`: o endereço do site (no roteiro de telas, o do roteiro). O padrão de `subscribeOpen` é o interruptor; os testes passam os
+ * dois estados.
+ */
+export function webPurchaseArea({
+  subscribeOpen = SUBSCRIBE_OPEN,
+  webTest = false,
+  eligible,
+  site,
+}: {
+  subscribeOpen?: boolean;
+  webTest?: boolean;
+  eligible: boolean;
+  site: string | null;
+}): 'botoes' | 'sem_site' | null {
+  if (!eligible || !(subscribeOpen || webTest)) return null;
+  return site ? 'botoes' : 'sem_site';
 }
 
 /**

@@ -6,7 +6,7 @@ import type { WebWithdrawalResult, WebWithdrawalState } from './assinatura-web/d
 import type { StoreForget, StoreSync } from './assinatura-lojas/app';
 import { FULL_ACCESS, type Access } from './plano';
 import type { BillingPeriod, PlanKind } from './plano-precos';
-import { LEGAL_VERSION, type LegalAcceptance } from './aceite';
+import { LEGAL_LATEST_VERSION, LEGAL_VERSION, type LegalAcceptance } from './aceite';
 import { addMonths, addYearsClamped, dateInMonth, isValidIsoDate, isValidIsoMonth, monthOf, monthsBetween } from './dates';
 import type { Cents } from './money';
 import { MAX_RECORD_CENTS } from './money';
@@ -6017,7 +6017,8 @@ export class MemoryRepository implements RecordsRepository {
   private legalResult(): LegalAcceptance {
     const rows = this.legalRows();
     const version = rows.size ? Math.max(...rows.keys()) : null;
-    return { current: LEGAL_VERSION, version, acceptedAt: version === null ? null : rows.get(version)! };
+    // Como o banco (0055): `current` é a versão mais nova que existe; o app decide pela versão que pede.
+    return { current: LEGAL_LATEST_VERSION, version, acceptedAt: version === null ? null : rows.get(version)! };
   }
 
   async getLegalAcceptance(): Promise<LegalAcceptance> {
@@ -6027,11 +6028,21 @@ export class MemoryRepository implements RecordsRepository {
   async acceptLegalTerms(key: string, version: number): Promise<LegalAcceptance> {
     return this.read(() => {
       if (!key) throw new RepoError('chave_reutilizada');
-      if (version !== LEGAL_VERSION) throw new RepoError('versao_invalida');
+      if (!Number.isInteger(version) || version < 1 || version > LEGAL_LATEST_VERSION) throw new RepoError('versao_invalida');
       const rows = this.legalRows();
       if (!rows.has(version)) rows.set(version, this.stamp());
       return this.legalResult();
     });
+  }
+
+  /**
+   * Registro de acesso (A5): a demonstração nunca chama (`access-log.tsx`); aqui só conta as chamadas, para os testes e o roteiro de telas
+   * provarem isso. Nada é guardado.
+   */
+  accessLogCalls = 0;
+
+  async logAppAccess(): Promise<void> {
+    this.accessLogCalls += 1;
   }
 
   /**

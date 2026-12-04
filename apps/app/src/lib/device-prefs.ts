@@ -14,6 +14,7 @@ import {
   parseMeiReminderChoices,
   type MeiReminderChoices,
   isBudgetNoticeKey,
+  isBillingNoticeKey,
   isDepositReminderDay,
   isRecurringDismissKey,
   RECURRING_DISMISS_KEEP,
@@ -181,6 +182,11 @@ export interface DevicePrefs {
    * máximo 200, as mais novas.
    */
   recurringDismissed: string[];
+  /**
+   * O aviso do início da cobrança no Resumo (A11, D-138) dispensado em "Entendi": a chave do aviso (`billingStartNotice`, a fase e o dia do
+   * início da cobrança). Com outro dia, o aviso volta. Só neste aparelho; nada vai para o servidor.
+   */
+  billingNoticeDismissed: string | null;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -216,6 +222,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   investmentMainValue: DEFAULT_INVESTMENT_MAIN_VALUE,
   summaryShortcuts: {},
   recurringDismissed: [],
+  billingNoticeDismissed: null,
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -267,6 +274,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       investmentMainValue: isInvestmentMainValue(v.investmentMainValue) ? v.investmentMainValue : DEFAULT_INVESTMENT_MAIN_VALUE,
       summaryShortcuts: parseSummaryShortcutChoices(v.summaryShortcuts),
       recurringDismissed: Array.isArray(v.recurringDismissed) ? v.recurringDismissed.filter(isRecurringDismissKey).slice(-RECURRING_DISMISS_KEEP) : [],
+      billingNoticeDismissed: isBillingNoticeKey(v.billingNoticeDismissed) ? v.billingNoticeDismissed : null,
     };
   } catch {
     return DEFAULT_PREFS;

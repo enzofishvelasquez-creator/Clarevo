@@ -13,6 +13,7 @@ import { Appearance, Platform, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AccessLog } from '@/components/access-log';
 import { DeviceFeatures } from '@/components/device-features';
 import { DesktopNav } from '@/components/desktop-nav';
 import { FormPanel, NavScrim, isPanelPath, isPanelRoute } from '@/components/form-panel';
@@ -470,6 +471,8 @@ function Navigation() {
       </View>
       {/* Lembretes, ocultar valores e biometria ao abrir (A2). */}
       <DeviceFeatures />
+      {/* Registro de acesso do Marco Civil (A5): na web, em silêncio, ao abrir e ao voltar para o app. */}
+      <AccessLog />
       {Platform.OS !== 'web' ? <StoreWarmup /> : null}
     </SpaceStatusContext>
   );

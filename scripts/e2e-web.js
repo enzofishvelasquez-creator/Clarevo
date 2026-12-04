@@ -15872,6 +15872,152 @@ setInterval(async () => {
   }
 
   // ==================================================================================================================
+  // O aceite da Versão 2 dos termos e da política (A10, D-138) e a trava da compra sem o endereço do site (A7), em contextos à parte.
+  // Com a marca do roteiro `__clarevoTesteAceite` (apps/app/src/lib/capture.ts), a demonstração pede o aceite da Versão 2 como uma conta com
+  // a Versão 1 aceita o verá no dia em que o interruptor `LEGAL_VERSION_2_ON` for ligado: o texto, os links dos dois textos e do que mudou
+  // (abrem o endereço do site; o roteiro só anota), "Aceitar e continuar" e "Sair da conta". Sem a marca, a demonstração nunca mostra o
+  // aceite. Com `__clarevoTesteCompra = 'sem-site'`, a tela Assinatura com `?assinar=teste` fica como num app publicado sem
+  // EXPO_PUBLIC_SITE_URL: nenhum botão de assinar ou pagar e a frase calma no lugar. A demonstração nunca pede o registro de acesso (A5).
+  // Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const SITE = 'https://clarevo.app.br';
+    const V2 = 'Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.';
+    const SEM_SITE = 'A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde.';
+    const lcNovo = async (marcas) => {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      await ctx.addInitScript((m) => {
+        Object.assign(window, m);
+        window.__abertas = [];
+        window.open = (u) => { window.__abertas.push(String(u)); return null; };
+        // Só para o roteiro: o repositório da demonstração (em memória) e o QueryClient, para ler o aceite guardado e as chamadas do registro
+        // de acesso e para simular uma conta antiga no teste que conta do início da cobrança (A11).
+        const find = () => {
+          const root = document.getElementById('root');
+          const key = root && Object.keys(root).find((k) => k.startsWith('__reactContainer$'));
+          const stack = key ? [root[key].stateNode.current] : [];
+          let session = null;
+          let client = null;
+          while (stack.length > 0 && !(session && client)) {
+            const f = stack.pop();
+            const props = f.memoizedProps;
+            if (props && typeof props === 'object') {
+              const v = props.value;
+              if (!session && v && typeof v === 'object' && 'repo' in v && 'auth' in v && 'user' in v) session = v;
+              if (!client && props.client && typeof props.client.invalidateQueries === 'function') client = props.client;
+            }
+            if (f.sibling) stack.push(f.sibling);
+            if (f.child) stack.push(f.child);
+          }
+          return { session, client };
+        };
+        window.__lc = {
+          aceite: async () => { const r = await find().session.auth.demoRepo; return (await r.getLegalAcceptance()).version; },
+          acessos: async () => (await find().session.auth.demoRepo).accessLogCalls,
+          // O teste grátis da demonstração passa a contar do início da cobrança (o dia da demonstração), como o de uma conta antiga.
+          contaAntiga: async () => {
+            const { session, client } = find();
+            const repo = await session.auth.demoRepo;
+            const a = await repo.getMyAccess();
+            const inicio = new Date(Date.parse(a.until) - 14 * 86400000).toISOString();
+            repo.getMyAccess = async () => ({ ...a, billingFrom: inicio });
+            await client.invalidateQueries();
+          },
+        };
+      }, marcas);
+      const fora = [];
+      await ctx.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (u.hostname === 'localhost' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+        fora.push(r.request().url());
+        return r.abort();
+      });
+      const pg = await ctx.newPage();
+      const erros = [];
+      pg.on('pageerror', (e) => erros.push(e.message));
+      const gravacoes = [];
+      pg.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && gravacoes.push(`${r.method()} ${r.url()}`));
+      return { ctx, pg, fora, erros, gravacoes };
+    };
+    const lcWait = (pg, t, timeout = 15000) => pg.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
+    const lcBody = async (pg) => (await pg.locator('body').innerText()).replace(/ /g, ' ');
+    const lcCount = (pg, role, name) => pg.getByRole(role, { name, exact: typeof name === 'string' }).filter({ visible: true }).count();
+    const lcOpen = async (pg, endereco, espera) => {
+      await pg.goto(`http://localhost:${PORT}${endereco}`);
+      await lcWait(pg, 'Cuidar da vida financeira');
+      await pg.getByRole('button', { name: 'Ver a demonstração', exact: true }).filter({ visible: true }).first().click();
+      await lcWait(pg, espera);
+      await pg.waitForTimeout(700);
+    };
+    const lcNada = (c) => JSON.stringify({ fora: c.fora.slice(0, 3), gravacoes: c.gravacoes.slice(0, 3), erros: c.erros.slice(0, 3) });
+
+    // 1. Com a marca do roteiro: o aceite da Versão 2 por cima do app, com os dois textos, o que mudou e as duas saídas.
+    let c = await lcNovo({ __clarevoTesteAceite: SITE });
+    try {
+      await lcOpen(c.pg, '/', V2);
+      let t = await lcBody(c.pg);
+      const dialogo = c.pg.getByRole('dialog', { name: 'Termos de uso e política de privacidade' }).filter({ visible: true });
+      ok('Aceite da Versão 2 (A10, D-138): quem aceitou a Versão 1 vê, por cima do app, "Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.", os links dos dois textos e do que mudou, "Aceitar e continuar" e "Sair da conta"',
+        (await dialogo.count()) === 1 && t.includes(V2) && !t.includes('18 anos ou mais') &&
+          (await lcCount(c.pg, 'button', 'Ler os termos de uso')) === 1 && (await lcCount(c.pg, 'button', 'Ler a política de privacidade')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Ver o que mudou')) === 1 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Sair da conta')) === 1 && t.includes('Se não concordar, você pode exportar os seus dados e excluir a conta.') &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 900));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/626_aceite_versao_2.png`, fullPage: true });
+      for (const nome of ['Ler os termos de uso', 'Ler a política de privacidade', 'Ver o que mudou']) {
+        await c.pg.getByRole('button', { name: nome, exact: true }).filter({ visible: true }).first().click(); await c.pg.waitForTimeout(300);
+      }
+      const abertas = await c.pg.evaluate(() => window.__abertas);
+      ok('Aceite da Versão 2 (A10): os links abrem os termos, a política e a página de versões do site (o roteiro só anota o endereço)',
+        JSON.stringify(abertas) === JSON.stringify([`${SITE}/termos.html`, `${SITE}/privacidade.html`, `${SITE}/versoes.html`]), JSON.stringify(abertas));
+      await c.pg.getByRole('button', { name: 'Aceitar e continuar', exact: true }).filter({ visible: true }).first().click();
+      for (const end = Date.now() + 5000; Date.now() < end && (await lcBody(c.pg)).includes(V2);) await c.pg.waitForTimeout(100);
+      t = await lcBody(c.pg);
+      ok('Aceite da Versão 2 (A10): "Aceitar e continuar" guarda a Versão 2 e o aviso sai da frente',
+        !t.includes(V2) && (await dialogo.count()) === 0 && (await c.pg.evaluate(() => window.__lc.aceite())) === 2, t.slice(0, 600));
+      // O aviso do início da cobrança (A11) no Resumo, para a conta antiga no teste que conta do início: calmo, com "Entendi".
+      await c.pg.evaluate(() => window.__lc.contaAntiga());
+      await lcWait(c.pg, 'o Clarevo é pago. Como você já usava'); await c.pg.waitForTimeout(500);
+      t = await lcBody(c.pg);
+      const aviso = /Desde (\d{2}\/\d{2}\/\d{4}), o Clarevo é pago\. Como você já usava, ganhou 14 dias grátis a contar dessa data: o seu teste grátis termina em (\d{2}\/\d{2}\/\d{4})\. Depois, sem assinatura, a conta fica só para ver e exportar, com os seus dados guardados\. Nada é cobrado sem você assinar\./.exec(t);
+      const entendi = c.pg.getByRole('button', { name: 'Entendi, ocultar este aviso', exact: true }).filter({ visible: true });
+      ok('Início da cobrança (A11, D-138): no Resumo, para quem já tinha conta, "Desde <dia>, o Clarevo é pago. Como você já usava, ganhou 14 dias grátis a contar dessa data: o seu teste grátis termina em <dia>. ..." com "Ver a assinatura" e "Entendi", sem o aviso do fim do teste',
+        aviso !== null && (await entendi.count()) === 1 && (await lcCount(c.pg, 'button', 'Ver a assinatura')) >= 1 && !/O seu teste grátis termina (hoje|amanhã|em \d+ dias\.)/.test(t), t.slice(0, 900));
+      await c.pg.waitForTimeout(300); await c.pg.screenshot({ path: `${OUT}/628_resumo_inicio_da_cobranca.png`, fullPage: true });
+      await entendi.first().click();
+      for (const end = Date.now() + 5000; Date.now() < end && (await lcBody(c.pg)).includes('o Clarevo é pago. Como você já usava');) await c.pg.waitForTimeout(100);
+      ok('Início da cobrança (A11): "Entendi" oculta o aviso',
+        !(await lcBody(c.pg)).includes('o Clarevo é pago. Como você já usava') && (await entendi.count()) === 0);
+      ok('Aceite da Versão 2 (A10) e registro de acesso (A5): na demonstração, nenhuma chamada do registro de acesso, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.acessos())) === 0 && c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 2. Sem a marca do aceite (e com a do roteiro da compra sem o endereço do site): nenhum aceite na demonstração, e a compra travada.
+    c = await lcNovo({ __clarevoTesteCompra: 'sem-site' });
+    try {
+      await lcOpen(c.pg, '/conta/assinatura?assinar=teste', SEM_SITE);
+      await c.pg.waitForTimeout(800);
+      const t = await lcBody(c.pg);
+      ok('Demonstração (A10): sem a marca do roteiro, o aceite nunca aparece, nem com a Versão 1 guardada',
+        !t.includes(V2) && !t.includes('confirme que concorda') && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 600));
+      ok('Compra na web sem o endereço do site (A7, D-138): com "?assinar=teste", nenhum botão de assinar ou pagar, nenhum link dos Termos, e no lugar "A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde."',
+        t.includes(SEM_SITE) && (await lcCount(c.pg, 'button', /^(Assinar|Pagar)/)) === 0 && (await lcCount(c.pg, 'button', 'Termos de uso')) === 0 &&
+          !t.includes('Assinatura em breve') && !t.includes('Ou pague um mês por vez') && t.includes('R$ 29,90'), t.slice(0, 1400));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/627_assinatura_sem_endereco_do_site.png`, fullPage: true });
+      // A aba volta a ficar visível: na demonstração, o registro de acesso continua sem chamada.
+      await c.pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await c.pg.waitForTimeout(300);
+      ok('Compra sem o endereço do site (A7) e registro de acesso (A5): nenhuma chamada do registro na demonstração, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.acessos())) === 0 && c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+  }
+
+  // ==================================================================================================================
   // Gasto e recebimento (D-107, retorno de 17/11/2026): "O que este gasto pagou?" liga o gasto à conta a pagar, à parcela ou à fatura
   // que ele pagou (sem outro gasto: a conta sai de Ainda a pagar e nada conta duas vezes); subcategorias por categoria (com "Outra" e as
   // próprias guardadas no aparelho), no detalhe, na lista e na composição; trocar entre gasto e recebimento ao editar, também no
