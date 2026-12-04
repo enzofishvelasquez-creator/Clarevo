@@ -1096,8 +1096,10 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `No fim do Resumo, de Contas a pagar e de outras telas, toque em ${q('Quem vê estes dados?')}.`,
       'Veja o nome e a permissão de cada pessoa com acesso. Em Pessoal, só você vê, anota, edita e exclui, entre as pessoas do app. Na Família, aparecem as pessoas e o papel de cada uma.',
-      'A empresa que oferece o Clarevo como benefício administra só o seu acesso ao plano, não os seus registros.',
-      'Gastos fixos, renda de referência, metas, simulações e a revisão dos últimos meses também ficam só no seu Pessoal, sem nenhuma outra pessoa do app ver. A equipe do Clarevo não olha os seus dados no dia a dia e só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+      'A empresa que oferece o Clarevo como benefício administra só o seu acesso ao plano, não os seus registros. Gastos fixos, renda de referência, metas, simulações e a revisão dos últimos meses também ficam só no seu Pessoal, sem nenhuma outra pessoa do app ver.',
+      // A frase da equipe é a de "Quem vê estes dados?" na Política de Privacidade da Versão 2 (seção 7, D-138): as quatro situações e o
+      // mínimo necessário. Na junção com a branch principal, vira `LEGAL_TEXT.whoSees.team` (legal.ts, commit 8c8a045).
+      'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.',
       'Mais abaixo, a explicação da exclusão da conta: o Pessoal é apagado de verdade, e o que foi anotado na Família continua como "Pessoa que saiu".',
       `Para uma resposta mais completa, toque em ${q('A empresa vê meus gastos?')}.`,
     ],

@@ -2044,6 +2044,13 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(mensagem).toContain('Ao desligar, o vínculo é apagado na hora.');
     // A regra vigente do site: nada de preço, "grátis", "14 dias" nem convite a assinar ou cadastrar.
     expect(h).not.toMatch(/R\$\s?\d|gr[áa]tis|14 dias|teste gratuito|assine|cadastre-se|por m[êe]s/i);
+    // Dados técnicos (D-138, Política da Versão 2, seção 3.5): o registro de acesso do Marco Civil, numa frase só, com o que guarda, de
+    // quanto em quanto tempo, para quê e por quanto tempo, também depois da exclusão.
+    const tecnicos = cartao('Dados técnicos');
+    expect(tecnicos).toContain('Quando você exclui a conta, o rastro técnico dela é apagado junto.');
+    expect(tecnicos).toContain(
+      'Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado.',
+    );
     expect(guardamos.match(/<article class="cartao">/g)).toHaveLength(8);
   });
 

@@ -172,7 +172,9 @@ describe('catálogo do guia (D-049)', () => {
       expect(e.steps.length, e.id).toBeLessThanOrEqual(6);
       for (const step of e.steps) {
         expect(step.trim(), e.id).not.toBe('');
-        expect(step.length, `${e.id}: ${step}`).toBeLessThanOrEqual(330);
+        // D-138: a frase da equipe em "Quem vê estes dados" é a da Política (seção 7) inteira, com 331 caracteres, igual à da tela; as outras
+        // seguem curtas.
+        expect(step.length, `${e.id}: ${step}`).toBeLessThanOrEqual(step.startsWith('A equipe do Clarevo não olha os seus dados no dia a dia.') ? 340 : 330);
       }
       expect(e.screenName.trim(), e.id).not.toBe('');
       expect(e.href.startsWith('/'), e.id).toBe(true);
@@ -580,5 +582,16 @@ describe('tour do app (D-049(2)), sob pedido desde o estudo de 25/11/2026', () =
     expect(GUIDE_TEXT.tourAgain).toBe('Ver o tour do app');
     expect(guideEntry('ajuda')!.steps.join(' ')).toContain('Ver o tour do app');
     expect(guideEntry('ajuda')!.purpose).not.toContain('primeira entrada');
+  });
+});
+
+describe('D-138: a equipe do Clarevo no guia, como a Política de Privacidade da Versão 2 (seção 7)', () => {
+  it('"Quem vê estes dados" diz o mínimo necessário e as quatro situações em que a equipe acessa', () => {
+    const steps = guideEntry('quem-ve')!.steps.join(' ');
+    // A mesma frase de `LEGAL_TEXT.whoSees.team` na branch principal (legal.ts, commit 8c8a045); na junção, o guia passa a usar a constante.
+    expect(steps).toContain(
+      'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.',
+    );
+    expect(steps).not.toContain('só acessa quando a lei exigir');
   });
 });
