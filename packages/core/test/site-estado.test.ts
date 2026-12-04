@@ -249,10 +249,24 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
           }
           const destino = estado === 'lançado' ? URL_CRIAR_CONTA : nome === 'index.html' ? '#planos' : nome.includes('/') ? '../planos' : 'planos';
           expect(b[0], `${nome} (${estado})`).toEqual(['botao-principal', destino, 'Assine aqui']);
-          // A segunda, quando há: Conheça o app ou Use no navegador, nunca a demonstração.
-          if (b[1]) expect(['Conheça o app', 'Use no navegador'], `${nome} (${estado})`).toContain(b[1][2]);
+          // A segunda, quando há: Conheça o app, Use no navegador ou, na capa do início sem loja com endereço (D-137), Usar no celular;
+          // nunca a demonstração.
+          if (b[1]) expect(['Conheça o app', 'Use no navegador', 'Usar no celular'], `${nome} (${estado})`).toContain(b[1][2]);
         }
       }
+    }
+    // D-137 (03/12/2026): a capa do início sem loja com endereço (D-136, antes do lançamento) tem "Usar no celular", para "Use como app no
+    // celular" de Use no navegador, e a linha "sem baixar app"; com loja publicada, volta "Conheça o app", sem a linha, e com os selos.
+    // As outras páginas ficam com as chamadas de antes.
+    const capaDoInicio = (g: Gerado) => /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(texto(g, 'index.html'))![0];
+    expect(chamadasDe(pre, 'index.html')[0]).toEqual([['botao-principal', '#planos', 'Assine aqui'], ['botao-suave', 'web#como-app', 'Usar no celular']]);
+    expect(chamadasDe(lancado, 'index.html')[0]).toEqual([['botao-principal', URL_CRIAR_CONTA, 'Assine aqui'], ['botao-suave', 'app/', 'Conheça o app']]);
+    expect(capaDoInicio(pre)).toContain('<p class="sem-baixar">Funciona no navegador do celular e do computador, sem baixar app.</p>');
+    expect(capaDoInicio(lancado)).not.toMatch(/sem-baixar|sem baixar app|Usar no celular/);
+    expect(capaDoInicio(lancado)).toContain('class="selo-loja"');
+    for (const g of [pre, lancado]) {
+      for (const nome of PAGINAS_COM_CHAMADAS.filter((n) => n !== 'index.html')) expect(texto(g, nome), nome).not.toMatch(/Usar no celular|sem-baixar/);
+      expect(texto(g, 'web.html')).toContain('<h2 id="como-app">Use como app no celular</h2>');
     }
     // A demonstração (dados fictícios), nos dois estados, só como link de texto discreto em O app e em Use no navegador.
     for (const g of [pre, lancado]) {
@@ -589,21 +603,29 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
         ['Offer', `Plano ${PLAN_NAME.familiar} anual`, '629.90', 'BRL'],
       ]);
     }
-    // As perguntas frequentes do início (D-128), iguais nos dois estados: seis perguntas, cada uma com a resposta.
+    // As perguntas frequentes do início (D-128), nos dois estados: nove perguntas desde a D-137 (eram seis), cada uma com a resposta, com
+    // "Como falo com o suporte?" no fim.
     for (const g of [pre, lancado]) {
       const faq = dadosEstruturados(texto(g, 'index.html')).find((d) => d['@type'] === 'FAQPage') as { mainEntity: { '@type': string; name: string; acceptedAnswer: { '@type': string; text: string } }[] } | undefined;
       expect(faq).toBeDefined();
-      expect(faq!.mainEntity.length).toBe(6);
+      expect(faq!.mainEntity.length).toBe(9);
       for (const q of faq!.mainEntity) expect([q['@type'], q.acceptedAnswer['@type'], q.acceptedAnswer.text.length > 40]).toEqual(['Question', 'Answer', true]);
-      expect(faq!.mainEntity.at(-1)!.name).toBe(`O que acontece depois dos ${TRIAL_DAYS} dias grátis?`);
+      expect(faq!.mainEntity.at(-2)!.name).toBe(`O que acontece depois dos ${TRIAL_DAYS} dias grátis?`);
+      expect(faq!.mainEntity.at(-1)!.name).toBe('Como falo com o suporte?');
     }
-    // Iguais nos dois estados, fora o cancelamento (D-136): sem loja com endereço, só a tela Assinatura; com loja, também a loja.
+    // Iguais nos dois estados, fora o cancelamento (D-136) e "Preciso baixar algum app?" (D-137): sem loja com endereço, só a tela Assinatura
+    // e a versão web na tela inicial; com loja, também a loja e o app de cada loja com endereço.
     type Faq = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
     const faqPre = dadosEstruturados(texto(pre, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
     const faqLancado = dadosEstruturados(texto(lancado, 'index.html')).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
-    expect(faqPre.mainEntity.slice(1)).toEqual(faqLancado.mainEntity.slice(1));
+    const fora = (f: Faq) => f.mainEntity.filter((q) => !['Posso cancelar quando quiser?', 'Preciso baixar algum app?'].includes(q.name));
+    expect(fora(faqPre).length).toBe(7);
+    expect(fora(faqPre)).toEqual(fora(faqLancado));
     expect(faqPre.mainEntity[0]!.acceptedAnswer.text).toBe('Sim. A assinatura no cartão se cancela na tela Assinatura do app. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.');
     expect(faqLancado.mainEntity[0]!.acceptedAnswer.text).toContain('e a das lojas, na App Store ou no Google Play.');
+    expect(faqPre.mainEntity[2]).toEqual({ '@type': 'Question', name: 'Preciso baixar algum app?', acceptedAnswer: { '@type': 'Answer', text: 'Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.' } });
+    // O site lançado deste teste tem só a App Store com endereço: só o app para iPhone, nada do Google Play.
+    expect(faqLancado.mainEntity[2]!.acceptedAnswer.text).toBe('Não é preciso. O Clarevo funciona no navegador do celular e do computador, com a mesma conta. Se preferir, também há o app para iPhone, na App Store.');
   });
 
   it('robots.txt e a política de segurança (_headers) não mudam com o estado; com indexar (D-131), o site entra na busca e as páginas com marcador pendente ficam de fora', () => {

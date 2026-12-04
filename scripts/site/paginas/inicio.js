@@ -4,14 +4,15 @@
  * 26/11/2026 (D-128, pedido do Enzo), a capa ficou mais leve e a página ganhou dois blocos antes da chamada final:
  *   1. a capa: o título "Cuidar da vida financeira faz parte de cuidar de você." (de novo a frase da marca, sem a assinatura pequena acima;
  *      revisão da D-126), o benefício concreto como primeira frase do subtítulo, as duas chamadas ("Assine aqui" e "Conheça o app", pelo
- *      estado do produto, `estado.js`), a linha curta do teste, a faixa de confiança e o vídeo do Resumo;
+ *      estado do produto, `estado.js`; sem loja com endereço, desde a D-137, "Usar no celular"), a linha curta do teste (sem loja, com "sem
+ *      baixar app" embaixo, D-137), a faixa de confiança e o vídeo do Resumo;
  *   2. as três portas: pessoas e famílias, quem trabalha por conta e MEI (`mei.html`) e empresas (`empresas/index.html`);
- *   3. como funciona, em três passos, com o vídeo da fatura por print;
+ *   3. como funciona, em três passos, com o vídeo da fatura por print e, no primeiro passo, o exemplo de conversa pelo Telegram (D-137);
  *   4. "Você decide o que entra": a privacidade e o modelo de negócio;
- *   5. os planos, com os textos do núcleo, a fita "Em breve" em cada cartão antes do lançamento e uma linha só com o teste, o cancelamento e o
- *      "só ver e exportar";
+ *   5. os planos, com os textos do núcleo, a escolha "Mensal" ou "Anual" (D-137), a fita "Em breve" em cada cartão antes do lançamento e uma
+ *      linha só com o teste, o cancelamento e o "só ver e exportar";
  *   6. "Use no navegador ou no celular" (D-128): a mesma conta na web e no celular, com o link para `web.html`;
- *   7. "Perguntas frequentes" (D-128): seis perguntas recolhidas, com os dados estruturados FAQPage;
+ *   7. "Perguntas frequentes" (D-128): nove perguntas recolhidas desde a D-137 (eram seis), com os dados estruturados FAQPage;
  *   8. a chamada final.
  * O que saiu em 25/11/2026 foi para as páginas próprias: "Seus dados" e "A empresa nunca vê suas finanças" estão em Segurança e privacidade
  * e em Para empresas; "Indicadores de hoje" é o painel de `indicadores/index.html`; "Bem-estar financeiro, com apoio prático" virou "Por que
@@ -23,8 +24,8 @@ const { montarPagina, marcadoresEmHtml, bloco, faixaDeConfianca, dominioDe, icon
 const { catalogo } = require('../catalogo');
 const { valorDe } = require('../texto');
 const { celularComVideo, telaLargaComVideo, SCRIPT_DOS_VIDEOS } = require('../videos');
-const { PAGINA_DO_PLANO, dadosDoApp, linhaDoAnual, linhaDosPlanos, pessoasNaFamilia } = require('./planos');
-const { chamadas, conviteAoCadastro, emBreveNoTitulo, estadoEmVigor, fitaEmBreve, linhaDaCapa, lojasPublicadas, noCelular, selosDasLojas, textoDoAcesso } = require('../estado');
+const { PAGINA_DO_PLANO, dadosDoApp, escolhaDoPeriodo, linhaDosPlanos, pessoasNaFamilia, precosDoCartao } = require('./planos');
+const { chamadas, conviteAoCadastro, emBreveNoTitulo, estadoEmVigor, fitaEmBreve, linhaDaCapa, lojasPublicadas, noCelular, selosDasLojas, semBaixarApp, textoDoAcesso } = require('../estado');
 
 const ARQUIVO = 'index.html';
 /**
@@ -56,7 +57,9 @@ const DESCRICAO_CURTA = 'Controle de gastos sem planilha: contas, cartões e gas
  * cobrado."; embaixo dos cartões, uma linha só (`linhaDosPlanos`). Desde a D-129, antes do lançamento, logo abaixo do título (é aqui que
  * "Assine aqui" da capa chega), à vista, a linha de que a assinatura abre em breve; desde 27/11/2026 (decisão do Enzo, jornada de compra,
  * pergunta 1), com uma ação de verdade ao lado: "Criar conta grátis" e "A assinatura abre em breve. Por enquanto, o acesso é completo e
- * nada é cobrado." (`conviteAoCadastro`; até então, só a linha, e a seção era um beco sem saída). `u` monta o caminho relativo.
+ * nada é cobrado." (`conviteAoCadastro`; até então, só a linha, e a seção era um beco sem saída). Desde 03/12/2026 (D-137), a escolha
+ * "Mensal" ou "Anual" logo antes dos cartões, só CSS (`escolhaDoPeriodo` e `precosDoCartao`, em `paginas/planos.js`), com o mensal marcado.
+ * `u` monta o caminho relativo.
  */
 function conteudoPlanos(PLANOS, u, estado = estadoEmVigor()) {
   const fita = fitaEmBreve(estado);
@@ -65,8 +68,7 @@ function conteudoPlanos(PLANOS, u, estado = estadoEmVigor()) {
     .map(
       (p) => `<article class="cartao plano plano-link${fita ? ' com-fita' : ''}">
 ${fita ? `${fita}\n` : ''}<h3>${esc(PLANOS.nome[p.plan])}${emBreveNoTitulo(estado)}</h3>
-<p class="preco"><span class="preco-valor">${esc(PLANOS.preco(p.plan))}</span>${esc(PLANOS.porMes)}</p>
-${linhaDoAnual(p.plan)}
+${precosDoCartao(p.plan)}
 <p>${esc(p.who)}</p>
 <p class="ver-plano"><a href="${u(PAGINA_DO_PLANO[p.plan])}">Ver o que o plano ${esc(PLANOS.nome[p.plan])} inclui</a></p>
 </article>`,
@@ -74,7 +76,8 @@ ${linhaDoAnual(p.plan)}
     .join('\n');
   return `<h2 id="planos">${esc(PLANOS.texto.plansTitle)}</h2>
 <p class="lead-bloco">${esc(PLANOS.texto.plansNote.split('. ')[0])}. O que muda é para quem é a assinatura.</p>
-${convite ? `${convite}\n` : ''}<div class="grade">
+${convite ? `${convite}\n` : ''}${escolhaDoPeriodo()}
+<div class="grade">
 ${cartoes}
 </div>
 ${linhaDosPlanos(u)}
@@ -121,33 +124,112 @@ ${telaLargaComVideo('computador-resumo', { videos, img }, ARQUIVO, { classe: 'so
 /**
  * As perguntas frequentes da página inicial (D-128): respostas curtas e verdadeiras, conferidas no app (`plano.ts`, o guia de uso, D-055,
  * D-056, D-083, D-113 e Segurança), sem prometer recurso futuro. Texto fixo e sem marcação, escrito aqui: entra na página e nos dados
- * estruturados (FAQPage) igual.
+ * estruturados (FAQPage) igual. Por isso nenhum marcador (como `[E-MAIL DE SUPORTE]`): os dados estruturados levam o texto como está, sem
+ * trocar o marcador pelo valor. `links` (D-137): trechos da resposta que, só na página, viram link para outra página do site; os dados
+ * estruturados ficam com o texto, sem link.
+ *
+ * Desde 03/12/2026 (D-137, do estudo com Nubank, PicPay, Seox e Pierre), nove perguntas: "Preciso baixar algum app?" (sem loja com endereço,
+ * D-136, a versão web no navegador e na tela inicial; com loja, também o app de cada loja) e "Funciona com o meu banco e o meu cartão?", em
+ * volta da pergunta do banco, e "Como falo com o suporte?" no fim, sem o endereço (ele fica na página de Suporte) e sem prazo de resposta (nenhum
+ * documento do Clarevo tem um, `prazoDeResposta` em `config.js`).
  */
 function perguntasDoInicio(estado = estadoEmVigor()) {
   const { PLANOS } = catalogo();
+  const lojas = lojasPublicadas(estado);
   // D-136: sem loja com endereço, nada de "a das lojas": toda assinatura é na web.
-  const cancelar = lojasPublicadas(estado).length
+  const cancelar = lojas.length
     ? 'Sim. A assinatura no cartão feita na web se cancela na tela Assinatura do app, e a das lojas, na App Store ou no Google Play. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.'
     : 'Sim. A assinatura no cartão se cancela na tela Assinatura do app. O acesso completo continua até o fim do período já pago, sem nova cobrança. O Pix não renova sozinho: basta não pagar o próximo período.';
+  // D-137: sem loja com endereço (D-136), só a versão web, que no celular vai para a tela inicial (`tela-inicial.ts`); com loja, como `noCelular`.
+  const baixar = lojas.length
+    ? `Não é preciso. O Clarevo funciona no navegador do celular e do computador, com a mesma conta. Se preferir, também há o app para ${lojas.map((l) => (l.id === 'appStore' ? 'iPhone, na App Store' : 'Android, no Google Play')).join(', e para ')}.`
+    : 'Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.';
   return [
     { id: 'cancelar', pergunta: 'Posso cancelar quando quiser?', resposta: cancelar },
     { id: 'quem-ve', pergunta: 'Quem vê os meus dados?', resposta: 'O seu Pessoal é só seu: ninguém mais no app vê, nem as pessoas da sua Família. Se a sua empresa oferece o Clarevo como benefício, ela vê convites, licenças, datas e contagens, nunca os seus valores, categorias ou metas.' },
+    { id: 'baixar', pergunta: 'Preciso baixar algum app?', resposta: baixar },
     { id: 'banco', pergunta: 'O Clarevo se conecta ao meu banco?', resposta: 'Não. O Clarevo não se conecta a bancos e não pede senha bancária. Você decide o que entra: anota no app, importa o extrato ou a fatura (arquivo ou print) ou manda por mensagem.' },
+    // A importação lê o arquivo ou o print de qualquer banco, por regras, sem marca de banco (`importar/textos.ts`); anotar e mandar por mensagem não dependem do banco.
+    { id: 'meu-banco', pergunta: 'Funciona com o meu banco e o meu cartão?', resposta: 'Sim, com qualquer banco e qualquer cartão. Você digita os gastos, importa o extrato ou a fatura em arquivo ou print, ou manda uma mensagem, e não precisa trocar de banco.' },
     { id: 'familia', pergunta: 'Como funciona o plano Família?', resposta: `Até ${pessoasNaFamilia()} pessoas na mesma assinatura, paga pela pessoa titular. A Família tem as contas da casa em comum, e o Pessoal de cada pessoa continua só dela.` },
     { id: 'mei', pergunta: 'Tenho MEI ou trabalho por conta. Serve para mim?', resposta: 'Sim. O Espaço Negócio vem nos dois planos, sem custo a mais: o dinheiro do negócio fica separado do Pessoal, com a retirada para o Pessoal, o A receber e o limite do MEI. O Clarevo não calcula imposto nem faz contabilidade.' },
     { id: 'depois', pergunta: `O que acontece depois dos ${PLANOS.diasDeTeste} dias grátis?`, resposta: 'Sem assinatura, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê e exporta tudo e pode excluir a conta, mas não anota nem muda nada. Nada é cobrado sem você assinar.' },
+    {
+      id: 'suporte',
+      pergunta: 'Como falo com o suporte?',
+      resposta: 'Por e-mail, no endereço que está na página de Suporte, e pela Ajuda, com o passo a passo de cada recurso do app.',
+      links: [['página de Suporte', 'suporte.html'], ['Ajuda', 'ajuda/index.html']],
+    },
   ];
 }
 
+/** A resposta em HTML, na página: o texto, com os trechos de `links` como link (`u` monta o caminho relativo). Recusa trecho que não está no texto. */
+function respostaEmHtml(q, u) {
+  let html = esc(q.resposta);
+  for (const [trecho, destino] of q.links || []) {
+    const t = esc(trecho);
+    if (!html.includes(t)) throw new Error(`a resposta de "${q.pergunta}" não tem o trecho "${trecho}" do link`);
+    html = html.replace(t, `<a href="${u(destino)}">${t}</a>`);
+  }
+  return html;
+}
+
 /** As perguntas recolhidas (`<details>`, sem JavaScript), no desenho das de Segurança. */
-function blocoDasPerguntas() {
+function blocoDasPerguntas(u) {
   return `<h2 id="perguntas">Perguntas frequentes</h2>
 <div class="duvidas">
 ${perguntasDoInicio().map((q) => `<details class="duvida" id="pergunta-${q.id}">
 <summary>${esc(q.pergunta)}</summary>
-<div class="duvida-corpo"><p>${esc(q.resposta)}</p></div>
+<div class="duvida-corpo"><p>${respostaEmHtml(q, u)}</p></div>
 </details>`).join('\n')}
 </div>`;
+}
+
+/**
+ * O exemplo de conversa pelo Telegram em "Como funciona" (D-137, 03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre), no primeiro
+ * passo, "Anote do jeito mais fácil": a mensagem "mercado 52,30" (o exemplo do próprio bot) e a resposta de verdade, feita pelo núcleo
+ * (`whatsappOutcomeReply`, canal `telegram`) para o que o banco devolve ao anotar: o resultado `anotado` no espaço Pessoal, com o que a leitura
+ * da mensagem acha (`readWhatsAppMessage`: Mercado, R$ 52,30, categoria Mercado) e a conta que todo espaço novo ganha ("Conta principal").
+ * A data é fixa, para a geração dar sempre o mesmo site; se a leitura mudar no núcleo, a geração para e avisa.
+ */
+const MENSAGEM_DE_EXEMPLO = 'mercado 52,30';
+const DIA_DO_EXEMPLO = '2026-11-10';
+function conversaDeExemplo() {
+  const { CONVERSA } = catalogo();
+  const lida = CONVERSA.lerMensagem(MENSAGEM_DE_EXEMPLO, DIA_DO_EXEMPLO);
+  const esperado = { type: 'anotar', kind: 'despesa', amountCents: 5230, occurredOn: DIA_DO_EXEMPLO, description: 'Mercado', category: 'Mercado', card: null };
+  for (const [chave, valor] of Object.entries(esperado)) {
+    if (lida[chave] !== valor) throw new Error(`o exemplo de conversa do início: o núcleo leu "${MENSAGEM_DE_EXEMPLO}" com ${chave} = ${JSON.stringify(lida[chave])}, e não ${JSON.stringify(valor)} (paginas/inicio.js)`);
+  }
+  const record = { kind: lida.kind, amount_cents: lida.amountCents, occurred_on: lida.occurredOn, description: lida.description, category: lida.category, account_name: CONVERSA.contaPadrao };
+  const resposta = CONVERSA.resposta({ result: 'anotado', space: { kind: 'pessoal', name: 'Pessoal' }, record, today: DIA_DO_EXEMPLO }, DIA_DO_EXEMPLO, 'telegram');
+  if (!resposta) throw new Error('o exemplo de conversa do início: o núcleo não respondeu ao resultado "anotado" (paginas/inicio.js)');
+  return { mensagem: MENSAGEM_DE_EXEMPLO, resposta };
+}
+
+/**
+ * A conversa em HTML: uma figura com a legenda, o texto das duas mensagens no DOM (com "Você:" e "Clarevo:" para o leitor de tela) e o
+ * "digitando" (três pontos, só desenho, `aria-hidden`), sem logotipo do Telegram (o balão de conversa do site). A animação é só CSS
+ * (`estilo.css`, `.conversa`): com o movimento reduzido, as duas mensagens aparecem juntas e paradas.
+ */
+const LEGENDA_DA_CONVERSA = 'Exemplo de conversa com o Clarevo no Telegram';
+function figuraDaConversa() {
+  const { mensagem, resposta } = conversaDeExemplo();
+  const blocos = resposta.split('\n\n').map((b) => b.split('\n').map(esc).join('<br>'));
+  const paragrafos = blocos.map((b, i) => `<p>${i === 0 ? '<span class="so-leitor">Clarevo: </span>' : ''}${b}</p>`).join('');
+  return `<figure class="conversa">
+<div class="conversa-tela">
+<p class="conversa-topo" aria-hidden="true"><span class="conversa-avatar">${icone('mensagem', 18, 2)}</span>Clarevo</p>
+<div class="conversa-mensagens">
+<p class="balao balao-pessoa"><span class="so-leitor">Você: </span>${esc(mensagem)}</p>
+<div class="conversa-resposta">
+<span class="balao balao-digitando" aria-hidden="true"><span></span><span></span><span></span></span>
+<div class="balao balao-clarevo">${paragrafos}</div>
+</div>
+</div>
+</div>
+<figcaption>${esc(LEGENDA_DA_CONVERSA)}</figcaption>
+</figure>`;
 }
 
 /** As mesmas perguntas como dados estruturados (FAQPage, D-128). */
@@ -163,14 +245,17 @@ function paginaInicial({ valores, img, videos, estado }) {
   const u = (d) => rel(ARQUIVO, d);
   const { PLANOS } = catalogo();
 
-  // D-128: o título sem frase pequena acima, o benefício no subtítulo e as chamadas "Assine aqui" e "Conheça o app".
+  // D-128: o título sem frase pequena acima, o benefício no subtítulo e as chamadas "Assine aqui" e "Conheça o app". Desde a D-137
+  // (03/12/2026), sem loja com endereço (D-136), a segunda chamada é "Usar no celular", para "Use como app no celular" de Use no navegador,
+  // e, embaixo da linha curta, "Funciona no navegador do celular e do computador, sem baixar app."; com loja, "Conheça o app" e os selos.
+  const semBaixar = semBaixarApp(estado);
   const capa = `<div class="capa-grade">
 <div>
 <h1>${esc(TITULO)}</h1>
 <p class="lead">${esc(SUBTEXTO)}</p>
-${chamadas(ARQUIVO, estado, { secundaria: 'app' })}
+${chamadas(ARQUIVO, estado, { secundaria: semBaixar ? 'celular' : 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
-${selosDasLojas(estado, { pequenos: true })}
+${semBaixar ? `<p class="sem-baixar">${esc(semBaixar)}</p>\n` : ''}${selosDasLojas(estado, { pequenos: true })}
 ${faixaDeConfianca(ARQUIVO)}
 </div>
 ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
@@ -186,8 +271,9 @@ ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
     { icone: 'empresa', titulo: 'Empresas', texto: 'O Clarevo como benefício para a equipe. A empresa acompanha convites e licenças e nunca vê as finanças de ninguém.', href: 'empresas/index.html', link: 'Ver o Clarevo para empresas' },
   ];
 
+  // D-137: o primeiro passo leva, embaixo do texto, o exemplo de conversa pelo Telegram (`figuraDaConversa`).
   const passos = [
-    { titulo: 'Anote do jeito mais fácil', texto: 'Uma mensagem no Telegram, a câmera na nota ou no boleto, o extrato e a fatura importados, ou poucos toques no app.' },
+    { titulo: 'Anote do jeito mais fácil', texto: 'Uma mensagem no Telegram, a câmera na nota ou no boleto, o extrato e a fatura importados, ou poucos toques no app.', depois: figuraDaConversa() },
     { titulo: 'Veja o mês', texto: 'O Resumo mostra o que entrou, o que saiu e o que ainda vence, com contas a pagar, cartões e metas no mesmo lugar.' },
     { titulo: 'Família e Negócio no mesmo app', texto: `No plano Família, até ${pessoasNaFamilia()} pessoas dividem as contas da casa. O Espaço Negócio vem nos dois planos. Cada espaço fica separado do outro.` },
   ];
@@ -205,7 +291,7 @@ ${portas.map((p) => porta(u, p)).join('\n')}
       `<h2 id="como-funciona">Como funciona</h2>
 <div class="passos-com-celular">
 <ol class="passos passos-lista">
-${passos.map((p) => `<li><h3>${esc(p.titulo)}</h3><p>${esc(p.texto)}</p></li>`).join('\n')}
+${passos.map((p) => `<li><h3>${esc(p.titulo)}</h3><p>${esc(p.texto)}</p>${p.depois ? `\n${p.depois}\n` : ''}</li>`).join('\n')}
 </ol>
 ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
 </div>
@@ -234,7 +320,7 @@ ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
     ),
     secao(conteudoPlanos(PLANOS, u, estado), 'planos'),
     secao(blocoNaWeb(u, img, videos, estado), 'na-web'),
-    secao(blocoDasPerguntas(), 'perguntas'),
+    secao(blocoDasPerguntas(u), 'perguntas'),
     secao(
       `<div class="chamada-final">
 <h2 id="comecar">Comece pelo seu mês</h2>
@@ -275,4 +361,4 @@ ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
   });
 }
 
-module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };
+module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, conversaDeExemplo, LEGENDA_DA_CONVERSA, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };

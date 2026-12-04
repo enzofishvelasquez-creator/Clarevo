@@ -6,7 +6,7 @@
  *
  * Desde 19/11/2026 (pedido do Enzo: o bloco do que o Clarevo não faz "não vende", "deixar isso mais oculto"), a parte visível começa pelo
  * que é prático e positivo: o essencial, quem vê os seus dados (os quatro cartões em 2 x 2, com a tela "Quem vê estes dados?" ao lado),
- * como protegemos e o que guardamos. No fim, em "Mais detalhes", quatro perguntas recolhidas (`<details>` fechado, como numa lista de
+ * como protegemos, como reconhecer um golpe (desde 03/12/2026, D-137, `blocoDeGolpes`) e o que guardamos. No fim, em "Mais detalhes", quatro perguntas recolhidas (`<details>` fechado, como numa lista de
  * perguntas, sem caixa), com o texto inteiro de antes: o que o Clarevo faz e não faz (D-115, que juntou "O que o Clarevo não é" da página
  * inicial e "O que o app não faz" de O app; também serve a quem revisa o app nas lojas), com o aviso de saúde; os dados que o Clarevo não
  * guarda (que espelham as seções 5 e 8 da política, palavra por palavra no parágrafo do ML Kit); este site; e como excluir a conta. Visível
@@ -27,6 +27,30 @@ const ARQUIVO = 'seguranca.html';
  * não faz", e na nota de ressalvas de Para empresas, depois de "Como funciona".
  */
 const AVISO_DE_SAUDE = 'O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.';
+
+/**
+ * Como reconhecer um golpe (D-137, 03/12/2026): o que o Clarevo nunca faz, em palavras simples, e o que fazer se alguém pedir em nome dele. O
+ * rodapé de todas as páginas tem uma linha com o link para cá (`#golpes`, `rodapeHtml` em `modelo.js`). Cada frase foi conferida:
+ *   - não há atendimento por telefone (os canais são o e-mail e a Ajuda, em Suporte e Sobre);
+ *   - o app não pede senha do banco nem código de SMS (o login é por e-mail e senha da conta, e a trava por biometria fica no aparelho, D-136),
+ *     e nos cartões guarda só o apelido e, se a pessoa quiser, os 4 últimos dígitos (D-037);
+ *   - a assinatura começa só na tela Assinatura do app, que abre a página de pagamento do serviço de pagamento, com cartão ou Pix
+ *     (`docs/39_ASAAS.md`, seção 1): o número do cartão e o Pix ficam nessa página, nunca numa mensagem, ligação ou e-mail do Clarevo;
+ *   - o bot do Telegram só responde: a função do servidor não tem o token do bot e não consegue mandar mensagem por iniciativa própria
+ *     (D-080, `docs/35_TELEGRAM.md`).
+ * Sem alarme: o mesmo desenho da lista do essencial, sem cor de alerta.
+ */
+function blocoDeGolpes() {
+  return `<h2 id="golpes">Como reconhecer um golpe</h2>
+<p class="lead-bloco">Alguém pode usar o nome do Clarevo para pedir dados ou dinheiro. Para você reconhecer, veja o que o Clarevo nunca faz.</p>
+<ul class="nao-e">
+<li>O Clarevo nunca liga para você.</li>
+<li>Nunca pede a senha do banco, um código recebido por SMS nem o número completo do cartão. Nos cartões do app, você informa só um apelido e, se quiser, os 4 últimos dígitos.</li>
+<li>Nunca pede Pix por mensagem, ligação ou e-mail. A assinatura só é paga a partir da tela Assinatura do app, que abre a página do serviço de pagamento.</li>
+<li>O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.</li>
+</ul>
+<p>Se alguém pedir alguma dessas coisas em nome do Clarevo, não responda e escreva para o suporte: [E-MAIL DE SUPORTE].</p>`;
+}
 
 /** Uma pergunta recolhida do fim da página: `<details>` fechado, com o `id` da seção que ela substituiu. */
 const duvida = (id, resumo, corpo) => `<details class="duvida" id="${id}">
@@ -92,6 +116,8 @@ ${celular(img['quem-ve'], ARQUIVO)}
 <p class="nota">Nenhum sistema é totalmente seguro. Se houver um incidente de segurança que possa trazer risco ou dano relevante, comunicaremos a Autoridade Nacional de Proteção de Dados e as pessoas afetadas, dizendo o que aconteceu, quais dados foram atingidos e o que você pode fazer.</p>`,
       { rotulo: 'protecao' },
     ),
+    // D-137 (03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre): como reconhecer um golpe em nome do Clarevo, com o link de todo rodapé.
+    bloco(blocoDeGolpes(), { variante: 'alt', rotulo: 'golpes' }),
     bloco(
       `<h2 id="guardamos">O que guardamos</h2>
 <p class="lead-bloco">Tudo o que está na lista é digitado, importado ou confirmado por você ou pelas pessoas da sua Família. O Clarevo não busca esses dados em bancos.</p>
@@ -129,7 +155,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
 <p>O rastro técnico das operações, para evitar gravar duas vezes a mesma operação e para investigar problemas de segurança. Quando você exclui a conta, o rastro técnico dela é apagado junto.</p>
 </article>
 </div>`,
-      { variante: 'alt', rotulo: 'guardamos' },
+      { rotulo: 'guardamos' },
     ),
     bloco(
       `<h2 id="detalhes">Mais detalhes</h2>
@@ -164,7 +190,7 @@ ${duvida('este-site', 'Sobre este site', `<p>O site não usa cookies próprios, 
 ${duvida('excluir', 'Como excluir a conta', `<p>No app, abra Conta e, no último item, toque em "Excluir minha conta". Você digita EXCLUIR e o seu Pessoal é apagado de verdade, na hora. O que você anotou numa Família de outras pessoas continua como histórico da casa, com a autoria "Pessoa que saiu", sem o seu nome e sem e-mail. Se você tem uma licença de empresa, ela termina na hora. Quem não consegue entrar no app pede pela página <a href="${u('excluir-conta.html')}">Excluir conta</a>.</p>`)}
 </div>
 <p>Leia também a <a href="${u('privacidade.html')}">Política de privacidade</a>, os <a href="${u('termos.html')}">Termos de uso</a> e as respostas da <a href="${u('ajuda/privacidade.html')}">Ajuda sobre privacidade e segurança</a>. Dúvidas sobre os seus dados: [E-MAIL DE PRIVACIDADE].</p>`,
-      { rotulo: 'detalhes' },
+      { variante: 'alt', rotulo: 'detalhes' },
     ),
   ];
   return montarPagina({
@@ -179,4 +205,4 @@ ${duvida('excluir', 'Como excluir a conta', `<p>No app, abra Conta e, no último
   });
 }
 
-module.exports = { paginaSeguranca, AVISO_DE_SAUDE, duvida };
+module.exports = { paginaSeguranca, AVISO_DE_SAUDE, duvida, blocoDeGolpes };
