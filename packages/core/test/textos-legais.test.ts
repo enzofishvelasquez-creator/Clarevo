@@ -75,18 +75,24 @@ describe('textos jurídicos, Versão 2 (D-138)', () => {
     const vigente = LEGAL_LATEST_VERSION;
     expect(vigente).toBe(2);
     for (const md of [termos, politica, exclusao]) expect(md.split('\n')[2]).toBe(`Versão ${vigente}. Vigência: [DATA DE VIGÊNCIA].`);
-    expect(versoes).toContain(`## Versão ${vigente} (vigente)\n\n- Vigência: a partir de [DATA DE VIGÊNCIA].`);
-    expect(versoes).toContain(`## Versão ${vigente - 1}\n`);
-    expect(versoes.match(/\(vigente\)/g)).toHaveLength(1);
+    // Durante o aviso, quem já tinha conta continua na Versão 1: a página diz desde quando a 2 vale, sem chamá-la de vigente antes disso.
+    expect(versoes).toContain(
+      `## Versão ${vigente} (vigente a partir de [DATA DE VIGÊNCIA])\n\n- Vigência: a partir de [DATA DE VIGÊNCIA] para quem já tinha conta; para as contas criadas a partir do aviso, desde o cadastro.`,
+    );
+    expect(versoes).toContain(`## Versão ${vigente - 1}\n\n- Período: vale de 05/11/2026 até o dia anterior à vigência da Versão ${vigente}, para quem a aceitou.`);
+    expect(versoes.match(/\(vigente/g)).toHaveLength(1);
+    expect(versoes).not.toContain('A versão vigente é sempre a publicada');
     // O pedido de novo aceite (D6) nomeia a mesma versão.
     expect(LEGAL_ACCEPT_TEXT.updated).toContain(`Versão ${vigente}.`);
     // As duas datas da troca (A10): marcadas, a versão anunciada é a destes textos (o estado das datas fica preso em aceite.test).
     expect(legalNextVersion('2026-12-05', '2027-01-15')?.version).toBe(vigente);
     // A página de versões conta as duas fases: o cadastro a partir do aviso, e quem já tinha conta a partir da vigência, no app.
-    const v2 = secao(versoes, `Versão ${vigente} (vigente)`);
+    const v2 = secao(versoes, `Versão ${vigente} (vigente a partir de`);
     expect(v2).toContain(`com pelo menos ${LEGAL_NOTICE_DAYS} dias de antecedência`);
     expect(v2).toContain('Contas criadas a partir do aviso aceitam a Versão 2 no cadastro.');
-    expect(v2).toContain('Quem já tinha conta continua na Versão 1 até a vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.');
+    expect(v2).toContain(
+      'Quem já tinha conta e aceitou a Versão 1 continua nela até o dia anterior à vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.',
+    );
   });
 
   it('Termos, seção 12: os quatro preços são os do núcleo (plano-precos.ts), e nenhum outro valor em reais aparece nos textos', () => {

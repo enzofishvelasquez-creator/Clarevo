@@ -105,11 +105,8 @@ export function legalGateVersion(a: LegalAcceptance, next: LegalNextVersion | nu
   return Math.min(legalRequiredVersion(next, today), a.current);
 }
 
-/**
- * Se a pessoa precisa aceitar a versão pedida (`required`, por padrão a vigente do banco): nunca aceitou, ou aceitou uma anterior. Com o
- * padrão, é o que segura as outras ofertas (biometria, lembretes) enquanto o aviso de aceite pode aparecer.
- */
-export function legalAcceptanceNeeded(a: LegalAcceptance, required: number = a.current): boolean {
+/** Se a pessoa precisa aceitar a versão pedida (`required`, de `legalGateVersion`): nunca aceitou, ou aceitou uma anterior. */
+export function legalAcceptanceNeeded(a: LegalAcceptance, required: number): boolean {
   return a.version === null || a.version < required;
 }
 
@@ -124,6 +121,62 @@ export function legalGateMode(a: LegalAcceptance, required: number, site: boolea
   if (!legalAcceptanceNeeded(a, required)) return null;
   if (a.version === null) return 'primeiro';
   return site ? 'atualizado' : null;
+}
+
+/**
+ * Se o aviso de aceite aparece (a mesma regra de `legal-gate.tsx`). É o que segura as outras ofertas (biometria e lembretes, em
+ * `device-features.tsx` e `web-lock.tsx`) enquanto o aviso pode aparecer, e só então: sem o endereço do site ou sem as datas, o aviso da
+ * Versão 2 não aparece, e as ofertas não ficam esperando por ele.
+ */
+export function legalGateNeeded(a: LegalAcceptance, next: LegalNextVersion | null, today: IsoDate, site: boolean): boolean {
+  return legalGateMode(a, legalGateVersion(a, next, today), site) !== null;
+}
+
+/**
+ * As versões que "Aceitar e continuar" tenta, em ordem. Quem nunca aceitou (contas de antes do registro do aceite) aceita a mesma do
+ * cadastro do dia: a nova a partir do aviso, com o endereço do site, porque os links abrem os textos novos (e assim não precisa aceitar
+ * de novo na vigência). Se o banco ainda não aceitar a nova (sem a migração 0055), a pedida (`legalGateVersion`), que ele sempre aceita.
+ * Os outros aceitam só a pedida.
+ */
+export function legalAcceptVersions(a: LegalAcceptance, next: LegalNextVersion | null, today: IsoDate, site: boolean): number[] {
+  const pedida = legalGateVersion(a, next, today);
+  const cadastro = legalSignupVersion(next, today, site);
+  return a.version === null && cadastro > pedida ? [cadastro, pedida] : [pedida];
+}
+
+/** A tentativa em curso de "Aceitar e continuar", guardada entre um toque e outro: a chave e a posição na lista de versões. */
+export interface LegalAcceptAttempt {
+  key: string | null;
+  step: number;
+}
+
+/**
+ * Aceita a primeira das versões (`legalAcceptVersions`) que o banco aceitar: passa à seguinte, com outra chave (`newKey`), só quando ele
+ * recusa a versão (`versao_invalida`). Qualquer outra falha volta para quem chamou, e o toque seguinte continua da mesma versão, com a
+ * mesma chave (`attempt`): se a resposta se perdeu depois de gravar, o banco devolve o mesmo resultado, em vez de recusar a chave
+ * usada com outra versão. Quando dá certo, a tentativa volta ao começo.
+ */
+export async function acceptLegalInOrder(
+  accept: (key: string, version: number) => Promise<LegalAcceptance>,
+  versions: readonly number[],
+  attempt: LegalAcceptAttempt,
+  newKey: () => string,
+): Promise<LegalAcceptance> {
+  let i = Math.max(0, Math.min(attempt.step, versions.length - 1));
+  attempt.key ??= newKey();
+  for (;;) {
+    try {
+      const result = await accept(attempt.key, versions[i]!);
+      attempt.key = null;
+      attempt.step = 0;
+      return result;
+    } catch (e) {
+      if (i + 1 >= versions.length || (e as { code?: unknown } | null)?.code !== 'versao_invalida') throw e;
+      i += 1;
+      attempt.step = i;
+      attempt.key = newKey();
+    }
+  }
 }
 
 /** O aviso de aceite: aparece uma vez, por cima do app, até a pessoa aceitar (ou sair da conta). */

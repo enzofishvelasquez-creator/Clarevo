@@ -38,15 +38,18 @@
 -- R3. RLS ligada, nenhuma política e nenhum privilégio na tabela para anon, authenticated ou service_role. A equipe lê pelo SQL Editor
 --     (dono do banco) ou por clarevo_staff_access_log, que ninguém de fora executa.
 -- R4. clarevo_purge_access_logs(p_before) apaga as linhas com mais de 6 meses (p_before não pode ser mais recente que agora menos 6
---     meses), menos as das contas preservadas (R6), apaga as preservações que já acabaram e devolve só as contagens. Ninguém de fora
+--     meses), menos as preservadas (R6), apaga as preservações que já acabaram e devolve só as contagens. Ninguém de fora
 --     executa: o pg_cron roda todo dia às 6h41 UTC (3h41 em Brasília). O agendamento é feito aqui quando a extensão pg_cron existe (no
 --     Supabase, ligada desde o passo 12o do docs/05); no banco local dos testes, sem a extensão, o passo é pulado.
 -- R5. Excluir a conta (delete_my_account, o gatilho de auth.users, clarevo_erase_person) não mexe nesta tabela nem nas preservações.
 -- R6. Preservação a pedido de autoridade (Marco Civil, art. 15, § 2º: a autoridade pode pedir que os registros sejam guardados por mais
---     tempo, com o pedido de ordem judicial em 60 dias, art. 13, §§ 3º e 4º): access_log_holds, uma linha por conta, com o motivo (o
---     número do ofício ou do processo, sem dado de outra pessoa) e o último dia. Enquanto a preservação vale (até o último dia,
---     inclusive), a limpeza diária não apaga os registros daquela conta; depois, a primeira limpeza apaga os que já passaram de 6 meses e
---     a própria preservação. Só a equipe põe e tira, no SQL Editor (clarevo_staff_hold_access_log e clarevo_staff_release_access_log).
+--     tempo, com o pedido de ordem judicial em 60 dias, art. 13, §§ 3º e 4º): access_log_holds, uma linha por pedido, com a conta, o
+--     motivo (o número do ofício ou do processo, sem dado de outra pessoa), a hora em que a equipe registrou o pedido (requested_at) e o
+--     último dia. Cada pedido guarda só o que já existia quando foi registrado (accessed_at até requested_at): os registros feitos depois
+--     seguem os 6 meses de sempre. Enquanto o pedido vale (até o último dia, inclusive), a limpeza diária não apaga esses registros;
+--     depois, a primeira limpeza apaga os que já passaram de 6 meses e o próprio pedido. Um pedido novo nunca encurta outro: cada um é
+--     uma linha, e vale o que guardar por mais tempo. Só a equipe põe e tira, no SQL Editor (clarevo_staff_hold_access_log, que devolve o
+--     número do pedido, e clarevo_staff_release_access_log, que tira um pedido pelo número).
 --
 -- Aplicar no SQL Editor depois da 0051 (docs/05, passo 12as). Testes em
 -- supabase/tests/99zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_registro_de_acesso.sql.
@@ -63,18 +66,20 @@ comment on table public.access_logs is
   'Registro de acesso do Marco Civil (Lei 12.965/2014, art. 15; A5, D-138): a conta, o IP (cabeçalho cf-connecting-ip) e a data e a '
   'hora, no máximo um por pessoa e IP por hora, guardado 6 meses, também depois da exclusão da conta (sem chave estrangeira). Escrita '
   'só por log_app_access; leitura só da equipe (SQL Editor, clarevo_staff_access_log); limpeza por clarevo_purge_access_logs (pg_cron), '
-  'que pula as contas preservadas em access_log_holds.';
+  'que pula os registros preservados em access_log_holds.';
 
 create table public.access_log_holds (
-  person_id uuid primary key,
+  id bigint generated always as identity primary key,
+  person_id uuid not null,
   reason text not null check (char_length(btrim(reason)) between 3 and 500),
-  hold_until date not null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  requested_at timestamptz not null default now(),
+  hold_until date not null
 );
+create index access_log_holds_person_idx on public.access_log_holds (person_id, hold_until);
 comment on table public.access_log_holds is
-  'Preservação do registro de acesso de uma conta a pedido de autoridade (Marco Civil, art. 15, § 2º; R6): o motivo e o último dia. '
-  'Escrita só por clarevo_staff_hold_access_log e clarevo_staff_release_access_log (SQL Editor); a limpeza diária apaga as vencidas.';
+  'Preservação do registro de acesso a pedido de autoridade (Marco Civil, art. 15, § 2º; R6): uma linha por pedido, com a conta, o '
+  'motivo, a hora do registro do pedido (guarda só os registros até ela) e o último dia. Escrita só por clarevo_staff_hold_access_log e '
+  'clarevo_staff_release_access_log (SQL Editor); a limpeza diária apaga os pedidos vencidos.';
 
 -- ---------------------------------------------------------------------------
 -- O IP da requisição (R2): só o cf-connecting-ip, como um endereço único; nulo em qualquer outro caso.
@@ -179,7 +184,8 @@ begin
   end if;
   delete from public.access_logs a
    where a.accessed_at < p_before
-     and not exists (select 1 from public.access_log_holds h where h.person_id = a.person_id and h.hold_until >= v_today);
+     and not exists (select 1 from public.access_log_holds h
+                      where h.person_id = a.person_id and h.hold_until >= v_today and a.accessed_at <= h.requested_at);
   get diagnostics n = row_count;
   delete from public.access_log_holds h where h.hold_until < v_today;
   get diagnostics m = row_count;
@@ -190,8 +196,8 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Preservação a pedido de autoridade (R6). Só quem roda no SQL Editor.
 -- Exemplo: select public.clarevo_staff_hold_access_log('<identificador>', 'Ofício 123/2027, 1ª Vara Cível de <cidade>', '2027-09-30');
--- Para tirar antes do fim: select public.clarevo_staff_release_access_log('<identificador>');
--- Pôr de novo para a mesma conta troca o motivo e o último dia.
+-- A resposta traz o número do pedido (hold_id). Para tirar um pedido antes do fim: select public.clarevo_staff_release_access_log(<número>);
+-- Cada pedido é uma linha: um segundo pedido para a mesma conta não muda nem encurta o primeiro.
 -- ---------------------------------------------------------------------------
 create or replace function public.clarevo_staff_hold_access_log(p_person uuid, p_reason text, p_until date)
 returns jsonb
@@ -203,6 +209,7 @@ as $$
 declare
   v_today date := (now() at time zone 'America/Sao_Paulo')::date;
   v_reason text := btrim(p_reason);
+  v_hold public.access_log_holds%rowtype;
 begin
   if p_person is null then
     raise exception 'pessoa_invalida' using errcode = '22023';
@@ -214,13 +221,13 @@ begin
     raise exception 'prazo_invalido' using errcode = '22023';
   end if;
   insert into public.access_log_holds (person_id, reason, hold_until) values (p_person, v_reason, p_until)
-  on conflict (person_id) do update set reason = excluded.reason, hold_until = excluded.hold_until, updated_at = now();
-  return jsonb_build_object('person_id', p_person, 'hold_until', p_until,
-    'registros', (select count(*) from public.access_logs a where a.person_id = p_person));
+  returning * into v_hold;
+  return jsonb_build_object('hold_id', v_hold.id, 'person_id', p_person, 'requested_at', v_hold.requested_at, 'hold_until', p_until,
+    'registros', (select count(*) from public.access_logs a where a.person_id = p_person and a.accessed_at <= v_hold.requested_at));
 end;
 $$;
 
-create or replace function public.clarevo_staff_release_access_log(p_person uuid)
+create or replace function public.clarevo_staff_release_access_log(p_hold bigint)
 returns jsonb
 language plpgsql
 volatile
@@ -230,9 +237,9 @@ as $$
 declare
   n int;
 begin
-  delete from public.access_log_holds h where h.person_id = p_person;
+  delete from public.access_log_holds h where h.id = p_hold;
   get diagnostics n = row_count;
-  return jsonb_build_object('person_id', p_person, 'released', n > 0);
+  return jsonb_build_object('hold_id', p_hold, 'released', n > 0);
 end;
 $$;
 
@@ -251,13 +258,14 @@ alter table public.access_logs enable row level security;
 alter table public.access_log_holds enable row level security;
 revoke all on public.access_logs from anon, authenticated;
 revoke all on public.access_log_holds from anon, authenticated;
+revoke all on sequence public.access_log_holds_id_seq from anon, authenticated;
 revoke all on sequence public.access_logs_id_seq from anon, authenticated;
 revoke all on function public.clarevo_request_ip() from public, anon, authenticated;
 revoke all on function public.log_app_access() from public, anon, authenticated;
 revoke all on function public.clarevo_staff_access_log(uuid, timestamptz, timestamptz) from public, anon, authenticated;
 revoke all on function public.clarevo_purge_access_logs(timestamptz) from public, anon, authenticated;
 revoke all on function public.clarevo_staff_hold_access_log(uuid, text, date) from public, anon, authenticated;
-revoke all on function public.clarevo_staff_release_access_log(uuid) from public, anon, authenticated;
+revoke all on function public.clarevo_staff_release_access_log(bigint) from public, anon, authenticated;
 do $$
 declare
   f text;
@@ -265,10 +273,11 @@ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     execute 'revoke all on public.access_logs from service_role';
     execute 'revoke all on public.access_log_holds from service_role';
+    execute 'revoke all on sequence public.access_log_holds_id_seq from service_role';
     execute 'revoke all on sequence public.access_logs_id_seq from service_role';
     foreach f in array array['clarevo_request_ip()', 'log_app_access()', 'clarevo_staff_access_log(uuid, timestamptz, timestamptz)',
                              'clarevo_purge_access_logs(timestamptz)', 'clarevo_staff_hold_access_log(uuid, text, date)',
-                             'clarevo_staff_release_access_log(uuid)'] loop
+                             'clarevo_staff_release_access_log(bigint)'] loop
       execute format('revoke all on function public.%s from service_role', f);
     end loop;
   end if;

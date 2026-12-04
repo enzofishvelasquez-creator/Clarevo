@@ -1,6 +1,6 @@
 # Versões dos termos e da política
 
-Esta página guarda as versões dos Termos de Uso e da Política de Privacidade do Clarevo, com a data em que cada uma passou a valer e um resumo do que mudou. A versão vigente é sempre a publicada nas páginas [Termos de Uso](termos-de-uso.md), [Política de Privacidade](politica-de-privacidade.md) e [Como excluir a sua conta](exclusao-de-conta.md).
+Esta página guarda as versões dos Termos de Uso e da Política de Privacidade do Clarevo, com a data em que cada uma passou a valer e um resumo do que mudou. As páginas [Termos de Uso](termos-de-uso.md), [Política de Privacidade](politica-de-privacidade.md) e [Como excluir a sua conta](exclusao-de-conta.md) mostram sempre a versão mais nova. Durante o aviso de uma versão nova, ela já vale para as contas criadas a partir do aviso; para quem já tinha conta, vale a partir da data de vigência, e até lá continua valendo a versão anterior.
 
 ## Como as mudanças são avisadas
 
@@ -9,10 +9,10 @@ Esta página guarda as versões dos Termos de Uso e da Política de Privacidade 
 - O Clarevo guarda qual versão você aceitou e quando.
 - Quando uma versão nova passa a valer, a anterior fica registrada nesta página, com o período em que valeu e um resumo do que mudou. O texto completo de uma versão anterior pode ser pedido pelo e-mail [E-MAIL DE PRIVACIDADE], e enviamos em até 15 dias.
 
-## Versão 2 (vigente)
+## Versão 2 (vigente a partir de [DATA DE VIGÊNCIA])
 
-- Vigência: a partir de [DATA DE VIGÊNCIA].
-- Aviso: publicada nesta página com pelo menos 30 dias de antecedência, com aviso no app e por e-mail para quem já tinha conta. Contas criadas a partir do aviso aceitam a Versão 2 no cadastro. Quem já tinha conta continua na Versão 1 até a vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.
+- Vigência: a partir de [DATA DE VIGÊNCIA] para quem já tinha conta; para as contas criadas a partir do aviso, desde o cadastro.
+- Aviso: publicada nesta página com pelo menos 30 dias de antecedência, com aviso no app e por e-mail para quem já tinha conta. Contas criadas a partir do aviso aceitam a Versão 2 no cadastro. Quem já tinha conta e aceitou a Versão 1 continua nela até o dia anterior à vigência e, a partir dela, aceita a Versão 2 no app, no primeiro acesso.
 - Textos: [Termos de Uso](termos-de-uso.md), [Política de Privacidade](politica-de-privacidade.md) e [Como excluir a sua conta](exclusao-de-conta.md).
 
 O que mudou em relação à Versão 1, em resumo:
@@ -32,5 +32,5 @@ O que mudou em relação à Versão 1, em resumo:
 
 ## Versão 1
 
-- Período: valeu de 05/11/2026 até o dia anterior à vigência da Versão 2. No cadastro, foi aceita até o dia anterior ao aviso da Versão 2.
+- Período: vale de 05/11/2026 até o dia anterior à vigência da Versão 2, para quem a aceitou. No cadastro, foi aceita até o dia anterior ao aviso da Versão 2.
 - Era a versão inicial, preliminar, mostrada no cadastro enquanto a revisão dos textos não terminava. Ela já previa a assinatura mensal, o teste grátis de 14 dias e os direitos de cancelamento e de arrependimento. Não há versões anteriores a ela.

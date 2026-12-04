@@ -11,7 +11,9 @@
 begin;
 set local clarevo.today = '2026-12-04';
 -- O ponto de partida é o de antes da vigência, qualquer que seja a data escrita na 0057 (o teste não depende do dia em que roda).
+alter table public.legal_settings disable trigger legal_settings_guard;
 update public.legal_settings set current_version = 1, changed_at = null;
+alter table public.legal_settings enable trigger legal_settings_guard;
 
 create function pg_temp.expect_code(p_sql text, p_code text, p_state text) returns void language plpgsql as $$
 begin
@@ -165,6 +167,17 @@ begin
   assert public.clarevo_staff_set_legal_version(1, v_today) ->> 'resultado' = 'ja_vigente', 'não desce para a 1';
   assert public.clarevo_legal_version() = 2, 'continua a 2';
 end $$;
+-- Nem direto no SQL Editor: descer a vigente, apagar a linha ou esvaziar a tabela é recusado; o mesmo valor passa.
+select pg_temp.expect_code($q$update public.legal_settings set current_version = 1$q$, 'versao_nao_desce', 'PT409');
+select pg_temp.expect_code($q$delete from public.legal_settings$q$, 'versao_nao_sai', 'PT409');
+select pg_temp.expect_code($q$truncate public.legal_settings$q$, 'versao_nao_sai', 'PT409');
+update public.legal_settings set changed_at = changed_at;
+do $$ begin
+  assert public.clarevo_legal_version() = 2 and (select count(*) from public.legal_settings) = 1, 'a 2 e a linha continuam';
+  assert not has_function_privilege('authenticated', 'public.clarevo_legal_settings_guard()', 'execute')
+     and not has_function_privilege('anon', 'public.clarevo_legal_settings_guard()', 'execute')
+     and not has_function_privilege('service_role', 'public.clarevo_legal_settings_guard()', 'execute'), 'o gatilho é interno';
+end $$;
 set role authenticated;
 select pg_temp.as_('kim');
 do $$
@@ -176,8 +189,11 @@ begin
 end $$;
 reset role;
 
--- A linha da 0057 sem a data (como está no repositório até o dia do lançamento; o aceite.test confere o texto da 0057): nada muda.
+-- A linha da 0057 sem a data (como está no repositório até o dia do lançamento; o aceite.test confere o texto da 0057): nada muda. O
+-- teste desliga o gatilho só para voltar ao ponto de partida.
+alter table public.legal_settings disable trigger legal_settings_guard;
 update public.legal_settings set current_version = 1, changed_at = null;
+alter table public.legal_settings enable trigger legal_settings_guard;
 do $$ begin
   assert public.clarevo_staff_set_legal_version(2, null) ->> 'resultado' = 'data_nao_marcada', 'a 0057 sem data responde data_nao_marcada';
   assert public.clarevo_legal_version() = 1, 'sem a data, a vigente continua a 1';

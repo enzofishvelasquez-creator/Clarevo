@@ -1,9 +1,9 @@
-import { biometricOfferFits, DEMO_EMAIL, legalAcceptanceNeeded, lockOnReturn, webLockOn } from '@clarevo/core';
+import { biometricOfferFits, DEMO_EMAIL, lockOnReturn, webLockOn } from '@clarevo/core';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '@/components/dialog';
-import { useLegalAcceptance } from '@/components/legal-gate';
+import { useLegalGatePending } from '@/components/legal-gate';
 import { LockScreen } from '@/components/lock-screen';
 import { Banner, Txt } from '@/components/ui';
 import { signInMark } from '@/lib/auth';
@@ -131,8 +131,9 @@ export function WebLock() {
   // ---- Oferta da trava logo depois de entrar na conta -------------------------------------------
   // Como no celular: só depois de entrar na conta nesta página, com o aparelho capaz, uma vez por pessoa e aparelho, sem atropelar o aviso
   // dos termos nem a tela de trava, só no Resumo e sem um atalho do primeiro passo à espera (`biometricOfferFits`); nunca na demonstração.
-  const legal = useLegalAcceptance(status === 'pronto' && !demo);
-  const legalPending = !legal.data || legalAcceptanceNeeded(legal.data);
+  // Só enquanto o aviso dos termos pode aparecer (a mesma regra dele): sem o endereço do site ou sem as datas da Versão 2, ele não aparece
+  // e as ofertas não esperam por ele.
+  const legalPending = useLegalGatePending(status === 'pronto' && !demo);
   const [offer, setOffer] = useState(false);
   const [offerBusy, setOfferBusy] = useState(false);
   const [offerMsg, setOfferMsg] = useState<string | null>(null);

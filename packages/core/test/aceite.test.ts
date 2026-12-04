@@ -13,16 +13,20 @@ import {
   LEGAL_V2_SUMMARY,
   MemoryRepository,
   RepoError,
+  acceptLegalInOrder,
   addDays,
+  legalAcceptVersions,
   legalAcceptanceNeeded,
   legalChangeNotice,
   legalGateMode,
+  legalGateNeeded,
   legalGateVersion,
   legalNextVersion,
   legalPhase,
   legalRequiredVersion,
   legalSignupVersion,
   parseLegalAcceptance,
+  type LegalAcceptAttempt,
   type LegalAcceptance,
 } from '../src';
 import { WITHDRAWAL_DAYS } from '../src/assinatura-web/desistencia';
@@ -35,6 +39,12 @@ const migracoes = readdirSync(MIGRATIONS)
   .map((f) => ({ f, sql: readFileSync(join(MIGRATIONS, f), 'utf8') }));
 /** O SQL sem as linhas de comentário. */
 const semComentario = (sql: string) => sql.split('\n').filter((l) => !l.trimStart().startsWith('--')).join('\n');
+
+/**
+ * As datas da Versão 2 marcadas no código (`LEGAL_V2_NOTICE_ON` e `LEGAL_V2_EFFECTIVE_ON`). **No dia do lançamento, só esta linha muda
+ * neste teste**: `{ aviso: 'AAAA-MM-DD', vigencia: 'AAAA-MM-DD' }`, com as mesmas datas da constante (e a vigência também na 0057).
+ */
+const DATAS_MARCADAS: { aviso: string | null; vigencia: string | null } = { aviso: null, vigencia: null };
 
 /** Um calendário de exemplo, como o do dia do lançamento: o aviso em 05/12/2026 e a vigência 41 dias depois. */
 const AVISO = '2026-12-05';
@@ -83,10 +93,10 @@ describe('aceite dos termos e da política (A1)', () => {
   it('as duas datas da Versão 2 (A10, D-138): as duas marcadas ou nenhuma, e a vigência pelo menos 30 dias depois do aviso', () => {
     const aviso = LEGAL_V2_NOTICE_ON as string | null;
     const vigencia = LEGAL_V2_EFFECTIVE_ON as string | null;
-    // Hoje (antes do lançamento), nenhuma: nada muda para ninguém.
-    expect(aviso).toBeNull();
-    expect(vigencia).toBeNull();
-    expect(LEGAL_NEXT).toBeNull();
+    // As datas presas aqui (hoje, antes do lançamento, nenhuma: nada muda para ninguém); no dia, só DATAS_MARCADAS muda.
+    expect(aviso).toBe(DATAS_MARCADAS.aviso);
+    expect(vigencia).toBe(DATAS_MARCADAS.vigencia);
+    expect(LEGAL_NEXT === null).toBe(aviso === null);
     expect(aviso === null).toBe(vigencia === null);
     if (aviso !== null && vigencia !== null) {
       for (const d of [aviso, vigencia]) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -125,9 +135,13 @@ describe('aceite dos termos e da política (A1)', () => {
       expect(legalChangeNotice(next, dia, null)).toBeNull();
       // Nada trava: quem tem a 1 continua sem o aceite, mesmo se o banco já disser 2.
       for (const current of [1, 2]) expect(legalGateMode(aceitou(1, current), legalGateVersion(aceitou(1, current), next, dia), true)).toBeNull();
-      // Quem nunca aceitou (contas de antes da 0024): o primeiro aceite, da vigente (1).
+      // Quem nunca aceitou (contas de antes da 0024): o primeiro aceite, da mesma versão do cadastro do dia (a 2, a dos links), e a
+      // vigente (1) só se o banco recusar a 2; sem o endereço do site, a 1.
       expect(legalGateMode(aceitou(null), legalGateVersion(aceitou(null), next, dia), true)).toBe('primeiro');
-      expect(legalGateVersion(aceitou(null), next, dia)).toBe(1);
+      expect(legalAcceptVersions(aceitou(null), next, dia, true)).toEqual([2, 1]);
+      expect(legalAcceptVersions(aceitou(null), next, dia, false)).toEqual([1]);
+      // Quem tem a 1 não aceita nada (nada aparece); a pedida continua a 1.
+      expect(legalAcceptVersions(aceitou(1), next, dia, true)).toEqual([1]);
     }
   });
 
@@ -147,6 +161,10 @@ describe('aceite dos termos e da política (A1)', () => {
       // Sem o endereço do site, a versão nova espera; o primeiro aceite continua.
       expect(legalGateMode(aceitou(1, 2), 2, false)).toBeNull();
       expect(legalGateMode(aceitou(null, 2), 2, false)).toBe('primeiro');
+      // Quem nunca aceitou: a 2, com ou sem a 0057.
+      expect(legalAcceptVersions(aceitou(null, 1), next, dia, true)).toEqual([2, 1]);
+      expect(legalAcceptVersions(aceitou(null, 2), next, dia, true)).toEqual([2]);
+      expect(legalAcceptVersions(aceitou(1, 2), next, dia, true)).toEqual([2]);
     }
   });
 
@@ -159,11 +177,12 @@ describe('aceite dos termos e da política (A1)', () => {
     ];
     // O app velho (o publicado antes deste ramo) pede e aceita `current`; o novo, legalGateVersion.
     const apps = [
-      { nome: 'velho', cadastro: () => 1, pede: (a: LegalAcceptance) => a.current },
+      { nome: 'velho', cadastro: () => 1, pede: (a: LegalAcceptance) => a.current, tenta: (a: LegalAcceptance) => [a.current] },
       ...(['2026-12-04', AVISO, VIGENCIA] as const).map((dia) => ({
         nome: `novo em ${dia}`,
         cadastro: () => legalSignupVersion(next, dia, true),
         pede: (a: LegalAcceptance) => legalGateVersion(a, next, dia),
+        tenta: (a: LegalAcceptance) => legalAcceptVersions(a, next, dia, true),
       })),
     ];
     let casos = 0;
@@ -177,8 +196,14 @@ describe('aceite dos termos e da política (A1)', () => {
           const a = aceitou(version, b.current);
           const pedida = app.pede(a);
           const caso = `${b.nome}, app ${app.nome}, aceite ${String(version)}`;
-          // O aceite pedido é sempre um que o banco aceita: "Aceitar e continuar" nunca dá versao_invalida.
-          if (legalAcceptanceNeeded(a, pedida)) expect(pedida, caso).toBeLessThanOrEqual(b.max);
+          // O aceite pedido é sempre um que o banco aceita, e "Aceitar e continuar" termina numa versão que ele aceita (a primeira que
+          // ele não recusa; a última da lista é sempre a pedida).
+          if (legalAcceptanceNeeded(a, pedida)) {
+            expect(pedida, caso).toBeLessThanOrEqual(b.max);
+            const tenta = app.tenta(a);
+            expect(tenta.at(-1), caso).toBe(pedida);
+            expect(tenta.find((v) => v <= b.max), caso).toBeDefined();
+          }
           // A Versão 2 só é pedida a quem tem a 1 com o banco dizendo 2 (a 0057, que só muda no dia da vigência).
           if (version === 1 && pedida === 2) expect(b.current, caso).toBe(2);
           casos += 1;
@@ -201,15 +226,97 @@ describe('aceite dos termos e da política (A1)', () => {
     expect(() => parseLegalAcceptance({ current: 1, version: 1, accepted_at: 'ontem' })).toThrow('aceite_invalido');
   });
 
-  it('pede aceite só sem aceite ou com uma versão anterior à pedida; por padrão, a vigente do banco', () => {
-    expect(legalAcceptanceNeeded(aceitou(null))).toBe(true);
+  it('pede aceite só sem aceite ou com uma versão anterior à pedida', () => {
+    expect(legalAcceptanceNeeded(aceitou(null), 1)).toBe(true);
     expect(legalAcceptanceNeeded(aceitou(1, 2), 2)).toBe(true);
     expect(legalAcceptanceNeeded(aceitou(1, 1), 1)).toBe(false);
     expect(legalAcceptanceNeeded(aceitou(1, 2), 1)).toBe(false);
-    // O padrão (o que segura as outras ofertas enquanto o aceite pode aparecer) é a vigente do banco.
-    expect(legalAcceptanceNeeded(aceitou(1, 1))).toBe(false);
-    expect(legalAcceptanceNeeded(aceitou(1, 2))).toBe(true);
-    expect(legalAcceptanceNeeded(aceitou(2, 2))).toBe(false);
+  });
+
+  it('as ofertas (biometria e lembretes) esperam só quando o aviso de aceite aparece: com a 0057 e sem as datas ou sem o site, não esperam', () => {
+    // A 0057 aplicada (vigente 2), mas o app sem as datas, ou sem o endereço do site: o aviso não aparece, e as ofertas não esperam.
+    expect(legalGateNeeded(aceitou(1, 2), null, VIGENCIA, true)).toBe(false);
+    expect(legalGateNeeded(aceitou(1, 2), next, VIGENCIA, false)).toBe(false);
+    // Com as duas: o aviso aparece, e elas esperam.
+    expect(legalGateNeeded(aceitou(1, 2), next, VIGENCIA, true)).toBe(true);
+    expect(legalGateNeeded(aceitou(2, 2), next, VIGENCIA, true)).toBe(false);
+    // Na fase do aviso, nada trava; quem nunca aceitou vê o primeiro aceite, com ou sem o site.
+    expect(legalGateNeeded(aceitou(1, 1), next, AVISO, true)).toBe(false);
+    expect(legalGateNeeded(aceitou(null, 1), null, AVISO, false)).toBe(true);
+    // A mesma regra do aviso: sempre igual a legalGateMode com a versão pedida.
+    for (const a of [aceitou(null, 1), aceitou(1, 1), aceitou(1, 2), aceitou(2, 2)]) {
+      for (const dia of ['2026-12-04', AVISO, VIGENCIA]) {
+        for (const site of [true, false]) {
+          expect(legalGateNeeded(a, next, dia, site)).toBe(legalGateMode(a, legalGateVersion(a, next, dia), site) !== null);
+        }
+      }
+    }
+  });
+
+  it('"Aceitar e continuar" passa à versão seguinte, com outra chave, só quando o banco recusa a versão', async () => {
+    const chaves: string[] = [];
+    const aceitas: number[] = [];
+    // Um banco sem a 0055: só aceita a 1.
+    const semA0055 = async (key: string, version: number) => {
+      chaves.push(key);
+      if (version > 1) throw new RepoError('versao_invalida');
+      aceitas.push(version);
+      return { current: 1, version, acceptedAt: '2026-12-05T12:00:00Z' };
+    };
+    let n = 0;
+    const novaChave = () => `chave-${++n}`;
+    const tentativa = (): LegalAcceptAttempt => ({ key: null, step: 0 });
+    const t0 = tentativa();
+    expect((await acceptLegalInOrder(semA0055, [2, 1], t0, novaChave)).version).toBe(1);
+    expect(chaves).toEqual(['chave-1', 'chave-2']);
+    expect(aceitas).toEqual([1]);
+    // Deu certo: a tentativa volta ao começo.
+    expect(t0).toEqual({ key: null, step: 0 });
+    // Com a 0055, a primeira vale, sem outra chamada.
+    chaves.length = 0;
+    const comA0055 = async (key: string, version: number) => {
+      chaves.push(key);
+      return { current: 1, version, acceptedAt: '2026-12-05T12:00:00Z' };
+    };
+    expect((await acceptLegalInOrder(comA0055, [2, 1], tentativa(), novaChave)).version).toBe(2);
+    expect(chaves).toEqual(['chave-3']);
+    // Outra falha (a rede, por exemplo) volta para quem chamou, sem tentar a seguinte; na última versão, a recusa também volta.
+    const rede = async () => {
+      throw new RepoError('desconhecido');
+    };
+    const t1 = tentativa();
+    await expect(acceptLegalInOrder(rede, [2, 1], t1, novaChave)).rejects.toEqual(new RepoError('desconhecido'));
+    expect(t1).toEqual({ key: 'chave-4', step: 0 });
+    await expect(acceptLegalInOrder(semA0055, [2], tentativa(), novaChave)).rejects.toEqual(new RepoError('versao_invalida'));
+  });
+
+  it('"Aceitar e continuar" de novo depois de uma falha continua da mesma versão e da mesma chave (a resposta pode ter se perdido)', async () => {
+    // Um banco sem a 0055, com a regra da chave: a mesma chave com outra versão é recusada (chave_reutilizada).
+    const gravadas = new Map<string, number>();
+    let perdeResposta = true;
+    const chamadas: [string, number][] = [];
+    const banco = async (key: string, version: number) => {
+      chamadas.push([key, version]);
+      const antes = gravadas.get(key);
+      if (antes !== undefined && antes !== version) throw new RepoError('chave_reutilizada');
+      if (version > 1) throw new RepoError('versao_invalida');
+      gravadas.set(key, version);
+      // A primeira vez que grava a 1, a resposta se perde no caminho.
+      if (perdeResposta) {
+        perdeResposta = false;
+        throw new RepoError('desconhecido');
+      }
+      return { current: 1, version, acceptedAt: '2026-12-05T12:00:00Z' };
+    };
+    let n = 0;
+    const novaChave = () => `k${++n}`;
+    const t = { key: null, step: 0 } as LegalAcceptAttempt;
+    await expect(acceptLegalInOrder(banco, [2, 1], t, novaChave)).rejects.toEqual(new RepoError('desconhecido'));
+    expect(t).toEqual({ key: 'k2', step: 1 });
+    // O segundo toque vai direto à 1, com a chave k2: o banco devolve o aceite já gravado, sem chave_reutilizada.
+    expect((await acceptLegalInOrder(banco, [2, 1], t, novaChave)).version).toBe(1);
+    expect(chamadas).toEqual([['k1', 2], ['k2', 1], ['k2', 1]]);
+    expect(t).toEqual({ key: null, step: 0 });
   });
 
   it('textos do aviso e do aceite: sem travessão longo, sem "fazer sentido", com a idade, os dois textos e o resumo do que muda', () => {
@@ -239,7 +346,16 @@ describe('aceite dos termos e da política (A1)', () => {
   it('no app: o aceite pede a menor das duas versões, o aviso só com o site e fora da demonstração, e o cadastro manda a versão do dia', () => {
     const gate = readFileSync(join(APP_SRC, 'components', 'legal-gate.tsx'), 'utf8');
     expect(gate).toContain('const required = a ? legalGateVersion(a, APP_LEGAL_NEXT, today) : 1;');
-    expect(gate).toContain('accept.mutate(required)');
+    expect(gate).toContain('accept.mutate(versions)');
+    expect(gate).toContain('const versions = a ? legalAcceptVersions(a, APP_LEGAL_NEXT, today, site !== null) : [required];');
+    expect(gate).toContain('acceptLegalInOrder(');
+    // As ofertas esperam pela mesma regra do aviso (legalGateNeeded), e não mais pela vigente do banco sozinha.
+    expect(gate).toContain('return !legal.data || legalGateNeeded(legal.data, APP_LEGAL_NEXT, today, legalSite() !== null);');
+    for (const f of ['device-features.tsx', 'web-lock.tsx']) {
+      const src = readFileSync(join(APP_SRC, 'components', f), 'utf8');
+      expect(src, f).toContain("const legalPending = useLegalGatePending(status === 'pronto' && !demo);");
+      expect(src, f).not.toContain('legalAcceptanceNeeded');
+    }
     expect(gate).not.toMatch(/mutate\(a\.current\)/);
     expect(gate).toContain("const demo = auth.mode === 'demo' && !LEGAL_PREVIEW;");
     expect(gate).toMatch(/if \(!active \|\| demo \|\|/);
@@ -265,7 +381,7 @@ describe('aceite dos termos e da política (A1)', () => {
     await expect(repo.acceptLegalTerms('ac-0003', 0)).rejects.toEqual(new RepoError('versao_invalida'));
     const after = await repo.acceptLegalTerms('ac-0002', 1);
     expect(after.version).toBe(1);
-    expect(legalAcceptanceNeeded(after)).toBe(false);
+    expect(legalAcceptanceNeeded(after, after.current)).toBe(false);
     // Na vigência, com a vigente 2 (o que a 0057 faz no banco): quem tem a 1 aceita a 2.
     const v1 = new MemoryRepository({ ...base, legalAccepted: 1, legalCurrent: 2 });
     const a = await v1.getLegalAcceptance();
