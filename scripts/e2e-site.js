@@ -2314,8 +2314,8 @@ function varrerPagina() {
         const s = document.querySelector('section[aria-labelledby="golpes"]');
         return { topo: Math.round(document.getElementById('golpes').getBoundingClientRect().top), itens: [...s.querySelectorAll('li')].map((l) => l.textContent), visivel: s.checkVisibility(), email: s.querySelector('a[href^="mailto:"]')?.textContent ?? null };
       });
-      ok('D-137, golpes: a frase do rodapé, no parágrafo da marca ("O Clarevo nunca liga para você nem pede senha ou código de SMS. Saiba mais sobre golpes.") leva a "Como reconhecer um golpe", em Segurança, à vista, com as seis frases e o e-mail do suporte',
-        linhaDoRodape === 'O Clarevo nunca liga para você nem pede senha ou código de SMS. Saiba mais sobre golpes.' && Math.abs(golpes.topo) < 120 && golpes.visivel && golpes.itens.length === 6 &&
+      ok('D-137, golpes: a frase do rodapé, no parágrafo da marca ("O Clarevo nunca liga para você nem pede senha ou código de SMS por mensagem. Saiba mais sobre golpes.") leva a "Como reconhecer um golpe", em Segurança, à vista, com as seis frases e o e-mail do suporte',
+        linhaDoRodape === 'O Clarevo nunca liga para você nem pede senha ou código de SMS por mensagem. Saiba mais sobre golpes.' && Math.abs(golpes.topo) < 120 && golpes.visivel && golpes.itens.length === 6 &&
           golpes.itens[0] === 'O Clarevo nunca liga para você.' && golpes.itens[4] === 'O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.' &&
           golpes.itens[5].startsWith('Recebeu uma cobrança em nome do Clarevo e ficou com dúvida?') && golpes.email === 'suporte@clarevo.app.br',
         JSON.stringify({ linhaDoRodape, golpes }));

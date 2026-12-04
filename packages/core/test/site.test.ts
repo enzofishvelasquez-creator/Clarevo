@@ -1802,7 +1802,7 @@ describe('site público: as páginas geradas', () => {
     for (const [nome, conteudo] of gerado.arquivos) {
       if (!nome.endsWith('.html')) continue;
       const marca = /<div class="rodape-marca">[\s\S]*?<\/div>/.exec(texto(conteudo))?.[0] ?? '';
-      expect(marca.endsWith(`<p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros. <span class="rodape-golpes">O Clarevo nunca liga para você nem pede senha ou código de SMS. <a href="${visto(nome, 'seguranca.html')}#golpes">Saiba mais sobre golpes</a>.</span></p></div>`), `${nome}: ${marca}`).toBe(true);
+      expect(marca.endsWith(`<p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros. <span class="rodape-golpes">O Clarevo nunca liga para você nem pede senha ou código de SMS por mensagem. <a href="${visto(nome, 'seguranca.html')}#golpes">Saiba mais sobre golpes</a>.</span></p></div>`), `${nome}: ${marca}`).toBe(true);
       expect(texto(conteudo).match(/rodape-golpes/g), nome).toHaveLength(1);
     }
     expect(html('404.html')).toContain('<a href="/seguranca#golpes">Saiba mais sobre golpes</a>');

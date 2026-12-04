@@ -52,7 +52,7 @@ ${entrar ? `${link(entrar, 'menu-entrar')}\n` : ''}${link(cta, 'menu-cta')}
  * independente da D-137): a página de pagamento pede os dados do cartão, e um aviso de cobrança do serviço de pagamento pode trazer um link
  * de pagamento; senha e código de SMS, o Clarevo nunca pede fora do app (`blocoDeGolpes`, `paginas/seguranca.js`).
  */
-const AVISO_DE_GOLPES = 'O Clarevo nunca liga para você nem pede senha ou código de SMS.';
+const AVISO_DE_GOLPES = 'O Clarevo nunca liga para você nem pede senha ou código de SMS por mensagem.';
 
 /** O aviso do rodapé das páginas de mercado (indicadores, glossário, explicações, notícias e resumo semanal, D-106 e D-117), do núcleo. */
 function avisoDeMercado() {
