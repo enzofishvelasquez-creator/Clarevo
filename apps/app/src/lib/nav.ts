@@ -2,6 +2,8 @@ import { createDeletionIntent } from '@clarevo/core';
 import { router, type Href } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { flash } from '@/lib/flash';
+
 /**
  * Destino a retomar depois que a sessão expira e a mesma pessoa entra de novo.
  * Guardado só em memória.
@@ -117,12 +119,19 @@ const TAB_TARGET = /^\/(movimentacoes|metas|investimentos|aprender)\/?(\?|$)/;
  * troca só da entrada do histórico (a de "Sua primeira conta" virava a do Telegram, sem o Resumo embaixo), e o "voltar" do navegador saía
  * do app. A tela de cima só entra quando o Resumo já assumiu a entrada de baixo (`afterSummaryEntry`): ela vira uma entrada nova, e o
  * "voltar" leva ao Resumo, como o "Voltar" do cabeçalho. No celular, como antes, de uma vez.
+ *
+ * O aviso deixado para a tela pedida (`flash`: "Você entrou na Família Casa Lima." ao aceitar um convite) vai junto com ela: na web, o
+ * Resumo recebe o foco antes e o lia (`useFlash`), e a tela pedida abria sem o aviso (revisão de 04/12/2026, D-138).
  */
 export function restoreTarget(target: string) {
   if (TAB_TARGET.test(target)) router.replace(target as Href);
   else {
+    const notice = flash.take();
     router.replace('/');
-    afterSummaryEntry(() => router.push(target as Href));
+    afterSummaryEntry(() => {
+      if (notice !== null) flash.set(notice);
+      router.push(target as Href);
+    });
   }
 }
 

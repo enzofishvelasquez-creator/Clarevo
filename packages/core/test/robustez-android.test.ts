@@ -203,6 +203,60 @@ describe('lib/nav.ts: abas substituem a pilha', () => {
       g.window = before;
     }
   });
+
+  // Revisão de 04/12/2026 (D-138): ao aceitar um convite, "Você entrou na Família Casa Lima." (`flash`) ficava com o Resumo, que recebe o
+  // foco antes da tela pedida e lê o aviso (`useFlash`), e a Família abria sem ele. O roteador de mentira faz o que a tela que ganha o foco
+  // faz: lê o aviso.
+  it('o aviso deixado para a tela pedida (flash) chega a ela, não ao Resumo que recebe o foco antes, na web e no celular', () => {
+    vi.useFakeTimers();
+    const g = globalThis as { window?: unknown };
+    const before = g.window;
+    const location = { pathname: '/convite/abc' };
+    g.window = { location };
+    try {
+      for (const OS of ['web', 'android'] as const) {
+        let message: string | null = null;
+        const flash = {
+          set: (m: string) => {
+            message = m;
+          },
+          take: () => {
+            const m = message;
+            message = null;
+            return m;
+          },
+        };
+        const seen: [string, string | null][] = [];
+        const router = { replace: vi.fn((to: string) => seen.push([to, flash.take()])), push: vi.fn((to: string) => seen.push([to, flash.take()])) };
+        const nav = loadApp(path.join(SRC, 'lib', 'nav.ts'), {
+          platform: OS,
+          mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS } }, 'expo-router': { router }, '@/lib/flash': { flash } },
+        });
+        location.pathname = '/convite/abc';
+        flash.set('Você entrou na Família Casa Lima.');
+        nav.restoreTarget('/familia');
+        location.pathname = '/';
+        vi.advanceTimersByTime(16);
+        expect(seen, OS).toEqual([
+          ['/', null],
+          ['/familia', 'Você entrou na Família Casa Lima.'],
+        ]);
+        // Sem aviso, nenhum aparece.
+        seen.length = 0;
+        location.pathname = '/conta';
+        nav.restoreTarget('/negocio');
+        location.pathname = '/';
+        vi.advanceTimersByTime(16);
+        expect(seen, OS).toEqual([
+          ['/', null],
+          ['/negocio', null],
+        ]);
+      }
+    } finally {
+      g.window = before;
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('lib/supabase.ts: sem conexão ao abrir, a sessão guardada continua', () => {

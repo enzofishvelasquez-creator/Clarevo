@@ -114,6 +114,15 @@ describe('catálogo do guia (D-049)', () => {
     for (const e of GUIDE_ENTRIES) expect(GUIDE_GROUPS.some((g) => g.id === e.group), e.id).toBe(true);
   });
 
+  it('quantas entradas cada grupo tem (as mesmas do e2e da web, "Tutorial guia: cinco grupos"): 43, com a dos lembretes no grupo certo', () => {
+    // Só na web (sem os apps das lojas, QA de 04/12/2026, D-138), "Vencimentos no calendário" fica em Contas e cartões, logo depois de
+    // Contas a pagar; com os apps, "Lembretes de vencimento" abre Conta e privacidade.
+    expect(GUIDE_GROUPS.map((g) => guideEntriesOf(g.id).length)).toEqual(STORE_APPS ? [11, 8, 9, 2, 13] : [11, 9, 9, 2, 12]);
+    expect(GUIDE_ENTRIES.length).toBe(43);
+    if (STORE_APPS) expect(guideEntriesOf('conta-e-privacidade')[0]!.id).toBe('lembretes');
+    else expect(guideEntriesOf('contas-e-cartoes').slice(0, 2).map((e) => e.title)).toEqual(['Contas a pagar e Já paguei', 'Vencimentos no calendário']);
+  });
+
   it('a primeira frase de "Para que serve" é a legenda da lista', () => {
     expect(guideSummary(guideEntry('resumo')!)).toBe('Mostra, de uma vez, o que você recebeu, o que pagou e o que ainda vai vencer no mês.');
     for (const e of GUIDE_ENTRIES) {
