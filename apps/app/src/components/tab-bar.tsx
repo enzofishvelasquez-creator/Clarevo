@@ -115,6 +115,9 @@ type FaceProps = PressableProps & { focused: boolean; label: string; a11y: strin
  * iPhone, tocar e segurar a aba mostra o nome grande no centro da tela (o visualizador de conteúdo grande do sistema, como nas barras de
  * abas do próprio iOS); o nome acessível continua para o leitor de tela.
  */
+/** O ícone das abas, em px. */
+export const TAB_ICON_SIZE = 20;
+
 const TabFace = forwardRef<View, FaceProps>(function TabFace({ focused, label, a11y, icon: Icon, ...props }, ref) {
   const color = focused ? colors.brandText : colors.textSecondary;
   // Celular deitado (revisão dos tamanhos de tela, 27/11/2026): o ícone ao lado do rótulo, em 44 px de altura, como nas barras de abas
@@ -135,7 +138,8 @@ const TabFace = forwardRef<View, FaceProps>(function TabFace({ focused, label, a
         focused && styles.buttonActive,
         (s as { focused?: boolean }).focused && { outlineWidth: 3, outlineColor: colors.brandText, outlineStyle: 'solid' },
       ]}>
-      <Icon size={22} color={color} strokeWidth={focused ? 2.25 : 2} />
+      {/* 20 px (eram 22): pedido do Enzo, 04/12/2026, "vamos precisar encolher um pouco os ícones", com a barra flutuante da D-138. */}
+      <Icon size={TAB_ICON_SIZE} color={color} strokeWidth={focused ? 2.25 : 2} />
       <FitTxt variant="caption" color={color} style={[{ fontFamily: fonts.bold, fontSize: labelSize, letterSpacing: -0.1 }, short && { flexShrink: 1 }]} maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE} minimumFontScale={0.6}>
         {label}
       </FitTxt>
