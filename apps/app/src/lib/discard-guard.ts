@@ -1,4 +1,4 @@
-import { useNavigation } from 'expo-router';
+import { useNavigation, usePathname } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
@@ -18,6 +18,10 @@ export function useDiscardGuard(active: boolean, ask: (go: () => void) => void) 
   const navigation = useNavigation();
   const askRef = useRef(ask);
   askRef.current = ask;
+  // O endereço do formulário pelo roteador, guardado só com ele à vista (com outra tela por cima, `usePathname` é o dela).
+  const pathname = usePathname();
+  const formPath = useRef<string | null>(null);
+  if (navigation.isFocused()) formPath.current = pathname;
 
   usePreventRemove(active, ({ data }) => {
     ask(() => navigation.dispatch(data.action));
@@ -28,17 +32,22 @@ export function useDiscardGuard(active: boolean, ask: (go: () => void) => void) 
     if (Platform.OS !== 'web' || !active) return;
     const guard = guardWebLeave({
       isFocused: () => navigation.isFocused(),
+      path: () => formPath.current,
       onBack: (go) => askRef.current(go),
     });
     if (!guard) return;
     web.current = guard;
+    // De volta à vista (a tela de cima fechou), a guarda se arma, se ainda não se armou, quando o navegador chegar ao endereço dele.
+    const off = navigation.addListener('focus', () => guard.refresh());
     return () => {
+      off();
       guard.release();
       if (web.current === guard) web.current = null;
     };
   }, [active, navigation]);
 
-  // Depois de cada desenho, o endereço da entrada do formulário (os parâmetros mudam, como o espaço da pílula "Salvando em").
+  // Depois de cada desenho: arma a guarda ou guarda o endereço da entrada do formulário (os parâmetros mudam, como o espaço da pílula
+  // "Salvando em").
   useEffect(() => {
     web.current?.refresh();
   });

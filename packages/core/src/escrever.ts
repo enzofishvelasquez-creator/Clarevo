@@ -3,7 +3,7 @@ import type { IsoDate } from './dates';
 import { MAX_RECORD_CENTS, formatBRL, type Cents } from './money';
 import type { ContextKind, RecordKind } from './records';
 import { TELEGRAM_TEXT } from './telegram/app';
-import { businessMessageRest, readWhatsAppMessage, type WhatsAppParseError } from './whatsapp/mensagem';
+import { businessMessageRest, readWhatsAppMessage, whatsappCategory, type ChatNoteSpace, type WhatsAppParseError } from './whatsapp/mensagem';
 
 /**
  * "Escreva como no Telegram" (D-135, item 8, estudo de 01/12/2026): em Anotar gasto e Registrar recebimento novos, um campo de texto
@@ -17,12 +17,17 @@ import { businessMessageRest, readWhatsAppMessage, type WhatsAppParseError } fro
  *   dele, "vendi", o DAS), como a mensagem que começa com "negócio".
  * - Os comandos do Telegram que não são anotação (DESFAZER, AJUDA, o código de ligar, DESLIGAR) e o texto que não dá para ler recebem uma
  *   dica curta, com exemplos, sem nenhuma ação.
- * - O formulário de onde se escreve conta (QA de 04/12/2026): em Anotar gasto, o texto sem sinal de tipo continua gasto, como no Telegram;
- *   em Registrar recebimento (e em Anotar entrada, no negócio), o mesmo texto fica recebimento ("freela 800"). Só um sinal claro de gasto
- *   passa o formulário para Anotar gasto: o "-" na frente, uma palavra de gasto ("paguei", "gastei", "comprei", "gasto", "pago", "compra",
- *   "despesa") ou a palavra "cartão" da compra no cartão. É o espelho de Anotar gasto, que só passa para o recebimento com "+", "recebi" e
- *   as outras palavras de recebimento, ou com a descrição de recebimento ("salário 3000"). A leitura do Telegram (`readWhatsAppMessage`) não
- *   muda: lá não há formulário, e o texto sem sinal é gasto.
+ * - O formulário de onde se escreve conta (QA de 04/12/2026 e revisão independente da D-138): em Anotar gasto, tudo como no Telegram (o
+ *   texto sem sinal é gasto; "+", "recebi" e as outras palavras de recebimento, ou uma descrição só de recebimento, como "salário 3000",
+ *   passam para Registrar recebimento). Registrar recebimento (e Anotar entrada, no negócio) é o espelho: o texto fica recebimento, a não
+ *   ser que diga gasto, e passa para Anotar gasto, com o aviso da troca, com
+ *   - o "-" na frente ou uma palavra de gasto ("paguei", "gastei", "comprei", "gasto", "pago", "compra", "despesa");
+ *   - uma descrição só de gasto: a de uma categoria de gasto e de nenhuma de recebimento ("mercado 52,30", "luz 120", "gasolina 200"), ou
+ *     um boleto ou uma fatura ("boleto 200", "fatura 1200");
+ *   - a palavra "cartão" com uma descrição que não é de recebimento ("livro 80 cartão": compra no cartão).
+ *   Fica recebimento a descrição de recebimento, mesmo com "cartão" ("venda 300 cartão": a venda paga no cartão, sem o cartão), e a que
+ *   pode ser dos dois lados ("freela 800", "pix 200", e o que também se recebe, como "aluguel 1500" ou "consulta 200"). A leitura do
+ *   Telegram (`readWhatsAppMessage`) não muda: lá não há formulário, e o texto sem sinal é gasto.
  */
 
 /** O que o texto preenche: tudo o que o leitor entendeu, e o espaço em que a anotação fica. */
@@ -74,6 +79,31 @@ function saysExpense(body: string): boolean {
 }
 
 /**
+ * Descrições que também se recebem, embora a regra das palavras as leia como gasto: o aluguel de um imóvel, uma consulta ou uma aula dada,
+ * uma corrida, um frete, uma diária. Em Registrar recebimento, ficam recebimento (podem ser dos dois lados); em Anotar gasto, gasto.
+ */
+const RECEIVED_TOO = new Set(['aluguel', 'alugueis', 'consulta', 'consultas', 'corrida', 'corridas', 'frete', 'fretes', 'diaria', 'diarias']);
+/** Um boleto ou uma fatura é conta a pagar: em Registrar recebimento, o texto passa para Anotar gasto ("boleto 200", "fatura 1200"). */
+const BILL_WORDS = new Set(['boleto', 'boletos', 'fatura', 'faturas']);
+
+/**
+ * O que a descrição (o que o leitor deixou, sem o valor, a data e o cartão) diz em Registrar recebimento: 'gasto' só quando é de gasto e
+ * de nenhum recebimento (a categoria de gasto sem a de recebimento, como em Anotar gasto ao contrário, ou um boleto ou fatura);
+ * 'recebimento' quando é de recebimento e de nenhum gasto ("venda", "salário"); 'ambos' no resto.
+ */
+function incomeFormLook(description: string, chat: ChatNoteSpace): 'gasto' | 'recebimento' | 'ambos' {
+  const words = fold(description)
+    .split(/\s+/)
+    .map((w) => w.replace(EDGE_PUNCT, ''));
+  if (words.some((w) => RECEIVED_TOO.has(w))) return 'ambos';
+  const expense = whatsappCategory(description, 'despesa', chat);
+  const income = whatsappCategory(description, 'receita', chat);
+  if (income !== null && expense === null) return 'recebimento';
+  if ((expense !== null && income === null) || words.some((w) => BILL_WORDS.has(w))) return 'gasto';
+  return 'ambos';
+}
+
+/**
  * Lê o texto escrito no formulário. `space` é o espaço do formulário agora; `businessAllowed`, se a pessoa tem o negócio e anota nele
  * (a pílula "Salvando em ..." pode passar para ele); `kind`, o tipo do formulário. `today` é o dia do aparelho, como no resto do formulário.
  */
@@ -89,13 +119,22 @@ export function readWrittenNote(text: string, today: IsoDate, where: WrittenNote
   const command = first.type === 'ligar' || first.type === 'desfazer' || first.type === 'desligar' || first.type === 'ajuda';
   const inBusinessRules = space === 'negocio' && !toBusiness && !command && !(first.type === 'erro' && first.reason === 'codigo_invalido');
   let cmd = inBusinessRules ? readWhatsAppMessage(`negócio ${plain}`, today) : first;
-  // Em Registrar recebimento, o texto que o leitor só leu como gasto por falta de sinal ("freela 800") fica recebimento: lido de novo com o
-  // "+" na frente, o sinal de recebimento do próprio leitor (no negócio, depois da palavra "negócio").
-  if (where.kind === 'receita' && cmd.type === 'anotar' && cmd.kind === 'despesa' && cmd.card === null) {
+  // Em Registrar recebimento, o texto que o leitor leu como gasto sem um sinal de gasto ("-" ou palavra de gasto) é conferido pela
+  // descrição (`incomeFormLook`): a de gasto continua gasto (o formulário troca, com o aviso); a compra no cartão só continua com uma
+  // descrição que não é de recebimento.
+  if (where.kind === 'receita' && cmd.type === 'anotar' && cmd.kind === 'despesa') {
     const body = toBusiness ? (rest ?? '').trimStart() : plain;
     if (!saysExpense(body)) {
-      const again = readWhatsAppMessage(space === 'negocio' ? `negócio +${body}` : `+${body}`, today);
-      if (again.type === 'anotar' && again.kind === 'receita') cmd = again;
+      const chat: ChatNoteSpace = space === 'negocio' ? 'negocio' : 'ligado';
+      const look = incomeFormLook(cmd.description, chat);
+      if (cmd.card !== null) {
+        // "venda 300 cartão": a venda foi paga no cartão; fica recebimento, sem o cartão e sem o nome dele na descrição.
+        if (look === 'recebimento') cmd = { ...cmd, kind: 'receita', card: null, category: whatsappCategory(cmd.description, 'receita', chat) };
+      } else if (look === 'ambos') {
+        // "freela 800": lido de novo com o "+" na frente, o sinal de recebimento do próprio leitor (no negócio, depois da palavra "negócio").
+        const again = readWhatsAppMessage(space === 'negocio' ? `negócio +${body}` : `+${body}`, today);
+        if (again.type === 'anotar' && again.kind === 'receita') cmd = again;
+      }
     }
   }
   switch (cmd.type) {
