@@ -135,9 +135,10 @@ describe('textos jurídicos, Versão 2 (D-138)', () => {
 
   it('a Política diz o registro de acesso do Marco Civil como combinado: 6 meses, uma vez por hora, sem porta, e que ele fica depois da exclusão', () => {
     expect(politica).toContain(
-      'Cada vez que você, com a sessão aberta, abre o app ou volta a ele, no máximo uma vez por hora, o Clarevo registra o identificador da sua conta, o endereço IP e a data e a hora (em UTC). Esse registro é guardado por 6 meses e depois apagado automaticamente.',
+      'Cada vez que você, com a sessão aberta, abre o app ou volta a ele, no máximo uma vez por hora em cada endereço IP, o Clarevo registra o identificador da sua conta, o endereço IP e a data e a hora (em UTC). Esse registro é guardado por 6 meses e depois apagado automaticamente.',
     );
     expect(politica).toContain('Ele continua guardado mesmo se você excluir a conta, até completar os 6 meses, porque a lei obriga a guardá-lo (LGPD, art. 7º, II, e art. 16, I).');
+    expect(politica).toContain('Se uma autoridade pedir, como permite o Marco Civil da Internet (art. 15, § 2º), um registro pode ficar guardado por mais tempo, só para atender esse pedido.');
     expect(politica).toContain('(Marco Civil da Internet, art. 10, § 1º, e art. 15), nunca para montar perfil nem para publicidade. Não registramos a porta de origem da conexão.');
     expect(politica).not.toMatch(/não cria registros de acesso/);
     expect(exclusao).toContain('O registro de acesso exigido pelo Marco Civil da Internet');

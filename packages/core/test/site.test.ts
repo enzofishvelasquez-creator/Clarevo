@@ -2054,7 +2054,7 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     const tecnicos = cartao('Dados técnicos');
     expect(tecnicos).toContain('Quando você exclui a conta, o rastro técnico dela é apagado junto.');
     expect(tecnicos).toContain(
-      'Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado.',
+      'Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora em cada endereço IP, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado, salvo se uma autoridade pedir que ele seja guardado por mais tempo.',
     );
     expect(guardamos.match(/<article class="cartao">/g)).toHaveLength(8);
   });

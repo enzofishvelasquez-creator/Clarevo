@@ -62,7 +62,7 @@ A empresa nunca vê as suas finanças.
 
 - O que você anotou numa Família de outras pessoas, sem o seu nome e sem e-mail (veja "E a sua Família?").
 - O e-mail informado pela empresa, na licença encerrada (veja acima).
-- O registro de acesso exigido pelo Marco Civil da Internet: o identificador da conta, o endereço IP e a data e a hora das entradas no app. Cada registro é guardado por 6 meses, mesmo depois da exclusão, porque a lei obriga, e depois é apagado automaticamente. Ele só é usado para cumprir a lei e atender ordem judicial ([Política de Privacidade](politica-de-privacidade.md), seção 3.5).
+- O registro de acesso exigido pelo Marco Civil da Internet: o identificador da conta, o endereço IP e a data e a hora das entradas no app. Cada registro é guardado por 6 meses, mesmo depois da exclusão, porque a lei obriga, e depois é apagado automaticamente, salvo se uma autoridade pedir que ele seja guardado por mais tempo. Ele só é usado para cumprir a lei e atender ordem judicial ([Política de Privacidade](politica-de-privacidade.md), seção 3.5).
 - Os registros técnicos dos fornecedores, como o registro de auditoria da autenticação, com o e-mail e o IP das entradas, pelo prazo de cada um (Política de Privacidade, seção 3.5).
 - As cópias de segurança do banco de dados: uma por dia, guardada por 7 dias. Dados já apagados podem ficar nelas por até 7 dias, até elas serem descartadas.
 - A lista de contas excluídas: só o identificador da conta e a hora da exclusão, por 30 dias. Ela serve para refazer a exclusão se for preciso restaurar uma cópia de segurança, e depois cada linha é apagada automaticamente (Política de Privacidade, seção 3.5).

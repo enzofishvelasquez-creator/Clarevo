@@ -13138,7 +13138,7 @@ setInterval(async () => {
     t.includes('Os dados são apagados de verdade, não ficam só escondidos.') && t.includes('Se você usa o Clarevo como benefício da empresa, o benefício termina na hora.') && t.includes('A empresa vê só que a licença terminou.') &&
     // O que continua (D-138): cada item com o prazo, o mesmo da página de exclusão de conta.
     t.includes('Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.') &&
-    t.includes('A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente.') && t.includes('A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias.') &&
+    t.includes('A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente, salvo se uma autoridade pedir que ele seja guardado por mais tempo.') && t.includes('A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias.') &&
     t.includes('As cópias de segurança do banco de dados, uma por dia, guardadas por 7 dias.') && t.includes('Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.') &&
     !t.includes('Nada da sua conta fica guardado para uso depois.'), t.slice(0, 1600));
   ok('Excluir sem Família: diz que não está em nenhuma Família e explica o que acontece em cada papel', t.includes('Você não está em nenhuma Família.') && t.includes('Quem anota ou só vê sai da Família, e o que anotou fica lá com o nome "Pessoa que saiu".') &&

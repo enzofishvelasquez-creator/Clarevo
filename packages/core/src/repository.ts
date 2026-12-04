@@ -1187,7 +1187,7 @@ export interface RecordsRepository {
 
   /**
    * log_app_access: registra o acesso de quem está na sessão (a conta, o IP lido pelo banco no cabeçalho da Cloudflare e a hora), no
-   * máximo uma vez por hora, decidido no banco. Não devolve nada: o app nunca lê o registro. Só a web chama (`access-log.tsx`), e nunca a
+   * máximo uma vez por hora para cada pessoa e IP, decidido no banco. Não devolve nada: o app nunca lê o registro. Só a web chama (`access-log.tsx`), e nunca a
    * demonstração.
    */
   logAppAccess(): Promise<void>;

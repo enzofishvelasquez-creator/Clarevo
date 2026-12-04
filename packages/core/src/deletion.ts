@@ -104,7 +104,7 @@ export const DELETE_TEXT = {
    */
   keptIntro: 'Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.',
   kept: [
-    'O registro de acesso exigido pelo Marco Civil da Internet, com o identificador da conta, o endereço IP e a data e a hora das entradas no app. A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente.',
+    'O registro de acesso exigido pelo Marco Civil da Internet, com o identificador da conta, o endereço IP e a data e a hora das entradas no app. A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente, salvo se uma autoridade pedir que ele seja guardado por mais tempo.',
     'Os registros técnicos dos fornecedores, como o das entradas no serviço de autenticação, com o e-mail e o endereço IP, pelo prazo de cada um.',
     'As cópias de segurança do banco de dados, uma por dia, guardadas por 7 dias. Os dados apagados podem ficar nelas até elas serem descartadas.',
     'A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias. Ela serve para refazer a exclusão se for preciso restaurar uma cópia de segurança.',
