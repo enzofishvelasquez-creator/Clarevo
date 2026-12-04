@@ -47,8 +47,12 @@ ${entrar ? `${link(entrar, 'menu-entrar')}\n` : ''}${link(cta, 'menu-cta')}
 </nav>`;
 }
 
-/** A frase contra golpes do rodapé de todas as páginas (D-137), antes do link "Saiba mais sobre golpes". */
-const AVISO_DE_GOLPES = 'O Clarevo nunca liga para você nem pede senha, código de SMS ou Pix por mensagem.';
+/**
+ * A frase contra golpes do rodapé de todas as páginas (D-137), antes do link "Saiba mais sobre golpes". Sem Pix nem cartão (revisão
+ * independente da D-137): a página de pagamento pede os dados do cartão, e um aviso de cobrança do serviço de pagamento pode trazer um link
+ * de pagamento; senha e código de SMS, o Clarevo nunca pede fora do app (`blocoDeGolpes`, `paginas/seguranca.js`).
+ */
+const AVISO_DE_GOLPES = 'O Clarevo nunca liga para você nem pede senha ou código de SMS.';
 
 /** O aviso do rodapé das páginas de mercado (indicadores, glossário, explicações, notícias e resumo semanal, D-106 e D-117), do núcleo. */
 function avisoDeMercado() {

@@ -1036,10 +1036,15 @@ describe('site público: as páginas geradas', () => {
     const resposta = (id: string) => new RegExp(`<details class="duvida" id="pergunta-${id}">[\\s\\S]*?<div class="duvida-corpo"><p>([\\s\\S]*?)</p></div>`).exec(perguntas)![1]!;
     expect(resposta('baixar')).toBe('Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.');
     expect(resposta('meu-banco')).toBe('Sim, com qualquer banco e qualquer cartão. Você digita os gastos, importa o extrato ou a fatura em arquivo ou print, ou manda uma mensagem, e não precisa trocar de banco.');
-    // O suporte: o e-mail fica na página de Suporte (os dados estruturados levam o texto como está, sem trocar marcador) e a Ajuda, com os
-    // dois links só na página; nenhum prazo de resposta (nenhum documento do Clarevo tem um).
-    expect(resposta('suporte')).toBe('Por e-mail, no endereço que está na <a href="suporte">página de Suporte</a>, e pela <a href="ajuda/">Ajuda</a>, com o passo a passo de cada recurso do app.');
-    expect(perguntas).not.toMatch(/\[[A-ZÀ-Ú -]+\]|mailto:|prazo|horas?\b|dias úteis|em até/i);
+    // O suporte: o e-mail fica na página de Suporte (os dados estruturados levam o texto como está, sem trocar marcador), o prazo de resposta
+    // do estado do produto (`prazoDeResposta`, o mesmo de Suporte e Sobre; sem ele, a frase sai, site-estado.test.ts) e a Ajuda, com os dois
+    // links só na página.
+    const { ESTADO_DO_PRODUTO } = require(join(ROOT, 'scripts', 'site', 'config.js')) as { ESTADO_DO_PRODUTO: { prazoDeResposta: string } };
+    const prazo = ESTADO_DO_PRODUTO.prazoDeResposta;
+    expect(prazo).toBe('até 1 dia útil, de segunda a sexta');
+    expect(resposta('suporte')).toBe(`Por e-mail, no endereço que está na <a href="suporte">página de Suporte</a>. Respondemos em ${prazo}. Na <a href="ajuda/">Ajuda</a>, há o passo a passo de cada recurso do app.`);
+    expect(html('suporte.html')).toContain(`<li>Prazo de resposta: ${prazo}</li>`);
+    expect(perguntas).not.toMatch(/\[[A-ZÀ-Ú -]+\]|mailto:/i);
     expect(html('suporte.html')).toContain(dadoDoSite('E-MAIL DE SUPORTE'));
     const faq = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!)).find((d) => d['@type'] === 'FAQPage');
     expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual(resumos);
@@ -1072,7 +1077,13 @@ describe('site público: as páginas geradas', () => {
       'telegram',
     )!;
     expect(resposta).toBe('Anotado no espaço Pessoal:\nGasto: Mercado, R$ 52,30\nCategoria: Mercado\nData: hoje, 10/11\nSaiu de: Conta principal\n\nSe algo ficou errado, responda DESFAZER.');
-    const paragrafos = resposta.split('\n\n').map((b, i) => `<p>${i === 0 ? '<span class="so-leitor">Clarevo: </span>' : ''}${b.split('\n').map(esc).join('<br>')}</p>`).join('');
+    // Revisão independente da D-137: o núcleo escreve "Data: hoje, 10/11"; o site tira o dia (com ele, a resposta parece errada em qualquer
+    // outro dia). Se o núcleo deixar de escrever "hoje, " seguido do dia, este teste e a geração falham.
+    expect(resposta).toMatch(/^Data: hoje, \d{2}\/\d{2}$/m);
+    const noSite = resposta.replace(/^(Data: hoje), \d{2}\/\d{2}$/m, '$1');
+    expect(noSite).toContain('\nData: hoje\nSaiu de:');
+    expect(figura).not.toMatch(/hoje, |\d{2}\/\d{2}/);
+    const paragrafos = noSite.split('\n\n').map((b, i) => `<p>${i === 0 ? '<span class="so-leitor">Clarevo: </span>' : ''}${b.split('\n').map(esc).join('<br>')}</p>`).join('');
     expect(figura).toContain(`<p class="balao balao-pessoa"><span class="so-leitor">Você: </span>mercado 52,30</p>\n<div class="conversa-resposta">\n<span class="balao balao-digitando" aria-hidden="true"><span></span><span></span><span></span></span>\n<div class="balao balao-clarevo">${paragrafos}</div>`);
     // Acessível: a figura com a legenda, o cabeçalho de enfeite e os três pontos escondidos do leitor de tela; nada de logotipo nem de link
     // do Telegram (o ícone é o balão de conversa do site).
@@ -1136,15 +1147,17 @@ describe('site público: as páginas geradas', () => {
     for (const cartao of secao.match(/<article[\s\S]*?<\/article>/g)!) {
       expect(cartao.match(/<(a|input|button|label)\b/g)).toEqual(['<a']);
       // Os dois períodos, um bloco para cada: no mensal, o preço por mês e o anual embaixo; no anual, o preço por ano, o equivalente por
-      // mês, a diferença para 12 mensalidades e "Uma cobrança por ano.", os textos da tela Assinatura do app.
+      // mês, a diferença para 12 mensalidades e "Uma cobrança por ano.", os textos da tela Assinatura do app, e o mensal em letra menor
+      // (`PLAN_PERIOD_TEXT.other`, revisão independente da D-137): os dois preços sempre à vista, como no app.
       expect([...cartao.matchAll(/<div class="preco-periodo" data-periodo="([a-z]+)">/g)].map((m) => m[1])).toEqual(['mensal', 'anual']);
     }
     for (const plano of ['individual', 'familiar'] as const) {
       expect(secao).toContain(
-        `<div class="preco-periodo" data-periodo="anual">\n<p class="preco"><span class="preco-valor">${esc(planPeriodPriceAmount(plano, 'anual'))}</span> por ano</p>\n<p class="preco-detalhe">${esc(`${PLAN_PERIOD_TEXT.equivalent(plano)}, ${PLAN_PERIOD_TEXT.saving(plano)}. ${PLAN_PERIOD_TEXT.optionHint.anual}.`)}</p>\n</div>`,
+        `<div class="preco-periodo" data-periodo="anual">\n<p class="preco"><span class="preco-valor">${esc(planPeriodPriceAmount(plano, 'anual'))}</span> por ano</p>\n<p class="preco-detalhe">${esc(`${PLAN_PERIOD_TEXT.equivalent(plano)}, ${PLAN_PERIOD_TEXT.saving(plano)}. ${PLAN_PERIOD_TEXT.optionHint.anual}.`)}</p>\n<p class="preco-outro">${esc(`${PLAN_PERIOD_TEXT.other(plano, 'anual')}.`)}</p>\n</div>`,
       );
     }
-    expect(secao).toContain('<p class="preco-detalhe">Equivale a R$\u00a022,49 por mês, R$\u00a088,90 a menos que 12 mensalidades. Uma cobrança por ano.</p>');
+    expect(secao).toContain('<p class="preco-detalhe">Equivale a R$\u00a022,49 por mês, R$\u00a088,90 a menos que 12 mensalidades. Uma cobrança por ano.</p>\n<p class="preco-outro">No mensal: R$\u00a029,90 por mês.</p>');
+    expect(secao).toContain('<p class="preco-outro">No mensal: R$\u00a069,90 por mês.</p>');
     // O estilo: o anual escondido de início (display: none, para o leitor de tela também não ler), e a escolha "Anual" troca os dois, pela
     // irmã que vem depois da escolha (`~ .grade`); sem :has no navegador, a escolha some e o cartão fica como antes.
     const css = html('estilo.css');
@@ -1760,17 +1773,26 @@ describe('site público: as páginas geradas', () => {
     const h = html('seguranca.html');
     const golpes = /<section class="bloco bloco-alt" aria-labelledby="golpes">[\s\S]*?<\/section>/.exec(h)![0];
     expect(golpes).toContain('<h2 id="golpes">Como reconhecer um golpe</h2>');
+    // Revisão independente da D-137: verdadeiro em qualquer caso, também se o serviço de pagamento mandar avisos de cobrança com link (uma
+    // configuração da conta de pagamento). Por isso nada de "nunca pede Pix" nem "nunca pede o número do cartão": a página de pagamento pede.
     expect([...golpes.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1])).toEqual([
       'O Clarevo nunca liga para você.',
-      'Nunca pede a senha do banco, um código recebido por SMS nem o número completo do cartão. Nos cartões do app, você informa só um apelido e, se quiser, os 4 últimos dígitos.',
-      // O pagamento é na página do serviço de pagamento, aberta pela tela Assinatura do app (docs/39_ASAAS.md, seção 1).
-      'Nunca pede Pix por mensagem, ligação ou e-mail. A assinatura só é paga a partir da tela Assinatura do app, que abre a página do serviço de pagamento.',
+      'Nunca pede a senha do seu banco nem um código recebido por SMS.',
+      'A senha da sua conta do Clarevo só é digitada no app. Ninguém do Clarevo pede essa senha por mensagem, ligação ou e-mail.',
+      // A página de pagamento, aberta pela tela Assinatura do app, pede nome, CPF, e-mail e o cartão (docs/39_ASAAS.md, item 2); o app não.
+      // Sem loja com endereço (o padrão em config.js); com loja, também a compra pela loja (site-estado.test.ts).
+      'Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app. Nos cartões que você cadastra para organizar as contas, você nunca digita o número completo: só um apelido e, se quiser, os 4 últimos dígitos.',
       // A função do Telegram não tem o token do bot: só responde (D-080, docs/35_TELEGRAM.md).
       'O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.',
+      // A tela Assinatura fica em Conta (o cartão "Assinatura" e "abra Conta e toque em Assinatura", do núcleo).
+      'Recebeu uma cobrança em nome do Clarevo e ficou com dúvida? Não pague pelo link da mensagem: entre no app, em Conta e depois em Assinatura, e confira a sua assinatura.',
     ]);
+    expect(ACCESS_TEXT.cardTitle).toBe('Assinatura');
     // O que fazer: não responder e escrever para o suporte, com o e-mail de dados-da-empresa.json (o marcador, como em Sobre e Suporte).
     const suporte = dadoDoSite('E-MAIL DE SUPORTE');
-    expect(golpes).toContain(`<p>Se alguém pedir alguma dessas coisas em nome do Clarevo, não responda e escreva para o suporte: ${suporte.startsWith('[') ? `<mark class="pendente">${suporte}</mark>` : `<a href="mailto:${suporte}">${suporte}</a>`}.</p>`);
+    // Sem o nome do serviço de pagamento, sem Pix e sem endereço de site (fora o e-mail do suporte).
+    expect(golpes.split(suporte).join('')).not.toMatch(/Pix|Asaas|https?:|www\.|\b[a-z0-9-]+\.(?:com|app|br)\b/i);
+    expect(golpes).toContain(`<p>Se alguém pedir senha ou código em nome do Clarevo, não responda e escreva para o suporte: ${suporte.startsWith('[') ? `<mark class="pendente">${suporte}</mark>` : `<a href="mailto:${suporte}">${suporte}</a>`}.</p>`);
     // Sem alarme: a lista do essencial, sem cor de alerta, sem caixa alta e sem ponto de exclamação.
     expect(golpes).toContain('<ul class="nao-e">');
     expect(golpes).not.toMatch(/!|ATENÇÃO|CUIDADO|alerta|perigo|urgente/i);
@@ -1780,7 +1802,7 @@ describe('site público: as páginas geradas', () => {
     for (const [nome, conteudo] of gerado.arquivos) {
       if (!nome.endsWith('.html')) continue;
       const marca = /<div class="rodape-marca">[\s\S]*?<\/div>/.exec(texto(conteudo))?.[0] ?? '';
-      expect(marca.endsWith(`<p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros. <span class="rodape-golpes">O Clarevo nunca liga para você nem pede senha, código de SMS ou Pix por mensagem. <a href="${visto(nome, 'seguranca.html')}#golpes">Saiba mais sobre golpes</a>.</span></p></div>`), `${nome}: ${marca}`).toBe(true);
+      expect(marca.endsWith(`<p>Cuidar da vida financeira faz parte de cuidar de você. Sem anúncios, sem venda de dados e sem recomendar produtos financeiros. <span class="rodape-golpes">O Clarevo nunca liga para você nem pede senha ou código de SMS. <a href="${visto(nome, 'seguranca.html')}#golpes">Saiba mais sobre golpes</a>.</span></p></div>`), `${nome}: ${marca}`).toBe(true);
       expect(texto(conteudo).match(/rodape-golpes/g), nome).toHaveLength(1);
     }
     expect(html('404.html')).toContain('<a href="/seguranca#golpes">Saiba mais sobre golpes</a>');

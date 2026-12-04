@@ -99,7 +99,8 @@ function escolhaDoPeriodo() {
 /**
  * O preço de um cartão de plano nos dois períodos (D-137), um bloco para cada um (`data-periodo`), e a escolha de cima (`escolhaDoPeriodo`)
  * esconde o outro: no mensal, o preço por mês e, embaixo, em letra menor, o anual (`linhaDoAnual`, como desde a D-127); no anual, o preço por
- * ano e, embaixo, o equivalente por mês, a diferença para 12 mensalidades e "Uma cobrança por ano.", os textos da tela Assinatura do app.
+ * ano e, embaixo, o equivalente por mês, a diferença para 12 mensalidades e "Uma cobrança por ano.", os textos da tela Assinatura do app,
+ * e, em letra menor, o mensal ("No mensal: R$ 29,90 por mês.", `PLAN_PERIOD_TEXT.other`): os dois preços sempre à vista, como no app.
  */
 function precosDoCartao(plano) {
   const { PLANOS } = catalogo();
@@ -111,6 +112,7 @@ ${linhaDoAnual(plano)}
 <div class="preco-periodo" data-periodo="anual">
 <p class="preco"><span class="preco-valor">${esc(PLANOS.precoAnual(plano))}</span>${esc(PLANOS.porAno)}</p>
 <p class="preco-detalhe">${esc(detalhe)}</p>
+<p class="preco-outro">${esc(PLANOS.outroPeriodo(plano, 'anual'))}.</p>
 </div>`;
 }
 

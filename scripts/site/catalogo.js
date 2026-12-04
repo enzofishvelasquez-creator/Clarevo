@@ -119,6 +119,8 @@ function catalogo() {
       diferencaDoAnual: plano.PLAN_PERIOD_TEXT.saving,
       notaDoAnual: plano.PLAN_PERIOD_TEXT.noteSite,
       cobrancaAnual: plano.PLAN_PERIOD_TEXT.optionHint.anual,
+      /** "No mensal: R$ 29,90 por mês": a outra opção, em letra menor, no anual dos cartões (`PLAN_PERIOD_TEXT.other`, como a tela Assinatura). */
+      outroPeriodo: plano.PLAN_PERIOD_TEXT.other,
       /**
        * A escolha entre mensal e anual dos cartões dos planos (D-137), com as palavras da tela Assinatura do app: o nome do grupo ("Período
        * da assinatura"), o nome de cada opção ("Mensal", "Anual"), a ordem e o período já marcado (o mensal primeiro e marcado, decisão do

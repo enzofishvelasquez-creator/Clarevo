@@ -920,6 +920,8 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
 .periodo-planos:has(input[value="anual"]:checked)~.grade .preco-periodo[data-periodo="anual"]{display:block}
 @supports not selector(:has(*)){.periodo-planos{display:none}}
 .plano .preco-detalhe{margin:-.25rem 0 .75rem;color:var(--texto-2)}
+/* No anual, o mensal em letra menor, para os dois preços ficarem à vista, como na tela Assinatura do app. */
+.plano .preco-outro{margin:-.25rem 0 .75rem;font-size:.9375rem;color:var(--texto-2)}
 /* O exemplo de conversa pelo Telegram no primeiro passo de "Como funciona" do início: um quadro de conversa com as cores do site (sem
    logotipo nem cores do Telegram), a mensagem da pessoa à direita, no azul dos botões, e a resposta do Clarevo à esquerda, no cartão, com o
    texto de verdade do bot. No celular, o quadro ocupa a largura toda do passo, embaixo do número também. */
@@ -1011,4 +1013,7 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
   .chamada-final{background:#fff;color:#000;border:1px solid #000}
   .chamada-final h2,.chamada-final p,.chamada-final a{color:#000}
   details.conta ol{display:block}
+  /* A conversa do início no papel: a mensagem da pessoa sem o fundo azul (que não sai na impressão), em preto, com contorno; sem o ícone. */
+  .balao-pessoa{background:#fff;color:#000;border:1px solid #000}
+  .conversa-avatar{display:none}
 }

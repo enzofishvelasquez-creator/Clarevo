@@ -130,8 +130,8 @@ ${telaLargaComVideo('computador-resumo', { videos, img }, ARQUIVO, { classe: 'so
  *
  * Desde 03/12/2026 (D-137, do estudo com Nubank, PicPay, Seox e Pierre), nove perguntas: "Preciso baixar algum app?" (sem loja com endereço,
  * D-136, a versão web no navegador e na tela inicial; com loja, também o app de cada loja) e "Funciona com o meu banco e o meu cartão?", em
- * volta da pergunta do banco, e "Como falo com o suporte?" no fim, sem o endereço (ele fica na página de Suporte) e sem prazo de resposta (nenhum
- * documento do Clarevo tem um, `prazoDeResposta` em `config.js`).
+ * volta da pergunta do banco, e "Como falo com o suporte?" no fim, sem o endereço (ele fica na página de Suporte) e com o prazo de resposta
+ * do estado do produto (`prazoDeResposta` em `config.js`, o mesmo de Suporte e Sobre, `paginas/outras.js`), só quando ele existe.
  */
 function perguntasDoInicio(estado = estadoEmVigor()) {
   const { PLANOS } = catalogo();
@@ -157,7 +157,7 @@ function perguntasDoInicio(estado = estadoEmVigor()) {
     {
       id: 'suporte',
       pergunta: 'Como falo com o suporte?',
-      resposta: 'Por e-mail, no endereço que está na página de Suporte, e pela Ajuda, com o passo a passo de cada recurso do app.',
+      resposta: `Por e-mail, no endereço que está na página de Suporte.${estado.prazoDeResposta ? ` Respondemos em ${estado.prazoDeResposta}.` : ''} Na Ajuda, há o passo a passo de cada recurso do app.`,
       links: [['página de Suporte', 'suporte.html'], ['Ajuda', 'ajuda/index.html']],
     },
   ];
@@ -190,7 +190,9 @@ ${perguntasDoInicio().map((q) => `<details class="duvida" id="pergunta-${q.id}">
  * passo, "Anote do jeito mais fácil": a mensagem "mercado 52,30" (o exemplo do próprio bot) e a resposta de verdade, feita pelo núcleo
  * (`whatsappOutcomeReply`, canal `telegram`) para o que o banco devolve ao anotar: o resultado `anotado` no espaço Pessoal, com o que a leitura
  * da mensagem acha (`readWhatsAppMessage`: Mercado, R$ 52,30, categoria Mercado) e a conta que todo espaço novo ganha ("Conta principal").
- * A data é fixa, para a geração dar sempre o mesmo site; se a leitura mudar no núcleo, a geração para e avisa.
+ * A data é fixa, para a geração dar sempre o mesmo site; se a leitura mudar no núcleo, a geração para e avisa. A linha "Data: hoje, 10/11"
+ * do núcleo sai como "Data: hoje" (revisão independente da D-137): com o dia, a resposta parece errada em qualquer outro dia. Se o núcleo
+ * deixar de escrever "hoje, " seguido do dia, a geração para e avisa.
  */
 const MENSAGEM_DE_EXEMPLO = 'mercado 52,30';
 const DIA_DO_EXEMPLO = '2026-11-10';
@@ -204,7 +206,9 @@ function conversaDeExemplo() {
   const record = { kind: lida.kind, amount_cents: lida.amountCents, occurred_on: lida.occurredOn, description: lida.description, category: lida.category, account_name: CONVERSA.contaPadrao };
   const resposta = CONVERSA.resposta({ result: 'anotado', space: { kind: 'pessoal', name: 'Pessoal' }, record, today: DIA_DO_EXEMPLO }, DIA_DO_EXEMPLO, 'telegram');
   if (!resposta) throw new Error('o exemplo de conversa do início: o núcleo não respondeu ao resultado "anotado" (paginas/inicio.js)');
-  return { mensagem: MENSAGEM_DE_EXEMPLO, resposta };
+  const semODia = resposta.replace(/^(Data: hoje), \d{2}\/\d{2}$/m, '$1');
+  if (semODia === resposta) throw new Error(`o exemplo de conversa do início: a resposta do núcleo não tem mais a linha "Data: hoje, dd/mm" (paginas/inicio.js): ${JSON.stringify(resposta)}`);
+  return { mensagem: MENSAGEM_DE_EXEMPLO, resposta: semODia };
 }
 
 /**

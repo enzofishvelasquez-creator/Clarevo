@@ -19,6 +19,7 @@
 const { esc } = require('../texto');
 const { rel } = require('../util');
 const { montarPagina, marcadoresEmHtml, bloco, celular } = require('../modelo');
+const { estadoEmVigor, lojasPublicadas } = require('../estado');
 
 const ARQUIVO = 'seguranca.html';
 /**
@@ -29,27 +30,42 @@ const ARQUIVO = 'seguranca.html';
 const AVISO_DE_SAUDE = 'O Clarevo não é atendimento de saúde e não promete resultado financeiro nem efeito sobre saúde mental, sono, produtividade ou tranquilidade. A vida financeira é uma dimensão do bem-estar, entre outras, e o app não tem eficácia clínica comprovada.';
 
 /**
- * Como reconhecer um golpe (D-137, 03/12/2026): o que o Clarevo nunca faz, em palavras simples, e o que fazer se alguém pedir em nome dele. O
- * rodapé de todas as páginas tem uma linha com o link para cá (`#golpes`, `rodapeHtml` em `modelo.js`). Cada frase foi conferida:
- *   - não há atendimento por telefone (os canais são o e-mail e a Ajuda, em Suporte e Sobre);
- *   - o app não pede senha do banco nem código de SMS (o login é por e-mail e senha da conta, e a trava por biometria fica no aparelho, D-136),
- *     e nos cartões guarda só o apelido e, se a pessoa quiser, os 4 últimos dígitos (D-037);
- *   - a assinatura começa só na tela Assinatura do app, que abre a página de pagamento do serviço de pagamento, com cartão ou Pix
- *     (`docs/39_ASAAS.md`, seção 1): o número do cartão e o Pix ficam nessa página, nunca numa mensagem, ligação ou e-mail do Clarevo;
+ * Como reconhecer um golpe (D-137, 03/12/2026, revisto no mesmo dia pela revisão independente): o que o Clarevo faz e nunca faz, em palavras
+ * simples, e o que fazer se alguém pedir em nome dele. O parágrafo da marca, no rodapé de todas as páginas, tem uma frase com o link para cá
+ * (`#golpes`, `rodapeHtml` em `modelo.js`). Cada frase precisa ser verdadeira em qualquer caso, inclusive se o serviço de pagamento mandar
+ * avisos de cobrança (com link de pagamento) por e-mail ou SMS: isso é uma configuração da conta de pagamento, não decidida aqui. Onde cada
+ * frase foi conferida:
+ *   - não há atendimento por telefone: os canais são o e-mail e a Ajuda (Suporte e Sobre, `paginas/outras.js`);
+ *   - o app não pede senha de banco nem código de SMS: não se conecta a bancos (D-128) e não usa SMS em lugar nenhum (`apps/app/src`, o
+ *     servidor e o núcleo não têm envio nem leitura de SMS); o código que a pessoa manda ao bot do Telegram é o de ligação, gerado no app;
+ *   - a senha da conta só é digitada no app (`entrar.tsx`, `criar-conta.tsx`, `nova-senha.tsx`, inclusive na versão web); a trava por
+ *     biometria fica no aparelho (D-136);
+ *   - os dados do cartão e o CPF só vão na página de pagamento que a tela Assinatura do app abre (`conta/assinatura.tsx`, `docs/39_ASAAS.md`,
+ *     item 2: "nome, CPF, e-mail e o cartão"; o app não tem campo de CPF nem de número de cartão para a assinatura) e, com loja publicada, na compra pela loja (D-090); nos
+ *     cartões do app vão só o apelido e, se a pessoa quiser, os 4 últimos dígitos (D-037);
  *   - o bot do Telegram só responde: a função do servidor não tem o token do bot e não consegue mandar mensagem por iniciativa própria
- *     (D-080, `docs/35_TELEGRAM.md`).
- * Sem alarme: o mesmo desenho da lista do essencial, sem cor de alerta.
+ *     (D-080, `docs/35_TELEGRAM.md`);
+ *   - a tela Assinatura fica em Conta (o cartão "Assinatura", `ACCESS_TEXT.cardTitle`, e "abra Conta e toque em Assinatura" do núcleo).
+ * Por isso nada de "nunca pede Pix" nem "nunca pede o número do cartão": a página de pagamento pede, e um aviso de cobrança pode trazer o link.
+ * Sem alarme: o mesmo desenho da lista do essencial, sem cor de alerta. O estado do produto escolhe a frase do cartão, como "Posso cancelar
+ * quando quiser?" do início.
  */
-function blocoDeGolpes() {
+function blocoDeGolpes(estado = estadoEmVigor()) {
+  const cartoesDoApp = 'Nos cartões que você cadastra para organizar as contas, você nunca digita o número completo: só um apelido e, se quiser, os 4 últimos dígitos.';
+  const ondeVaiOCartao = lojasPublicadas(estado).length
+    ? 'Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app ou na compra pela loja de aplicativos do celular.'
+    : 'Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app.';
   return `<h2 id="golpes">Como reconhecer um golpe</h2>
-<p class="lead-bloco">Alguém pode usar o nome do Clarevo para pedir dados ou dinheiro. Para você reconhecer, veja o que o Clarevo nunca faz.</p>
+<p class="lead-bloco">Alguém pode usar o nome do Clarevo para pedir dados ou dinheiro. Para você reconhecer, veja o que o Clarevo faz e o que ele nunca faz.</p>
 <ul class="nao-e">
 <li>O Clarevo nunca liga para você.</li>
-<li>Nunca pede a senha do banco, um código recebido por SMS nem o número completo do cartão. Nos cartões do app, você informa só um apelido e, se quiser, os 4 últimos dígitos.</li>
-<li>Nunca pede Pix por mensagem, ligação ou e-mail. A assinatura só é paga a partir da tela Assinatura do app, que abre a página do serviço de pagamento.</li>
+<li>Nunca pede a senha do seu banco nem um código recebido por SMS.</li>
+<li>A senha da sua conta do Clarevo só é digitada no app. Ninguém do Clarevo pede essa senha por mensagem, ligação ou e-mail.</li>
+<li>${ondeVaiOCartao} ${cartoesDoApp}</li>
 <li>O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.</li>
+<li>Recebeu uma cobrança em nome do Clarevo e ficou com dúvida? Não pague pelo link da mensagem: entre no app, em Conta e depois em Assinatura, e confira a sua assinatura.</li>
 </ul>
-<p>Se alguém pedir alguma dessas coisas em nome do Clarevo, não responda e escreva para o suporte: [E-MAIL DE SUPORTE].</p>`;
+<p>Se alguém pedir senha ou código em nome do Clarevo, não responda e escreva para o suporte: [E-MAIL DE SUPORTE].</p>`;
 }
 
 /** Uma pergunta recolhida do fim da página: `<details>` fechado, com o `id` da seção que ela substituiu. */
@@ -60,7 +76,7 @@ ${corpo}
 </div>
 </details>`;
 
-function paginaSeguranca({ valores, img }) {
+function paginaSeguranca({ valores, img, estado = estadoEmVigor() }) {
   const u = (d) => rel(ARQUIVO, d);
   const capa = `<h1>Segurança e privacidade</h1>
 <p class="lead">Quem vê os seus dados, como protegemos e o que guardamos, em linguagem simples. O texto completo e com valor de regra é a <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>`;
@@ -117,7 +133,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
       { rotulo: 'protecao' },
     ),
     // D-137 (03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre): como reconhecer um golpe em nome do Clarevo, com o link de todo rodapé.
-    bloco(blocoDeGolpes(), { variante: 'alt', rotulo: 'golpes' }),
+    bloco(blocoDeGolpes(estado), { variante: 'alt', rotulo: 'golpes' }),
     bloco(
       `<h2 id="guardamos">O que guardamos</h2>
 <p class="lead-bloco">Tudo o que está na lista é digitado, importado ou confirmado por você ou pelas pessoas da sua Família. O Clarevo não busca esses dados em bancos.</p>

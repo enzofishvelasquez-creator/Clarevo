@@ -44,6 +44,7 @@ interface Gerado {
   avisos: string[];
   pendencias: Map<string, string[]>;
   problemasFinais: string[];
+  estado: Estado;
 }
 const { gerarSite } = require(join(ROOT, 'scripts', 'gerar-site.js')) as { gerarSite: (opcoes?: Record<string, unknown>) => Gerado };
 const { estadoDoProduto } = require(join(ROOT, 'scripts', 'site', 'estado.js')) as { estadoDoProduto: (s?: Record<string, unknown>) => Estado };
@@ -627,6 +628,35 @@ describe('site público: um só estado do produto (D-125), em todas as páginas 
     // O site lançado deste teste tem só a App Store com endereço: só o app para iPhone, nada do Google Play.
     expect(faqLancado.mainEntity[2]!.acceptedAnswer.text).toBe('Não é preciso. O Clarevo funciona no navegador do celular e do computador, com a mesma conta. Se preferir, também há o app para iPhone, na App Store.');
   });
+
+  // Revisão independente da D-137: o lançamento de verdade da D-136 é `lancado: true` sem endereço de loja (só a versão web). A capa do
+  // início continua com "Usar no celular" e a linha "sem baixar app", "Preciso baixar algum app?" responde sem as lojas, e o bloco de golpes
+  // de Segurança diz que os dados do cartão só vão na página de pagamento (com loja, também na compra pela loja).
+  it('lançado só na web (D-136, sem endereço de loja): "Usar no celular" e "sem baixar app" na capa do início, a resposta sem as lojas e o cartão só na página de pagamento', () => {
+    const soWeb = gerarSite({ referencia: REFERENCIA, estado: { lancado: true, simularAssinaturaAberta: true } });
+    expect(soWeb.estado).toMatchObject({ lancado: true, lojas: { appStore: '', googlePlay: '' } });
+    const inicio = texto(soWeb, 'index.html');
+    const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(inicio)![0];
+    const acoes = [.../<div class="acoes">\n([\s\S]*?)\n<\/div>/.exec(capa)![1]!.matchAll(/<a class="botao ([^"]+)" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((b) => [b[1], b[2], b[3]]);
+    expect(acoes).toEqual([['botao-principal', URL_CRIAR_CONTA, 'Assine aqui'], ['botao-suave', 'web#como-app', 'Usar no celular']]);
+    expect(capa).toContain('<p class="sem-baixar">Funciona no navegador do celular e do computador, sem baixar app.</p>');
+    expect(capa).not.toMatch(/selo-loja|Conheça o app/);
+    type Faq = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
+    const faq = dadosEstruturados(inicio).find((d) => d['@type'] === 'FAQPage') as unknown as Faq;
+    expect(faq.mainEntity.find((q) => q.name === 'Preciso baixar algum app?')!.acceptedAnswer.text).toBe('Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.');
+    expect(inicio).toContain('<div class="duvida-corpo"><p>Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.</p></div>');
+    expect(inicio).not.toMatch(/App Store|Google Play/);
+    // O cartão no bloco de golpes: sem loja, só a página de pagamento; com a App Store (o site lançado deste arquivo), também a loja.
+    const soNaPagina = '<li>Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app. Nos cartões';
+    const ouNaLoja = '<li>Os dados do cartão e o CPF só são digitados na página de pagamento que abre a partir da tela Assinatura do app ou na compra pela loja de aplicativos do celular. Nos cartões';
+    for (const g of [soWeb, pre]) expect(texto(g, 'seguranca.html')).toContain(soNaPagina);
+    expect(texto(lancado, 'seguranca.html')).toContain(ouNaLoja);
+    // "Como falo com o suporte?": o prazo de resposta do estado só quando existe, como em Suporte e Sobre.
+    const { perguntasDoInicio } = require(join(ROOT, 'scripts', 'site', 'paginas', 'inicio.js')) as { perguntasDoInicio: (e: Estado) => { id: string; resposta: string }[] };
+    const suporte = (e: Estado) => perguntasDoInicio(e).find((q) => q.id === 'suporte')!.resposta;
+    expect(suporte(estadoDoProduto({ prazoDeResposta: '' }))).toBe('Por e-mail, no endereço que está na página de Suporte. Na Ajuda, há o passo a passo de cada recurso do app.');
+    expect(suporte(estadoDoProduto({ prazoDeResposta: 'até 2 dias úteis' }))).toBe('Por e-mail, no endereço que está na página de Suporte. Respondemos em até 2 dias úteis. Na Ajuda, há o passo a passo de cada recurso do app.');
+  }, 120_000);
 
   it('robots.txt e a política de segurança (_headers) não mudam com o estado; com indexar (D-131), o site entra na busca e as páginas com marcador pendente ficam de fora', () => {
     expect(texto(lancado, 'robots.txt')).toBe(texto(pre, 'robots.txt'));

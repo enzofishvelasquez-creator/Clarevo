@@ -2233,7 +2233,13 @@ function varrerPagina() {
         visivel: document.querySelector('.capa .sem-baixar')?.checkVisibility() ?? false,
       }));
       await Promise.all([p.waitForURL(/\/web#como-app$/), p.click('.capa .acoes a.botao-suave')]);
-      await p.waitForFunction(() => Math.abs(document.getElementById('como-app').getBoundingClientRect().top) < 120, null, { timeout: 5000 }).catch(() => {});
+      // Mede depois que a rolagem para (a mesma posição em 10 quadros seguidos), como em "Assine aqui" (bloco 7c10) e em #golpes.
+      await p.waitForFunction(() => {
+        const topo = Math.round(document.getElementById('como-app').getBoundingClientRect().top);
+        window.__comoAppParado = topo === window.__comoAppTopo ? (window.__comoAppParado || 0) + 1 : 0;
+        window.__comoAppTopo = topo;
+        return window.__comoAppParado >= 10;
+      }, null, { timeout: 5000 }).catch(() => {});
       const chegou = await p.evaluate(() => ({ h1: document.querySelector('h1').textContent, titulo: document.getElementById('como-app').textContent, topo: Math.round(document.getElementById('como-app').getBoundingClientRect().top) }));
       ok('D-137, capa do início: "Assine aqui" e "Usar no celular", que leva a "Use como app no celular" de Use no navegador, e a linha "Funciona no navegador do celular e do computador, sem baixar app." à vista, logo embaixo da linha curta',
         JSON.stringify(capa.botoes) === JSON.stringify([['Assine aqui', '#planos'], ['Usar no celular', 'web#como-app']]) && capa.linha === 'Funciona no navegador do celular e do computador, sem baixar app.' && capa.visivel &&
@@ -2256,8 +2262,9 @@ function varrerPagina() {
         JSON.stringify({ baixar, linksDoSuporte, suporte }));
 
       // A escolha do período dos planos, no início e em planos.html: um grupo de opções com nome (a legenda), "Mensal" marcado; com "Anual"
-      // (page.check), cada cartão mostra o preço por ano, o equivalente, a diferença e "Uma cobrança por ano.", e o mensal sai da tela e da
-      // árvore de acessibilidade (display: none); as setas do teclado voltam ao mensal, com o foco à vista.
+      // (page.check), cada cartão mostra o preço por ano, o equivalente, a diferença, "Uma cobrança por ano." e, em letra menor, "No mensal:
+      // R$ 29,90 por mês." (revisão independente da D-137: os dois preços à vista, como no app), e o bloco do mensal sai da tela e da árvore
+      // de acessibilidade (display: none); as setas do teclado voltam ao mensal, com o foco à vista.
       const lerCartoes = () => p.evaluate(() => [...document.querySelectorAll('.periodo-planos ~ .grade article.plano-link')].map((a) => ({
         texto: a.innerText.replace(/ /g, ' ').replace(/\s+/g, ' '),
         escondido: [...a.querySelectorAll('.preco-periodo')].filter((d) => getComputedStyle(d).display === 'none').map((d) => d.dataset.periodo),
@@ -2277,20 +2284,23 @@ function varrerPagina() {
         const foco = await p.evaluate(() => { const i = document.activeElement; const span = i.nextElementSibling; return [i.value, i.checked, getComputedStyle(span).outlineStyle, getComputedStyle(span).outlineWidth]; });
         periodos[caminho || 'início'] = { radios, mensal, anual, arvore, deVolta, foco };
       }
-      const precos = { individual: ['R$ 29,90 por mês', 'ou R$ 269,90 por ano (equivale a R$ 22,49 por mês, R$ 88,90 a menos que 12 mensalidades)', 'R$ 269,90 por ano', 'Equivale a R$ 22,49 por mês, R$ 88,90 a menos que 12 mensalidades. Uma cobrança por ano.'], familia: ['R$ 69,90 por mês', 'ou R$ 629,90 por ano (equivale a R$ 52,49 por mês, R$ 208,90 a menos que 12 mensalidades)', 'R$ 629,90 por ano', 'Equivale a R$ 52,49 por mês, R$ 208,90 a menos que 12 mensalidades. Uma cobrança por ano.'] };
+      const precos = { individual: ['R$ 29,90 por mês', 'ou R$ 269,90 por ano (equivale a R$ 22,49 por mês, R$ 88,90 a menos que 12 mensalidades)', 'R$ 269,90 por ano', 'Equivale a R$ 22,49 por mês, R$ 88,90 a menos que 12 mensalidades. Uma cobrança por ano.', 'No mensal: R$ 29,90 por mês.'], familia: ['R$ 69,90 por mês', 'ou R$ 629,90 por ano (equivale a R$ 52,49 por mês, R$ 208,90 a menos que 12 mensalidades)', 'R$ 629,90 por ano', 'Equivale a R$ 52,49 por mês, R$ 208,90 a menos que 12 mensalidades. Uma cobrança por ano.', 'No mensal: R$ 69,90 por mês.'] };
       const certo = (x) => JSON.stringify(x.radios) === JSON.stringify([['Mensal', true], ['Anual', false]]) &&
-        [precos.individual, precos.familia].every(([m, linha, a, detalhe], i) =>
-          x.mensal[i].texto.includes(m) && x.mensal[i].texto.includes(linha) && !x.mensal[i].texto.includes(detalhe) && JSON.stringify(x.mensal[i].escondido) === '["anual"]' &&
-          x.anual[i].texto.includes(a) && x.anual[i].texto.includes(detalhe) && !x.anual[i].texto.includes(m) && JSON.stringify(x.anual[i].escondido) === '["mensal"]' &&
+        [precos.individual, precos.familia].every(([m, linha, a, detalhe, outro], i) =>
+          x.mensal[i].texto.includes(m) && x.mensal[i].texto.includes(linha) && !x.mensal[i].texto.includes(detalhe) && !x.mensal[i].texto.includes(outro) && JSON.stringify(x.mensal[i].escondido) === '["anual"]' &&
+          x.anual[i].texto.includes(a) && x.anual[i].texto.includes(detalhe) && x.anual[i].texto.includes(outro) && !x.anual[i].texto.includes(linha) && x.anual[i].texto.split(m).length === 2 && JSON.stringify(x.anual[i].escondido) === '["mensal"]' &&
           x.deVolta[i].texto === x.mensal[i].texto) &&
-        !/R\$\s?(?:29|69),90/.test(x.arvore) && /R\$\s?269,90/.test(x.arvore) && /R\$\s?629,90/.test(x.arvore) && x.arvore.includes('Uma cobrança por ano') &&
+        // Na árvore, com "Anual": o mensal só na linha menor "No mensal: ...", nunca o bloco do mensal (o preço em destaque e a linha do anual dele).
+        !/R\$\s?(?:29|69),90/.test(x.arvore.replace(/No mensal: R\$\s?(?:29|69),90 por mês/g, '')) && /No mensal: R\$\s?29,90 por mês/.test(x.arvore) && /No mensal: R\$\s?69,90 por mês/.test(x.arvore) && !/ou R\$\s?(?:269|629),90/.test(x.arvore) &&
+        /R\$\s?269,90/.test(x.arvore) && /R\$\s?629,90/.test(x.arvore) && x.arvore.includes('Uma cobrança por ano') &&
         x.mensal.every((c) => /em breve/i.test(c.texto)) &&
         x.foco[0] === 'mensal' && x.foco[1] === true && x.foco[2] === 'solid' && x.foco[3] === '3px';
-      ok('D-137, planos: a escolha "Mensal" (marcado) ou "Anual" antes dos cartões do início e de planos.html, só CSS: com "Anual", o preço por ano, o equivalente, a diferença e "Uma cobrança por ano.", e o mensal fora da tela e da árvore de acessibilidade; a seta do teclado volta ao mensal, com o foco à vista; a fita "Em breve" continua',
+      ok('D-137, planos: a escolha "Mensal" (marcado) ou "Anual" antes dos cartões do início e de planos.html, só CSS: com "Anual", o preço por ano, o equivalente, a diferença, "Uma cobrança por ano." e "No mensal: ..." em letra menor, e o bloco do mensal fora da tela e da árvore de acessibilidade; a seta do teclado volta ao mensal, com o foco à vista; a fita "Em breve" continua',
         certo(periodos['início']) && certo(periodos.planos), JSON.stringify(periodos));
 
       // "Como reconhecer um golpe": a frase do rodapé (no parágrafo da marca; aqui, de uma calculadora) leva ao bloco de Segurança, com as
-      // quatro frases e o e-mail do suporte. Mede depois que a rolagem suave para, como em "Assine aqui" (bloco 7c10).
+      // seis frases (revisão independente da D-137) e o e-mail do suporte. Mede depois que a rolagem suave para, como em "Assine aqui" (bloco
+      // 7c10).
       await p.goto(`${origem}/calculadoras/reserva`);
       const linhaDoRodape = await p.evaluate(() => document.querySelector('.rodape-golpes')?.innerText ?? null);
       await Promise.all([p.waitForURL(/\/seguranca#golpes$/), p.click('.rodape-golpes a')]);
@@ -2304,9 +2314,10 @@ function varrerPagina() {
         const s = document.querySelector('section[aria-labelledby="golpes"]');
         return { topo: Math.round(document.getElementById('golpes').getBoundingClientRect().top), itens: [...s.querySelectorAll('li')].map((l) => l.textContent), visivel: s.checkVisibility(), email: s.querySelector('a[href^="mailto:"]')?.textContent ?? null };
       });
-      ok('D-137, golpes: a frase do rodapé, no parágrafo da marca ("O Clarevo nunca liga para você nem pede senha, código de SMS ou Pix por mensagem. Saiba mais sobre golpes.") leva a "Como reconhecer um golpe", em Segurança, à vista, com as quatro frases e o e-mail do suporte',
-        linhaDoRodape === 'O Clarevo nunca liga para você nem pede senha, código de SMS ou Pix por mensagem. Saiba mais sobre golpes.' && Math.abs(golpes.topo) < 120 && golpes.visivel && golpes.itens.length === 4 &&
-          golpes.itens[0] === 'O Clarevo nunca liga para você.' && golpes.itens[3] === 'O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.' && golpes.email === 'suporte@clarevo.app.br',
+      ok('D-137, golpes: a frase do rodapé, no parágrafo da marca ("O Clarevo nunca liga para você nem pede senha ou código de SMS. Saiba mais sobre golpes.") leva a "Como reconhecer um golpe", em Segurança, à vista, com as seis frases e o e-mail do suporte',
+        linhaDoRodape === 'O Clarevo nunca liga para você nem pede senha ou código de SMS. Saiba mais sobre golpes.' && Math.abs(golpes.topo) < 120 && golpes.visivel && golpes.itens.length === 6 &&
+          golpes.itens[0] === 'O Clarevo nunca liga para você.' && golpes.itens[4] === 'O bot do Clarevo no Telegram só responde às mensagens que você manda e nunca começa uma conversa.' &&
+          golpes.itens[5].startsWith('Recebeu uma cobrança em nome do Clarevo e ficou com dúvida?') && golpes.email === 'suporte@clarevo.app.br',
         JSON.stringify({ linhaDoRodape, golpes }));
 
       // O exemplo de conversa: uma figura com nome (a legenda), o texto das duas mensagens na árvore de acessibilidade, sem o cabeçalho de
@@ -2342,8 +2353,8 @@ function varrerPagina() {
       const reduzido = await lerConversa(r);
       const largo = await r.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       await parada.close();
-      ok('D-137, conversa: a figura "Exemplo de conversa com o Clarevo no Telegram", com "Você: mercado 52,30" e a resposta do bot na árvore de acessibilidade, sem o cabeçalho de enfeite',
-        (await figura.count()) === 1 && /Você: mercado 52,30/.test(arvoreDaConversa) && /Clarevo: Anotado no espaço Pessoal:/.test(arvoreDaConversa) && /Gasto: Mercado, R\$ 52,30/.test(arvoreDaConversa) && /Se algo ficou errado, responda DESFAZER\./.test(arvoreDaConversa) && !/- paragraph: Clarevo$/m.test(arvoreDaConversa),
+      ok('D-137, conversa: a figura "Exemplo de conversa com o Clarevo no Telegram", com "Você: mercado 52,30" e a resposta do bot na árvore de acessibilidade ("Data: hoje", sem o dia), sem o cabeçalho de enfeite',
+        (await figura.count()) === 1 && /Você: mercado 52,30/.test(arvoreDaConversa) && /Clarevo: Anotado no espaço Pessoal:/.test(arvoreDaConversa) && /Gasto: Mercado, R\$ 52,30/.test(arvoreDaConversa) && /Data: hoje(?!,)/.test(arvoreDaConversa) && !/\d{2}\/\d{2}/.test(arvoreDaConversa) && /Se algo ficou errado, responda DESFAZER\./.test(arvoreDaConversa) && !/- paragraph: Clarevo$/m.test(arvoreDaConversa),
         arvoreDaConversa);
       ok('D-137, conversa: com movimento, presa à rolagem (longe da tela, nada; no meio do caminho, a mensagem da pessoa e o "digitando"; com o quadro na tela, as duas mensagens); com movimento reduzido, as duas à vista e paradas, sem o "digitando"',
         fases.longe.suporta && fases.longe.pessoa[0] === 0 && fases.longe.clarevo[0] === 0 &&
@@ -2361,7 +2372,7 @@ function varrerPagina() {
         const fundoDe = (e) => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c; } return [255, 255, 255]; };
         const razao = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
         const baixos = [];
-        for (const e of document.querySelectorAll('.periodo-opcao span, .periodo-planos legend, .balao-pessoa, .balao-clarevo, .conversa-topo, .conversa figcaption, .capa .sem-baixar, .rodape-golpes, .rodape-golpes a, section[aria-labelledby="golpes"] li')) {
+        for (const e of document.querySelectorAll('.periodo-opcao span, .periodo-planos legend, .plano .preco-outro, .balao-pessoa, .balao-clarevo, .conversa-topo, .conversa figcaption, .capa .sem-baixar, .rodape-golpes, .rodape-golpes a, section[aria-labelledby="golpes"] li')) {
           const r = razao(rgb(getComputedStyle(e).color), fundoDe(e));
           if (r < 4.5) baixos.push(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${r.toFixed(2)}`);
         }
