@@ -33,7 +33,7 @@ O Clarevo não é banco e não guarda o seu dinheiro. Não movimenta dinheiro, n
 
 ## Onde usar
 
-A versão web já funciona no navegador. No celular, ela pode ficar na tela inicial, como um app. Na versão web, os vencimentos vão para o calendário por "Adicionar ao calendário", em Contas a pagar, e a nota fiscal pode ser lida pela câmera quando o navegador permite.
+O Clarevo é a versão web: funciona no navegador do computador e do celular. No celular, dá para pôr o Clarevo na tela inicial, e ele abre pelo ícone, numa janela própria, como um app. Os lembretes de vencimento não chegam na versão web: para ter os vencimentos no calendário do celular, use "Adicionar ao calendário", em Contas a pagar.
 
 *Mudou em 02/12/2026. Antes, dizia: "Os aplicativos para iPhone e Android ainda não estão nas lojas: chegam em breve à App Store e ao Google Play. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular."*
 
