@@ -1,4 +1,4 @@
-# Plano do Instagram da Clarevo
+# Plano do Instagram do Clarevo
 
 27/11/2026. Plano para criar o perfil do zero, com as decisões do Enzo de 26 e 27/11/2026 (D-130). O guia da sessão de redes é o `docs/44_SESSAO_REDES_SOCIAIS.md`; o desenho de referência do perfil e das peças vem de `scripts/gerar-instagram.js` (`docs/25_INSTAGRAM.md`). Uma versão ilustrada deste plano, com a paleta e as imagens, foi entregue ao Enzo como página privada, fora do repositório.
 
@@ -9,14 +9,14 @@ Nada foi criado nem publicado no Instagram até esta data.
 | Fase | Quando | O que acontece |
 |---|---|---|
 | 1. Preparar | Até 03/12/2026 | Criar a conta, montar o perfil e deixar as três primeiras publicações prontas |
-| 2. Aquecer | Dezembro de 2026 | Três publicações por semana. Mostrar o que a Clarevo é e ajudar com conteúdo útil. O convite é só para conhecer, pelo link da bio |
+| 2. Aquecer | Dezembro de 2026 | Três publicações por semana. Mostrar o que o Clarevo é e ajudar com conteúdo útil. O convite é só para conhecer, pelo link da bio |
 | 3. Abrir | A partir de janeiro de 2027 | No dia em que o Enzo marcar, as publicações passam a convidar a começar, com os 14 dias grátis |
 
 ## 2. O que está decidido (D-130)
 
 - O identificador é `@clarevo`. Conferir, ao criar a conta, se está livre.
 - A Elis é a responsável pelas redes sociais: administra, publica e responde. O Enzo gera os conteúdos com a sessão de redes.
-- Antes da abertura, o convite é só para conhecer: "Conheça a Clarevo pelo link da bio". Sem chamada para criar conta nem para usar.
+- Antes da abertura, o convite é só para conhecer: "Conheça o Clarevo pelo link da bio". Sem chamada para criar conta nem para usar.
 - A abertura é a partir de janeiro de 2027. As peças não trazem data: dizem "Assinatura em breve, com 14 dias grátis, sem cartão.", a frase do site.
 - Os planos e os preços podem aparecer, com as palavras do site e sempre junto dessa frase, sem convite para assinar.
 - A leitura de nota, comprovante, boleto e holerite fica fora das peças até estar testada com documentos reais. Importar extrato e fatura pode aparecer, dizendo que não é conexão com o banco.
@@ -27,8 +27,8 @@ Nada foi criado nem publicado no Instagram até esta data.
 
 - **Mensagem central:** "Cuidar da vida financeira faz parte de cuidar de você." Apoio: "Mais clareza para decidir". A promessa de bem-estar sempre vem junto com algo prático que o app faz.
 - **Três públicos, com o mesmo peso (D-125):** pessoas e famílias; quem trabalha por conta e MEI; empresas. Dezembro começa por pessoas e famílias. O negócio entra em janeiro. Empresas entram quando o contato comercial e as revisões estiverem prontos.
-- **Objetivo de dezembro:** quem chegar ao perfil entende em poucos segundos o que é a Clarevo, encontra algo útil para o próprio mês e sabe o que fazer para conhecer o app.
-- **Assuntos:** organizar o mês; decidir uma compra; planos e metas; casa e negócio; a Clarevo na prática (telas reais da demonstração); como começar, planos e ajuda.
+- **Objetivo de dezembro:** quem chegar ao perfil entende em poucos segundos o que é o Clarevo, encontra algo útil para o próprio mês e sabe o que fazer para conhecer o app.
+- **Assuntos:** organizar o mês; decidir uma compra; planos e metas; casa e negócio; o Clarevo na prática (telas reais da demonstração); como começar, planos e ajuda.
 - **Tom:** dinheiro dentro da vida, sem culpa e sem presumir o que a pessoa sente. Imagem moderna e bem acabada, com um jeito próximo e brasileiro (D-125).
 - **Nunca:** promessa de enriquecer, de economia garantida ou de efeito sobre ansiedade, sono ou tranquilidade; recomendação de investimento, crédito, cartão ou banco; dado real de qualquer pessoa; depoimento (nenhum está autorizado); rosto, pessoa ou tela do app feitos por IA; link com código de rastreamento.
 
@@ -45,7 +45,7 @@ Nada foi criado nem publicado no Instagram até esta data.
 - Branco no azul, marinho na lima e marinho no claro: sempre. Lima no azul: só em letra grande e em negrito. Branco na lima: nunca.
 - DM Sans nas artes do Canva (títulos em negrito, corpo sem negrito nem itálico). O app e o site usam Manrope.
 - O logotipo "clarevo." entra sempre pelo arquivo oficial de `docs/marca/`. O símbolo C é só ícone: é a foto do perfil.
-- A marca é feminina. Vermelho e verde nunca aparecem como "errado" e "certo".
+- A marca é masculina ("o Clarevo", D-134). Vermelho e verde nunca aparecem como "errado" e "certo".
 
 ## 5. Perfil
 
@@ -53,9 +53,9 @@ Nada foi criado nem publicado no Instagram até esta data.
 |---|---|
 | Foto | O símbolo C, no azul |
 | Nome | Clarevo \| Bem-estar financeiro |
-| Bio | Cuidar da vida financeira faz parte de cuidar de você. / App para organizar seu mês. / Conheça a Clarevo ↓ |
+| Bio | Cuidar da vida financeira faz parte de cuidar de você. / App para organizar seu mês. / Conheça o Clarevo ↓ |
 | Link | `clarevo.app.br/comece.html`, sem código de rastreamento |
-| Fixadas | O que é a Clarevo (P01), Clarevo na prática (P02) e Como conhecer a Clarevo (P03) |
+| Fixadas | O que é o Clarevo (P01), Clarevo na prática (P02) e Como conhecer o Clarevo (P03) |
 | Destaques | No começo, só Comece aqui e Na prática. Dúvidas, Quem faz, Ajuda e Para empresas entram quando houver o que mostrar em cada um |
 | Contato | Sem e-mail nem botão de contato até o atendimento estar confirmado |
 
@@ -76,9 +76,9 @@ Três publicações por semana, às terças, quintas e sábados, com Stories de 
 
 | Dia | Publicação | Peça | Formato | Situação |
 |---|---|---|---|---|
-| Sex 04/12 | O que é a Clarevo (fixada) | P01 | Carrossel, 6 páginas | Desenhada, com a capa só com texto |
+| Sex 04/12 | O que é o Clarevo (fixada) | P01 | Carrossel, 6 páginas | Desenhada, com a capa só com texto |
 | Sáb 05/12 | Clarevo na prática: o orçamento de Mercado e de Lazer (fixada) | P02 | Reels | Desenhada |
-| Dom 06/12 | Como conhecer a Clarevo (fixada) | P03 | Carrossel, 5 páginas | Desenhada |
+| Dom 06/12 | Como conhecer o Clarevo (fixada) | P03 | Carrossel, 5 páginas | Desenhada |
 | Ter 08/12 | Saldo e compromissos do mês | P04 | Carrossel, 5 páginas | Desenhada |
 | Qui 10/12 | Planejar uma categoria do orçamento | P05 | Reels | Desenhada |
 | Sáb 12/12 | O salário entrou: quais contas ainda chegam este mês? | R01 | Carrossel, 5 páginas | Desenhada |
@@ -86,7 +86,7 @@ Três publicações por semana, às terças, quintas e sábados, com Stories de 
 | Qui 17/12 | Uma meta com próximo passo | P08 | Reels | Desenhada |
 | Sáb 19/12 | A compra de mercado e o orçamento | N02 | Reels | Desenhada |
 | Ter 22/12 | Revisão do mês | P10 | Carrossel, 6 páginas | Desenhada |
-| Sáb 26/12 | Os planos da Clarevo, com o preço por mês e por ano, sem falar em economia | N01 | Carrossel, 5 páginas | Desenhada |
+| Sáb 26/12 | Os planos do Clarevo, com o preço por mês e por ano, sem falar em economia | N01 | Carrossel, 5 páginas | Desenhada |
 | Ter 29/12 | 5 perguntas para organizar o mês | F01 | Carrossel, 7 páginas | Desenhada, com a capa só com texto |
 
 Nas vésperas de Natal e de Ano-Novo não há publicação. "Desenhada" quer dizer que o desenho de referência existe: antes de publicar, cada uma passa pelo Canva e pela conferência com o app.
@@ -115,7 +115,7 @@ Vídeos com pessoas da equipe (P06, P09 e P12) entram quando houver quem grave, 
 
 | Passo | Quem | Prazo |
 |---|---|---|
-| 1. Criar a conta com um e-mail da Clarevo, verificação em duas etapas, senha no cofre, conta profissional e o acesso da Elis. Nenhuma senha nem código passa pelo chat | Enzo | Até 30/11 |
+| 1. Criar a conta com um e-mail do Clarevo, verificação em duas etapas, senha no cofre, conta profissional e o acesso da Elis. Nenhuma senha nem código passa pelo chat | Enzo | Até 30/11 |
 | 2. Subir a foto, o nome, a bio e o link, sem e-mail nem botão de contato; testar o link no celular, por dentro do Instagram | Elis, com o material da sessão | 01/12 |
 | 3. Preparar as três fixadas: textos atualizados, telas gravadas de novo, artes no Canva, vídeo final do Reels | Sessão e Elis | Até 03/12 |
 | 4. Conferir cada publicação: frases sobre o app comparadas com a demonstração e com o site, uma revisão independente, prévia no celular com o som desligado | Sessão e Elis | Em toda publicação |
@@ -123,7 +123,7 @@ Vídeos com pessoas da equipe (P06, P09 e P12) entram quando houver quem grave, 
 | 6. Rotina: publicar às terças, quintas e sábados; ler comentários e mensagens em dia útil; na sexta, números do painel, relatório da semana e entrega das três publicações da semana seguinte | Elis e sessão | De 07/12 em diante |
 | 7. Abertura: confirmar o dia, publicar a fixada nova e as publicações da abertura | Enzo, Elis e sessão | A partir de janeiro |
 
-Um cuidado no passo 1: a conta da Clarevo na Meta teve um bloqueio, o que deixou o WhatsApp fora do ar. Se a criação do perfil travar, é por aí que se começa a olhar.
+Um cuidado no passo 1: a conta do Clarevo na Meta teve um bloqueio, o que deixou o WhatsApp fora do ar. Se a criação do perfil travar, é por aí que se começa a olhar.
 
 ## 9. Outras redes e o site (D-130, item 6)
 
@@ -131,7 +131,7 @@ Pedido do Enzo: depois do calendário do Instagram, publicar no Facebook e no Li
 
 - **Facebook:** as mesmas peças do Instagram, com a legenda adaptada. A página é criada pelo Enzo.
 - **LinkedIn:** página da empresa, com texto mais longo e institucional: bastidores do produto, educação financeira no trabalho, quem trabalha por conta e MEI. O conteúdo para empresas continua esperando o contato comercial, a revisão técnica e o advogado.
-- **YouTube:** vídeos animados feitos por código, com a identidade da Clarevo, textos, números e telas reais da demonstração. Sem imagem gerada por IA, sem voz sintética e sem trilha sem direitos de uso: narração só de pessoa real que autorize, ou vídeo com texto na tela.
+- **YouTube:** vídeos animados feitos por código, com a identidade do Clarevo, textos, números e telas reais da demonstração. Sem imagem gerada por IA, sem voz sintética e sem trilha sem direitos de uso: narração só de pessoa real que autorize, ou vídeo com texto na tela.
 - **Site:** o espaço já existe, é a página Novidades (`site-src/novidades/*.md`, com regras editoriais, imagem de capa e RSS). A proposta é publicar ali os textos longos de cada assunto. O Enzo liberou essa pasta para a sessão de redes em 27/11/2026 (D-130): a sessão escreve os textos, gera as páginas e avisa a sessão do app antes de cada um.
 - Em todos: sem parâmetro de rastreamento, sem pixel, e contas criadas só pelo Enzo.
 
@@ -139,7 +139,7 @@ Pedido do Enzo: depois do calendário do Instagram, publicar no Facebook e no Li
 
 - Instagram: os números do painel do próprio Instagram, anotados à mão toda sexta, no relatório semanal (`docs/redes/relatorios/`).
 - Site: as visitas do painel do site, sem cookie.
-- App, a partir da abertura: a pergunta opcional "Como você conheceu a Clarevo?" (D-067). A equipe só vê contagens por semana, aproximadas.
+- App, a partir da abertura: a pergunta opcional "Como você conheceu o Clarevo?" (D-067). A equipe só vê contagens por semana, aproximadas.
 - O que não foi medido se escreve "não medido", nunca zero. O plano não promete alcance.
 
 ## 11. O que falta decidir

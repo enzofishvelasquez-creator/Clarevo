@@ -30,7 +30,7 @@ O Clarevo não é banco e não guarda o seu dinheiro. Não movimenta dinheiro, n
 
 ## Onde usar
 
-A versão web já funciona no navegador. Os aplicativos para iPhone e Android ainda não estão nas lojas: chegam em breve à App Store e ao Google Play. Alguns recursos, como os lembretes e a leitura do QR Code pela câmera, são do app para celular.
+O Clarevo é a versão web: funciona no navegador do computador e do celular. No celular, dá para pôr o Clarevo na tela inicial, e ele abre pelo ícone, numa janela própria, como um app. Os lembretes de vencimento não chegam na versão web: para ter os vencimentos no calendário do celular, use "Adicionar ao calendário", em Contas a pagar.
 
 ## Cuidado com os seus dados
 

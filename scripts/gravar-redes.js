@@ -957,12 +957,18 @@ const VIDEOS = [
       await esperar('Será salvo em');
       await s.fim();
       // Descrição, valor e a categoria Mercado.
-      s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado.');
+      s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado e na subcategoria Feira.');
       await digitar(campo('Descrição'), 'Feira', 110);
       await pausa(400);
       await digitar(campo('Valor em reais'), '38,90', 140);
       await pausa(500);
       await tocar(radio('Mercado'), { antes: 400 });
+      await pausa(600);
+      // A subcategoria (retorno das redes, 30/11/2026): a lista de Mercado aparece e a compra fica em "Feira", como a descrição.
+      const subcategorias = p.getByRole('radiogroup', { name: /^Subcategoria \(opcional\)/ }).filter({ visible: true }).first();
+      await rolarAte(subcategorias, 900, 220);
+      await pausa(700);
+      await tocar(radio('Feira'), { antes: 400 });
       await pausa(600);
       await rolarPara(0, 900);
       await pausa(500);
@@ -1042,7 +1048,7 @@ const VIDEOS = [
       await esperar('Será salvo em');
       await s.fim();
       // Descrição, valor e a categoria Mercado: um campo de cada vez, de perto.
-      s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado.');
+      s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado e na subcategoria Feira.');
       const descricao = campo('Descrição');
       await mostrar(descricao, { escala: 1.75, y: 0.4 });
       await digitar(descricao, 'Feira', 120);
@@ -1055,6 +1061,16 @@ const VIDEOS = [
       await mostrar(mercado, { escala: 1.6, y: 0.5 });
       await pausa(350);
       await mercado.click();
+      await pausa(500);
+      // A subcategoria (retorno das redes, 30/11/2026): a lista inteira de Mercado em destaque (Supermercado, Feira, Padaria, Açougue,
+      // Produtos de limpeza e Outra) e a compra em "Feira", como a descrição.
+      const subcategorias = p.getByRole('radiogroup', { name: /^Subcategoria \(opcional\)/ }).filter({ visible: true }).first();
+      await mostrar(subcategorias, { escala: 1.35, y: 0.45 });
+      await pausa(1100);
+      const feira = radio('Feira');
+      await mostrar(feira, { escala: 1.6, y: 0.5, ms: 550 });
+      await pausa(300);
+      await feira.click();
       await pausa(700);
       await c.quadro('conferencia', 0);
       await s.fim();
