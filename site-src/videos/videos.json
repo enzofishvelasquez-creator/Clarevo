@@ -3,15 +3,15 @@
     "anotar-gasto": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 13.32,
+      "duracao": 13.12,
       "mp4": {
         "arquivo": "anotar-gasto.mp4",
-        "bytes": 683332,
+        "bytes": 791934,
         "crf": 26
       },
       "webm": {
         "arquivo": "anotar-gasto.webm",
-        "bytes": 603547,
+        "bytes": 621059,
         "crf": 36
       },
       "capa": "anotar-gasto-capa.png"
@@ -19,15 +19,15 @@
     "resumo-do-mes": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 19.64,
+      "duracao": 19.6,
       "mp4": {
         "arquivo": "resumo-do-mes.mp4",
-        "bytes": 727931,
+        "bytes": 761465,
         "crf": 26
       },
       "webm": {
         "arquivo": "resumo-do-mes.webm",
-        "bytes": 704547,
+        "bytes": 773832,
         "crf": 36
       },
       "capa": "resumo-do-mes-capa.png"
@@ -35,15 +35,15 @@
     "metas": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 16.32,
+      "duracao": 16,
       "mp4": {
         "arquivo": "metas.mp4",
-        "bytes": 935696,
+        "bytes": 957451,
         "crf": 26
       },
       "webm": {
         "arquivo": "metas.webm",
-        "bytes": 857961,
+        "bytes": 912519,
         "crf": 36
       },
       "capa": "metas-capa.png"
@@ -51,15 +51,15 @@
     "investir": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 14.84,
+      "duracao": 14.76,
       "mp4": {
         "arquivo": "investir.mp4",
-        "bytes": 724301,
+        "bytes": 793632,
         "crf": 26
       },
       "webm": {
         "arquivo": "investir.webm",
-        "bytes": 654399,
+        "bytes": 725327,
         "crf": 36
       },
       "capa": "investir-capa.png"
@@ -67,15 +67,15 @@
     "importar-fatura-print": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 18.84,
+      "duracao": 18.36,
       "mp4": {
         "arquivo": "importar-fatura-print.mp4",
-        "bytes": 789813,
+        "bytes": 764610,
         "crf": 26
       },
       "webm": {
         "arquivo": "importar-fatura-print.webm",
-        "bytes": 825443,
+        "bytes": 830909,
         "crf": 36
       },
       "capa": "importar-fatura-print-capa.png"
@@ -83,15 +83,15 @@
     "calendario-do-mes": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 14.96,
+      "duracao": 14.92,
       "mp4": {
         "arquivo": "calendario-do-mes.mp4",
-        "bytes": 628984,
+        "bytes": 673437,
         "crf": 26
       },
       "webm": {
         "arquivo": "calendario-do-mes.webm",
-        "bytes": 564900,
+        "bytes": 637630,
         "crf": 36
       },
       "capa": "calendario-do-mes-capa.png"
@@ -102,12 +102,12 @@
       "duracao": 13.32,
       "mp4": {
         "arquivo": "tema-escuro-claro.mp4",
-        "bytes": 760145,
+        "bytes": 845793,
         "crf": 26
       },
       "webm": {
         "arquivo": "tema-escuro-claro.webm",
-        "bytes": 811058,
+        "bytes": 845193,
         "crf": 36
       },
       "capa": "tema-escuro-claro-capa.png"
@@ -115,15 +115,15 @@
     "computador-resumo": {
       "largura": 1600,
       "altura": 1000,
-      "duracao": 14.68,
+      "duracao": 14.6,
       "mp4": {
         "arquivo": "computador-resumo.mp4",
-        "bytes": 699800,
+        "bytes": 701352,
         "crf": 27
       },
       "webm": {
         "arquivo": "computador-resumo.webm",
-        "bytes": 567297,
+        "bytes": 571435,
         "crf": 38
       },
       "capa": "computador-resumo-capa.png"
@@ -131,15 +131,15 @@
     "computador-anotar": {
       "largura": 1600,
       "altura": 1000,
-      "duracao": 12.04,
+      "duracao": 11.96,
       "mp4": {
         "arquivo": "computador-anotar.mp4",
-        "bytes": 500929,
+        "bytes": 446370,
         "crf": 27
       },
       "webm": {
         "arquivo": "computador-anotar.webm",
-        "bytes": 497943,
+        "bytes": 411458,
         "crf": 38
       },
       "capa": "computador-anotar-capa.png"
@@ -147,15 +147,15 @@
     "computador-importar": {
       "largura": 1600,
       "altura": 1000,
-      "duracao": 16.36,
+      "duracao": 16.28,
       "mp4": {
         "arquivo": "computador-importar.mp4",
-        "bytes": 535437,
+        "bytes": 531629,
         "crf": 27
       },
       "webm": {
         "arquivo": "computador-importar.webm",
-        "bytes": 502416,
+        "bytes": 501713,
         "crf": 38
       },
       "capa": "computador-importar-capa.png"
@@ -163,15 +163,15 @@
     "computador-contas": {
       "largura": 1600,
       "altura": 1000,
-      "duracao": 12.88,
+      "duracao": 12.84,
       "mp4": {
         "arquivo": "computador-contas.mp4",
-        "bytes": 386766,
+        "bytes": 385621,
         "crf": 27
       },
       "webm": {
         "arquivo": "computador-contas.webm",
-        "bytes": 356249,
+        "bytes": 353037,
         "crf": 38
       },
       "capa": "computador-contas-capa.png"

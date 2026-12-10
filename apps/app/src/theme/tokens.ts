@@ -51,6 +51,9 @@ export const levelColors = levels;
 /** Opacidade da sombra do cartão: no escuro, a superfície mais clara que o fundo já separa o cartão, e a sombra preta só dá volume. */
 export const cardShadowOpacity = colorScheme === 'dark' ? 0.28 : 0.06;
 
+/** Opacidade da sombra da barra de baixo flutuante (D-138): o dobro da do cartão, para a barra se separar do conteúdo que passa por baixo. */
+export const floatShadowOpacity = cardShadowOpacity * 2;
+
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40 } as const;
 
 export const radius = { sm: 12, md: 16, lg: 20, xl: 28, pill: 999 } as const;

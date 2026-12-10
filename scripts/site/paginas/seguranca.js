@@ -78,6 +78,14 @@ ${corpo}
 
 function paginaSeguranca({ valores, img, estado = estadoEmVigor() }) {
   const u = (d) => rel(ARQUIVO, d);
+  // QA de 04/12/2026 (D-136): sem loja com endereço, toda assinatura é na web, e o cartão diz o que a Política (seção 3.9) diz: o período e a
+  // forma de pagamento (cartão ou Pix), não "por onde foi assinado"; os dados de pagamento ficam só com o serviço de pagamento. Com loja,
+  // como antes.
+  const comLoja = lojasPublicadas(estado).length > 0;
+  const situacaoDoAcesso = comLoja ? 'até quando ele vale, por onde foi assinado' : 'o período (mensal ou anual), até quando ele vale, a forma de pagamento (cartão ou Pix)';
+  const ondeFicamOsDadosDePagamento = comLoja
+    ? 'esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.'
+    : 'esses dados ficam com o serviço de pagamento, pelas regras dele.';
   const capa = `<h1>Segurança e privacidade</h1>
 <p class="lead">Quem vê os seus dados, como protegemos e o que guardamos, em linguagem simples. O texto completo e com valor de regra é a <a href="${u('privacidade.html')}">Política de privacidade</a>.</p>`;
 
@@ -160,7 +168,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
 </article>
 <article class="cartao">
 <h3>Assinatura e pagamento</h3>
-<p>A situação do seu acesso: o plano, até quando ele vale, por onde foi assinado e um resumo matemático que identifica a assinatura. Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.</p>
+<p>A situação do seu acesso: o plano, ${situacaoDoAcesso} e um resumo matemático que identifica a assinatura. Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: ${ondeFicamOsDadosDePagamento}</p>
 </article>
 <article class="cartao">
 <h3>Anotar por mensagem (opcional)</h3>
@@ -168,7 +176,7 @@ ${celular(img['quem-ve'], ARQUIVO)}
 </article>
 <article class="cartao">
 <h3>Dados técnicos</h3>
-<p>O rastro técnico das operações, para evitar gravar duas vezes a mesma operação e para investigar problemas de segurança. Quando você exclui a conta, o rastro técnico dela é apagado junto.</p>
+<p>O rastro técnico das operações, para evitar gravar duas vezes a mesma operação e para investigar problemas de segurança. Quando você exclui a conta, o rastro técnico dela é apagado junto. Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora em cada endereço IP, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado, salvo se uma autoridade pedir que ele seja guardado por mais tempo.</p>
 </article>
 </div>`,
       { rotulo: 'guardamos' },

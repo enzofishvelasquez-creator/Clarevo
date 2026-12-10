@@ -30,11 +30,12 @@ export async function openSitePage(page: SitePage, site: string | null = SITE_UR
 }
 
 /**
- * Abre a página de versões dos termos e da política (A16), do aviso de mudança dos textos (A5). Fica fora de `SITE_PAGES` (core/legal.ts),
- * que as funções do servidor embutem. Devolve `false` sem endereço do site ou se o sistema não conseguiu abrir.
+ * Abre a página de versões dos termos e da política (A16), do aviso de mudança dos textos (A5) e do aceite da Versão 2 (A10). Fica fora de
+ * `SITE_PAGES` (core/legal.ts), que as funções do servidor embutem. Devolve `false` sem endereço do site ou se o sistema não conseguiu abrir.
+ * `site`: outro endereço do site, só para o roteiro de telas (`LEGAL_PREVIEW_SITE`, `lib/capture.ts`).
  */
-export async function openLegalVersionsPage(): Promise<boolean> {
-  return openSiteFile('versoes.html');
+export async function openLegalVersionsPage(site: string | null = SITE_URL): Promise<boolean> {
+  return openSiteFile('versoes.html', site);
 }
 
 /** Abre a página de licenças de código aberto (D5), em Conta, "Privacidade e termos". Fora de `SITE_PAGES` pelo mesmo motivo. */
@@ -42,10 +43,10 @@ export async function openLicensesPage(): Promise<boolean> {
   return openSiteFile('licencas.html');
 }
 
-async function openSiteFile(file: string): Promise<boolean> {
-  if (!SITE_URL) return false;
+async function openSiteFile(file: string, site: string | null = SITE_URL): Promise<boolean> {
+  if (!site) return false;
   try {
-    await Linking.openURL(`${SITE_URL}/${file}`);
+    await Linking.openURL(`${site}/${file}`);
     return true;
   } catch {
     return false;

@@ -9,6 +9,10 @@
 \set gil   '''00000000-0000-0000-0000-0000000000d4'''
 
 begin;
+-- Antes da vigência da Versão 2 (0057), qualquer que seja a data escrita nela: o teste não depende do dia em que roda.
+alter table public.legal_settings disable trigger legal_settings_guard;
+update public.legal_settings set current_version = 1, changed_at = null;
+alter table public.legal_settings enable trigger legal_settings_guard;
 set local clarevo.today = '2026-11-05';
 
 create function pg_temp.expect_code(p_sql text, p_code text, p_state text) returns void language plpgsql as $$
@@ -65,7 +69,9 @@ begin
   assert not has_table_privilege('authenticated', 'public.legal_acceptances', 'select')
      and not has_table_privilege('authenticated', 'public.legal_acceptances', 'insert')
      and not has_table_privilege('service_role', 'public.legal_acceptances', 'select'), 'sem acesso direto à tabela';
-  assert public.clarevo_legal_version() = 1, 'versão vigente 1';
+  -- Desde a 0055 (A10, D-138), a mais nova é a 2 e a vigente continua a 1 até a 0057, no dia da vigência (testes da 0055).
+  assert public.clarevo_legal_version() = 1, 'vigente: 1';
+  assert public.clarevo_legal_max_version() = 2, 'mais nova: 2';
   assert 'aceitar_termos' = any (public.clarevo_write_free_actions()), 'aceitar vale mesmo em só leitura';
 end $$;
 
@@ -104,10 +110,10 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Aceite no app: só a versão vigente, idempotente pela chave, sem contar como anotação.
+-- 3. Aceite no app: só uma versão que existe (de 1 até a mais nova, 0055), idempotente pela chave, sem contar como anotação.
 -- ---------------------------------------------------------------------------
 select pg_temp.as_('edu');
-select pg_temp.expect_code($q$select public.accept_legal_terms(2, 'ac-edu-0001')$q$, 'versao_invalida', '22023');
+select pg_temp.expect_code($q$select public.accept_legal_terms(3, 'ac-edu-0001')$q$, 'versao_invalida', '22023');
 select pg_temp.expect_code($q$select public.accept_legal_terms(null, 'ac-edu-0002')$q$, 'versao_invalida', '22023');
 do $$
 declare

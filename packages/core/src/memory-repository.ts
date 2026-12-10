@@ -6,7 +6,7 @@ import type { WebWithdrawalResult, WebWithdrawalState } from './assinatura-web/d
 import type { StoreForget, StoreSync } from './assinatura-lojas/app';
 import { FULL_ACCESS, type Access } from './plano';
 import type { BillingPeriod, PlanKind } from './plano-precos';
-import { LEGAL_VERSION, type LegalAcceptance } from './aceite';
+import { LEGAL_LATEST_VERSION, type LegalAcceptance } from './aceite';
 import { addMonths, addYearsClamped, dateInMonth, isValidIsoDate, isValidIsoMonth, monthOf, monthsBetween } from './dates';
 import type { Cents } from './money';
 import { MAX_RECORD_CENTS } from './money';
@@ -419,10 +419,15 @@ export interface MemoryRepositoryOptions {
    */
   access?: () => Access;
   /**
-   * Aceite dos termos (A1): a versão que a pessoa já aceitou ao começar. Padrão: a vigente (LEGAL_VERSION), como uma conta criada pelo
-   * cadastro de hoje; `null` simula uma conta criada antes do registro do aceite.
+   * Aceite dos termos (A1): a versão que a pessoa já aceitou ao começar. Padrão: a 1, como uma conta criada pelo cadastro antes do aviso
+   * da Versão 2; `null` simula uma conta criada antes do registro do aceite.
    */
   legalAccepted?: number | null;
+  /**
+   * A versão vigente para quem já tem conta, como `clarevo_legal_version()` (migração 0055): o `current` de `my_legal_acceptance`.
+   * Padrão: a 1, como o banco até a migração 0057. Lida a cada chamada.
+   */
+  legalCurrent?: number;
 }
 
 /**
@@ -6008,7 +6013,7 @@ export class MemoryRepository implements RecordsRepository {
   private legalRows(): Map<number, string> {
     if (!this.legal) {
       this.legal = new Map();
-      const start = this.opts.legalAccepted === undefined ? LEGAL_VERSION : this.opts.legalAccepted;
+      const start = this.opts.legalAccepted === undefined ? 1 : this.opts.legalAccepted;
       if (start !== null) this.legal.set(start, `${this.opts.today()}T12:00:00.000Z`);
     }
     return this.legal;
@@ -6017,7 +6022,8 @@ export class MemoryRepository implements RecordsRepository {
   private legalResult(): LegalAcceptance {
     const rows = this.legalRows();
     const version = rows.size ? Math.max(...rows.keys()) : null;
-    return { current: LEGAL_VERSION, version, acceptedAt: version === null ? null : rows.get(version)! };
+    // Como o banco (0055): `current` é a vigente para quem já tem conta (1 até a 0057); aceitar vai de 1 até a mais nova.
+    return { current: this.opts.legalCurrent ?? 1, version, acceptedAt: version === null ? null : rows.get(version)! };
   }
 
   async getLegalAcceptance(): Promise<LegalAcceptance> {
@@ -6027,11 +6033,21 @@ export class MemoryRepository implements RecordsRepository {
   async acceptLegalTerms(key: string, version: number): Promise<LegalAcceptance> {
     return this.read(() => {
       if (!key) throw new RepoError('chave_reutilizada');
-      if (version !== LEGAL_VERSION) throw new RepoError('versao_invalida');
+      if (!Number.isInteger(version) || version < 1 || version > LEGAL_LATEST_VERSION) throw new RepoError('versao_invalida');
       const rows = this.legalRows();
       if (!rows.has(version)) rows.set(version, this.stamp());
       return this.legalResult();
     });
+  }
+
+  /**
+   * Registro de acesso (A5): a demonstração nunca chama (`access-log.tsx`); aqui só conta as chamadas, para os testes e o roteiro de telas
+   * provarem isso. Nada é guardado.
+   */
+  accessLogCalls = 0;
+
+  async logAppAccess(): Promise<void> {
+    this.accessLogCalls += 1;
   }
 
   /**

@@ -1,4 +1,4 @@
-import { BAR_TEXT, BUSINESS_WORDS, SPACE_TEXT, barModeFor, businessShortcutShown, isNoTabArea, topicTabFor } from '@clarevo/core';
+import { ACCOUNT_ENTRY_LABEL, BAR_TEXT, BUSINESS_WORDS, SPACE_TEXT, barModeFor, businessShortcutShown, isNoTabArea, topicTabFor } from '@clarevo/core';
 import { router, usePathname } from 'expo-router';
 import { Eye, EyeOff, MonitorSmartphone, Plus, Store } from 'lucide-react-native';
 import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -147,7 +147,7 @@ export function DesktopNav() {
       </Pressable>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel="Conta: perfil, assinatura, lembretes, privacidade e segurança"
+        accessibilityLabel={ACCOUNT_ENTRY_LABEL}
         aria-current={onConta ? 'page' : undefined}
         // Com a Conta já na pilha (numa tela aberta a partir dela), volta a ela em vez de abrir outra Conta por cima.
         {...navLink('/conta', () => (fromConta ? router.dismissTo('/conta') : router.push('/conta')))}

@@ -1041,9 +1041,12 @@ describe('site público: as páginas geradas', () => {
     // links só na página.
     const { ESTADO_DO_PRODUTO } = require(join(ROOT, 'scripts', 'site', 'config.js')) as { ESTADO_DO_PRODUTO: { prazoDeResposta: string } };
     const prazo = ESTADO_DO_PRODUTO.prazoDeResposta;
-    expect(prazo).toBe('até 1 dia útil, de segunda a sexta');
+    // D-138 (04/12/2026, decisão do Enzo): "Até 2 dias úteis", o mesmo prazo da seção 13 dos Termos de Uso (textos-legais.test.ts).
+    expect(prazo).toBe('até 2 dias úteis');
     expect(resposta('suporte')).toBe(`Por e-mail, no endereço que está na <a href="suporte">página de Suporte</a>. Respondemos em ${prazo}. Na <a href="ajuda/">Ajuda</a>, há o passo a passo de cada recurso do app.`);
     expect(html('suporte.html')).toContain(`<li>Prazo de resposta: ${prazo}</li>`);
+    // Os pedidos sobre dados pessoais têm o prazo da Política (seção 12, LGPD art. 19, II), dito também em Suporte (D-138).
+    expect(html('suporte.html')).toContain('</a>, com resposta completa em até 15 dias, como diz a Política de privacidade</li>');
     expect(perguntas).not.toMatch(/\[[A-ZÀ-Ú -]+\]|mailto:/i);
     expect(html('suporte.html')).toContain(dadoDoSite('E-MAIL DE SUPORTE'));
     const faq = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!)).find((d) => d['@type'] === 'FAQPage');
@@ -2025,12 +2028,17 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(investimentos).toContain('ficam só no seu Pessoal: ninguém da Família vê, nem a empresa que oferece o benefício');
     expect(politica).toContain('A empresa não vê valores, categorias, metas, investimentos, contas, cartões');
     expect(h).toContain('Nunca vê valores, categorias, metas, investimentos, contas, cartões');
-    // Assinatura e pagamento: a seção 3.9, sem o preço nem o período de teste, que o site ainda não comunica.
+    // Assinatura e pagamento: a seção 3.9, sem o preço nem o período de teste, que o site ainda não comunica. Desde a Versão 2 da política
+    // (D-138), só na web, pelo Asaas: o plano, o período, até quando vale e a forma de pagamento (cartão ou Pix).
     const assinatura = cartao('Assinatura e pagamento');
-    expect(politica).toContain('A situação do seu acesso: o plano (Individual ou Família), até quando ele vale, por onde foi assinado');
-    expect(politica).toContain('Número do cartão, código de segurança, validade, dados do Pix, CPF ou endereço de cobrança. Esses dados ficam com a loja ou com o serviço de pagamento da web, pelas regras de cada um.');
-    expect(assinatura).toContain('A situação do seu acesso: o plano, até quando ele vale, por onde foi assinado e um resumo matemático que identifica a assinatura.');
-    expect(assinatura).toContain('Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com a loja ou com o serviço de pagamento, pelas regras de cada um.');
+    expect(politica).toContain('A situação do seu acesso: o plano (Individual ou Família), o período (mensal ou anual), até quando ele vale, a forma de pagamento (cartão ou Pix)');
+    expect(politica).toContain('Número do cartão, código de segurança, validade, dados do Pix, CPF ou endereço de cobrança. Esses dados ficam com o Asaas, pelas regras dele e da lei.');
+    // QA de 04/12/2026 (D-136): sem loja com endereço (o site de agora), toda assinatura é na web, e o cartão diz o mesmo que a política: a
+    // forma de pagamento (cartão ou Pix), não "por onde foi assinado", e os dados de pagamento só com o serviço de pagamento; com loja, como
+    // antes (site-estado.test).
+    expect(assinatura).toContain('A situação do seu acesso: o plano, o período (mensal ou anual), até quando ele vale, a forma de pagamento (cartão ou Pix) e um resumo matemático que identifica a assinatura.');
+    expect(assinatura).toContain('Nunca guardamos número de cartão, código de segurança, validade, dados do Pix, CPF nem endereço de cobrança: esses dados ficam com o serviço de pagamento, pelas regras dele.');
+    expect(assinatura).not.toMatch(/loja|por onde/);
     // Anotar por mensagem: a seção 3.8 (opcional; só resumos; nunca o texto, o nome nem o usuário).
     const mensagem = cartao('Anotar por mensagem (opcional)');
     expect(politica).toContain('**Não guardamos o texto das mensagens, o seu nome nem o seu usuário no Telegram.**');
@@ -2041,6 +2049,13 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(mensagem).toContain('Ao desligar, o vínculo é apagado na hora.');
     // A regra vigente do site: nada de preço, "grátis", "14 dias" nem convite a assinar ou cadastrar.
     expect(h).not.toMatch(/R\$\s?\d|gr[áa]tis|14 dias|teste gratuito|assine|cadastre-se|por m[êe]s/i);
+    // Dados técnicos (D-138, Política da Versão 2, seção 3.5): o registro de acesso do Marco Civil, numa frase só, com o que guarda, de
+    // quanto em quanto tempo, para quê e por quanto tempo, também depois da exclusão.
+    const tecnicos = cartao('Dados técnicos');
+    expect(tecnicos).toContain('Quando você exclui a conta, o rastro técnico dela é apagado junto.');
+    expect(tecnicos).toContain(
+      'Como manda o Marco Civil da Internet, quando você abre o app, no máximo uma vez por hora em cada endereço IP, registramos o identificador da conta, o endereço IP e a data e a hora, só para cumprir a lei e atender ordem judicial; esse registro fica guardado por 6 meses, mesmo se você excluir a conta antes, e depois é apagado, salvo se uma autoridade pedir que ele seja guardado por mais tempo.',
+    );
     expect(guardamos.match(/<article class="cartao">/g)).toHaveLength(8);
   });
 
@@ -2128,8 +2143,17 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(sitemap).toContain(`<url><loc>https://exemplo.test/aprender/</loc><lastmod>${maisRecente}</lastmod></url>`);
     // As páginas sem data própria ficam sem <lastmod> (nunca a data da geração).
     for (const semData of ['/', '/app/', '/empresas/', '/seguranca', '/calculadoras/', '/ajuda/', '/sobre']) expect(sitemap, semData).toContain(`<url><loc>https://exemplo.test${semData}</loc></url>`);
-    // As páginas com marcador pendente (Termos e Política em versão preliminar) ficam fora do sitemap e com noindex (D-131).
-    for (const pendente of ['/privacidade', '/termos']) expect(sitemap, pendente).not.toContain(`<loc>https://exemplo.test${pendente}</loc>`);
+    // Com os textos jurídicos fechados (D-138) e todos os dados preenchidos, Termos, Política, Excluir conta e Versões entram no sitemap,
+    // sem data própria. Com um marcador pendente (aqui, a data de vigência), ficam fora do sitemap e com noindex (D-131).
+    const juridicas = ['/privacidade', '/termos', '/excluir-conta', '/versoes'];
+    for (const p of juridicas) expect(sitemap, p).toContain(`<url><loc>https://exemplo.test${p}</loc></url>`);
+    const semVigencia = gerarSite({ dados: { ...PREENCHIDOS, 'DATA DE VIGÊNCIA': '' }, referencia: REFERENCIA_DOS_POSTS });
+    const sitemapSemVigencia = texto(semVigencia.arquivos.get('sitemap.xml'));
+    for (const p of juridicas) {
+      expect(sitemapSemVigencia, p).not.toContain(`<loc>https://exemplo.test${p}</loc>`);
+      expect(texto(semVigencia.arquivos.get(`${p.slice(1)}.html`)), p).toContain('<meta name="robots" content="noindex');
+    }
+    expect(sitemapSemVigencia).toContain('<url><loc>https://exemplo.test/sobre</loc></url>');
     // Nenhum <lastmod> depois do conteúdo mais novo: o post mais novo ou o tema revisado por último (os de investimentos, D-093, são
     // de 13/11/2026, um dia depois do post de novembro; a data de revisão de um tema nunca passa de hoje, R6).
     // As explicações de mercado (D-106) têm a data de revisão delas (17/11/2026).

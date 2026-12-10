@@ -142,7 +142,10 @@ async function setup(over: Partial<World> = {}) {
           return null;
         },
       },
-      '@/components/legal-gate': { useLegalAcceptance: () => ({ data: world.legal }) },
+      // A mesma regra do aviso dos termos (legalGateNeeded), sem as datas da Versão 2 e com o endereço do site.
+      '@/components/legal-gate': {
+        useLegalGatePending: () => !world.legal || core.legalGateNeeded(world.legal as core.LegalAcceptance, null, '2026-10-07', true),
+      },
       '@/components/ui': { Banner: () => null, Button: () => null, Txt: () => null },
       '@/lib/auth': { signInMark: { count: () => (world.signedIn === true ? 1 : 0) } },
       '@/lib/device-lock': { deviceLock: { set: lockSet } },
@@ -307,7 +310,7 @@ describe('device-features: o widget da tela inicial', () => {
 });
 
 describe('device-features: a oferta da biometria logo depois de entrar (16/11/2026)', () => {
-  const accepted = { version: core.LEGAL_VERSION, current: core.LEGAL_VERSION };
+  const accepted = { version: 1, current: 1 };
   const prefsOk = { reminders: false, reminderHour: core.DEFAULT_REMINDER_HOUR, reminderOffered: false, biometricLock: false, biometricOffered: false, hideOnOpen: false, widgetShowValues: false };
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const offer = (t: Awaited<ReturnType<typeof setup>>) => t.dialogs.get('OFERTA DA BIOMETRIA');
@@ -514,7 +517,7 @@ describe('device-features: a volta de uma tela de fora não trava o app (lib/ext
   });
 
   it('o pedido de biometria da oferta logo depois de entrar não trava o app na volta', async () => {
-    const accepted = { version: core.LEGAL_VERSION, current: core.LEGAL_VERSION };
+    const accepted = { version: 1, current: 1 };
     const t = await setup({ user: null, prefs: undefined, bioAvailable: true, legal: accepted });
     await t.change({ user: { id: 'pessoa-1' }, signedIn: true, prefs: { ...lockPrefs, biometricLock: false, biometricOffered: false } });
     await new Promise((resolve) => setTimeout(resolve, 1100));
@@ -545,7 +548,7 @@ describe('device-features: a volta de uma tela de fora não trava o app (lib/ext
 
 describe('device-features: o voltar do sistema', () => {
   it('na oferta da biometria, o voltar só fecha agora, sem marcar que já foi oferecida ("Agora não" marca)', async () => {
-    const accepted = { version: core.LEGAL_VERSION, current: core.LEGAL_VERSION };
+    const accepted = { version: 1, current: 1 };
     const prefsOk = { reminders: false, reminderHour: core.DEFAULT_REMINDER_HOUR, reminderOffered: false, biometricLock: false, biometricOffered: false, hideOnOpen: false, widgetShowValues: false };
     const t = await setup({ user: null, prefs: undefined, bioAvailable: true, legal: accepted });
     await t.change({ user: { id: 'pessoa-1' }, prefs: prefsOk, signedIn: true });

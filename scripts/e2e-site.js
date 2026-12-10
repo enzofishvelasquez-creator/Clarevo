@@ -2254,12 +2254,54 @@ function varrerPagina() {
       const baixar = await p.evaluate(() => ({ aberta: document.querySelector('#pergunta-baixar').open, texto: document.querySelector('#pergunta-baixar .duvida-corpo').innerText, outras: [...document.querySelectorAll('#perguntas ~ .duvidas details:not(#pergunta-baixar)')].every((d) => !d.open), total: document.querySelectorAll('#perguntas ~ .duvidas details').length }));
       await p.locator('#pergunta-suporte > summary').click();
       const linksDoSuporte = await p.evaluate(() => [...document.querySelectorAll('#pergunta-suporte .duvida-corpo a')].map((a) => [a.textContent, a.getAttribute('href')]));
+      // D-138: o prazo de resposta do suporte é "até 2 dias úteis", na resposta e na página de Suporte.
+      const textoDoSuporte = await p.evaluate(() => document.querySelector('#pergunta-suporte .duvida-corpo').innerText);
       await Promise.all([p.waitForURL(/\/suporte$/), p.click('#pergunta-suporte .duvida-corpo a[href="suporte"]')]);
-      const suporte = await p.evaluate(() => ({ h1: document.querySelector('h1').textContent, email: [...document.querySelectorAll('main a[href^="mailto:"]')].map((a) => a.textContent) }));
-      ok('D-137, perguntas: nove, fechadas; Enter abre "Preciso baixar algum app?" (o navegador e a tela inicial, sem loja); "Como falo com o suporte?" leva à página de Suporte, com o e-mail, e à Ajuda',
+      const suporte = await p.evaluate(() => ({
+        h1: document.querySelector('h1').textContent,
+        email: [...document.querySelectorAll('main a[href^="mailto:"]')].map((a) => a.textContent),
+        prazos: [...document.querySelectorAll('main li')].map((l) => l.textContent).filter((t) => /Prazo de resposta|resposta completa/.test(t)),
+      }));
+      ok('D-137, perguntas: nove, fechadas; Enter abre "Preciso baixar algum app?" (o navegador e a tela inicial, sem loja); "Como falo com o suporte?" leva à página de Suporte, com o e-mail, e à Ajuda; D-138: o prazo "até 2 dias úteis" na resposta e em Suporte, e os pedidos sobre dados em até 15 dias',
         baixar.total === 9 && baixar.aberta && baixar.outras && baixar.texto === 'Não. O Clarevo funciona no navegador do celular e do computador. No celular, ele pode ficar na tela inicial e abrir pelo ícone, como um app.' &&
-          JSON.stringify(linksDoSuporte) === JSON.stringify([['página de Suporte', 'suporte'], ['Ajuda', 'ajuda/']]) && suporte.h1 === 'Suporte' && suporte.email.includes('suporte@clarevo.app.br'),
-        JSON.stringify({ baixar, linksDoSuporte, suporte }));
+          JSON.stringify(linksDoSuporte) === JSON.stringify([['página de Suporte', 'suporte'], ['Ajuda', 'ajuda/']]) && suporte.h1 === 'Suporte' && suporte.email.includes('suporte@clarevo.app.br') &&
+          textoDoSuporte.includes('Respondemos em até 2 dias úteis.') && suporte.prazos.length === 2 && suporte.prazos.includes('Prazo de resposta: até 2 dias úteis') &&
+          suporte.prazos.some((t) => t.endsWith(', com resposta completa em até 15 dias, como diz a Política de privacidade')),
+        JSON.stringify({ baixar, linksDoSuporte, textoDoSuporte, suporte }));
+
+      // D-138: os textos jurídicos fechados na Versão 2. Cada página começa o texto por "Versão 2. Vigência:"; o único trecho
+      // destacado é a data de vigência, enquanto ela não tem valor (e só então a faixa "Versão preliminar" aparece); a marca no masculino;
+      // nada de loja nem de RevenueCat; os preços dos Termos são os da tela de compra; e o registro de acesso está na Política.
+      const vigenciaPreenchida = Boolean(String(JSON.parse(fs.readFileSync(path.join(RAIZ, 'site', 'dados-da-empresa.json'), 'utf8'))['DATA DE VIGÊNCIA'] || '').trim());
+      const juridicas = {};
+      for (const [caminho, titulo] of [['termos', 'Termos de Uso do Clarevo'], ['privacidade', 'Política de Privacidade do Clarevo'], ['excluir-conta', 'Como excluir a sua conta do Clarevo'], ['versoes', 'Versões dos termos e da política']]) {
+        await p.goto(`${origem}/${caminho}`);
+        juridicas[caminho] = await p.evaluate((titulo) => {
+          const main = document.querySelector('main');
+          // O gerador põe espaço que não quebra depois de "R$" (e em outros lugares): o texto é comparado com os espaços comuns.
+          const corpo = main.innerText.replace(/\u00a0/g, ' ');
+          const h1 = document.querySelector('h1');
+          const linha = document.querySelector('.conteudo .texto > p');
+          return {
+            h1: h1 ? h1.textContent : null,
+            linha: linha ? linha.textContent.replace(/\u00a0/g, ' ') : null,
+            pendentes: [...main.querySelectorAll('mark.pendente')].map((m) => m.textContent),
+            faixa: Boolean(document.querySelector('.faixa[role="note"]')),
+            feminino: /\b(a|da|na|à|pela)\s+Clarevo\b/i.test(corpo),
+            lojas: /App Store|Google Play|RevenueCat/.test(corpo),
+            precos: corpo.includes('Individual, para uma pessoa, por R$ 29,90 por mês ou R$ 269,90 por ano; Família, para a pessoa titular e as pessoas da Família dela no Clarevo, até 6 pessoas no total, por R$ 69,90 por mês ou R$ 629,90 por ano.'),
+            registro: corpo.includes('Registro de acesso (Marco Civil da Internet).'),
+            certo: h1 !== null && h1.textContent === titulo,
+          };
+        }, titulo);
+      }
+      const pendentesEsperados = vigenciaPreenchida ? [] : ['[DATA DE VIGÊNCIA]'];
+      ok('D-138, textos jurídicos na Versão 2: título, o texto começando por "Versão 2. Vigência:" (menos em Versões), só a data de vigência destacada enquanto vazia, a faixa preliminar só nesse caso, a marca no masculino, sem lojas, os preços dos Termos e o registro de acesso na Política',
+        Object.entries(juridicas).every(([c, j]) => j.certo && !j.feminino && !j.lojas && j.faixa === !vigenciaPreenchida &&
+          JSON.stringify(j.pendentes.filter((x, i, a) => a.indexOf(x) === i)) === JSON.stringify(pendentesEsperados) &&
+          (c === 'versoes' || /^Versão 2\. Vigência: .+\.$/.test(j.linha || ''))) &&
+          juridicas.termos.precos && !juridicas.privacidade.precos && juridicas.privacidade.registro,
+        JSON.stringify(juridicas));
 
       // A escolha do período dos planos, no início e em planos.html: um grupo de opções com nome (a legenda), "Mensal" marcado; com "Anual"
       // (page.check), cada cartão mostra o preço por ano, o equivalente, a diferença, "Uma cobrança por ano." e, em letra menor, "No mensal:

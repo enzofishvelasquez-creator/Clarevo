@@ -1,5 +1,6 @@
 import {
   ACCESS_TEXT,
+  BILLING_START_TEXT,
   CHOSEN_PLAN_TEXT,
   PLAN_NAME,
   PLAN_PERIOD_DEFAULT,
@@ -14,6 +15,7 @@ import {
   accessBanner,
   accessPeriod,
   accessView,
+  billingStartNotice,
   canSubscribeInStore,
   demoInstant,
   deviceTimeZone,
@@ -36,6 +38,7 @@ import {
   trialDaysLeft,
   trialEndRelation,
   TRIAL_WARNING_DAYS,
+  webPurchaseArea,
   withdrawalConfirmLines,
   withdrawalMayApply,
   withdrawalReceiptLines,
@@ -48,13 +51,14 @@ import {
   type WebWithdrawalReceipt,
 } from '@clarevo/core';
 import { router } from 'expo-router';
-import { AlertCircle, Check, CheckCircle2, CreditCard, ExternalLink, Hourglass, Info, LockKeyhole, QrCode, RefreshCw, Undo2, User, Users } from 'lucide-react-native';
+import { AlertCircle, CalendarDays, Check, CheckCircle2, CreditCard, ExternalLink, Hourglass, Info, LockKeyhole, QrCode, RefreshCw, Undo2, User, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/dialog';
 import { Banner, Button, Card, LinkButton, Txt, spaceKeyPress, styles as ui } from '@/components/ui';
 import { PURCHASE_PREVIEW, PURCHASE_PREVIEW_SITE } from '@/lib/capture';
+import { updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
 import { useWideLayout } from '@/lib/layout';
 import { SITE_URL, openSitePage } from '@/lib/site';
 import { DEVICE_STORE, STORE_PURCHASES_READY, STORE_TEST, buyPlan, openStoreSubscriptions, restorePurchases, type StoreChoice } from '@/lib/store-purchases';
@@ -100,20 +104,43 @@ export function AccessSituation({ situation }: { situation: string }) {
 }
 
 /**
- * Aviso da assinatura no Resumo (D-083): nos últimos dias do teste grátis e em só ver e exportar, com o atalho para os planos. Nas
- * outras situações (e enquanto carrega ou se a leitura falhar), nada aparece.
+ * Aviso da assinatura no Resumo (D-083): nos últimos dias do teste grátis e em só ver e exportar, com o atalho para os planos. Sem ele,
+ * o aviso do início da cobrança para quem já tem conta (A11, D-138, `billingStartNotice`), até a pessoa tocar em "Entendi". Nas outras
+ * situações (e enquanto carrega ou se a leitura falhar), nada aparece.
  */
 export function AccessBanner() {
   const access = useAccess().data;
   const timeZone = useAccessTimeZone();
   const now = useAccessNow();
+  const { user, auth } = useSession();
+  const prefs = useDevicePrefs(user?.id);
   // Quem assinou no cartão durante o teste (D-129): nos últimos dias do teste, o aviso diz o dia da primeira cobrança. Só o próprio direito,
   // no banco, e só quando o aviso do teste apareceria (nada do Asaas no Resumo).
   const trialEnding = access?.status === 'teste' && (trialDaysLeft(access, now, timeZone) ?? Infinity) <= TRIAL_WARNING_DAYS;
   const ents = useOwnWebEntitlements(trialEnding);
   const firstCharge = trialEnding && ents.data ? pendingFirstCharge(ents.data, now) : null;
   const banner = access ? accessBanner(access, now, timeZone, { web: Platform.OS === 'web', firstCharge }) : null;
-  if (!banner) return null;
+  if (!banner) {
+    const notice = access ? billingStartNotice(access, now, timeZone) : null;
+    // Enquanto as preferências do aparelho carregam, nada (o aviso já dispensado não pisca na tela).
+    if (!notice || !prefs || prefs.billingNoticeDismissed === notice.key) return null;
+    return (
+      <Banner tone="info" icon={CalendarDays} live={false}>
+        <Txt variant="label">{notice.text}</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[4], rowGap: space[1] }}>
+          <LinkButton label={BILLING_START_TEXT.open} onPress={() => router.push('/conta/assinatura')} style={{ paddingHorizontal: 0 }} />
+          <LinkButton
+            label={BILLING_START_TEXT.dismiss}
+            accessibilityLabel={BILLING_START_TEXT.dismissA11y}
+            onPress={() => {
+              if (user) updatePrefs(user.id, { billingNoticeDismissed: notice.key }, auth.mode !== 'demo');
+            }}
+            style={{ paddingHorizontal: 0 }}
+          />
+        </View>
+      </Banner>
+    );
+  }
   return (
     <Banner tone="info" icon={access?.status === 'leitura' ? LockKeyhole : Hourglass} live={false}>
       <Txt variant="label">{banner.text}</Txt>
@@ -832,14 +859,21 @@ export function PlansCard({
   const web = Platform.OS === 'web';
   const webBuy = useWebPurchase(period);
   const storeBuy = useStorePurchase(access, period);
-  const webButtons = !demo && (SUBSCRIBE_OPEN || webTest) && web && !subscribeHidden && canSubscribeOnWeb(access, webTest);
+  // A7 (D-138): os botões de assinar só com o endereço do site, que dá os links dos Termos e da Política no resumo do contrato; sem ele, a
+  // frase calma no lugar (`webPurchaseArea`).
+  const webArea = webPurchaseArea({
+    webTest,
+    eligible: !demo && web && !subscribeHidden && canSubscribeOnWeb(access, webTest),
+    site: SITE_URL ?? PURCHASE_PREVIEW_SITE,
+  });
+  const webButtons = webArea === 'botoes';
   // D-136: a compra pela loja só com os apps das lojas (`STORE_APPS`); sem eles, nunca, nem com a compra aberta nem no build de teste.
   const storeButtons = !demo && storePurchaseOffered({ storeTest: STORE_TEST }) && !web && Boolean(user) && storeBuy.ready;
   // A nota do anual e o "como assinar" (D-129 e D-136): sem os apps das lojas, o app do celular diz onde assinar, na versão web.
   const pay = plansPayTexts(demo ? 'demo' : web ? 'web' : 'nativo');
   // A frase da compra fechada só quando os botões não aparecem (D-129: com `?assinar=teste`, os botões e a frase apareciam juntos), e a de
   // acesso completo só para quem o tem (em só ver e exportar, a curta).
-  const closedNote = SUBSCRIBE_OPEN || demo || webButtons || storeButtons ? null : access.canWrite ? T.notOpenYet : T.notOpenYetShort;
+  const closedNote = SUBSCRIBE_OPEN || demo || webArea !== null || storeButtons ? null : access.canWrite ? T.notOpenYet : T.notOpenYetShort;
   return (
     <Card style={{ gap: space[3] }}>
       <Txt variant="title" accessibilityRole="header" aria-level={2}>
@@ -942,6 +976,11 @@ export function PlansCard({
       {closedNote ? (
         <Txt variant="caption" style={{ fontFamily: fonts.bold }}>
           {closedNote}
+        </Txt>
+      ) : null}
+      {webArea === 'sem_site' ? (
+        <Txt variant="caption" style={{ fontFamily: fonts.bold }}>
+          {T.webUnavailable}
         </Txt>
       ) : null}
       {access.status === 'teste' || access.status === 'leitura' ? (

@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LEGAL_VERSION, type RecordsRepository } from '@clarevo/core';
+import { LEGAL_NEXT, deviceTimeZone, legalSignupVersion, todayIn, type RecordsRepository } from '@clarevo/core';
 import { createClient, type AuthError as SupabaseAuthError, type SupabaseClient, type User } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { AppState, Platform } from 'react-native';
 
 import { AuthError, signInMark, type AuthService, type AuthState, type AuthUser } from './auth';
 import { fetchWithTimeout, withSessionGuard } from './net-fetch';
+import { SITE_URL } from './site';
 import { SupabaseRepository } from './supabase-repository';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -178,8 +179,12 @@ export class SupabaseAuth implements AuthService {
     const { error } = await this.client.auth.signUp({
       email: email.trim(),
       password,
-      // A versão dos termos e da política mostrada no cadastro (A1): o banco grava o aceite quando a pessoa entra pela primeira vez.
-      options: { data: { display_name: displayName.trim(), terms_version: String(LEGAL_VERSION) }, emailRedirectTo: this.redirect('/confirmado') },
+      // A versão dos termos e da política mostrada no cadastro (A1): o banco grava o aceite quando a pessoa entra pela primeira vez. A
+      // Versão 2 a partir do dia do aviso, com o endereço do site no app (A10, D-138, `legalSignupVersion`); antes, a 1.
+      options: {
+        data: { display_name: displayName.trim(), terms_version: String(legalSignupVersion(LEGAL_NEXT, todayIn(deviceTimeZone()), SITE_URL !== null)) },
+        emailRedirectTo: this.redirect('/confirmado'),
+      },
     });
     if (error) throw authError(error);
   }

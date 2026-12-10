@@ -1358,8 +1358,8 @@ export const CARDS_TEXT = {
   newCard: 'Cadastrar cartão',
   /** Com algum cartão cadastrado, o botão secundário depois da lista. */
   addAnotherCard: 'Adicionar outro cartão',
+  /** Sem cartão, só o título no cartão vazio: a explicação é `screens.listIntro`, no topo da tela, com "Cadastrar cartão". */
   emptyTitle: 'Nenhum cartão cadastrado',
-  emptyBody: 'Cadastre um cartão para anotar as compras na fatura. Elas só contam em Pago quando você pagar a fatura.',
   privacy: 'Guardamos só o apelido e os 4 últimos dígitos. Nunca digite o número completo, o código de segurança nem a validade.',
   archivedBadge: 'Arquivado',
   archivedTitle: 'Cartões arquivados',

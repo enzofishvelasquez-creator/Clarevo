@@ -113,8 +113,8 @@ begin
     assert (select prosecdef from pg_proc where oid = ('public.' || t)::regprocedure), t || ' é security definer';
   end loop;
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 130,
-    'nenhuma função nova para o app (130)';
+           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 131,
+    'nenhuma função nova para o app (130; 131 com log_app_access, da 0052)';
   assert (select count(*) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m
            where c.conname = 'record_operations_action_check') = 105, 'nenhuma ação nova em record_operations (105)';
   assert pg_temp.access(pg_temp.ana()) ->> 'status' = 'teste' and pg_temp.fim_do_teste(pg_temp.ana()) = ((now() + interval '12 days') at time zone 'America/Sao_Paulo')::date,

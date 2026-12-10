@@ -155,7 +155,7 @@ describe('lib/external-screen.ts: a marca de tela de fora', () => {
 describe('lib/nav.ts: abas substituem a pilha', () => {
   it('Movimentos, Metas, Investir e Aprender voltam como aba; as outras telas abrem por cima do Resumo', () => {
     const router = { replace: vi.fn(), push: vi.fn(), dismissTo: vi.fn() };
-    const nav = loadApp(path.join(SRC, 'lib', 'nav.ts'), { platform: 'android', mocks: { '@clarevo/core': core, 'expo-router': { router } } });
+    const nav = loadApp(path.join(SRC, 'lib', 'nav.ts'), { platform: 'android', mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS: 'android' } }, 'expo-router': { router } } });
     for (const tab of ['/movimentacoes', '/metas', '/investimentos', '/investimentos?filtro=1', '/aprender/']) {
       router.replace.mockClear();
       router.push.mockClear();
@@ -167,6 +167,95 @@ describe('lib/nav.ts: abas substituem a pilha', () => {
     nav.restoreTarget('/investimento/abc');
     expect(router.replace).toHaveBeenCalledWith('/');
     expect(router.push).toHaveBeenCalledWith('/investimento/abc');
+  });
+
+  it('na web, a tela de cima só entra depois que o Resumo assumiu a entrada do histórico (QA de 04/12/2026: o voltar do navegador fica no app)', () => {
+    vi.useFakeTimers();
+    const g = globalThis as { window?: unknown };
+    const before = g.window;
+    const location = { pathname: '/primeira-conta' };
+    g.window = { location };
+    try {
+      const router = { replace: vi.fn(), push: vi.fn() };
+      const nav = loadApp(path.join(SRC, 'lib', 'nav.ts'), { platform: 'web', mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS: 'web' } }, 'expo-router': { router } } });
+      nav.restoreTarget('/configuracoes/telegram');
+      expect(router.replace).toHaveBeenCalledWith('/');
+      // Enquanto o endereço ainda é o de antes, nada por cima (as duas trocas juntas viravam uma só entrada, sem o Resumo embaixo).
+      vi.advanceTimersByTime(48);
+      expect(router.push).not.toHaveBeenCalled();
+      location.pathname = '/';
+      vi.advanceTimersByTime(16);
+      expect(router.push).toHaveBeenCalledWith('/configuracoes/telegram');
+      expect(router.push).toHaveBeenCalledTimes(1);
+      // Se o endereço não muda, a tela abre mesmo assim, em no máximo um segundo.
+      router.push.mockClear();
+      location.pathname = '/carregando';
+      nav.restoreTarget('/registro/novo');
+      vi.advanceTimersByTime(1000);
+      expect(router.push).toHaveBeenCalledWith('/registro/novo');
+      // Abas continuam substituindo a pilha, sem espera.
+      router.push.mockClear();
+      nav.restoreTarget('/metas');
+      expect(router.replace).toHaveBeenLastCalledWith('/metas');
+      vi.advanceTimersByTime(1000);
+      expect(router.push).not.toHaveBeenCalled();
+    } finally {
+      g.window = before;
+    }
+  });
+
+  // Revisão de 04/12/2026 (D-138): ao aceitar um convite, "Você entrou na Família Casa Lima." (`flash`) ficava com o Resumo, que recebe o
+  // foco antes da tela pedida e lê o aviso (`useFlash`), e a Família abria sem ele. O roteador de mentira faz o que a tela que ganha o foco
+  // faz: lê o aviso.
+  it('o aviso deixado para a tela pedida (flash) chega a ela, não ao Resumo que recebe o foco antes, na web e no celular', () => {
+    vi.useFakeTimers();
+    const g = globalThis as { window?: unknown };
+    const before = g.window;
+    const location = { pathname: '/convite/abc' };
+    g.window = { location };
+    try {
+      for (const OS of ['web', 'android'] as const) {
+        let message: string | null = null;
+        const flash = {
+          set: (m: string) => {
+            message = m;
+          },
+          take: () => {
+            const m = message;
+            message = null;
+            return m;
+          },
+        };
+        const seen: [string, string | null][] = [];
+        const router = { replace: vi.fn((to: string) => seen.push([to, flash.take()])), push: vi.fn((to: string) => seen.push([to, flash.take()])) };
+        const nav = loadApp(path.join(SRC, 'lib', 'nav.ts'), {
+          platform: OS,
+          mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS } }, 'expo-router': { router }, '@/lib/flash': { flash } },
+        });
+        location.pathname = '/convite/abc';
+        flash.set('Você entrou na Família Casa Lima.');
+        nav.restoreTarget('/familia');
+        location.pathname = '/';
+        vi.advanceTimersByTime(16);
+        expect(seen, OS).toEqual([
+          ['/', null],
+          ['/familia', 'Você entrou na Família Casa Lima.'],
+        ]);
+        // Sem aviso, nenhum aparece.
+        seen.length = 0;
+        location.pathname = '/conta';
+        nav.restoreTarget('/negocio');
+        location.pathname = '/';
+        vi.advanceTimersByTime(16);
+        expect(seen, OS).toEqual([
+          ['/', null],
+          ['/negocio', null],
+        ]);
+      }
+    } finally {
+      g.window = before;
+      vi.useRealTimers();
+    }
   });
 });
 

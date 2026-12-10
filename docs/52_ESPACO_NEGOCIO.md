@@ -99,8 +99,9 @@ Migração: `supabase/migrations/20261117000004_espaco_negocio.sql` (0042). Núc
 - **Seu negócio** (`/negocio`, também pelo card "Seu negócio" no Resumo do negócio e por "Ver seu negócio" em Conta; até 18/11/2026 a
   tela se chamava "Como está o negócio"): o mês com Entrou, Saiu e Sobrou numa cor só,
   a frase de fato ("Neste mês, entrou R$ 342,00 a mais do que saiu." ou "Neste mês, saiu R$ 300,00 a mais do que entrou."), as
-  retiradas à parte, os últimos 6 meses (com a frase do período: "De maio a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses
-  com anotações. Somando, ...") e as maiores saídas do mês por categoria. Lembrete fixo: "Os valores são os que você anotou. A Clarevo não
+  retiradas à parte, os últimos meses, desde a criação do negócio (ou do primeiro mês anotado, se antes), até 6 (D-138; com a frase do
+  período, na demonstração: "De setembro a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, ..."; sem
+  anotação, "Nenhum mês com anotação ainda. Cada mês aparece aqui conforme você anota entradas e saídas.") e as maiores saídas do mês por categoria. Lembrete fixo: "Os valores são os que você anotou. A Clarevo não
   faz contabilidade nem cálculo de impostos."
 - **Retirada para o Pessoal.** Quando a pessoa leva dinheiro do negócio para casa: o valor sai do negócio (gasto "Retirada para o
   Pessoal") e entra no Pessoal como recebimento ("Retirada do negócio"), os dois gravados juntos e ligados. Cada lado conta uma vez no

@@ -29,6 +29,7 @@ import {
   signedOutScreen,
   signupEntryFrom,
   signupTrialLine,
+  welcomeTrialNote,
   type Access,
   type FamilyOverview,
 } from '../src';
@@ -249,7 +250,7 @@ describe('o link de cadastro do site abre Criar conta direto (27/11/2026)', () =
     expect(carregando).toContain('if (user) signupEntryTarget.take();');
     expect(carregando).toContain("status === 'sem-sessao') router.replace(signedOutScreen(afterLogin.pending(), signupEntryTarget.take())");
     // O destino guardado vale uma vez (lib/nav.ts de verdade, com o roteador de mentira).
-    const { signupEntryTarget } = loadApp(path.join(APP_DIR, 'src', 'lib', 'nav.ts'), { platform: 'web', mocks: { '@clarevo/core': core, 'expo-router': { router: {} } } });
+    const { signupEntryTarget } = loadApp(path.join(APP_DIR, 'src', 'lib', 'nav.ts'), { platform: 'web', mocks: { '@clarevo/core': core, 'react-native': { Platform: { OS: 'web' } }, 'expo-router': { router: {} } } });
     expect(signupEntryTarget.take()).toBeNull();
     signupEntryTarget.set('/criar-conta?plano=familia&periodo=mensal');
     expect(signupEntryTarget.take()).toBe('/criar-conta?plano=familia&periodo=mensal');
@@ -269,6 +270,24 @@ describe('Criar conta diz o teste grátis (item 2)', () => {
     expect(ACCESS_TEXT.notOpenYet.endsWith('Por enquanto, o acesso é completo e nada é cobrado.')).toBe(true);
     expect(SIGNUP_TEXT.trial).toBe(signupTrialLine(SUBSCRIBE_OPEN));
     expect(ler('apps/app/src/app/criar-conta.tsx')).toContain('note={SIGNUP_TEXT.trial}');
+  });
+});
+
+describe('QA de 04/12/2026 (D-138): as boas-vindas e Criar conta dizem o mesmo sobre o teste grátis', () => {
+  it('com a compra fechada, as boas-vindas dizem "Por enquanto, o acesso é completo e nada é cobrado.", a frase de Criar conta', () => {
+    expect(SUBSCRIBE_OPEN).toBe(false);
+    expect(welcomeTrialNote(false)).toBe('Por enquanto, o acesso é completo e nada é cobrado.');
+    expect(WELCOME_TEXT.trialNote).toBe(welcomeTrialNote(SUBSCRIBE_OPEN));
+    // A tela seguinte (Criar conta) começa pelo teste e termina na mesma frase: as duas telas seguidas não se contradizem.
+    expect(signupTrialLine(false)).toBe(`${WELCOME_TEXT.trial}. ${welcomeTrialNote(false)}`);
+    expect(WELCOME_TEXT.trialNote).not.toMatch(/sem assinar|vendo e exportando/);
+    expect(ler('apps/app/src/app/boas-vindas.tsx')).toContain('{WELCOME_TEXT.trialNote}');
+  });
+
+  it('com a compra aberta (o dia do lançamento), o que acontece depois do teste, sem pressão (D-083)', () => {
+    expect(welcomeTrialNote(true)).toBe('Depois, sem assinar, você continua vendo e exportando o que anotou.');
+    expect(signupTrialLine(true)).toBe('14 dias grátis, sem cartão. O plano você escolhe depois, no app.');
+    for (const open of [false, true]) expect(welcomeTrialNote(open)).not.toMatch(/[\u2013\u2014]|lançamento|em breve/i);
   });
 });
 

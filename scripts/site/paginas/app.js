@@ -46,7 +46,7 @@ const RECURSOS = [
     imagem: 'anotar',
     video: 'anotar-gasto',
     itens: [
-      'Poucos toques, com o rascunho guardado e um aviso antes de descartar.',
+      'Poucos toques, com um aviso antes de descartar o que você preencheu, inclusive ao voltar pelo navegador.',
       'Escolha como pagou (dinheiro, débito ou Pix, ou cartão de crédito) e de onde o dinheiro saiu.',
       'Importe extrato ou fatura de um arquivo do banco (PDF, OFX ou planilha) ou de prints da tela do banco e confira linha por linha antes de gravar.',
     ],

@@ -1166,7 +1166,7 @@ export interface RecordsRepository {
 
   // Aceite dos termos e da política (A1, migração 0024).
 
-  /** my_legal_acceptance: a versão vigente e a última que a pessoa aceitou. */
+  /** my_legal_acceptance: a versão mais nova que existe (`current`) e a última que a pessoa aceitou. */
   getLegalAcceptance(): Promise<LegalAcceptance>;
   /** my_photo (0038): a versão e a foto do perfil de quem está na sessão (foto null sem foto; versão 0 sem linha). Só a própria pessoa. */
   getMyPhoto(): Promise<ProfilePhotoRead>;
@@ -1177,10 +1177,20 @@ export interface RecordsRepository {
    */
   setMyPhoto(base64: string | null, expectedVersion: number): Promise<ProfilePhotoState>;
   /**
-   * accept_legal_terms: aceita a versão vigente. Idempotente pela chave; versao_invalida para outra versão; sem_permissao sem o Pessoal.
+   * accept_legal_terms: aceita uma versão que existe (de 1 até a mais nova, 0055; o app manda `legalGateVersion`). Idempotente pela chave;
+   * versao_invalida fora disso; sem_permissao sem o Pessoal.
    * Vale mesmo em só leitura e não conta como anotação.
    */
   acceptLegalTerms(key: string, version: number): Promise<LegalAcceptance>;
+
+  // Registro de acesso do Marco Civil (A5, D-138, migração 0052).
+
+  /**
+   * log_app_access: registra o acesso de quem está na sessão (a conta, o IP lido pelo banco no cabeçalho da Cloudflare e a hora), no
+   * máximo uma vez por hora para cada pessoa e IP, decidido no banco. Não devolve nada: o app nunca lê o registro. Só a web chama (`access-log.tsx`), e nunca a
+   * demonstração.
+   */
+  logAppAccess(): Promise<void>;
 }
 
 export type RepoErrorCode =

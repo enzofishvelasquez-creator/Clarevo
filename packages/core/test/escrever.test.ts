@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WRITTEN_NOTE_TEXT, cardForHint, readWrittenNote, readWhatsAppMessage, writtenAsksBusiness, type ContextKind, type WrittenNoteHint } from '../src';
+import { WRITTEN_EXPENSE_WORDS, WRITTEN_NOTE_TEXT, cardForHint, readWrittenNote, readWhatsAppMessage, writtenAsksBusiness, type ContextKind, type WrittenNoteHint } from '../src';
 
 /** "Escreva como no Telegram" (D-135, item 8): o mesmo leitor do Telegram preenche o formulário. Textos fictícios. */
 const TODAY = '2026-10-07';
@@ -172,5 +172,181 @@ describe('revisão independente da D-135: o texto que pede o negócio e a troca 
     expect(WRITTEN_NOTE_TEXT.spaceFailed('Pessoal')).toBe('Não foi possível abrir o negócio agora. O formulário continua em Pessoal. Confira os campos antes de salvar.');
     expect(WRITTEN_NOTE_TEXT.businessLoading).toBe('O seu negócio ainda está abrindo. Toque em Preencher de novo em instantes.');
     for (const t of [WRITTEN_NOTE_TEXT.spaceFailed('Família'), WRITTEN_NOTE_TEXT.businessLoading]) expect(t).not.toMatch(/[\u2013\u2014]|fazer sentido|culpa|erro seu/i);
+  });
+});
+
+describe('QA de 04/12/2026: o tipo do formulário decide o texto sem sinal (Registrar recebimento não vira gasto sozinho)', () => {
+  const GASTO: Where & { kind: 'despesa' } = { ...PESSOAL, kind: 'despesa' };
+  const RECEBIMENTO: Where & { kind: 'receita' } = { ...PESSOAL, kind: 'receita' };
+  const ENTRADA: Where & { kind: 'receita' } = { ...NO_NEGOCIO, kind: 'receita' };
+  const SAIDA: Where & { kind: 'despesa' } = { ...NO_NEGOCIO, kind: 'despesa' };
+  const kindOf = (text: string, where: Where & { kind?: 'despesa' | 'receita' }) => {
+    const r = readWrittenNote(text, TODAY, where);
+    return r.type === 'preencher' ? r.kind : null;
+  };
+
+  it('em Registrar recebimento, o texto ambíguo fica recebimento, com a descrição, o valor e a data do texto', () => {
+    expect(readWrittenNote('freela 800', TODAY, RECEBIMENTO)).toEqual({
+      type: 'preencher',
+      kind: 'receita',
+      amountCents: 80_000,
+      occurredOn: TODAY,
+      description: 'Freela',
+      category: null,
+      card: null,
+      space: 'pessoal',
+    });
+    // O que pode ser dos dois lados fica recebimento, também o que se recebe e a regra lê como gasto (o aluguel, a consulta, a corrida).
+    for (const t of ['pix 200', 'presente 100 ontem', 'aluguel 1500', 'consulta 200', 'corrida 30', 'R$ 800 freela', 'freela 800,50 dia 3']) {
+      expect(kindOf(t, RECEBIMENTO), t).toBe('receita');
+    }
+    expect(readWrittenNote('freela 800 ontem', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'receita', occurredOn: '2026-10-06', description: 'Freela' });
+    // A categoria de recebimento que o texto diz continua (a regra das palavras).
+    expect(readWrittenNote('salário 3000', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'receita', category: 'Salário' });
+    expect(readWrittenNote('reembolso 80', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'receita', category: 'Reembolso' });
+  });
+
+  it('em Registrar recebimento, só um sinal claro de gasto passa para Anotar gasto: "-", palavra de gasto ou a palavra cartão', () => {
+    expect(readWrittenNote('-52,30 mercado', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Mercado', category: 'Mercado' });
+    for (const t of ['paguei 52,30 mercado', 'gastei 30 farmácia', 'comprei livro 80', 'Paguei: luz 180', 'despesa 40 padaria', 'compra 60 feira']) {
+      expect(kindOf(t, RECEBIMENTO), t).toBe('despesa');
+    }
+    expect(readWrittenNote('livro 80 cartão', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Livro', card: { hint: null } });
+    // O sinal de recebimento continua recebimento, nos dois formulários.
+    expect(kindOf('recebi 1500 salário', RECEBIMENTO)).toBe('receita');
+    expect(kindOf('+300 reembolso', RECEBIMENTO)).toBe('receita');
+  });
+
+  // Revisão independente da D-138: "venda 300 cartão" virava compra no cartão, e "mercado 52,30" ficava recebimento sem categoria.
+  it('em Registrar recebimento, a descrição só de gasto passa para Anotar gasto, com a categoria, como Anotar gasto faz com a de recebimento', () => {
+    expect(readWrittenNote('mercado 52,30', TODAY, RECEBIMENTO)).toEqual({
+      type: 'preencher',
+      kind: 'despesa',
+      amountCents: 5_230,
+      occurredOn: TODAY,
+      description: 'Mercado',
+      category: 'Mercado',
+      card: null,
+      space: 'pessoal',
+    });
+    expect(readWrittenNote('luz 120', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Luz', category: 'Moradia', card: null });
+    expect(readWrittenNote('gasolina 200', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Gasolina', category: 'Transporte', card: null });
+    // Boleto e fatura são conta a pagar, sem categoria: passam para Anotar gasto do mesmo jeito.
+    expect(readWrittenNote('boleto 200', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Boleto', category: null, card: null });
+    expect(readWrittenNote('fatura 1200', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', description: 'Fatura', category: null, card: null });
+    expect(readWrittenNote('mercado 52,30 cartão', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', category: 'Mercado', card: { hint: null } });
+  });
+
+  it('em Registrar recebimento, "cartão" com uma descrição de recebimento continua recebimento, sem o cartão', () => {
+    expect(readWrittenNote('venda 300 cartão', TODAY, RECEBIMENTO)).toEqual({
+      type: 'preencher',
+      kind: 'receita',
+      amountCents: 30_000,
+      occurredOn: TODAY,
+      description: 'Venda',
+      category: 'Renda extra',
+      card: null,
+      space: 'pessoal',
+    });
+    expect(readWrittenNote('venda 300 no cartão azul', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'receita', description: 'Venda', card: null });
+    expect(readWrittenNote('salário 3000 cartão', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'receita', description: 'Salário', category: 'Salário', card: null });
+    // Com uma descrição que não é de recebimento, "cartão" ainda é compra no cartão (a troca é dita no formulário).
+    expect(readWrittenNote('livro 80 cartão', TODAY, RECEBIMENTO)).toMatchObject({ kind: 'despesa', card: { hint: null } });
+  });
+
+  it('em Anotar gasto, os mesmos textos ficam como no Telegram', () => {
+    for (const t of ['mercado 52,30', 'luz 120', 'gasolina 200', 'boleto 200', 'fatura 1200', 'freela 800', 'aluguel 1500', 'consulta 200']) {
+      const r = readWrittenNote(t, TODAY, GASTO);
+      const cmd = readWhatsAppMessage(t, TODAY);
+      expect(r, t).toMatchObject({ kind: 'despesa' });
+      expect(r.type === 'preencher' && cmd.type === 'anotar' && r.category === cmd.category && r.description === cmd.description, t).toBe(true);
+    }
+    // "cartão" é compra no cartão em Anotar gasto, como no Telegram, também com "venda" e "salário".
+    expect(readWrittenNote('venda 300 cartão', TODAY, GASTO)).toMatchObject({ kind: 'despesa', description: 'Venda', card: { hint: null } });
+    expect(readWrittenNote('salário 3000 cartão', TODAY, GASTO)).toMatchObject({ kind: 'despesa', card: { hint: null } });
+    for (const t of ['salário 3000', 'reembolso 52,30', 'venda 300']) expect(kindOf(t, GASTO), t).toBe('receita');
+  });
+
+  it('a leitura do Telegram desses textos não muda', () => {
+    expect(readWhatsAppMessage('venda 300 cartão', TODAY)).toMatchObject({ type: 'anotar', kind: 'despesa', description: 'Venda', card: { hint: null } });
+    expect(readWhatsAppMessage('mercado 52,30', TODAY)).toMatchObject({ type: 'anotar', kind: 'despesa', category: 'Mercado', card: null });
+    expect(readWhatsAppMessage('boleto 200', TODAY)).toMatchObject({ type: 'anotar', kind: 'despesa', description: 'Boleto' });
+    expect(readWhatsAppMessage('aluguel 1500', TODAY)).toMatchObject({ type: 'anotar', kind: 'despesa', category: 'Moradia' });
+  });
+
+  it('em Anotar gasto, nada muda: o texto ambíguo continua gasto, e o sinal (ou a descrição) de recebimento troca, como no Telegram', () => {
+    for (const t of ['freela 800', 'pix 200', 'mercado 52,30', 'paguei 52,30 mercado', '-50 feira']) {
+      expect(kindOf(t, GASTO), t).toBe('despesa');
+      expect(kindOf(t, PESSOAL), `${t} (sem o tipo, o padrão é gasto)`).toBe('despesa');
+    }
+    for (const t of ['recebi 800 freela', '+800 freela', 'salário 3000', 'ganhei 50 presente']) expect(kindOf(t, GASTO), t).toBe('receita');
+  });
+
+  it('a leitura do Telegram não muda: readWhatsAppMessage continua lendo o texto sem sinal como gasto', () => {
+    const cmd = readWhatsAppMessage('freela 800', TODAY);
+    expect(cmd).toMatchObject({ type: 'anotar', kind: 'despesa', description: 'Freela' });
+  });
+
+  it('no negócio: Anotar entrada fica entrada sem sinal de saída, com as categorias do negócio; Anotar saída continua como antes', () => {
+    expect(readWrittenNote('encomenda 150', TODAY, ENTRADA)).toMatchObject({ kind: 'receita', description: 'Encomenda', category: null, space: 'negocio' });
+    expect(readWrittenNote('conserto 300', TODAY, ENTRADA)).toMatchObject({ kind: 'receita', category: 'Serviços', space: 'negocio' });
+    expect(readWrittenNote('vendi 80 no cartão', TODAY, ENTRADA)).toMatchObject({ kind: 'receita', category: 'Vendas', card: null });
+    expect(readWrittenNote('paguei 120 material', TODAY, ENTRADA)).toMatchObject({ kind: 'despesa', category: 'Material e mercadoria' });
+    expect(readWrittenNote('material 120 cartão', TODAY, ENTRADA)).toMatchObject({ kind: 'despesa', card: { hint: null } });
+    // A descrição só de saída do negócio passa para Anotar saída; a que também se recebe (o frete cobrado) e a venda no cartão ficam entrada.
+    expect(readWrittenNote('material 120', TODAY, ENTRADA)).toMatchObject({ kind: 'despesa', category: 'Material e mercadoria', card: null });
+    expect(readWrittenNote('gás 45', TODAY, ENTRADA)).toMatchObject({ kind: 'despesa', category: 'Contas do ponto' });
+    expect(readWrittenNote('frete 50', TODAY, ENTRADA)).toMatchObject({ kind: 'receita', space: 'negocio' });
+    expect(readWrittenNote('venda 300 cartão', TODAY, ENTRADA)).toMatchObject({ kind: 'receita', category: 'Vendas', card: null });
+    expect(kindOf('material 120', SAIDA)).toBe('despesa');
+    expect(kindOf('encomenda 150', SAIDA)).toBe('despesa');
+    // Com a palavra "negócio" num formulário de recebimento do Pessoal: passa para o negócio, e o texto sem sinal fica entrada.
+    expect(readWrittenNote('negócio encomenda 150', TODAY, { ...COM_NEGOCIO, kind: 'receita' })).toMatchObject({ kind: 'receita', description: 'Encomenda', space: 'negocio' });
+    expect(readWrittenNote('Negócio: paguei 45 gás', TODAY, { ...COM_NEGOCIO, kind: 'receita' })).toMatchObject({ kind: 'despesa', category: 'Contas do ponto', space: 'negocio' });
+  });
+
+  it('as palavras de gasto do formulário são as do leitor do Telegram (cada uma vence a descrição de recebimento) e nenhuma ficou de fora', () => {
+    for (const w of WRITTEN_EXPENSE_WORDS) {
+      expect(readWhatsAppMessage(`${w} 50 salário`, TODAY), w).toMatchObject({ type: 'anotar', kind: 'despesa', description: 'Salário' });
+    }
+    // Palavras de gasto que alguém escreveria: as que o leitor trata como palavra de tipo estão na lista.
+    for (const w of ['gastei', 'gasto', 'paguei', 'pago', 'pagou', 'paga', 'comprei', 'compra', 'compras', 'comprado', 'despesa', 'despesas', 'saiu', 'saída', 'debitado', 'debito', 'transferi', 'enviei']) {
+      const cmd = readWhatsAppMessage(`${w} 50 salário`, TODAY);
+      const readerWord = cmd.type === 'anotar' && cmd.kind === 'despesa' && cmd.description === 'Salário';
+      expect(readerWord, w).toBe(WRITTEN_EXPENSE_WORDS.includes(w));
+    }
+  });
+
+  it('cada formulário tem o próprio exemplo, no campo e nas dicas', () => {
+    expect(WRITTEN_NOTE_TEXT.placeholderFor('despesa', 'pessoal')).toBe('Ex.: mercado 52,30');
+    expect(WRITTEN_NOTE_TEXT.placeholderFor('despesa', 'familia')).toBe('Ex.: mercado 52,30');
+    expect(WRITTEN_NOTE_TEXT.placeholderFor('despesa', 'negocio')).toBe('Ex.: material 120');
+    expect(WRITTEN_NOTE_TEXT.placeholderFor('receita', 'pessoal')).toBe('Ex.: freela 800');
+    expect(WRITTEN_NOTE_TEXT.placeholderFor('receita', 'negocio')).toBe('Ex.: vendi 80');
+    // O exemplo do campo de recebimento é lido como recebimento, nos dois espaços.
+    expect(kindOf('freela 800', RECEBIMENTO)).toBe('receita');
+    expect(kindOf('vendi 80', ENTRADA)).toBe('receita');
+    expect(WRITTEN_NOTE_TEXT.hintFor('exemplos', RECEBIMENTO)).toBe(
+      'Escreva o que foi e o valor, como freela 800, salário 3000 ontem ou reembolso 52,30. Para anotar um gasto, comece com paguei ou gastei: paguei 52,30 mercado.',
+    );
+    expect(WRITTEN_NOTE_TEXT.hintFor('exemplos', { ...COM_NEGOCIO, kind: 'receita' })).toContain('negócio vendi 80');
+    expect(WRITTEN_NOTE_TEXT.hintFor('exemplos', ENTRADA)).toContain('vendi 80, conserto 300 ontem ou encomenda 150');
+    expect(WRITTEN_NOTE_TEXT.hintFor('sem_descricao', RECEBIMENTO)).toBe('Falta dizer o que foi. Escreva junto do valor, como freela 800.');
+    expect(WRITTEN_NOTE_TEXT.hintFor('valor_ambiguo', ENTRADA)).toContain('como vendi 80.');
+    // Os exemplos das dicas de recebimento ficam recebimento; o de gasto ("paguei 52,30 mercado") troca para Anotar gasto.
+    for (const t of ['freela 800', 'salário 3000 ontem', 'reembolso 52,30']) expect(kindOf(t, RECEBIMENTO), t).toBe('receita');
+    expect(kindOf('paguei 52,30 mercado', RECEBIMENTO)).toBe('despesa');
+    for (const t of ['vendi 80', 'conserto 300 ontem', 'encomenda 150']) expect(kindOf(t, ENTRADA), t).toBe('receita');
+    expect(kindOf('paguei 120 material', ENTRADA)).toBe('despesa');
+    for (const where of [RECEBIMENTO, ENTRADA, { ...COM_NEGOCIO, kind: 'receita' as const }]) {
+      for (const h of ['exemplos', 'sem_valor', 'valor_ambiguo', 'valor_invalido', 'sem_descricao', 'data_invalida'] as const) {
+        expect(WRITTEN_NOTE_TEXT.hintFor(h, where), h).not.toMatch(/[–—]|fazer sentido|voc[eê] errou|inv[aá]lid|erro\b|usu[aá]rio/i);
+      }
+    }
+  });
+
+  it('a troca de tipo não fica calada: o aviso diz para qual formulário o texto passou', () => {
+    expect(WRITTEN_NOTE_TEXT.filledSwitched('Anotar gasto', 'Salvar gasto')).toBe('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.');
+    expect(WRITTEN_NOTE_TEXT.filledSwitched('Registrar recebimento', 'Salvar recebimento')).not.toMatch(/[–—]/);
   });
 });

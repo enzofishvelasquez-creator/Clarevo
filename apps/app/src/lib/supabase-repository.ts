@@ -4295,6 +4295,15 @@ export class SupabaseRepository implements RecordsRepository {
     return parseLegalAcceptance(data);
   }
 
+  /**
+   * Registro de acesso do Marco Civil (log_app_access, A5, D-138): sem parâmetros (a pessoa e o IP o banco tira da sessão e do cabeçalho da
+   * Cloudflare; o app nunca manda IP). Uma falha vira erro; quem chama (`access-log.tsx`) a engole.
+   */
+  async logAppAccess(): Promise<void> {
+    const { error } = await this.db.rpc('log_app_access');
+    if (error) throw repoError(error);
+  }
+
   /** Os marcos do nível da conta (my_account_marks, D-095), sem começar a contagem do tempo sem anotar. */
   async getAccountMarks(): Promise<AccountMarks> {
     const { data, error } = await this.db.rpc('my_account_marks');

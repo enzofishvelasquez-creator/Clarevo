@@ -275,7 +275,10 @@ async function mountWebLock(over: Partial<World> = {}) {
           return null;
         },
       },
-      '@/components/legal-gate': { useLegalAcceptance: () => ({ data: world.legal }) },
+      // A mesma regra do aviso dos termos (legalGateNeeded), sem as datas da Versão 2 e com o endereço do site.
+      '@/components/legal-gate': {
+        useLegalGatePending: () => !world.legal || core.legalGateNeeded(world.legal as core.LegalAcceptance, null, '2026-10-07', true),
+      },
       '@/components/lock-screen': {
         LockScreen: (props: (typeof lockScreens)[number]) => {
           lockScreens.push(props);
@@ -433,7 +436,7 @@ describe('components/web-lock.tsx: trava na volta (visibilitychange)', () => {
 });
 
 describe('components/web-lock.tsx: a oferta logo depois de entrar', () => {
-  const accepted = { version: core.LEGAL_VERSION, current: core.LEGAL_VERSION };
+  const accepted = { version: 1, current: 1 };
   const fresh = { biometricLock: false, webLockCredential: null, biometricOffered: false };
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

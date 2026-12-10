@@ -164,7 +164,10 @@ export default function ExcluirContaScreen() {
           <Txt variant="title" accessibilityRole="header" aria-level={2}>
             {T.keptTitle}
           </Txt>
-          <Txt>{T.keptNone}</Txt>
+          <Txt>{T.keptIntro}</Txt>
+          {T.kept.map((line) => (
+            <Line key={line} text={line} />
+          ))}
           <Txt variant="label" style={{ fontFamily: fonts.bold }}>
             {T.familyTitle}
           </Txt>

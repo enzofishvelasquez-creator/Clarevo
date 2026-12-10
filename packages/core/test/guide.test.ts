@@ -10,6 +10,7 @@ import {
   GUIDE_ENTRIES,
   GUIDE_GROUPS,
   GUIDE_SEARCH_LIMIT,
+  LEGAL_TEXT,
   GUIDE_TEXT,
   HELP_TEXT,
   TOUR_CARDS,
@@ -111,6 +112,15 @@ describe('catálogo do guia (D-049)', () => {
     expect(guideByGroup().map((g) => g.group.id)).toEqual(GUIDE_GROUPS.map((g) => g.id));
     for (const g of GUIDE_GROUPS) expect(guideEntriesOf(g.id).length, g.id).toBeGreaterThan(0);
     for (const e of GUIDE_ENTRIES) expect(GUIDE_GROUPS.some((g) => g.id === e.group), e.id).toBe(true);
+  });
+
+  it('quantas entradas cada grupo tem (as mesmas do e2e da web, "Tutorial guia: cinco grupos"): 43, com a dos lembretes no grupo certo', () => {
+    // Só na web (sem os apps das lojas, QA de 04/12/2026, D-138), "Vencimentos no calendário" fica em Contas e cartões, logo depois de
+    // Contas a pagar; com os apps, "Lembretes de vencimento" abre Conta e privacidade.
+    expect(GUIDE_GROUPS.map((g) => guideEntriesOf(g.id).length)).toEqual(STORE_APPS ? [11, 8, 9, 2, 13] : [11, 9, 9, 2, 12]);
+    expect(GUIDE_ENTRIES.length).toBe(43);
+    if (STORE_APPS) expect(guideEntriesOf('conta-e-privacidade')[0]!.id).toBe('lembretes');
+    else expect(guideEntriesOf('contas-e-cartoes').slice(0, 2).map((e) => e.title)).toEqual(['Contas a pagar e Já paguei', 'Vencimentos no calendário']);
   });
 
   it('a primeira frase de "Para que serve" é a legenda da lista', () => {
@@ -580,5 +590,19 @@ describe('tour do app (D-049(2)), sob pedido desde o estudo de 25/11/2026', () =
     expect(GUIDE_TEXT.tourAgain).toBe('Ver o tour do app');
     expect(guideEntry('ajuda')!.steps.join(' ')).toContain('Ver o tour do app');
     expect(guideEntry('ajuda')!.purpose).not.toContain('primeira entrada');
+  });
+});
+
+describe('D-138: a equipe do Clarevo no guia, como a Política de Privacidade da Versão 2 (seção 7)', () => {
+  it('"Quem vê estes dados" usa a frase da tela (`LEGAL_TEXT.whoSees.team`) sem mudar uma palavra, em dois passos seguidos', () => {
+    const steps = guideEntry('quem-ve')!.steps;
+    const team = LEGAL_TEXT.whoSees.team;
+    expect(team).toContain('Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige');
+    // A primeira frase fecha um passo e a segunda é o passo seguinte: juntos, a frase inteira.
+    const at = steps.findIndex((s) => s.endsWith('A equipe do Clarevo não olha os seus dados no dia a dia.'));
+    expect(at).toBeGreaterThan(0);
+    expect(`A equipe do Clarevo não olha os seus dados no dia a dia. ${steps[at + 1]}`).toBe(team);
+    expect(steps.join(' ')).toContain(team);
+    expect(steps.join(' ')).not.toContain('só acessa quando a lei exigir');
   });
 });

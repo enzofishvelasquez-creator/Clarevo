@@ -688,7 +688,7 @@ const __mods = [
         },
         whoSees: {
             personal: 'Única pessoa do app que vê, anota, edita e exclui registros em Pessoal.',
-            team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+            team: 'A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.',
             security: 'Seus registros ficam protegidos por permissões no servidor: entre as pessoas do app, só você vê o espaço Pessoal. Na Família, cada pessoa vê o que o papel dela permite.',
         },
     };

@@ -29,14 +29,14 @@ import {
   type PaymentInput,
   type ReviewRow,
 } from '@clarevo/core';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { AccountPicker } from '@/components/account-picker';
 import { ConfirmDialog } from '@/components/dialog';
 import { useWideFooter } from '@/components/form-footer';
@@ -111,7 +111,6 @@ function PaymentForRow({ row, space: personal }: { row: ReviewRow; space: WorkSp
   const insets = useSafeAreaInsets();
   // Computador, fora do painel: o rodapé segue a coluna dos cartões (revisão de 23/11/2026).
   const wideFooter = useWideFooter();
-  const navigation = useNavigation();
   const writer = useReturnWriter();
   const lastAccount = useLastAccount();
   const short = rowShortName(row);
@@ -145,9 +144,7 @@ function PaymentForRow({ row, space: personal }: { row: ReviewRow; space: WorkSp
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const account = personal.accounts.find((a) => a.id === draft.accountId) ?? personal.accounts[0];
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
   useEffect(() => {
     if (leaveTo) leaveTo();
   }, [leaveTo]);

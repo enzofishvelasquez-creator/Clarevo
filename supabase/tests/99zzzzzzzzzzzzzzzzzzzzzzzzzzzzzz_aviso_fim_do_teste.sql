@@ -204,8 +204,8 @@ begin
              'clarevo_trial_notice_eligible', 'clarevo_trial_notice_due', 'clarevo_trial_notice_prepare', 'clarevo_staff_set_trial_notice_mode')) = 7,
     'as sete funções com dados são security definer';
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 130,
-    'nenhuma função nova para o app (130)';
+           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 131,
+    'nenhuma função nova para o app (130; 131 com log_app_access, da 0052)';
   assert (select count(*) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m
            where c.conname = 'record_operations_action_check') = 105, 'nenhuma ação nova em record_operations (105)';
   assert (select count(*) from public.trial_notices) = 0, 'nenhum aviso na fila';
@@ -487,7 +487,7 @@ begin
   assert pg_temp.notices('olga') = 0, 'a pessoa anônima perde os avisos';
   -- Nada mudou para o app.
   assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 130, 'continuam 130 funções do app';
+           where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) = 131, 'continuam 130 funções do app (131 com log_app_access, da 0052)';
 end $$;
 
 rollback;

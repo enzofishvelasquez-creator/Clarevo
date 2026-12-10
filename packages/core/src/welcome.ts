@@ -20,6 +20,20 @@ export const DEMO_URL = 'https://demo.clarevo.app.br';
  */
 export const DEMO_ENTRY_TEST_ID = 'entrar-na-demonstracao';
 
+/** Com a compra fechada, a frase da tela Assinatura (`ACCESS_TEXT.notOpenYet`) sem "Assinatura em breve.": a cobrança não começou. */
+const NOT_CHARGED_YET = ACCESS_TEXT.notOpenYet.replace(/^Assinatura em breve\. /, '');
+
+/**
+ * O que as boas-vindas dizem depois de "14 dias grátis, sem cartão" (QA de 04/12/2026, D-138). Com a compra fechada (`SUBSCRIBE_OPEN`
+ * falso), a cobrança ainda não começou para ninguém, e vale a mesma frase da tela seguinte, Criar conta (`signupTrialLine`): "Por
+ * enquanto, o acesso é completo e nada é cobrado." Antes, as boas-vindas diziam o que acontece depois do teste, que ainda não corre, e as
+ * duas telas seguidas se contradiziam. Com a compra aberta, o que acontece depois do teste, sem pressão (D-083: sem assinatura, só ver e
+ * exportar).
+ */
+export function welcomeTrialNote(subscribeOpen: boolean): string {
+  return subscribeOpen ? 'Depois, sem assinar, você continua vendo e exportando o que anotou.' : NOT_CHARGED_YET;
+}
+
 export const WELCOME_TEXT = {
   /**
    * O título (D-128, Enzo, 26/11/2026, revisão da D-126): de novo a frase central da marca (D-068), o mesmo título da página inicial do site
@@ -30,8 +44,8 @@ export const WELCOME_TEXT = {
   subtitle: 'Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.',
   /** O teste grátis (D-083): sem cartão. */
   trial: `${TRIAL_DAYS} dias grátis, sem cartão`,
-  /** O que acontece depois do teste, sem pressão (D-083: sem assinatura, só ver e exportar). */
-  trialNote: 'Depois, sem assinar, você continua vendo e exportando o que anotou.',
+  /** A linha abaixo do teste grátis, pelo estado da compra (`welcomeTrialNote`). */
+  trialNote: welcomeTrialNote(SUBSCRIBE_OPEN),
   privacy: 'Seus registros pessoais são só seus. Se uma empresa oferecer o plano, ela não vê suas finanças.',
   create: 'Criar conta',
   demo: 'Ver a demonstração',
@@ -53,7 +67,7 @@ export const WELCOME_TEXT = {
  * nos dois casos: o plano se escolhe depois, no app. Nunca promete o que o banco decide (o dia do início da cobrança).
  */
 export function signupTrialLine(subscribeOpen: boolean): string {
-  const second = subscribeOpen ? 'O plano você escolhe depois, no app.' : ACCESS_TEXT.notOpenYet.replace(/^Assinatura em breve\. /, '');
+  const second = subscribeOpen ? 'O plano você escolhe depois, no app.' : NOT_CHARGED_YET;
   return `${WELCOME_TEXT.trial}. ${second}`;
 }
 

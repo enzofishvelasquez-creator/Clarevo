@@ -12,6 +12,10 @@ import {
   businessProfileSlot,
   otherBusinessProfileSlots,
   canEndBusiness,
+  deviceTimeZone,
+  businessCreatedMonth,
+  businessHasHistory,
+  businessHistoryMonths,
   businessMonthShort,
   businessPeriodText,
   businessResultText,
@@ -234,7 +238,7 @@ function BusinessOverview({ business, notice, setNotice }: { business: BusinessC
               {T.yearLinkHint}
             </Txt>
           </View>
-          <LastMonthsCard months={overview.data.months} />
+          <LastMonthsCard months={businessHistoryMonths(overview.data.months, businessCreatedMonth(business.createdAt, deviceTimeZone()))} />
           <TopOutCard lines={overview.data.topOut} />
           <Txt variant="caption" color={colors.textSecondary}>
             {T.notAdvice}
@@ -467,7 +471,10 @@ function Figure({ label, caption, cents, strong }: { label: string; caption?: st
   );
 }
 
-/** Os últimos meses: entrou, saiu e sobrou de cada um, sem as retiradas, e a frase do período. */
+/**
+ * Os últimos meses: entrou, saiu e sobrou de cada um, sem as retiradas, e a frase do período. Só os meses desde a criação do negócio (ou desde
+ * o primeiro mês com anotação, `businessHistoryMonths`); sem nenhum mês com anotação, uma linha só (QA de 04/12/2026).
+ */
 function LastMonthsCard({ months }: { months: BusinessMonth[] }) {
   const hidden = useValuesHidden();
   // Com valores ocultos, a frase do período (em quantos meses entrou mais do que saiu) some, como as frases do mês (D-113a).
@@ -478,26 +485,32 @@ function LastMonthsCard({ months }: { months: BusinessMonth[] }) {
       <Txt variant="title" accessibilityRole="header" aria-level={2}>
         {T.lastMonthsTitle}
       </Txt>
-      <Txt variant="caption" color={colors.textSecondary}>
-        {T.lastMonthsNote}
-      </Txt>
-      <View>
-        {months.map((m, i) => (
-          <View key={m.month} style={[styles.monthRow, i < months.length - 1 && styles.rowLine]} accessible accessibilityLabel={mask(T.monthRowA11y(m, hidden))}>
-            <Txt variant="label" style={{ fontFamily: fonts.bold, minWidth: 44 }} accessibilityLabel={formatMonthYearBR(m.month)}>
-              {businessMonthShort(m.month)}
-            </Txt>
-            <View style={{ flex: 1, gap: 2 }}>
-              <MoneyTxt variant="caption" color={colors.textSecondary}>
-                {`${T.inLabel} ${formatBRL(m.inCents)} · ${T.outLabel} ${formatBRL(m.outCents)}`}
-              </MoneyTxt>
-              <MoneyTxt variant="label" style={{ fontFamily: fonts.bold }}>
-                {m.recordCount === 0 ? 'Nada anotado' : `${T.leftLabel} ${formatBRL(m.leftCents)}`}
-              </MoneyTxt>
-            </View>
+      {!businessHasHistory(months) ? (
+        <Txt color={colors.textSecondary}>{T.lastMonthsEmpty}</Txt>
+      ) : (
+        <>
+          <Txt variant="caption" color={colors.textSecondary}>
+            {T.lastMonthsNote}
+          </Txt>
+          <View>
+            {months.map((m, i) => (
+              <View key={m.month} style={[styles.monthRow, i < months.length - 1 && styles.rowLine]} accessible accessibilityLabel={mask(T.monthRowA11y(m, hidden))}>
+                <Txt variant="label" style={{ fontFamily: fonts.bold, minWidth: 44 }} accessibilityLabel={formatMonthYearBR(m.month)}>
+                  {businessMonthShort(m.month)}
+                </Txt>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <MoneyTxt variant="caption" color={colors.textSecondary}>
+                    {`${T.inLabel} ${formatBRL(m.inCents)} · ${T.outLabel} ${formatBRL(m.outCents)}`}
+                  </MoneyTxt>
+                  <MoneyTxt variant="label" style={{ fontFamily: fonts.bold }}>
+                    {m.recordCount === 0 ? 'Nada anotado' : `${T.leftLabel} ${formatBRL(m.leftCents)}`}
+                  </MoneyTxt>
+                </View>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      )}
       {period ? <MoneyTxt variant="label">{period}</MoneyTxt> : null}
     </Card>
   );

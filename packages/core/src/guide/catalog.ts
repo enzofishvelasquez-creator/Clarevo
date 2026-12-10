@@ -16,7 +16,8 @@ import { QUICK_PAY_TEXT } from '../commitments';
 import { COMMITTED_TEXT } from '../committed';
 import { BOLETO_TEXT } from '../boleto';
 import { CALENDAR_TEXT } from '../calendar';
-import { CALENDAR_FILE_EVENT_TITLE, CALENDAR_FILE_TEXT } from '../calendar-file';
+import { CALENDAR_FILE_ALARM_HOUR, CALENDAR_FILE_EVENT_TITLE, CALENDAR_FILE_TEXT } from '../calendar-file';
+import { LEGAL_TEXT } from '../legal';
 import { BENEFIT_TEXT, COMPANY_TEXT, ENTRY_INVITE_TEXT } from '../company';
 import { COMPANY_REPORT_TEXT } from '../company-report';
 import { COMPROVANTE_TEXT } from '../comprovante/fluxo';
@@ -65,6 +66,16 @@ import { STORE_APPS } from '../apps-lojas';
 
 /** Nome de botão, aba ou seção entre aspas, como a pessoa lê na tela. */
 const q = (label: string): string => `"${label}"`;
+
+/**
+ * A frase da equipe de "Quem vê estes dados?" (`LEGAL_TEXT.whoSees.team`), nas duas frases dela: inteira, passa do tamanho de um passo do
+ * guia. Juntas, com um espaço, são a frase da tela (teste em guide.test).
+ */
+const TEAM_SENTENCES: readonly string[] = (() => {
+  const team = LEGAL_TEXT.whoSees.team;
+  const end = team.indexOf('. ');
+  return end < 0 ? [team] : [team.slice(0, end + 1), team.slice(end + 2)];
+})();
 
 /** "A, B e C" (ou "A, B ou C"): lista de nomes entre aspas para uma frase. */
 const list = (labels: readonly string[], joiner: 'e' | 'ou'): string => {
@@ -349,6 +360,51 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     routes: ['/a-pagar', '/a-pagar/nova', '/a-pagar/[id]', '/a-pagar/[id]/editar', '/a-pagar/[id]/pagar', '/calendario'],
     screenshot: '175_contas_a_pagar_outubro.png',
   },
+  // QA de 04/12/2026 (D-136): sem os apps das lojas, a entrada diz só o que a web faz, os vencimentos no calendário por "Adicionar ao
+  // calendário", em Contas e cartões, logo depois de Contas a pagar; o id continua o mesmo, e a busca por "lembrete" acha esta resposta
+  // primeiro (no empate, vale a ordem do catálogo). Com os apps (`STORE_APPS`), os lembretes do app para celular, primeira entrada de Conta
+  // e privacidade, como antes.
+  STORE_APPS
+    ? {
+        id: 'lembretes',
+        group: 'conta-e-privacidade',
+        title: 'Lembretes de vencimento',
+        purpose:
+          'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
+        where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
+        steps: [
+          `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
+          `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
+          `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
+          'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
+          `Se o aparelho bloquear os avisos, use ${q(REMINDER_TEXT.openSettings)}.`,
+          `Na versão para navegador, os lembretes não existem. Para ter os vencimentos no calendário, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
+        ],
+        screenName: ACCOUNT_SCREEN,
+        href: REMINDERS_SETTINGS_HREF,
+        keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'no dia', 'três dias antes', '3 dias antes', 'quando avisar', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar', 'adiar', 'pausar'],
+        routes: ['/conta'],
+        screenshot: '329_conta_privacidade.png',
+      }
+    : {
+        id: 'lembretes',
+        group: 'contas-e-cartoes',
+        title: 'Vencimentos no calendário',
+        purpose: `Leva as contas a pagar em aberto e as faturas dos próximos meses para o calendário do celular ou do computador, com um aviso no dia anterior. Você adiciona por ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
+        where: organizar(ORGANIZE_TEXT.payables.title),
+        alsoWhere: [[...organizar(CALENDAR_TEXT.rowTitle)]],
+        steps: [
+          `Em Contas a pagar, no fim da lista, toque em ${q(CALENDAR_FILE_TEXT.button)}. O mesmo botão fica no ${q(CALENDAR_TEXT.rowTitle)}.`,
+          `As contas em aberto e as faturas, de hoje até o fim do terceiro mês seguinte, viram eventos de dia inteiro só com o título ${q(CALENDAR_FILE_EVENT_TITLE)}, sem valor e sem descrição, com um aviso às ${CALENDAR_FILE_ALARM_HOUR}h do dia anterior. Há calendários que usam o aviso padrão deles.`,
+          CALENDAR_FILE_TEXT.hint.web,
+          CALENDAR_FILE_TEXT.notUpdated,
+        ],
+        screenName: ORGANIZE_TEXT.payables.title,
+        href: '/a-pagar',
+        keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'dia anterior', 'quando avisar', 'vencimento', 'vencimentos', 'calendário', 'adicionar ao calendário', 'agenda', 'ics'],
+        routes: [],
+        screenshot: '841_d135_arquivo_pronto.png',
+      },
   {
     id: 'ler-boleto',
     group: 'contas-e-cartoes',
@@ -780,29 +836,6 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
 
   // ---------------------------------------------------------------------------------------------------- Conta e privacidade
   {
-    id: 'lembretes',
-    group: 'conta-e-privacidade',
-    title: 'Lembretes de vencimento',
-    purpose: STORE_APPS
-      ? 'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.'
-      : `Na versão web, os lembretes não chegam. Para ter os vencimentos no calendário do celular ou do computador, com um aviso no dia anterior, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
-    where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
-    steps: [
-      // D-136: sem os apps das lojas, os passos do app para celular saem e ficam os da versão web (Adicionar ao calendário).
-      ...(STORE_APPS ? [`No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`] : [`Em Contas a pagar, no fim da tela, toque em ${q(CALENDAR_FILE_TEXT.button)}: as contas em aberto e as faturas dos próximos meses vão para o calendário, só com o título ${q('Conta a pagar')}, sem valor. O arquivo não se atualiza: se uma conta mudar, adicione de novo.`]),
-      `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
-      `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
-      'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
-      `Se o aparelho bloquear os avisos, use ${q(REMINDER_TEXT.openSettings)}.`,
-      `Na versão para navegador, os lembretes não existem. Para ter os vencimentos no calendário, use ${q(CALENDAR_FILE_TEXT.button)}, em Contas a pagar.`,
-    ],
-    screenName: ACCOUNT_SCREEN,
-    href: REMINDERS_SETTINGS_HREF,
-    keywords: ['lembrete', 'lembretes', 'aviso', 'avisar', 'notificação', 'um dia antes', 'no dia', 'três dias antes', '3 dias antes', 'quando avisar', 'horário do aviso', 'vencimento', 'dia a dia', 'hábito', 'gastos do dia', 'semana sem anotar', 'adiar', 'pausar'],
-    routes: ['/conta'],
-    screenshot: '329_conta_privacidade.png',
-  },
-  {
     id: 'ocultar-valores',
     group: 'conta-e-privacidade',
     title: 'Ocultar valores e biometria',
@@ -1074,8 +1107,10 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `No fim do Resumo, de Contas a pagar e de outras telas, toque em ${q('Quem vê estes dados?')}.`,
       'Veja o nome e a permissão de cada pessoa com acesso. Em Pessoal, só você vê, anota, edita e exclui, entre as pessoas do app. Na Família, aparecem as pessoas e o papel de cada uma.',
-      'A empresa que oferece o Clarevo como benefício administra só o seu acesso ao plano, não os seus registros.',
-      'Gastos fixos, renda de referência, metas, simulações e a revisão dos últimos meses também ficam só no seu Pessoal, sem nenhuma outra pessoa do app ver. A equipe do Clarevo não olha os seus dados no dia a dia e só acessa quando a lei exigir ou para resolver um problema que você pediu.',
+      // A frase da equipe é a da tela (`LEGAL_TEXT.whoSees.team`, Política de Privacidade da Versão 2, seção 7, D-138), sem mudar uma
+      // palavra: a primeira frase fecha este passo e a segunda (as quatro situações e o mínimo necessário) é o passo seguinte.
+      `A empresa que oferece o Clarevo como benefício administra só o seu acesso ao plano, não os seus registros. Gastos fixos, renda de referência, metas, simulações e a revisão dos últimos meses também ficam só no seu Pessoal, sem nenhuma outra pessoa do app ver. ${TEAM_SENTENCES[0]}`,
+      ...TEAM_SENTENCES.slice(1),
       'Mais abaixo, a explicação da exclusão da conta: o Pessoal é apagado de verdade, e o que foi anotado na Família continua como "Pessoa que saiu".',
       `Para uma resposta mais completa, toque em ${q('A empresa vê meus gastos?')}.`,
     ],

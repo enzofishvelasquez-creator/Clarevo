@@ -23,14 +23,14 @@ import {
   type IncomeReference,
   type IsoMonth,
 } from '@clarevo/core';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { useMoneyMask } from '@/components/committed-parts';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
@@ -92,7 +92,6 @@ const errorText = (code: string) =>
 function ReferenceForm({ contextId }: { contextId: string }) {
   const { today } = useSession();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const mask = useMoneyMask();
   const params = useLocalSearchParams<{ mes?: string }>();
   const refs = useIncomeReferences(contextId);
@@ -139,9 +138,7 @@ function ReferenceForm({ contextId }: { contextId: string }) {
   // Chips: setembro, este mês e o seguinte, mais o mês pedido e o de cada referência salva (para alterar ou excluir).
   const months = [...new Set([...referenceMonthChoices(today).map((c) => c.month), ...(requested ? [requested] : []), ...(list ?? []).map((r) => r.fromMonth), month])].sort();
 
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
   useEffect(() => {
     if (leaveTo) leaveTo();
   }, [leaveTo]);

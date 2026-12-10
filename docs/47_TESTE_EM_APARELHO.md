@@ -212,6 +212,22 @@ No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.ap
 | 106 | No site, clarevo.com.br > "O app" | O cartão "No celular" fala da versão web na tela inicial, sem "em breve" nas lojas |
 | 107 | No computador, Conta | O card "Pôr o Clarevo na tela inicial" não aparece; "Instalar no computador" continua; "Pedir biometria ao abrir" aparece se o computador tiver digital, rosto ou bloqueio de tela |
 
+### O. Lançamento cobrando e a barra flutuante (D-138, 04/12/2026)
+
+No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.app.br, com a conta de teste, e também aberto pelo ícone da tela inicial (seção N, item 98).
+
+| # | O que fazer | O esperado |
+| --- | --- | --- |
+| 108 | Abrir Resumo e Movimentos e rolar até o fim | A barra de baixo é uma pílula que flutua a pouca distância do fim da tela, com o conteúdo borrado por trás; o último item rola até ficar inteiro acima dela; todas as abas respondem ao toque |
+| 109 | No iPhone, aberto pelo ícone da tela inicial | A pílula não fica atrás da barrinha de início do iPhone e nenhuma aba fica difícil de tocar (se ficar, mandar print) |
+| 110 | No iPhone: Ajustes > Acessibilidade > Tela e Tamanho do Texto > "Reduzir transparência" ligado; voltar ao Clarevo | A barra fica sólida, sem desfoque; desligando, volta o vidro |
+| 111 | Celular deitado, numa aba e em Anotar gasto | A pílula fica mais baixa, com o ícone ao lado do nome, e não cobre os campos |
+| 112 | Anotar gasto > digitar um valor > voltar pelo gesto do Android, pelo botão voltar do navegador ou deslizando da borda no iPhone | Aparece "Descartar o preenchimento?"; "Continuar editando" mantém o valor; "Descartar alterações" volta à tela anterior |
+| 113 | Com o formulário preenchido, recarregar a página | O navegador pede confirmação antes de sair |
+| 114 | Movimentos > "Registrar recebimento" > "Escreva como no Telegram": "freela 800" e "Preencher"; depois "mercado 52,30" | "freela 800" continua recebimento; "mercado 52,30" passa para Anotar gasto com o aviso "Preenchido. Pelo texto, o formulário passou para Anotar gasto..." |
+| 115 | Com um segundo e-mail, criar uma conta nova; em "Sua primeira conta", escolher um passo; depois voltar pelo navegador | Volta ao Resumo, sem sair do Clarevo |
+| 116 | Na conta nova do item 115, ler as boas-vindas; depois, Conta > Assinatura | As boas-vindas dizem "Por enquanto, o acesso é completo e nada é cobrado."; em Assinatura, nenhum botão de compra enquanto a compra não abre |
+
 ## 2. Só no iPhone (quando houver TestFlight)
 
 | # | O que fazer | O esperado |

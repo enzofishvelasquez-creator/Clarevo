@@ -61,6 +61,12 @@ export const lightColors = {
   onBrandLine: 'rgba(255,255,255,0.28)',
   /** Divisória sobre o lima. */
   lineOnAccent: 'rgba(23,34,59,0.14)',
+  /**
+   * Vidro da barra de baixo flutuante (D-138): a superfície a 86%, com desfoque por trás (só na web, `backdrop-filter`). Com "reduzir
+   * transparência", sem suporte ao desfoque ou no app nativo, a barra usa `surface`, opaca. O texto secundário das abas não marcadas fica
+   * em 5,17:1 ou mais sobre qualquer conteúdo por trás (o pior caso é o preto; `GLASS_CONTRAST_PAIRS`, no núcleo).
+   */
+  barGlass: 'rgba(255,255,255,0.86)',
 } as const;
 
 /** As cores em hexadecimal ficam com o tipo `#…` (o widget do Android só aceita esse formato); as translúcidas, texto. */
@@ -109,6 +115,9 @@ export const darkColors: Palette = {
   onBrandSkeleton: 'rgba(255,255,255,0.22)',
   onBrandLine: 'rgba(255,255,255,0.28)',
   lineOnAccent: 'rgba(23,34,59,0.14)',
+  // Vidro da barra flutuante (D-138): a superfície a 90%. No escuro, o pior caso é conteúdo branco por trás: o texto secundário fica em
+  // 4,88:1 ou mais.
+  barGlass: 'rgba(29,43,84,0.9)',
 };
 
 /**

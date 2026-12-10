@@ -48,14 +48,14 @@ import {
   RECORD_LINK_TEXT,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { BoletoReader } from '@/components/boleto-scan';
 import { ConfirmDialog } from '@/components/dialog';
 import { FormSpaceBanners } from '@/components/form-space-parts';
@@ -100,7 +100,6 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
   const { today } = useSession();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const create = useCreateCommitment();
   const update = useUpdateCommitment();
   const limitWatch = useLimitWatch();
@@ -170,9 +169,7 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
   }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();

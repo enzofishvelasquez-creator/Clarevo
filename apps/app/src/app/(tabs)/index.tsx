@@ -262,7 +262,7 @@ export default function ResumoScreen() {
           <LevelUpCard />
           {/* O mês que fechou dentro do orçamento, nos primeiros dias do mês seguinte (só no Pessoal, no mês de hoje). */}
           <BudgetCelebrationCard contextId={contextId} eligible={kind === 'pessoal' && month === currentMonth} />
-          {/* Mudança anunciada dos termos e da política (A5): só enquanto a próxima versão não vale. */}
+          {/* Mudança anunciada dos termos e da política (A5, A10): só na fase do aviso da Versão 2, para quem tem a Versão 1. */}
           <LegalChangeNotice />
           {band.status === 'visivel' ? <ReturnBand band={band} onMovedOn={(text) => setNotice(text)} /> : null}
           {band.status === 'oculta' ? <PrimeirosPassos contextId={contextId} onState={setStepsState} /> : null}

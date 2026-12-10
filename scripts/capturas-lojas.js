@@ -230,7 +230,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       await aba().first().click(); await f.esperar('Diferença do mês'); await p.waitForTimeout(400);
     };
     f.conta = async () => {
-      const avatar = p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true });
+      const avatar = p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true });
       if ((await avatar.count()) === 0) await f.resumo();
       await avatar.first().click();
       await f.esperar('Privacidade neste aparelho');

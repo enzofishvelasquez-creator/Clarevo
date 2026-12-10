@@ -199,6 +199,51 @@ export function contrastOfPair(colors: Readonly<Record<string, string>>, pair: C
   return contrastRatio(blendOver(fg, behind, pair.opacity), blendOver(bg, behind, pair.opacity));
 }
 
+/** "rgba(29,43,84,0.9)" em cor e opacidade (o formato das cores translúcidas das paletas, sem espaços). */
+export function parseRgba(value: string): { rgb: Rgb; alpha: number } {
+  const m = /^rgba\((\d+),(\d+),(\d+),(0?\.\d+|1|0)\)$/.exec(value);
+  if (!m) throw new Error(`cor translúcida inválida: ${value}`);
+  const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (r > 255 || g > 255 || b > 255) throw new Error(`cor translúcida inválida: ${value}`);
+  return { rgb: [r, g, b], alpha: Number(m[4]) };
+}
+
+/**
+ * Contraste de `fg` sobre uma camada translúcida (`glass`, rgba) com QUALQUER conteúdo por trás (D-138, a barra de baixo flutuante): o
+ * conteúdo que rola por baixo da barra pode ser um cartão azul, uma foto ou o branco. A cor que se vê é `alpha × vidro + (1 − alpha) ×
+ * conteúdo`, canal a canal, e a luminância cresce com cada canal: as cores possíveis vão do vidro sobre o preto ao vidro sobre o branco,
+ * passando por toda luminância entre as duas. O pior caso é a ponta mais perto da luminância de `fg` (ou 1:1, se `fg` cai entre as duas).
+ * O desfoque e a saturação do `backdrop-filter` só misturam e realçam o que está por trás, sem sair do intervalo de preto a branco: a conta
+ * continua valendo.
+ */
+export function worstContrastOverGlass(fg: string, glass: string): number {
+  const { rgb, alpha } = parseRgba(glass);
+  const lf = relativeLuminance(hexToRgb(fg));
+  const low = relativeLuminance(blendOver(rgb, [0, 0, 0], alpha));
+  const high = relativeLuminance(blendOver(rgb, [255, 255, 255], alpha));
+  if (lf < low) return (low + 0.05) / (lf + 0.05);
+  if (lf > high) return (lf + 0.05) / (high + 0.05);
+  return 1;
+}
+
+/** Um par de cor sobre o vidro da barra flutuante (`glass`, nome de uma cor translúcida do tema). */
+export interface GlassContrastPair {
+  use: string;
+  fg: string;
+  glass: string;
+  kind: ContrastKind;
+}
+
+/**
+ * O que fica direto sobre o vidro da barra de baixo flutuante (D-138). A aba marcada tem a pílula `brandTint` opaca por baixo do ícone e
+ * do rótulo (o par "aba ativa" de `THEME_CONTRAST_PAIRS`), então não depende do que está por trás.
+ */
+export const GLASS_CONTRAST_PAIRS: readonly GlassContrastPair[] = [
+  { use: 'Rótulo das abas não marcadas sobre a barra translúcida, com qualquer conteúdo por trás', fg: 'textSecondary', glass: 'barGlass', kind: 'texto' },
+  { use: 'Ícone das abas não marcadas sobre a barra translúcida', fg: 'textSecondary', glass: 'barGlass', kind: 'ícone' },
+  { use: 'Anel de foco azul sobre a barra translúcida', fg: 'brandText', glass: 'barGlass', kind: 'contorno' },
+];
+
 export interface ContrastResult {
   pair: ContrastPair;
   ratio: number;

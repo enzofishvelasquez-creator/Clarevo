@@ -44,14 +44,14 @@ import {
   type WholeYearPayment,
 } from '@clarevo/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { AccountPicker } from '@/components/account-picker';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
@@ -103,7 +103,6 @@ export function PaymentForm({ commitment: c, space: personal, paidOnDue }: { com
   const lastAccount = useLastAccount();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const pay = usePayCommitment();
   const budgetWatch = useBudgetWatch();
   const updateRecord = useUpdateRecord();
@@ -175,9 +174,7 @@ export function PaymentForm({ commitment: c, space: personal, paidOnDue }: { com
   const account = personal.accounts.find((a) => a.id === draft.accountId) ?? personal.accounts[0];
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();

@@ -116,7 +116,21 @@ describe('textos de privacidade e termos no app', () => {
   it('"Quem vê estes dados?": diz "pessoa do app" no Pessoal e que a equipe não olha os dados no dia a dia, sem absoluto', () => {
     expect(LEGAL_TEXT.whoSees.personal).toBe('Única pessoa do app que vê, anota, edita e exclui registros em Pessoal.');
     expect(LEGAL_TEXT.whoSees.team).toContain('A equipe do Clarevo não olha os seus dados no dia a dia');
-    expect(LEGAL_TEXT.whoSees.team).toContain('Só acessa quando a lei exigir ou para resolver um problema que você pediu.');
+    // As quatro situações em que a equipe acessa são as da Política de Privacidade (seção 7, Versão 2, D-138), e sempre o mínimo necessário.
+    const secao7 = (ler('docs/legal/politica-de-privacidade.md').split('\n## 7. ')[1] ?? '').split('\n## ')[0];
+    const situacoes = [
+      'pede ajuda com um problema',
+      'a lei ou uma ordem judicial exige',
+      'para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco',
+      'para corrigir uma falha técnica que não dá para corrigir de outro jeito',
+    ];
+    for (const s of situacoes) {
+      expect(secao7, s).toContain(s);
+      expect(LEGAL_TEXT.whoSees.team, s).toContain(s);
+    }
+    expect(secao7).toContain('o mínimo necessário');
+    expect(LEGAL_TEXT.whoSees.team).toContain('Só acessa o mínimo necessário quando');
+    expect(LEGAL_TEXT.whoSees.team).not.toMatch(/Só acessa quando a lei exigir ou para resolver/);
     expect(LEGAL_TEXT.whoSees.security).toContain('entre as pessoas do app, só você vê o espaço Pessoal');
     // A tela em duas listas (auditoria de 18/11/2026) usa WHO_SEES_TEXT, que traz as mesmas frases da política.
     const tela = ler('apps/app/src/app/quem-ve.tsx');

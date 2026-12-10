@@ -3,7 +3,7 @@ import type { IsoDate } from './dates';
 import { MAX_RECORD_CENTS, formatBRL, type Cents } from './money';
 import type { ContextKind, RecordKind } from './records';
 import { TELEGRAM_TEXT } from './telegram/app';
-import { businessMessageRest, readWhatsAppMessage, type WhatsAppParseError } from './whatsapp/mensagem';
+import { businessMessageRest, readWhatsAppMessage, whatsappCategory, type ChatNoteSpace, type WhatsAppParseError } from './whatsapp/mensagem';
 
 /**
  * "Escreva como no Telegram" (D-135, item 8, estudo de 01/12/2026): em Anotar gasto e Registrar recebimento novos, um campo de texto
@@ -17,6 +17,17 @@ import { businessMessageRest, readWhatsAppMessage, type WhatsAppParseError } fro
  *   dele, "vendi", o DAS), como a mensagem que começa com "negócio".
  * - Os comandos do Telegram que não são anotação (DESFAZER, AJUDA, o código de ligar, DESLIGAR) e o texto que não dá para ler recebem uma
  *   dica curta, com exemplos, sem nenhuma ação.
+ * - O formulário de onde se escreve conta (QA de 04/12/2026 e revisão independente da D-138): em Anotar gasto, tudo como no Telegram (o
+ *   texto sem sinal é gasto; "+", "recebi" e as outras palavras de recebimento, ou uma descrição só de recebimento, como "salário 3000",
+ *   passam para Registrar recebimento). Registrar recebimento (e Anotar entrada, no negócio) é o espelho: o texto fica recebimento, a não
+ *   ser que diga gasto, e passa para Anotar gasto, com o aviso da troca, com
+ *   - o "-" na frente ou uma palavra de gasto ("paguei", "gastei", "comprei", "gasto", "pago", "compra", "despesa");
+ *   - uma descrição só de gasto: a de uma categoria de gasto e de nenhuma de recebimento ("mercado 52,30", "luz 120", "gasolina 200"), ou
+ *     um boleto ou uma fatura ("boleto 200", "fatura 1200");
+ *   - a palavra "cartão" com uma descrição que não é de recebimento ("livro 80 cartão": compra no cartão).
+ *   Fica recebimento a descrição de recebimento, mesmo com "cartão" ("venda 300 cartão": a venda paga no cartão, sem o cartão), e a que
+ *   pode ser dos dois lados ("freela 800", "pix 200", e o que também se recebe, como "aluguel 1500" ou "consulta 200"). A leitura do
+ *   Telegram (`readWhatsAppMessage`) não muda: lá não há formulário, e o texto sem sinal é gasto.
  */
 
 /** O que o texto preenche: tudo o que o leitor entendeu, e o espaço em que a anotação fica. */
@@ -38,11 +49,65 @@ export type WrittenNoteHint = 'exemplos' | 'ligar' | 'desfazer' | 'desligar' | E
 
 export type WrittenNote = WrittenNoteFill | { type: 'dica'; hint: WrittenNoteHint };
 
+/** Onde se escreve: o espaço do formulário, se o negócio pode receber o texto e, opcional, o tipo do formulário (gasto, se não vier). */
+export interface WrittenNoteWhere {
+  space: ContextKind;
+  businessAllowed: boolean;
+  /** Anotar gasto ('despesa', o padrão) ou Registrar recebimento ('receita'): o texto sem sinal de tipo fica no tipo do formulário. */
+  kind?: RecordKind;
+}
+
+/**
+ * As palavras de gasto do leitor do Telegram (`EXPENSE_WORDS` de `whatsapp/mensagem.ts`, que não é exportada para a função do servidor não
+ * mudar). O teste confere que o leitor trata cada uma como palavra de gasto, e que nenhuma outra palavra comum de gasto ficou de fora.
+ */
+export const WRITTEN_EXPENSE_WORDS: readonly string[] = ['gastei', 'gasto', 'paguei', 'pago', 'comprei', 'compra', 'despesa'];
+const EXPENSE_WORD_SET = new Set(WRITTEN_EXPENSE_WORDS);
+
+/** Pontuação nas pontas de uma palavra, como no leitor do Telegram. */
+const EDGE_PUNCT = /^[\s"'“”‘’«»()[\]{}.,;:!?¿¡…*_~]+|[\s"'“”‘’«»()[\]{}.,;:!?¿¡…*_~]+$/gu;
+
+/**
+ * O texto (já sem a palavra "negócio") tem um sinal claro de gasto: o "-" na frente ou uma palavra de gasto. A palavra "cartão" é conferida
+ * pelo próprio leitor (a compra no cartão, `card`).
+ */
+function saysExpense(body: string): boolean {
+  if (body.trimStart().startsWith('-')) return true;
+  return body
+    .split(/\s+/)
+    .some((w) => EXPENSE_WORD_SET.has(fold(w.replace(EDGE_PUNCT, ''))));
+}
+
+/**
+ * Descrições que também se recebem, embora a regra das palavras as leia como gasto: o aluguel de um imóvel, uma consulta ou uma aula dada,
+ * uma corrida, um frete, uma diária. Em Registrar recebimento, ficam recebimento (podem ser dos dois lados); em Anotar gasto, gasto.
+ */
+const RECEIVED_TOO = new Set(['aluguel', 'alugueis', 'consulta', 'consultas', 'corrida', 'corridas', 'frete', 'fretes', 'diaria', 'diarias']);
+/** Um boleto ou uma fatura é conta a pagar: em Registrar recebimento, o texto passa para Anotar gasto ("boleto 200", "fatura 1200"). */
+const BILL_WORDS = new Set(['boleto', 'boletos', 'fatura', 'faturas']);
+
+/**
+ * O que a descrição (o que o leitor deixou, sem o valor, a data e o cartão) diz em Registrar recebimento: 'gasto' só quando é de gasto e
+ * de nenhum recebimento (a categoria de gasto sem a de recebimento, como em Anotar gasto ao contrário, ou um boleto ou fatura);
+ * 'recebimento' quando é de recebimento e de nenhum gasto ("venda", "salário"); 'ambos' no resto.
+ */
+function incomeFormLook(description: string, chat: ChatNoteSpace): 'gasto' | 'recebimento' | 'ambos' {
+  const words = fold(description)
+    .split(/\s+/)
+    .map((w) => w.replace(EDGE_PUNCT, ''));
+  if (words.some((w) => RECEIVED_TOO.has(w))) return 'ambos';
+  const expense = whatsappCategory(description, 'despesa', chat);
+  const income = whatsappCategory(description, 'receita', chat);
+  if (income !== null && expense === null) return 'recebimento';
+  if ((expense !== null && income === null) || words.some((w) => BILL_WORDS.has(w))) return 'gasto';
+  return 'ambos';
+}
+
 /**
  * Lê o texto escrito no formulário. `space` é o espaço do formulário agora; `businessAllowed`, se a pessoa tem o negócio e anota nele
- * (a pílula "Salvando em ..." pode passar para ele). `today` é o dia do aparelho, como no resto do formulário.
+ * (a pílula "Salvando em ..." pode passar para ele); `kind`, o tipo do formulário. `today` é o dia do aparelho, como no resto do formulário.
  */
-export function readWrittenNote(text: string, today: IsoDate, where: { space: ContextKind; businessAllowed: boolean }): WrittenNote {
+export function readWrittenNote(text: string, today: IsoDate, where: WrittenNoteWhere): WrittenNote {
   const trimmed = text.trim();
   if (trimmed === '') return { type: 'dica', hint: 'exemplos' };
   const rest = businessMessageRest(trimmed);
@@ -52,10 +117,26 @@ export function readWrittenNote(text: string, today: IsoDate, where: { space: Co
   const plain = rest !== null && !toBusiness ? rest : trimmed;
   const first = readWhatsAppMessage(plain, today);
   const command = first.type === 'ligar' || first.type === 'desfazer' || first.type === 'desligar' || first.type === 'ajuda';
-  const cmd =
-    space === 'negocio' && !toBusiness && !command && !(first.type === 'erro' && first.reason === 'codigo_invalido')
-      ? readWhatsAppMessage(`negócio ${plain}`, today)
-      : first;
+  const inBusinessRules = space === 'negocio' && !toBusiness && !command && !(first.type === 'erro' && first.reason === 'codigo_invalido');
+  let cmd = inBusinessRules ? readWhatsAppMessage(`negócio ${plain}`, today) : first;
+  // Em Registrar recebimento, o texto que o leitor leu como gasto sem um sinal de gasto ("-" ou palavra de gasto) é conferido pela
+  // descrição (`incomeFormLook`): a de gasto continua gasto (o formulário troca, com o aviso); a compra no cartão só continua com uma
+  // descrição que não é de recebimento.
+  if (where.kind === 'receita' && cmd.type === 'anotar' && cmd.kind === 'despesa') {
+    const body = toBusiness ? (rest ?? '').trimStart() : plain;
+    if (!saysExpense(body)) {
+      const chat: ChatNoteSpace = space === 'negocio' ? 'negocio' : 'ligado';
+      const look = incomeFormLook(cmd.description, chat);
+      if (cmd.card !== null) {
+        // "venda 300 cartão": a venda foi paga no cartão; fica recebimento, sem o cartão e sem o nome dele na descrição.
+        if (look === 'recebimento') cmd = { ...cmd, kind: 'receita', card: null, category: whatsappCategory(cmd.description, 'receita', chat) };
+      } else if (look === 'ambos') {
+        // "freela 800": lido de novo com o "+" na frente, o sinal de recebimento do próprio leitor (no negócio, depois da palavra "negócio").
+        const again = readWhatsAppMessage(space === 'negocio' ? `negócio +${body}` : `+${body}`, today);
+        if (again.type === 'anotar' && again.kind === 'receita') cmd = again;
+      }
+    }
+  }
   switch (cmd.type) {
     case 'ligar':
     case 'desfazer':
@@ -97,11 +178,17 @@ export function cardForHint(cards: readonly { id: string; name: string; status: 
   return near.length === 1 ? near[0]!.id : null;
 }
 
-/** Um exemplo curto, no vocabulário do espaço. */
-const example = (where: { space: ContextKind }) => (where.space === 'negocio' ? 'material 120' : 'mercado 52,30');
+/** Um exemplo curto, no vocabulário do espaço e do formulário (o mesmo do campo, sem o "Ex.:"). */
+const example = (where: WrittenNoteWhere) =>
+  where.kind === 'receita' ? (where.space === 'negocio' ? 'vendi 80' : 'freela 800') : where.space === 'negocio' ? 'material 120' : 'mercado 52,30';
 
-/** Os exemplos, no vocabulário do espaço: no negócio, saídas e entradas do negócio. */
-function examples(where: { space: ContextKind; businessAllowed: boolean }): string {
+/** Os exemplos, no vocabulário do espaço e do formulário: no negócio, saídas e entradas do negócio. */
+function examples(where: WrittenNoteWhere): string {
+  if (where.kind === 'receita') {
+    if (where.space === 'negocio') return 'Escreva o que entrou e o valor, como vendi 80, conserto 300 ontem ou encomenda 150. Para anotar uma saída, comece com paguei: paguei 120 material.';
+    const business = where.businessAllowed ? ' Com negócio no começo, anota no seu negócio: negócio vendi 80.' : '';
+    return `Escreva o que foi e o valor, como freela 800, salário 3000 ontem ou reembolso 52,30. Para anotar um gasto, comece com paguei ou gastei: paguei 52,30 mercado.${business}`;
+  }
   if (where.space === 'negocio') return 'Escreva o que foi e o valor, como material 120, gás 45 ontem ou vendi 80. Com a palavra cartão, vira compra no cartão do negócio.';
   const business = where.businessAllowed ? ' Com negócio no começo, anota no seu negócio: negócio material 120.' : '';
   return `Escreva o que foi e o valor, como mercado 52,30, farmácia 38 ontem ou recebi 1500 salário. Com a palavra cartão, vira compra no cartão: farmácia 41 cartão.${business}`;
@@ -112,11 +199,24 @@ export function writtenAsksBusiness(text: string): boolean {
   return businessMessageRest(text.trim()) !== null;
 }
 
+const WRITTEN_PLACEHOLDERS = { expense: 'Ex.: mercado 52,30', businessExpense: 'Ex.: material 120', income: 'Ex.: freela 800', businessIncome: 'Ex.: vendi 80' } as const;
+
 /** Textos do campo "Escreva como no Telegram". */
 export const WRITTEN_NOTE_TEXT = {
   label: 'Escreva como no Telegram',
-  placeholder: 'Ex.: mercado 52,30',
-  businessPlaceholder: 'Ex.: material 120',
+  /** O exemplo do campo, um por formulário (QA de 04/12/2026): o de Registrar recebimento é de recebimento. `placeholderFor` escolhe. */
+  placeholder: WRITTEN_PLACEHOLDERS.expense,
+  businessPlaceholder: WRITTEN_PLACEHOLDERS.businessExpense,
+  incomePlaceholder: WRITTEN_PLACEHOLDERS.income,
+  businessIncomePlaceholder: WRITTEN_PLACEHOLDERS.businessIncome,
+  placeholderFor: (kind: RecordKind, space: ContextKind): string =>
+    kind === 'receita'
+      ? space === 'negocio'
+        ? WRITTEN_PLACEHOLDERS.businessIncome
+        : WRITTEN_PLACEHOLDERS.income
+      : space === 'negocio'
+        ? WRITTEN_PLACEHOLDERS.businessExpense
+        : WRITTEN_PLACEHOLDERS.expense,
   hint: 'O Clarevo preenche o formulário com o que você escrever. Nada é salvo antes de você conferir.',
   fill: 'Preencher',
   fillA11y: 'Preencher o formulário com o texto escrito',
@@ -124,6 +224,11 @@ export const WRITTEN_NOTE_TEXT = {
   filled: (save: string) => `Preenchido. Confira os campos e toque em ${save}.`,
   /** Com a palavra "negócio", o formulário passa para o negócio: "Preenchido. O formulário agora salva em Sacolé da Maria. ..." */
   filledIn: (name: string, save: string) => `Preenchido. O formulário agora salva em ${name}. Confira os campos e toque em ${save}.`,
+  /**
+   * O texto era do outro tipo e o formulário trocou (QA de 04/12/2026: a troca não fica calada): "Preenchido. Pelo texto, o formulário
+   * passou para Anotar gasto. Confira os campos e toque em Salvar gasto."
+   */
+  filledSwitched: (title: string, save: string) => `Preenchido. Pelo texto, o formulário passou para ${title}. Confira os campos e toque em ${save}.`,
   /** O anúncio do leitor de tela no iPhone (que não tem região viva). */
   filledAnnounce: 'Formulário preenchido. Confira os campos antes de salvar.',
   /** A pílula não troca enquanto uma tentativa de salvar não foi conferida (D-133): o texto do negócio espera. */
@@ -134,7 +239,7 @@ export const WRITTEN_NOTE_TEXT = {
   /** O texto começa por "negócio", mas o negócio da pessoa ainda está carregando: nada é preenchido ainda. */
   businessLoading: 'O seu negócio ainda está abrindo. Toque em Preencher de novo em instantes.',
   /** A dica para o que o texto não preencheu. */
-  hintFor: (hint: WrittenNoteHint, where: { space: ContextKind; businessAllowed: boolean }): string => {
+  hintFor: (hint: WrittenNoteHint, where: WrittenNoteWhere): string => {
     switch (hint) {
       case 'exemplos':
         return examples(where);

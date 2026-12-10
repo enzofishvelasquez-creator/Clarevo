@@ -97,6 +97,91 @@ Não consegui abrir a documentação do Supabase deste ambiente (acesso bloquead
 
 12ar. **Rodada de 27/11/2026 (aviso de fim do teste por e-mail, D-131, item E, `docs/53_AVISOS_POR_EMAIL.md`), tudo desligado**, depois da 0049 (não depende da 0050, a desistência: as duas podem ser aplicadas em qualquer ordem, cada uma numa consulta nova), numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261128000002_aviso_fim_do_teste.sql` (migração 0051, 361 linhas, a última `end $$;`) e rode. **Nada é posto na fila e nada é enviado:** o interruptor nasce desligado, e o envio de verdade ainda depende da chave do Resend, que só o Enzo põe. Ela acrescenta o interruptor `billing_settings.trial_notice_mode` (`desligado`, o padrão; `ensaio`; `ligado`), mudado só por `clarevo_staff_set_trial_notice_mode` no SQL Editor; cria a tabela `trial_notices` (um aviso por pessoa e dia de fim do teste, sem e-mail: a pessoa, o dia, a situação, as horas e o identificador do Resend ou um código de erro; RLS ligada, nenhuma política e nenhum privilégio, nem para a chave de serviço; sai 6 meses depois do fim do teste e, na hora, com a conta, em cascata ou pelo gatilho novo `persons_trial_notice_cleanup`); as internas `clarevo_trial_notice_window` (9h às 18h de Brasília), `clarevo_trial_notice_eligible` e `clarevo_trial_notice_due` (quem tem o fim do teste daqui a 2 dias, pela mesma conta de `my_access`, sem assinatura, sem a assinatura no cartão marcada para o fim do teste, sem Família coberta, benefício nem cortesia, com e-mail confirmado; antes do início da cobrança, ninguém) e `clarevo_trial_notice_prepare` (a fila do dia, que o pg_cron vai rodar); e as funções do servidor `trial_notice_claim` e `trial_notice_finish`, só com a chave de serviço, para a função `aviso-fim-do-teste`. Nenhuma função existente muda, nenhuma função nova para o app (130 continuam), nenhuma ação nova em `record_operations` (105), nenhum dado muda. **Pode ser antes ou depois do merge:** o app publicado e as funções publicadas não usam nada disso. Se o SQL Editor avisar "Potential issue detected" por causa das linhas `delete` e `update` dentro das funções (nenhuma roda ao aplicar), confirme. Depois, recarregue o esquema (`notify pgrst, 'reload schema';`) e confira (21am). **Não faz parte deste passo** (fica com o Enzo, depois do advogado e com a compra aberta, na ordem de `docs/53`, seção 4): publicar a função `aviso-fim-do-teste` (todo o conteúdo de `supabase/functions/aviso-fim-do-teste/index.ts`, 442 linhas, verificação de JWT desligada), o token `AVISOS_EMAIL_TOKEN` (nos segredos das funções e no Vault), a extensão pg_net, os dois agendamentos, o ensaio, a chave `RESEND_API_KEY` e, por último, o interruptor em `ligado`. Para desligar a qualquer momento: `select public.clarevo_staff_set_trial_notice_mode('desligado');` (`docs/53`, seção 5). **Feito em 29/11/2026:** a 0051 aplicada em produção, depois da 0050, com o `notify pgrst` e a conferência 21am (1, desligado, 1, 2, 6, 1, 0, 105, 130); o aviso continua desligado, e a função `aviso-fim-do-teste` não foi criada (fica para quando o aviso for ligado).
 
+12as. **Rodada de 04/12/2026 (registro de acesso do Marco Civil, A5, D-138)**, depois da 0051, numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000001_registro_de_acesso.sql` (migração 0052, 285 linhas, a última `grant execute on function public.log_app_access() to authenticated;`) e rode. Ela cria a tabela `access_logs` (a conta, o IP e a data e a hora em UTC; no máximo uma linha por pessoa e IP por hora: outro IP na mesma hora vira outra linha; sem chave estrangeira, para continuar 6 meses depois da exclusão da conta; RLS ligada, nenhuma política e nenhum privilégio, nem para a chave de serviço), a tabela `access_log_holds` (uma linha por pedido de guarda de uma autoridade: a conta, o motivo, a hora do pedido e a data de fim; fechada como a outra), a função do app `log_app_access` (sem parâmetros: o IP vem só do cabeçalho `cf-connecting-ip`, lido pelo banco, nunca mandado pelo app), as da equipe `clarevo_staff_access_log` (para cumprir ordem judicial, no SQL Editor), `clarevo_staff_hold_access_log` e `clarevo_staff_release_access_log` (pôr e tirar uma guarda) e a limpeza `clarevo_purge_access_logs` (apaga o que passou de 6 meses, menos o que uma guarda em vigor preserva, e apaga as guardas vencidas). Com o pg_cron ligado (passo 12o), ela mesma agenda a limpeza todo dia às 6h41 UTC (`clarevo-apagar-registros-de-acesso`). Uma função nova para o app (131), nenhuma ação nova em `record_operations` (105), nenhum dado muda. **Pode ser antes ou depois do merge:** o app publicado não chama a função; o app novo chama em silêncio e, sem a 0052, ignora a falha. Depois, recarregue o esquema (`notify pgrst, 'reload schema';`) e confira (21an).
+
+   **Guardar por mais tempo (Marco Civil, art. 15, § 2º).** Quando uma autoridade pedir que os registros de uma conta sejam guardados além dos 6 meses, rode `select public.clarevo_staff_hold_access_log('<identificador da conta>', '<motivo: quem pediu, o número do pedido e a data>', date 'AAAA-MM-DD');` com o dia até quando guardar. Cada vez que roda, cria um pedido novo: a resposta traz o número dele (`hold_id`) e quantos registros ele guarda, que são os que existiam na hora do pedido (os de depois seguem a regra dos 6 meses; se chegar outro pedido, rode de novo). Um pedido nunca encurta outro: com dois pedidos para a mesma conta, cada um guarda o que pegou até a própria data. Enquanto um pedido vale, a limpeza diária pula o que ele guarda; no dia seguinte ao fim, ele sai sozinho e a limpeza volta a valer para esses registros. Para ver os pedidos de uma conta, `select * from public.access_log_holds where person_id = '<identificador da conta>';`. Para tirar um pedido antes do fim, `select public.clarevo_staff_release_access_log(<número do pedido>);`. Para entregar os registros, `select * from public.clarevo_staff_access_log('<identificador da conta>');`.
+
+   **Limite conhecido.** O registro é feito pelo app (ao entrar e ao voltar para o app), não pelo servidor a cada pedido. Quem usar a chave pública e a sessão fora do app não deixa registro. Um gancho do banco antes de cada pedido (pre-request) resolveria, mas fica fora desta rodada.
+
+12at. **Rodada de 04/12/2026 (aviso do início da cobrança, A11, D-138)**, depois da 0052, numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000002_inicio_da_cobranca.sql` (migração 0053, 95 linhas, a última `end $$;`) e rode. Ela refaz `clarevo_access` (a da 0047) com a chave nova `billing_from` no teste grátis: o início da cobrança, só para quem já tinha conta nesse dia (o Resumo do app novo mostra o aviso calmo do início da cobrança). Nenhuma outra resposta muda, nenhum privilégio muda, nenhuma função nova. **Pode ser antes ou depois do merge:** o app publicado ignora a chave nova. Confira junto (21an).
+
+12au. **Rodada de 04/12/2026 (lista de contas excluídas, A19, D-138)**, depois da 0053, numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000003_contas_excluidas.sql` (migração 0054, 143 linhas, a última `end $$;`) e rode. Ela cria a tabela `deleted_accounts` (só o identificador da conta e a hora, por 30 dias; RLS ligada, nenhum privilégio), o gatilho `clarevo_note_deleted_account` em `auth.users` (anota toda exclusão, pelo app ou pelo painel), a limpeza `clarevo_purge_deleted_accounts` (agendada aqui, com o pg_cron, todo dia às 6h47 UTC, `clarevo-apagar-lista-de-excluidas`) e a da equipe `clarevo_staff_redo_deletions`, que refaz as exclusões depois de restaurar uma cópia de segurança. Nenhuma função nova para o app (131), nenhum dado muda. **Pode ser antes ou depois do merge.** Se o SQL Editor avisar "Potential issue detected" por causa das linhas `delete` dentro das funções (nenhuma roda ao aplicar), confirme. Depois, recarregue o esquema (`notify pgrst, 'reload schema';`) e confira (21an).
+
+   **Antes de restaurar uma cópia de segurança, copie a lista para fora do banco.** A restauração volta o banco inteiro ao dia da cópia, e a lista também: sem a cópia, as exclusões feitas depois desse dia se perdem. Rode `select person_id from public.deleted_accounts;` e, numa outra consulta, os titulares das Famílias, `select context_id, person_id from public.context_memberships where role = 'titular' and revoked_at is null;`, e guarde os dois resultados num arquivo no computador (Results, Export, CSV). Depois de restaurar, rode `select public.clarevo_staff_redo_deletions(array['<identificador>', ...]::uuid[]);` com a lista copiada: a resposta diz quantas foram refeitas (`redone`), quantas já não existiam (`already_gone`) e quais foram recusadas (`failed`). Copie também os pedidos de guarda dos registros de acesso (`select * from public.access_log_holds;`) e, depois de restaurar, rode de novo os que faltarem (12as). E, se a 0057 já tinha rodado e a cópia é de antes dela, rode a 0057 de novo depois de restaurar (12ax): a restauração volta a versão vigente para 1.
+
+   **Uma conta recusada (`failed`) depois de restaurar.** Quase sempre é de quem era titular de uma Família com outras pessoas no dia da cópia e, antes de excluir a conta, passou a titularidade ou tirou as pessoas (refazer dá `transferir_antes`). Ache a Família dela (`select id from public.financial_contexts where owner_person_id = '<identificador recusado>' and kind = 'familia' and ended_at is null;`) e procure esse `id` como `context_id` nos titulares copiados. Se a cópia mostra outra pessoa como titular, rode o bloco A, que passa a titularidade para essa pessoa em nome da pessoa recusada (o `request.jwt.claim.sub` faz o banco agir como ela, só dentro do bloco). Se a Família não aparece nos titulares copiados (foi encerrada), rode o bloco B, que tira as outras pessoas da Família. Depois, rode de novo `clarevo_staff_redo_deletions` só com esse identificador: deve vir `{"redone": 1, "already_gone": 0, "failed": []}`. Os dois blocos estão testados (`supabase/tests/99zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_contas_excluidas.sql`).
+
+   ```sql
+   -- Bloco A: passa a titularidade.
+   do $$
+   declare
+     v_pessoa uuid := '<identificador recusado>';
+     v_nova uuid := '<titular da Família nos titulares copiados>';
+     v_familia uuid;
+   begin
+     select c.id into v_familia from public.financial_contexts c
+      where c.owner_person_id = v_pessoa and c.kind = 'familia' and c.ended_at is null;
+     perform set_config('request.jwt.claim.sub', v_pessoa::text, true);
+     perform public.transfer_family_ownership(v_familia, v_nova, 'refazer-' || gen_random_uuid()::text);
+     perform set_config('request.jwt.claim.sub', '', true);
+   end $$;
+
+   -- Bloco B: tira as outras pessoas da Família.
+   do $$
+   declare
+     v_pessoa uuid := '<identificador recusado>';
+     v_familia uuid;
+     v_outra uuid;
+   begin
+     select c.id into v_familia from public.financial_contexts c
+      where c.owner_person_id = v_pessoa and c.kind = 'familia' and c.ended_at is null;
+     perform set_config('request.jwt.claim.sub', v_pessoa::text, true);
+     for v_outra in select m.person_id from public.context_memberships m
+                     where m.context_id = v_familia and m.role <> 'titular' and m.revoked_at is null loop
+       perform public.remove_family_member(v_familia, v_outra, 'refazer-' || gen_random_uuid()::text);
+     end loop;
+     perform set_config('request.jwt.claim.sub', '', true);
+   end $$;
+   ```
+
+12av. **Rodada de 04/12/2026 (Versão 2 dos termos e da política, A10, D-138, decisão D6). Pode ser aplicada a qualquer momento, antes ou depois de publicar o app novo.** Numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000004_aceite_versao_2.sql` (migração 0055, 208 linhas, a última `grant execute on function public.accept_legal_terms(integer, text) to authenticated;`) e rode. Ela cria a tabela `legal_settings` (uma linha: a versão vigente para quem já tem conta, que continua 1; um gatilho, `clarevo_legal_settings_guard`, recusa descer a versão ou apagar a linha, mesmo direto no SQL Editor), faz `clarevo_legal_version()` ler essa linha, cria `clarevo_legal_max_version()` (a mais nova que o banco aceita, 2) e a função da equipe `clarevo_staff_set_legal_version` (a que a 0057 chama no dia da vigência), e deixa o cadastro e o aceite no app (`accept_legal_terms`) aceitarem de 1 até 2. **Nada muda para ninguém:** a vigente continua 1, o app de antes continua pedindo e aceitando a 1, e o app novo só manda a 2 no cadastro a partir do dia do aviso. Nenhuma função nova para o app (131). Depois, recarregue o esquema (`notify pgrst, 'reload schema';`) e confira (21ao).
+
+12aw. **Rodada de 04/12/2026 (avisos de pagamento por até 5 anos, D-138)**, a qualquer momento (não depende das outras), numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000005_avisos_de_pagamento.sql` (migração 0056, 47 linhas, a última `end $$;`) e rode. Ela cria a limpeza `clarevo_purge_billing_events` (apaga os avisos de pagamento já aplicados recebidos há mais de 5 anos, como a Política diz na seção 11; nunca um prazo menor) e, com o pg_cron ligado, agenda a limpeza todo dia às 6h53 UTC (`clarevo-apagar-avisos-de-pagamento`). Ninguém de fora executa. Nenhuma função nova para o app (131), nenhum dado muda hoje (o aviso mais antigo é de novembro de 2026). Se o SQL Editor avisar "Potential issue detected" por causa da linha `delete` dentro da função, confirme. Confira (21ap).
+
+12ax. **Só no dia da vigência da Versão 2 (a [DATA DE VIGÊNCIA] do site, `LEGAL_V2_EFFECTIVE_ON` em `packages/core/src/aceite.ts`), depois da 0055.** Numa nova consulta, cole todo o conteúdo de `supabase/migrations/20261204000006_versao_2_vigente.sql` (migração 0057, uma linha de SQL: `select public.clarevo_staff_set_legal_version(2, date 'AAAA-MM-DD');`, com a data da vigência, que entra no arquivo no dia do lançamento, junto com a constante) e rode. A resposta diz o que aconteceu: `{"resultado": "vigente", "versao_vigente": 2}` (mudou agora: quem tem a Versão 1 passa a ver o aceite da Versão 2 ao abrir o app novo); `ja_vigente` (já tinha mudado); `antes_da_data` (ainda não é o dia, no horário de Brasília: nada mudou, rode de novo no dia); `data_nao_marcada` (o arquivo ainda está com `null`: nada mudou, a data não foi marcada no lançamento). Sem a 0055, dá erro (a função não existe) e nada muda. Ela nunca desce a versão, e nem um `update` direto desce (o gatilho da 0055 recusa com `versao_nao_desce`). **Se restaurar uma cópia de segurança de antes da vigência**, rode a 0057 de novo depois de restaurar: a cópia volta a vigente para 1. Confira (21ap).
+
+**A ordem da Versão 2 (A10, D-138), segura em qualquer ordem.** (1) **Antes do lançamento, em qualquer ordem:** 0052, 0053, 0054, 0055 e 0056 (passos 12as a 12aw), cada uma segura com o app de antes e com o novo. (2) **No dia do lançamento, que é o dia do aviso:** o site publicado com os textos da Versão 2 (`--final`, com a [DATA DE VIGÊNCIA] pelo menos 30 dias depois); no código, num só PR, três arquivos e quatro linhas: em `packages/core/src/aceite.ts`, `export const LEGAL_V2_NOTICE_ON: IsoDate | null = null;` passa a `'AAAA-MM-DD'` com o dia de hoje e `export const LEGAL_V2_EFFECTIVE_ON: IsoDate | null = null;` passa a `'AAAA-MM-DD'` com a data da vigência; em `supabase/migrations/20261204000006_versao_2_vigente.sql`, `select public.clarevo_staff_set_legal_version(2, null);` passa a `select public.clarevo_staff_set_legal_version(2, date 'AAAA-MM-DD');` com a data da vigência; e em `packages/core/test/aceite.test.ts`, `const DATAS_MARCADAS: { aviso: string | null; vigencia: string | null } = { aviso: null, vigencia: null };` passa a `{ aviso: 'AAAA-MM-DD', vigencia: 'AAAA-MM-DD' }` com as mesmas duas datas (os testes falham se as datas não forem as mesmas nos três arquivos ou se a vigência ficar a menos de 30 dias do aviso); o app publicado com `EXPO_PUBLIC_SITE_URL`. A partir daí, quem se cadastra aceita a Versão 2, e quem já tem conta vê no Resumo "Os termos de uso e a política de privacidade mudam em <data>." com os links, sem travar nada. No mesmo dia, o Enzo manda o e-mail de aviso (o texto e a consulta dos endereços estão logo abaixo). (3) **Antes da vigência, obrigatório:** o aviso de fim do teste por e-mail no modo `ligado` (`docs/53_AVISOS_POR_EMAIL.md`): a Versão 2 promete esse e-mail (conferência 21ap). (4) **No dia da vigência:** a 0057 (12ax). O app só pede o aceite da Versão 2 quando a data chegou **e** o banco diz 2; sem um dos dois, nada aparece, e ninguém fica travado. Se faltar o endereço do site no app, nem o aviso nem o aceite novo aparecem (o cadastro continua com a Versão 1). Limite conhecido: uma aba do navegador aberta desde antes da publicação do dia do lançamento (mais de 30 dias sem recarregar) ainda tem o app de antes; depois da 0057, ela também pede o aceite da Versão 2, com o texto de antes ("Os termos de uso e a política de privacidade mudaram."), o que já é o certo nesse dia. Ao recarregar, vale o app novo.
+
+**O e-mail de aviso da Versão 2 (dia do lançamento, pelo Enzo).** Os Termos da Versão 1 (seção 8) prometem o aviso no app e por e-mail com 30 dias. Mande em cópia oculta (Cco), em grupos pequenos (por exemplo, 50 por vez, uma estimativa para não passar do limite do provedor de e-mail), da caixa do suporte. Troque `<data>` pela [DATA DE VIGÊNCIA] em dd/mm/aaaa e `<site>` pelo endereço do site.
+
+> Assunto: Os termos do Clarevo mudam em <data>
+>
+> Olá,
+>
+> Os termos de uso e a política de privacidade do Clarevo mudam em <data>. O que muda, em resumo: assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.
+>
+> Você pode ler os textos novos e o resumo completo do que muda:
+> Termos de uso: <site>/termos
+> Política de privacidade: <site>/privacidade
+> O que muda: <site>/versoes
+>
+> Até essa data, nada muda na sua conta. A partir dela, no seu próximo acesso, o app pede que você leia e aceite a nova versão. Se não concordar, você pode exportar os seus dados e excluir a conta, em Conta, no app.
+>
+> Se tiver dúvidas, é só responder este e-mail.
+>
+> Equipe do Clarevo
+
+A lista de endereços (SQL Editor, só leitura: e-mail confirmado, conta não excluída e sem aceite da Versão 2; os endereços nunca vão para o chat nem para o Claude Chrome):
+
+```sql
+select u.email
+  from auth.users u
+  join public.persons p on p.id = u.id and p.deleted_at is null
+ where u.email_confirmed_at is not null
+   and not exists (select 1 from public.legal_acceptances a where a.person_id = u.id and a.version >= 2)
+ order by u.email;
+```
+
 **Antes do merge, sem exceção (12af, 12ag, 12ah e 12ai).** As quatro migrações precisam estar aplicadas em produção (`clarevo-producao`), na ordem 0039, 0040, 0041 e 0042, cada uma numa consulta nova e seguida de `notify pgrst, 'reload schema';`, **antes** do merge do pull request da rodada de 17/11/2026 (D-103 a D-114). O motivo: o workflow "Atualizar o app de teste" publica o app novo pelo ar a cada merge no `main` (D-100, `docs/50_ATUALIZACOES.md`), e a web também é publicada sozinha. O app novo com o banco antigo falha ao salvar um gasto com subcategoria, ao trocar entre gasto e recebimento, ao ligar um gasto a uma conta a pagar, a uma parcela ou a uma fatura e ao registrar um recebimento como rendimento de investimento (as funções com os parâmetros novos não existem); sem a 0039, a taxa com data de fim e a descrição do investimento são ignoradas pelo banco, sem a 0041 o nível não desce, e sem a 0042 criar o espaço Negócio, a retirada e mover um lançamento falham (as funções não existem). O contrário é seguro: o app antigo funciona com o banco novo (os parâmetros novos vêm no fim, com valor padrão, `my_account_marks` sem parâmetro devolve os marcos como antes, e o app antigo nunca lê o espaço `negocio`).
 
 12x. **Função do servidor dos índices (D-093), sem segredo.** Em Edge Functions, criar a função `indices` pelo editor, colar todo o conteúdo de `supabase/functions/indices/index.ts`, publicar e deixar a verificação de JWT do painel (**"Verify JWT with legacy secret"**) **desligada**, como nas outras funções: só quem está no app consulta, porque a própria função confere a sessão da pessoa no Supabase Auth (a verificação do painel só aceita tokens assinados com o segredo antigo e recusaria as sessões assinadas com as chaves novas). Ela busca o CDI e o IPCA no Banco Central (dados públicos) e não recebe nem guarda dado de ninguém. Não há segredo a cadastrar (`SUPABASE_URL` e a chave pública o Supabase fornece); `CLAREVO_APP_URL` é opcional (padrão `https://app.clarevo.app.br`). Publicada em 11/11/2026 e publicada de novo no mesmo dia com a versão que confere a sessão, com a verificação do painel desligada (na aba Settings da própria função). Sem a função, a aba Investir funciona e diz que não conseguiu buscar os índices.
@@ -1093,6 +1178,85 @@ Não consegui abrir a documentação do Supabase deste ambiente (acesso bloquead
    ```
 
    O resultado esperado é `interruptor_0051 = 1` (o interruptor existe, obrigatório e desligado por padrão), `modo_0051 = desligado`, `tabela_fechada_0051 = 1` (RLS ligada e nenhuma leitura para o app, para a chave pública nem para a chave de serviço), `servidor_0051 = 2` (`trial_notice_claim` e `trial_notice_finish`: a chave de serviço executa, o app não), `internas_0051 = 6` (a preparação, a da equipe, as três da regra e o gatilho: nem a chave de serviço nem o app executam), `gatilho_0051 = 1` (os avisos saem quando a pessoa fica anônima na exclusão da conta), `avisos_0051 = 0` (nada na fila; rode **antes** de ligar o ensaio de `docs/53`, seção 4, passo 6, que passa a contar aqui), `acoes_0051 = 105` (nenhuma ação nova) e `funcoes_do_app = 130` (nenhuma função nova para o app). Sem a 0051, a consulta para com "column trial_notice_mode does not exist". Depois, recarregar o esquema (`notify pgrst, 'reload schema';`). A consulta foi verificada em bancos locais descartáveis (apagados depois), com a 0051 aplicada numa transação só, como no SQL Editor: montado com todas as migrações (inclusive a 0050 deste mesmo dia), devolveu 1, desligado, 1, 2, 6, 1, 0, 105 e 130; montado até a 0049, sem a 0050, os mesmos números; antes da 0051, parou com o erro da coluna; e, dado o `execute` de `clarevo_trial_notice_prepare` à chave de serviço e tirado o de `trial_notice_finish`, `internas_0051` caiu para 5 e `servidor_0051` para 1. Depois da revisão independente de 27/11/2026 (a 0050 refeita; na 0051, só um comentário), conferida de novo em bancos descartáveis: com todas as migrações e com a 0049 mais a 0051, sem a 0050, os mesmos 1, desligado, 1, 2, 6, 1, 0, 105 e 130. **Em produção, aplicada e conferida em 29/11/2026:** devolveu 1, desligado, 1, 2, 6, 1, 0, 105 e 130.
+
+21an. Para conferir a 0052, a 0053 e a 0054 (registro de acesso, aviso do início da cobrança e lista de contas excluídas, D-138), rode em outra consulta (só leitura):
+
+   ```sql
+   select (select count(*) from pg_class c where c.oid in (to_regclass('public.access_logs'), to_regclass('public.access_log_holds')) and c.relrowsecurity
+            and not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('authenticated', c.oid, 'insert')
+            and not has_table_privilege('anon', c.oid, 'select') and not has_table_privilege('service_role', c.oid, 'select')) as registro_fechado_0052,
+          (select count(*) from pg_constraint where conrelid = to_regclass('public.access_logs') and contype = 'f') as registro_sem_chave_0052,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = 'log_app_access' and has_function_privilege('authenticated', p.oid, 'execute')
+              and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('service_role', p.oid, 'execute')) as app_0052,
+          (select count(*) from unnest(array['public.clarevo_request_ip()', 'public.clarevo_staff_access_log(uuid, timestamptz, timestamptz)',
+             'public.clarevo_purge_access_logs(timestamptz)', 'public.clarevo_staff_hold_access_log(uuid, text, date)',
+             'public.clarevo_staff_release_access_log(bigint)', 'public.clarevo_note_deleted_account()',
+             'public.clarevo_purge_deleted_accounts(timestamptz)', 'public.clarevo_staff_redo_deletions(uuid[])']) f
+            where to_regprocedure(f) is not null and not has_function_privilege('service_role', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('authenticated', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('anon', to_regprocedure(f)::oid, 'execute')) as internas_0052_0054,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = 'clarevo_access' and p.prosrc like '%billing_from%') as inicio_0053,
+          (select count(*) from pg_class c where c.oid = to_regclass('public.deleted_accounts') and c.relrowsecurity
+            and not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('anon', c.oid, 'select')
+            and not has_table_privilege('service_role', c.oid, 'select')) as lista_fechada_0054,
+          (select count(*) from pg_trigger where tgname = 'clarevo_note_deleted_account' and tgrelid = 'auth.users'::regclass) as gatilho_0054,
+          (select count(*) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m
+            where c.conname = 'record_operations_action_check') as acoes,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) as funcoes_do_app;
+   ```
+
+   O resultado esperado é `registro_fechado_0052 = 2` (as duas tabelas, o registro e as guardas, com RLS ligada e nenhuma leitura ou escrita direta para o app, a chave pública ou a chave de serviço), `registro_sem_chave_0052 = 0` (sem chave estrangeira: nada apaga em cascata), `app_0052 = 1` (só `log_app_access` para quem tem sessão), `internas_0052_0054 = 8` (o IP, a consulta da equipe, pôr e tirar a guarda, as duas limpezas, o gatilho e a de refazer as exclusões: ninguém de fora executa), `inicio_0053 = 1`, `lista_fechada_0054 = 1`, `gatilho_0054 = 1`, `acoes = 105` e `funcoes_do_app = 131` (a nova é `log_app_access`). Sem a 0052, a consulta devolve zeros e `funcoes_do_app = 130`. Os dois agendamentos, numa consulta à parte:
+
+   ```sql
+   select jobname, schedule, command from cron.job
+    where jobname in ('clarevo-apagar-registros-de-acesso', 'clarevo-apagar-lista-de-excluidas') order by jobname;
+   ```
+
+   Devem vir duas linhas: `clarevo-apagar-lista-de-excluidas`, `47 6 * * *`, `select public.clarevo_purge_deleted_accounts()`; e `clarevo-apagar-registros-de-acesso`, `41 6 * * *`, `select public.clarevo_purge_access_logs()`. Sem elas (pg_cron desligado quando a migração rodou), agende à mão com essas mesmas linhas, como no passo 12o. Depois que o app novo estiver publicado e alguém abrir a versão web, confira se o IP está chegando: `select count(*) as registros, count(ip) as com_ip from public.access_logs;` deve dar `com_ip` igual a `registros`. Se `com_ip` ficar em 0, o Supabase não está passando o cabeçalho `cf-connecting-ip` e o registro sai sem IP: avise o Claude (a função `clarevo_request_ip` precisa mudar). A consulta foi verificada em bancos locais descartáveis (apagados depois), com cada migração numa transação só, como no SQL Editor: antes da 0052, zeros, 105 e 130; com a 0052, a 0053 e a 0054, 2, 0, 1, 8, 1, 1, 1, 105 e 131. Os agendamentos não foram verificados localmente (o banco local não tem o pg_cron).
+
+21ao. Para conferir a 0055 (Versão 2 dos termos e da política), rode em outra consulta (só leitura):
+
+   ```sql
+   select (select public.clarevo_legal_version()) as vigente_0055,
+          (select public.clarevo_legal_max_version()) as mais_nova_0055,
+          (select count(*) from pg_class c where c.oid = to_regclass('public.legal_settings') and c.relrowsecurity
+            and not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('anon', c.oid, 'select')
+            and not has_table_privilege('service_role', c.oid, 'select')) as vigente_fechada_0055,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = 'accept_legal_terms' and has_function_privilege('authenticated', p.oid, 'execute')
+              and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('service_role', p.oid, 'execute')) as aceitar_0055,
+          (select count(*) from unnest(array['public.clarevo_legal_max_version()', 'public.clarevo_staff_set_legal_version(integer, date)',
+             'public.clarevo_legal_settings_guard()']) f
+            where to_regprocedure(f) is not null and not has_function_privilege('service_role', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('authenticated', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('anon', to_regprocedure(f)::oid, 'execute')) as internas_0055,
+          (select count(*) from pg_trigger where tgrelid = to_regclass('public.legal_settings') and not tgisinternal
+            and tgfoid = to_regprocedure('public.clarevo_legal_settings_guard()')) as guarda_0055,
+          (select count(*) from public.legal_acceptances where version = 2) as aceites_da_versao_2,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) as funcoes_do_app;
+   ```
+
+   O resultado esperado é `vigente_0055 = 1` (a Versão 2 ainda não vale para quem já tem conta; muda só com a 0057, no dia da vigência), `mais_nova_0055 = 2`, `vigente_fechada_0055 = 1`, `aceitar_0055 = 1` (só quem tem sessão aceita), `internas_0055 = 3` (a mais nova, a da equipe e a do gatilho: ninguém de fora executa), `guarda_0055 = 2` (os dois gatilhos que recusam descer a vigente ou apagar a linha, um para `update` e `delete`, outro para `truncate`), `aceites_da_versao_2 = 0` até o dia do aviso (depois dele, sobe com cada cadastro novo; antes dele, se vier maior que 0, avise o Claude) e `funcoes_do_app = 131`. Verificada em banco local descartável: antes da 0055, a consulta falha (a função `clarevo_legal_max_version` não existe); depois, 1, 2, 1, 1, 3, 2, 0 e 131. Depois da revisão independente de 04/12/2026 (o gatilho que recusa descer a vigente), conferida de novo: 1, 2, 1, 1, 3, 2, 0 e 131; com a 0057, 2, 2, 1, 1, 3, 2, 0 e 131.
+
+21ap. Para conferir a 0056, a 0057 e o aviso de fim do teste antes da vigência da Versão 2, rode em outra consulta (só leitura):
+
+   ```sql
+   select (select count(*) from unnest(array['public.clarevo_purge_billing_events(timestamptz)']) f
+            where to_regprocedure(f) is not null and not has_function_privilege('service_role', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('authenticated', to_regprocedure(f)::oid, 'execute')
+              and not has_function_privilege('anon', to_regprocedure(f)::oid, 'execute')) as limpeza_0056,
+          (select count(*) from public.billing_events where received_at < now() - interval '5 years') as avisos_com_mais_de_5_anos,
+          (select public.clarevo_legal_version()) as vigente,
+          (select s.trial_notice_mode from public.billing_settings s where s.id) as aviso_fim_do_teste,
+          (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')) as funcoes_do_app;
+   ```
+
+   O resultado esperado é `limpeza_0056 = 1` (ninguém de fora executa), `avisos_com_mais_de_5_anos = 0`, `vigente = 1` até o dia da vigência e `2` depois da 0057 (passo 12ax), `aviso_fim_do_teste = ligado` **antes do dia da vigência** (a Versão 2 promete o e-mail dois dias antes do fim do teste; se vier `desligado` ou `ensaio`, ligue antes, `docs/53_AVISOS_POR_EMAIL.md`) e `funcoes_do_app = 131`. O agendamento, numa consulta à parte: `select jobname, schedule, command from cron.job where jobname = 'clarevo-apagar-avisos-de-pagamento';` deve vir `53 6 * * *` e `select public.clarevo_purge_billing_events()`; sem ela, agende à mão com essa linha (passo 12o). Verificada em banco local descartável: com a 0056 e sem a 0057, 1, 0, 1, `desligado` (o padrão local) e 131; com a 0057 de data já passada, `vigente = 2`.
 
 22. Se o app mostrar erro ao abrir as contas a pagar, os gastos fixos, as contas do ano, as metas, os cartões, a renda comprometida, o orçamento, as contas de origem, as assinaturas, a importação de extrato, a Família, o painel da empresa, a exclusão da conta, a Evolução, a conferência de um mês ou o Resumo logo depois, a API ainda não leu o esquema novo: no SQL Editor, rode `notify pgrst, 'reload schema';`. Faça isso depois de colar a 0016, antes de abrir o app (a 0016 recria `months_overview`, e a API precisa ler a função nova), e de novo depois de colar a 0018 (função nova, `set_signup_source`). A 0019 não cria função nem tabela: não precisa. A 0020, a 0021, a 0022, a 0023 e a 0024 criam funções novas (WhatsApp, imagem das metas, Telegram, assinatura e aceite dos termos): rode depois de colar cada uma.
 23. O consultor de segurança do Supabase (**Advisors**) pode apontar a visão `series_items` como visão com os privilégios de quem a criou (a migração de contas do ano a recria com as mesmas opções). É intencional: ela precisa ler as contas excluídas só em um mês, filtra a permissão de leitura de forma explícita e usa `security_barrier` (ver `docs/01_ARQUITETURA.md`). O mesmo vale para as outras sete visões e para o restante do que o verificador aponta: ver "Verificador do Supabase: o que é esperado", logo antes de "Custos".

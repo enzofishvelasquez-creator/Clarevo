@@ -26,8 +26,9 @@
  * seletor, só de meses já fechados, com a própria base no subtítulo), de Acessibilidade (D-062 item 5: o pacote, o contraste, os
  * nomes, os alvos de toque, a letra grande, "reduzir movimento" e a lista com 500 lançamentos) e de Hierarquia de títulos (D-063 item 2:
  * no máximo um título de nível 1 por tela e nenhum salto de nível, conferidos em toda leitura de tela do roteiro e nas 63 telas) e do Modo
- * escuro (D-096: as telas principais com o navegador no tema escuro, o fundo, o contraste e a largura) na versão web, em modo demonstração
- * (acesso simulado).
+ * escuro (D-096: as telas principais com o navegador no tema escuro, o fundo, o contraste e a largura) e da Barra flutuante (D-138: a pílula
+ * de vidro afastada das bordas, a versão opaca com "reduzir transparência", o contraste sobre o conteúdo e o último item acima dela) na
+ * versão web, em modo demonstração (acesso simulado).
  * Uso: npm run test:web   (gera a versão web, sobe um servidor local e percorre os fluxos)
  * Capturas de tela vão para docs/telas/ (ou para a pasta do 1º argumento). Navegador: Chromium do Playwright, ou CHROMIUM_PATH (outra
  * versão do Chromium, como a pré-instalada em /opt/pw-browsers/chromium quando a rede não baixa a fixada).
@@ -78,6 +79,15 @@ setInterval(async () => {
   // bloco K1 (os cartões do Seu mês) como histórico do navegador e saem da tela; a 1194, fixada pelo Playwright 1.56.1, não.
   const args = ['--disable-features=OverscrollHistoryNavigation'];
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { args });
+  // QA de 04/12/2026 (D-138): com um formulário preenchido, sair da página (recarregar, outro endereço) pede a confirmação do navegador
+  // (`beforeunload`). O roteiro aceita essa confirmação, como quem confirma sair, em todos os contextos; os outros diálogos do navegador
+  // continuam recusados, como o Playwright faz quando não há ouvinte.
+  const newContext = b.newContext.bind(b);
+  b.newContext = async (...options) => {
+    const c = await newContext(...options);
+    c.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));
+    return c;
+  };
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: process.env.REDUZIR_MOVIMENTO ? 'reduce' : 'no-preference' });
   // Só para o roteiro: "outro aparelho" da mesma pessoa. Na demonstração, os dados ficam num repositório em memória; este
   // atalho acha a sessão e o QueryClient na árvore atual do React para gravar como outro aparelho faria (ou simular uma
@@ -374,8 +384,10 @@ setInterval(async () => {
       const bg = (e) => (e ? getComputedStyle(e).backgroundColor : null);
       return { trial: trial ? Math.round(trial.getBoundingClientRect().top) : null, criar: criar && Math.round(criar.top), criarH: criar && Math.round(criar.height), demo: demo && Math.round(demo.top), demoH: demo && Math.round(demo.height), entrar: entrar && Math.round(entrar.top), entrarH: entrar && Math.round(entrar.height), convite: convite && Math.round(convite.top), criarBg: bg(byName('Criar conta')), demoBg: bg(byName('Ver a demonstração')), h: innerHeight, bigButtons: [...document.querySelectorAll('[role=button]')].filter(shown).filter((e) => e.getBoundingClientRect().height >= 50 && e.getBoundingClientRect().width > 200).length };
     });
-    ok('Boas-vindas (D-125): "14 dias grátis, sem cartão" e o que acontece depois do teste, antes do botão "Criar conta"',
-      bv.includes('14 dias grátis, sem cartão') && bv.includes('Depois, sem assinar, você continua vendo e exportando o que anotou.') && bvLayout.trial !== null && bvLayout.trial < bvLayout.criar, JSON.stringify(bvLayout));
+    // QA de 04/12/2026 (D-138): com a compra fechada (SUBSCRIBE_OPEN), a linha abaixo do teste é a mesma da tela Criar conta ("Por enquanto,
+    // o acesso é completo e nada é cobrado."), e não o que acontece depois do teste, que ainda não corre.
+    ok('Boas-vindas (D-125, QA 04/12): "14 dias grátis, sem cartão" e, com a compra fechada, "Por enquanto, o acesso é completo e nada é cobrado.", antes do botão "Criar conta"',
+      bv.includes('14 dias grátis, sem cartão') && bv.includes('Por enquanto, o acesso é completo e nada é cobrado.') && !bv.includes('Depois, sem assinar') && bvLayout.trial !== null && bvLayout.trial < bvLayout.criar, JSON.stringify(bvLayout));
     ok('Boas-vindas (D-125): dois botões grandes, "Criar conta" (o principal, azul) e "Ver a demonstração" (o segundo, suave, logo abaixo), com "Com dados fictícios, sem criar conta."',
       bvLayout.bigButtons === 2 && bvLayout.criar !== null && bvLayout.demo !== null && bvLayout.demo > bvLayout.criar && bvLayout.criarBg === 'rgb(36, 87, 245)' && bvLayout.demoBg !== bvLayout.criarBg && bv.includes('Com dados fictícios, sem criar conta.'), JSON.stringify(bvLayout));
     // D-128 (Enzo, 26/11/2026, revisão da D-126): o título das boas-vindas é o mesmo do site, de novo a frase da marca, sem nenhuma frase
@@ -586,7 +598,7 @@ setInterval(async () => {
   ok('demonstração (D-067): o Resumo, com os Primeiros passos fechados, não pergunta "Como você conheceu o Clarevo?" nem mostra as seis opções', await origemAusente());
 
   // Sair limpa a sessão
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await shot('05_conta');
   await shot('05b_conta_seguranca', true);
   // Ciclo A2 (D-025): na web não há lembretes nem biometria (só no app para celular); "Ocultar valores ao abrir" existe
@@ -639,7 +651,7 @@ setInterval(async () => {
   await waitUntil(async () => (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()), 8000);
   ok('A9: depois de sair e entrar de novo, o "Agora não" foi apagado do aparelho e o card "Primeiros passos" volta, com os passos feitos marcados',
     (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()) && (await visibleCount('button', 'Anotar gasto')) === 1, JSON.stringify(await ppRows()));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
 
   // Primeiros passos numa segunda conta nova: anotar um gasto marca o passo 3; com os três prontos, o card sai de vez.
@@ -756,13 +768,13 @@ setInterval(async () => {
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await waitText('Diferença do mês');
   await waitUntil(async () => !(await headingShown('Primeiros passos')), 8000);
   ok('primeiros passos: com os quatro passos prontos ("Não consigo" conta como resposta), o card sai', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Anotar gasto')) === 1);
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   await btn('Entrar').click(); await waitText('Esqueci minha senha');
   await field('E-mail').fill('bia@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(800);
   ok('primeiros passos concluídos: o card não volta depois de entrar de novo', !(await headingShown('Primeiros passos')));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   // Na demonstração, as contas criadas existem só na memória da página: recarregar volta às boas-vindas e nada de
   // "Primeiros passos" fica gravado no aparelho (uma conta nova nunca herda o "Agora não" de outra com o mesmo identificador).
@@ -798,7 +810,7 @@ setInterval(async () => {
   // "Ver resumo do mês" volta ao Resumo que já está na pilha (dismissTo): um único Resumo montado, nada para voltar,
   // mostrado do topo (o acesso à Conta, no alto do cabeçalho, fica dentro da tela).
   const singleResumo = async (name) => {
-    const top = await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().boundingBox();
+    const top = await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().boundingBox();
     ok(name, (await p.getByText('Diferença do mês', { exact: true }).count()) === 1 && (await p.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).count()) === 0 && top !== null && top.y >= 0, `topo y=${top?.y}`);
   };
   // Telas empilhadas (detalhe, lista) escondem a barra de abas: volta até ela aparecer.
@@ -902,6 +914,140 @@ setInterval(async () => {
   await goResumo();
   await expectTotals('excluir gasto → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
 
+  // QA de 04/12/2026 (D-138): o "voltar" do navegador (e o gesto de voltar do Android, o mesmo "voltar") com o formulário preenchido passa
+  // pela mesma pergunta do "Voltar" do cabeçalho, e fechar a aba ou recarregar pede a confirmação do navegador (lib/web-leave.ts). Sem nada
+  // digitado, voltar não pergunta. Em Anotar gasto (record-form) e em Nova meta (useLeaveGuard). Nada é salvo: os totais continuam.
+  {
+    const formPath = () => { const u = new URL(p.url()); return u.pathname + u.search; };
+    const unloadAsks = () => p.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(400);
+    ok('QA 04/12: Anotar gasto sem nada digitado não pede a confirmação do navegador ao fechar a aba', !(await unloadAsks()));
+    await p.goBack(); await waitText(RESUMO_READY); await p.waitForTimeout(400);
+    ok('QA 04/12: o voltar do navegador com o formulário vazio volta ao Resumo, sem perguntar', new URL(p.url()).pathname === '/' && !(await body()).includes('Descartar o preenchimento?'), p.url());
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await p.waitForTimeout(400);
+    const at = formPath();
+    await field('Descrição').fill('Padaria'); await field('Valor em reais').fill('12,50'); await p.waitForTimeout(300);
+    ok('QA 04/12: com o formulário preenchido, fechar a aba ou recarregar pede a confirmação do navegador', await unloadAsks());
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: o voltar do navegador com o formulário preenchido pergunta "Descartar o preenchimento?", com o formulário ainda aberto no mesmo endereço',
+      (await dialogText()).includes('Você tem alterações que ainda não foram salvas em Pessoal') && formPath() === at && (await h1Name()) === 'Anotar gasto', `${formPath()} ${await h1Name()}`);
+    await shot('987_voltar_do_navegador_pergunta');
+    await btn('Continuar editando').click(); await p.waitForTimeout(400);
+    ok('QA 04/12: "Continuar editando" mantém o formulário, os campos e o endereço',
+      formPath() === at && (await field('Descrição').inputValue()) === 'Padaria' && (await field('Valor em reais').inputValue()) === '12,50' && !(await body()).includes('Descartar o preenchimento?'));
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: voltar de novo pergunta de novo', formPath() === at);
+    await btn('Descartar alterações').click(); await waitText(RESUMO_READY); await p.waitForTimeout(500);
+    ok('QA 04/12: "Descartar alterações" volta ao Resumo, sem outra pergunta e sem a confirmação ao fechar a aba',
+      new URL(p.url()).pathname === '/' && !(await body()).includes('Descartar o preenchimento?') && !(await unloadAsks()), p.url());
+    await expectTotals('QA 04/12: descartar pelo voltar do navegador não salva nada → 3.900 / 2.100', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00');
+    // A seta "Voltar" do cabeçalho continua com a mesma pergunta.
+    await btn('Anotar gasto').click(); await waitText('Será salvo em'); await field('Descrição').fill('Padaria'); await p.waitForTimeout(300);
+    await btn('Voltar').click(); await waitText('Descartar o preenchimento?');
+    await btn('Descartar alterações').click(); await waitText(RESUMO_READY); await p.waitForTimeout(400);
+    ok('QA 04/12: a seta "Voltar" do cabeçalho continua perguntando e volta ao Resumo', new URL(p.url()).pathname === '/' && !(await unloadAsks()), p.url());
+    // Nova meta (useLeaveGuard): o mesmo caminho.
+    await p.getByRole('tab', { name: 'Metas' }).filter({ visible: true }).first().click(); await btn('Nova meta').waitFor({ timeout: 8000 }); await p.waitForTimeout(300);
+    const metas = formPath();
+    await btn('Nova meta').click(); await waitText('O que você quer conquistar?'); await p.waitForTimeout(300);
+    await p.goBack(); await p.waitForTimeout(600);
+    ok('QA 04/12: Nova meta vazia: o voltar do navegador volta a Metas, sem perguntar', formPath() === metas && !(await body()).includes('Descartar o preenchimento?'), formPath());
+    await btn('Nova meta').click(); await waitText('O que você quer conquistar?'); await p.waitForTimeout(300);
+    const goalAt = formPath();
+    await field('Valor da meta').fill('150'); await p.waitForTimeout(300);
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    ok('QA 04/12: Nova meta preenchida: o voltar do navegador pergunta, com a meta ainda aberta', formPath() === goalAt && (await unloadAsks()), formPath());
+    await btn('Continuar editando').click(); await p.waitForTimeout(300);
+    ok('QA 04/12: Nova meta: "Continuar editando" mantém o valor', (await field('Valor da meta').inputValue()) === '150,00' || (await field('Valor da meta').inputValue()) === '150');
+    await p.goBack(); await waitText('Descartar o preenchimento?');
+    await btn('Descartar alterações').click(); await p.waitForTimeout(600);
+    ok('QA 04/12: Nova meta: "Descartar alterações" volta a Metas', formPath() === metas && !(await body()).includes('Descartar o preenchimento?') && !(await unloadAsks()), formPath());
+    await goResumo();
+  }
+
+  // Revisão independente da D-138: a guarda do "voltar" do navegador só guarda a entrada do formulário com ele à vista e o navegador já
+  // no endereço dele (lib/web-leave.ts). Antes, a conta nova de "Gerenciar bancos e carteira", escolhida no gasto com a tela Conta por
+  // cima, fazia a guarda guardar a entrada de /conta: o "voltar" seguinte ia para /conta, com a pergunta por cima do gasto. E o "avançar"
+  // do navegador com o gasto preenchido pergunta, sem entrada nova no histórico; "Descartar alterações" segue para a tela da frente, e
+  // "Continuar editando" seguido do voltar e do descarte leva ao Resumo. Num contexto à parte (a conta nova
+  // não entra nos dados do resto do roteiro). Nada vai à rede.
+  {
+    const rvCtx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const rvFora = [];
+    await rvCtx.route('**/*', (r) => {
+      const u = new URL(r.request().url());
+      if (u.hostname === 'localhost' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+      rvFora.push(r.request().url());
+      return r.abort();
+    });
+    const rv = await rvCtx.newPage();
+    const rvErrors = [];
+    rv.on('pageerror', (e) => rvErrors.push(e.message));
+    const rvBtn = (name) => rv.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+    const rvField = (name) => rv.getByLabel(name, { exact: true }).filter({ visible: true }).first();
+    const rvWait = (t, timeout = 10000) => rv.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
+    const rvPath = () => new URL(rv.url()).pathname;
+    const rvAsks = async () => (await rv.getByText('Descartar o preenchimento?').filter({ visible: true }).count()) > 0;
+    const rvUnload = () => rv.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    const rvLength = () => rv.evaluate(() => history.length);
+    const rvChecked = async (name) => (await rv.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().getAttribute('aria-checked')) === 'true';
+    const rvUntil = async (pred, timeout = 5000) => { for (const end = Date.now() + timeout; Date.now() < end && !(await pred());) await rv.waitForTimeout(100); };
+    // O seletor de banco ou carteira aparece com "Dinheiro, débito ou Pix".
+    const rvAccounts = async () => {
+      if ((await rv.getByRole('button', { name: 'Gerenciar bancos e carteira', exact: true }).filter({ visible: true }).count()) === 0) {
+        await rv.getByRole('radio', { name: 'Dinheiro, débito ou Pix', exact: true }).filter({ visible: true }).first().click(); await rv.waitForTimeout(300);
+      }
+    };
+    try {
+      await rv.goto(`http://localhost:${PORT}/`); await rvWait('Cuidar da vida financeira');
+      await rvBtn('Ver a demonstração').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(800);
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvAccounts();
+      ok('D-138 revisão: Anotar gasto sem nada digitado não pede a confirmação do navegador ao fechar a aba', !(await rvUnload()));
+      await rvBtn('Gerenciar bancos e carteira').click(); await rvBtn('Adicionar banco ou carteira').waitFor({ timeout: 8000 });
+      await rvBtn('Adicionar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.');
+      await rvField('Nome').fill('Banco Revisão'); await rvBtn('Adicionar').click();
+      await rvUntil(async () => rvPath() === '/conta'); await rv.waitForTimeout(800);
+      await rv.goBack(); await rvWait('Será salvo em'); await rvUntil(() => rvChecked('Banco Revisão')); await rv.waitForTimeout(500);
+      ok('D-138 revisão: com a conta nova de "Gerenciar bancos e carteira" já escolhida no gasto, o voltar do navegador até ele não pergunta, e o gasto conta como preenchido (fechar a aba pede confirmação)',
+        rvPath() === '/registro/novo' && !(await rvAsks()) && (await rvChecked('Banco Revisão')) && (await rvUnload()), rv.url());
+      await rv.goBack(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: o voltar seguinte pergunta, com o gasto ainda aberto no endereço dele (antes, o endereço ia para /conta)', rvPath() === '/registro/novo', rv.url());
+      await rvBtn('Descartar alterações').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: "Descartar alterações" volta ao Resumo, sem outra pergunta', rvPath() === '/' && !(await rvAsks()) && !(await rvUnload()), rv.url());
+      // O "avançar": o gasto preenchido, "Cadastrar banco ou carteira" e a seta "Voltar" da tela da conta; o avançar voltaria a ela.
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvField('Descrição').fill('Padaria'); await rvAccounts();
+      await rvBtn('Cadastrar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(400);
+      await rvBtn('Voltar').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(600);
+      ok('D-138 revisão: a seta "Voltar" da tela da conta volta ao gasto preenchido, sem pergunta', rvPath() === '/registro/novo' && !(await rvAsks()) && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      const rvLength0 = await rvLength();
+      await rv.goForward(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: o avançar do navegador com o gasto preenchido pergunta, com o gasto ainda aberto no endereço dele, sem entrada nova no histórico',
+        rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria' && (await rvLength()) === rvLength0, `${rv.url()} ${rvLength0} ${await rvLength()}`);
+      // "Continuar editando" e depois o voltar: "Descartar alterações" volta ao Resumo (antes, a cópia do gasto ficava depois da tela da
+      // conta, e o descarte levava a /contas/nova).
+      await rvBtn('Continuar editando').click(); await rv.waitForTimeout(400);
+      await rv.goBack(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      ok('D-138 revisão: avançar, "Continuar editando" e voltar: pergunta de novo, com o gasto no endereço dele', rvPath() === '/registro/novo' && (await rvField('Descrição').inputValue()) === 'Padaria', rv.url());
+      await rvBtn('Descartar alterações').click(); await rvWait('Diferença do mês'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: e "Descartar alterações" volta ao Resumo, não à tela da conta', rvPath() === '/' && !(await rvAsks()), rv.url());
+      // O mesmo caminho até o avançar, agora com "Descartar alterações" logo na primeira pergunta.
+      await rvBtn('Anotar gasto').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(400);
+      await rvField('Descrição').fill('Padaria'); await rvAccounts();
+      await rvBtn('Cadastrar banco ou carteira').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(400);
+      await rvBtn('Voltar').click(); await rvWait('Será salvo em'); await rv.waitForTimeout(600);
+      await rv.goForward(); await rvWait('Descartar o preenchimento?'); await rv.waitForTimeout(300);
+      await rvBtn('Descartar alterações').click(); await rvWait('Por exemplo: Carteira ou o nome do banco.'); await rv.waitForTimeout(500);
+      ok('D-138 revisão: depois do avançar, "Descartar alterações" segue para a tela da frente (a da conta), sem outra pergunta', rvPath() === '/contas/nova' && !(await rvAsks()), rv.url());
+      ok('D-138 revisão: nada vai à rede e a página não dá erro', rvFora.length === 0 && rvErrors.length === 0, `${rvFora.join(' | ')} ${rvErrors.join(' | ')}`);
+    } catch (e) {
+      ok('D-138 revisão: o roteiro da guarda do voltar terminou', false, e.message.split('\n')[0]);
+    } finally {
+      await rvCtx.close();
+    }
+  }
+
   // D-135 D: "Escreva como no Telegram" em Anotar gasto e Registrar recebimento novos (item 8: o leitor das mensagens do Telegram preenche
   // o formulário, sem salvar) e "Parece que se repete" depois de salvar um gasto anotado (item 9: a regra da importação, com "Anotar como
   // gasto fixo" e "Não sugerir de novo", guardado só no aparelho). Os dois gastos salvos aqui são excluídos: os totais voltam a 3.900 / 2.100.
@@ -955,10 +1101,48 @@ setInterval(async () => {
     t = await body();
     ok('D-135 D: "recebi 1500 salário" em Anotar gasto abre Registrar recebimento com Salário, R$ 1.500,00 e a categoria Salário, sem salvar',
       (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Salário' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await checked('Salário')) &&
-        (await field(W).inputValue()) === 'recebi 1500 salário' && t.includes('Preenchido. Confira os campos e toque em Salvar recebimento.'));
+        (await field(W).inputValue()) === 'recebi 1500 salário' && t.includes('Preenchido. Pelo texto, o formulário passou para Registrar recebimento. Confira os campos e toque em Salvar recebimento.'));
     await shot('985_escreva_recebimento');
+    // QA de 04/12/2026 (D-138): em Registrar recebimento, o texto sem sinal de tipo fica recebimento ("freela 800"), com o exemplo do
+    // próprio formulário; só um sinal claro de gasto ("paguei", "-", a palavra cartão) passa para Anotar gasto, e a troca é dita.
+    ok('QA 04/12: Registrar recebimento tem o exemplo de recebimento no campo ("Ex.: freela 800")', (await field(W).getAttribute('placeholder')) === 'Ex.: freela 800');
+    await fillW('');
+    ok('QA 04/12: "Preencher" vazio em Registrar recebimento mostra exemplos de recebimento e como anotar um gasto',
+      (await body()).includes('Escreva o que foi e o valor, como freela 800, salário 3000 ontem ou reembolso 52,30. Para anotar um gasto, comece com paguei ou gastei: paguei 52,30 mercado.'));
+    await fillW('freela 800'); await p.waitForTimeout(300);
+    t = await body();
+    ok('QA 04/12: "freela 800" em Registrar recebimento continua recebimento (Freela, R$ 800,00), sem trocar de formulário e sem salvar',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00' &&
+        t.includes('Preenchido. Confira os campos e toque em Salvar recebimento.') && !t.includes('Pelo texto, o formulário passou') && !t.includes('Recebimento salvo'), await h1Name());
+    await fillW('aluguel 1500 ontem'); await p.waitForTimeout(300);
+    ok('QA 04/12: "aluguel 1500 ontem" (sem sinal de gasto) também fica recebimento, com a data de ontem',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Aluguel' && (await field('Valor em reais').inputValue()) === '1.500,00' && (await field('Data do recebimento').inputValue()) === '06/10/2026');
+    // Revisão independente da D-138: com "cartão", a descrição de recebimento continua recebimento (a venda paga no cartão), e a descrição só
+    // de gasto ("mercado 52,30") passa para Anotar gasto, como Anotar gasto faz com "salário 3000".
+    await fillW('venda 300 cartão'); await p.waitForTimeout(400);
+    t = await body();
+    ok('D-138 revisão: "venda 300 cartão" em Registrar recebimento continua recebimento (Venda, R$ 300,00, Renda extra), sem compra no cartão e sem troca',
+      (await h1Name()) === 'Registrar recebimento' && (await field('Descrição').inputValue()) === 'Venda' && (await field('Valor em reais').inputValue()) === '300,00' && (await checked('Renda extra')) &&
+        !t.includes('Compra no cartão') && !t.includes('Pelo texto, o formulário passou'), `${await h1Name()} ${t.slice(0, 300)}`);
+    await fillW('mercado 52,30'); await waitText('Será salvo em'); await p.waitForTimeout(700);
+    t = await body();
+    ok('D-138 revisão: "mercado 52,30" em Registrar recebimento passa para Anotar gasto, com a categoria Mercado, e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' && (await checked('Mercado')) &&
+        t.includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.'), await h1Name());
+    ok('QA 04/12: de volta em Anotar gasto, o exemplo do campo é o de gasto', (await field(W).getAttribute('placeholder')) === 'Ex.: mercado 52,30');
+    await fillW('freela 800'); await p.waitForTimeout(500);
+    ok('QA 04/12: em Anotar gasto, "freela 800" continua gasto, como no Telegram', (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Freela' && (await field('Valor em reais').inputValue()) === '800,00');
+    await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
+    await fillW('paguei 52,30 mercado'); await waitText('Será salvo em'); await p.waitForTimeout(700);
+    t = await body();
+    ok('QA 04/12: "paguei 52,30 mercado" em Registrar recebimento passa para Anotar gasto e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await field('Descrição').inputValue()) === 'Mercado' && (await field('Valor em reais').inputValue()) === '52,30' &&
+        t.includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Salvar gasto.'));
+    await fillW('recebi 1500 salário'); await waitText('Data do recebimento'); await p.waitForTimeout(500);
     await fillW('livro 80 cartão'); await waitText('Será salvo em'); await p.waitForTimeout(700);
-    ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão', (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo'));
+    ok('D-135 D: "livro 80 cartão" em Registrar recebimento volta para Anotar gasto, já no cartão, e diz a troca',
+      (await h1Name()) === 'Anotar gasto' && (await checked('Cartão de crédito')) && (await field('Descrição').inputValue()) === 'Livro' && (await body()).includes('Compra no cartão · Cartão Exemplo') &&
+        (await body()).includes('Preenchido. Pelo texto, o formulário passou para Anotar gasto. Confira os campos e toque em Anotar compra.'));
     // Revisão independente da D-135: com o cartão escolhido pela pessoa, um texto sem a palavra cartão não troca a forma de pagamento.
     await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
     await fillW('pão 9');
@@ -1068,9 +1252,9 @@ setInterval(async () => {
   const movFirst = await p.evaluate(() => {
     for (const e of document.querySelectorAll('div')) if (e.scrollTop > 0) e.scrollTop = 0;
     const vis = (e) => e.getBoundingClientRect().width > 0;
-    // A barra de abas na web não tem o papel tablist: o topo das abas (role=tab) marca onde ela começa (fora as abas do seletor de espaço,
-    // "Ver dados de ...", que ficam no cabeçalho azul, D-113b).
-    const bar = [...document.querySelectorAll('[role=tab]')].find((e) => vis(e) && !/^Ver dados d/.test(e.getAttribute('aria-label') || ''));
+    // A barra flutua por cima do conteúdo (D-138): o alto da pílula de vidro ("Navegação principal") marca onde ela começa. Antes, o alto
+    // das abas, 4 px abaixo da borda da barra (as abas do seletor de espaço, "Ver dados de ...", ficam no cabeçalho azul, D-113b).
+    const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(vis);
     const row = [...document.querySelectorAll('[role=button]')].find((e) => vis(e) && /, (Pago|Recebido) · \d{2}\/\d{2}\/\d{4}/.test(e.getAttribute('aria-label') || ''));
     return row && bar ? { row: Math.round(row.getBoundingClientRect().bottom), bar: Math.round(bar.getBoundingClientRect().top), h: window.innerHeight } : null;
   });
@@ -1485,7 +1669,7 @@ setInterval(async () => {
   ok('"Quem vê estes dados?": "Quem vê" e "Quem não vê" (títulos de nível 2), o Pessoal só da pessoa (com gastos fixos, parcelamentos e contas do ano), a equipe e a empresa que não vê nada disso, nem somado',
     JSON.stringify((await headingList()).filter((h) => h.startsWith('2:'))) === JSON.stringify(['2:Quem vê', '2:Quem não vê', '2:Se você excluir a conta']) &&
     (await body()).includes('Única pessoa do app que vê, anota, edita e exclui registros em Pessoal. Vale também para gastos fixos, parcelamentos, contas do ano (como IPVA, IPTU e matrícula), renda de referência, renda comprometida, metas, simulações e o plano de guardar.') &&
-    (await body()).includes('A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa quando a lei exigir ou para resolver um problema que você pediu.') &&
+    (await body()).includes('A equipe do Clarevo não olha os seus dados no dia a dia. Só acessa o mínimo necessário quando você pede ajuda com um problema, quando a lei ou uma ordem judicial exige, para investigar um incidente de segurança ou um uso que ponha outras pessoas em risco, ou para corrigir uma falha técnica que não dá para corrigir de outro jeito.') &&
     (await body()).includes('gastos fixos, parcelamentos, contas do ano, renda, simulações') && (await body()).includes('nem somados aos de outras pessoas') &&
     ((await body()).match(/A empresa que oferece o benefício/g) ?? []).length === 2 && ((await body()).match(/[Nn]ão vê valores/g) ?? []).length === 1, JSON.stringify(await headingList()));
   ok('"Quem vê estes dados?": as outras pessoas do app não veem o Pessoal, a data da última anotação, a revisão nem o plano de guardar', (await body()).includes('Não veem o seu Pessoal, nem a data da sua última anotação, as suas escolhas na revisão dos últimos meses, a sua resposta ao plano de guardar ou as datas em que essa pergunta volta.'));
@@ -1965,7 +2149,7 @@ setInterval(async () => {
 
   // Sair e entrar de novo na demonstração: as listas são lidas de novo e a geração do dia roda outra vez.
   // Nada do que foi tirado volta (Matrícula de 2026, parcelas do Seguro residencial e do Material escolar).
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
   // Ciclo A5: "O que é isso?" ao lado de "Saldo inicial" abre o resumo no lugar; a explicação completa abre por cima e
   // "Voltar para a tarefa" volta para a Conta.
   const saldoHint = p.getByRole('button', { name: 'O que é isso? Saldo inicial', exact: true }).filter({ visible: true }).first();
@@ -2536,7 +2720,7 @@ setInterval(async () => {
   const repoBeforeLinks = await repoSnapshot();
   const writesBeforeLinks = writes.length;
   // Sem Família (D-055) o link vive na tela Família, aberta por Conta (ou pelo "+" do seletor, D-113b).
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
   await btn('Enquanto isso, dividir as contas da casa').click();
   await waitUntil(async () => (await h1Name()) === 'Dividir as contas da casa', 8000);
@@ -2743,7 +2927,7 @@ setInterval(async () => {
   // tela Família (por Conta) explica, sem membros simulados nem botão de anotar
   ok('demonstração (D-133): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+"', (await p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count()) === 1 &&
     (await visibleCount('tab', 'Ver dados de Pessoal')) === 1 && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
   t = await body();
   ok('família sem membros simulados nem botão de anotar', t.includes('Anotar a casa em conjunto') && t.includes('Na demonstração não há Família de exemplo.') && !t.includes('Anotar gasto') && !t.includes('Anotar conta a pagar') && !t.includes('Titular'));
@@ -3533,7 +3717,7 @@ setInterval(async () => {
     ok(`A2 valores ocultos, ${name}: nenhum valor em reais à vista (texto e nomes acessíveis)`, leaks.length === 0, leaks.slice(0, 4).join(' | '));
     ok(`A2 valores ocultos, ${name}: "R$ ••••" na tela e "valor oculto" nos nomes acessíveis`, text.includes('R$ ••••') && (await spokenHidden()) > 0, `${text.includes('R$ ••••')} ${await spokenHidden()}`);
   };
-  const openConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
+  const openConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
   const hideSwitch = () => p.getByRole('switch', { name: 'Ocultar valores ao abrir' }).filter({ visible: true }).first();
 
   await freshDemo();
@@ -3608,7 +3792,7 @@ setInterval(async () => {
     const wlSwitch = () => p.getByRole('switch', { name: 'Pedir biometria ao abrir' }).filter({ visible: true }).first();
     const wlLock = () => p.getByRole('dialog').filter({ hasText: 'Desbloquear o app do Clarevo' });
     const wlLocked = async () => (await wlLock().count()) > 0 && (await p.evaluate(() => document.getElementById('root')?.hasAttribute('inert') === true));
-    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
     // A sessão sai e volta sem entrar de novo (a sessão que o navegador já guardava ao abrir): a sessão e o acesso simulado, achados na árvore do React.
     const wlReopen = () => p.evaluate(async () => {
       const root = document.getElementById('root');
@@ -5663,20 +5847,36 @@ setInterval(async () => {
   const MOV_TAB = 'Movimentos do mês';
   const tabLabel = (name) => (name === 'Movimentos' ? MOV_TAB : name === 'Aprender' ? 'Aprender e dúvidas' : name);
   const tabByName = (name) => p.getByRole('tab', { name: tabLabel(name), exact: true }).filter({ visible: true }).first();
-  // Estado da barra inferior: as cinco abas visíveis (D-093: Investir entre Metas e Aprender), onde terminam e qual está marcada.
+  // Estado da barra inferior: as cinco abas visíveis (D-093: Investir entre Metas e Aprender), onde terminam e qual está marcada, e a pílula
+  // flutuante que as contém (D-138): os afastamentos da borda de baixo e dos lados, a altura, os cantos, o vidro e o tamanho dos rótulos.
   const barState = () => p.evaluate(() => {
     const names = ['Resumo', 'Movimentos do mês', 'Metas', 'Investir', 'Aprender e dúvidas'];
     const tabs = [...document.querySelectorAll('[role=tab]')].filter((e) => names.includes(e.getAttribute('aria-label')) && e.getBoundingClientRect().width > 0);
     const rects = tabs.map((e) => e.getBoundingClientRect());
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((e) => e.getBoundingClientRect().width > 0);
+    const pr = pill ? pill.getBoundingClientRect() : null;
+    const tenth = (x) => Math.round(x * 10) / 10;
+    const labels = tabs.map((e) => [...e.querySelectorAll('div,span')].find((x) => x.childElementCount === 0 && (x.textContent || '').trim()));
     return {
       n: tabs.length,
       selected: tabs.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.getAttribute('aria-label')),
       bottom: rects.length ? Math.round(Math.max(...rects.map((r) => r.bottom))) : 0,
       top: rects.length ? Math.round(Math.min(...rects.map((r) => r.top))) : 0,
       minH: rects.length ? Math.round(Math.min(...rects.map((r) => r.height))) : 0,
+      maxH: rects.length ? Math.round(Math.max(...rects.map((r) => r.height))) : 0,
       out: rects.filter((r) => r.left < -0.5 || r.right > window.innerWidth + 0.5).length,
       // Rótulo cortado (reticências): com cinco abas (D-093), "Movimentos" precisa caber inteiro.
       cut: tabs.filter((e) => [...e.querySelectorAll('*')].some((c) => c.scrollWidth > c.clientWidth + 1)).map((e) => e.textContent),
+      // As abas dentro da pílula, que fica afastada do fim e dos lados da tela.
+      pill: pr ? {
+        top: Math.round(pr.top), h: tenth(pr.height), gapBottom: tenth(window.innerHeight - pr.bottom), gapLeft: tenth(pr.left), gapRight: tenth(window.innerWidth - pr.right),
+        radius: getComputedStyle(pill).borderTopLeftRadius, glass: pill.dataset.barra || null,
+        inside: rects.every((r) => r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && r.top >= pr.top - 0.5 && r.bottom <= pr.bottom + 0.5),
+      } : null,
+      // Tamanho dos rótulos e os que encolheram para caber (o FitTxt da web encolhe com zoom).
+      fonts: labels.map((l) => (l ? getComputedStyle(l).fontSize : null)),
+      shrunk: labels.filter((l) => l && l.style.zoom && l.style.zoom !== '1').map((l) => l.textContent),
+      w: window.innerWidth,
       h: window.innerHeight,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     };
@@ -5687,7 +5887,17 @@ setInterval(async () => {
     for (const [w, h] of SMALL_SCREENS) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450); await fn(w, h); }
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(350);
   };
-  const barOk = (s) => s.n === 5 && s.cut.length === 0 && s.bottom <= s.h + 1 && s.bottom >= s.h - 40 && s.out === 0 && s.minH >= 44 && !s.overflow;
+  // Barra flutuante (D-138): a pílula fica a 12 px do fim da tela e a 12 px dos lados (8 abaixo de 360 px de largura), com 56 px de altura,
+  // os cantos redondos e o vidro; as abas, de 48 px, ficam dentro dela (antes: a barra encostada no fim, com abas de 56 px). Com o celular
+  // deitado (mais largo que alto e menos de 500 px de altura), a 6 px do fim, centrada com até 560 px, com 50 px e abas de 44.
+  const floatOk = (s) => {
+    const f = s.pill; if (!f) return false;
+    const short = s.w > s.h && s.h < 500;
+    const near = (a, b) => Math.abs(a - b) < 0.6;
+    const sides = short ? f.gapLeft >= 11.5 && near(f.gapLeft, f.gapRight) : near(f.gapLeft, s.w < 360 ? 8 : 12) && near(f.gapRight, s.w < 360 ? 8 : 12);
+    return near(f.gapBottom, short ? 6 : 12) && sides && near(f.h, short ? 50 : 56) && s.minH === (short ? 44 : 48) && s.maxH === s.minH && f.inside && f.radius === '999px' && f.glass === 'vidro';
+  };
+  const barOk = (s) => s.n === 5 && s.cut.length === 0 && s.bottom <= s.h + 1 && s.bottom >= s.h - 40 && s.out === 0 && s.minH >= 44 && !s.overflow && floatOk(s);
   const checkBar = (label, selected = null) => atWidths(async (w) => {
     const s = await barState();
     ok(`${label} (${w}px): barra inferior à vista, com as 5 abas${selected ? ` e "${selected}" marcada` : ''}`, barOk(s) && (selected === null || (s.selected.length === 1 && s.selected[0] === tabLabel(selected))), JSON.stringify(s));
@@ -5876,12 +6086,13 @@ setInterval(async () => {
   t = await body();
   ok('nav Contas a pagar: o seletor percorre os meses (setembro, outubro, novembro) e mostra "Previsto para novembro"', t.includes('Pessoal · Novembro de 2026') && t.includes('Previsto para novembro de 2026'));
   await btn('Voltar para outubro de 2026').click(); await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(300);
-  // O primeiro "Já paguei" fica à vista, acima da barra inferior, também em 360 × 640 e 320 × 640 (sem rolar).
+  // O primeiro "Já paguei" fica à vista, acima da barra inferior, também em 360 × 640 e 320 × 640 (sem rolar). A barra é a pílula de vidro
+  // flutuante (D-138): o alto dela, não o das abas, 4 px abaixo.
   const firstPayBox = () => p.evaluate(() => {
     const b = [...document.querySelectorAll('[role=button]')].find((e) => (e.getAttribute('aria-label') || '').startsWith('Já paguei ') && e.getBoundingClientRect().width > 0);
     const r = b ? b.getBoundingClientRect() : null;
-    const tabs = [...document.querySelectorAll('[role=tab]')].filter((e) => e.getBoundingClientRect().width > 0);
-    return { top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), barTop: tabs.length ? Math.round(Math.min(...tabs.map((e) => e.getBoundingClientRect().top))) : null, h: window.innerHeight };
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((e) => e.getBoundingClientRect().width > 0);
+    return { top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), barTop: pill ? Math.round(pill.getBoundingClientRect().top) : null, h: window.innerHeight };
   });
   await atWidths(async (w) => {
     const f = await firstPayBox();
@@ -5966,8 +6177,9 @@ setInterval(async () => {
     const later = box('[role=button]', (x) => x.textContent === 'Responder depois');
     const calc = box('[role=button]', (x) => x.textContent === 'Calcular minha reserva');
     const reserve = box('[role=heading]', (x) => x.textContent === 'Reserva para imprevistos');
-    const tabs = [...document.querySelectorAll('[role=tab]')].filter((x) => x.getBoundingClientRect().width > 0 && ['Resumo', 'Metas'].includes(x.getAttribute('aria-label')));
-    const barTop = tabs.length ? Math.min(...tabs.map((x) => x.getBoundingClientRect().top)) : window.innerHeight;
+    // O alto da pílula de vidro da barra flutuante (D-138).
+    const pill = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((x) => x.getBoundingClientRect().width > 0);
+    const barTop = pill ? pill.getBoundingClientRect().top : window.innerHeight;
     return {
       askHeight: title && later ? Math.round(later.bottom - title.top) : null,
       sameRow: yes && no ? Math.abs(yes.top - no.top) < 2 && no.left > yes.right - 1 : null,
@@ -6033,7 +6245,8 @@ setInterval(async () => {
   const appSearch = [
     ['nota fiscal', 'Escanear nota fiscal', () => urlPath() === '/registro/novo' && new URL(p.url()).searchParams.get('tipo') === 'despesa'],
     ['boleto', 'Contas a pagar', () => urlPath() === '/a-pagar'],
-    ['lembrete', 'Lembretes de vencimento', () => urlPath() === '/conta'],
+    // QA de 04/12/2026 (D-136): sem os apps das lojas, "lembrete" acha o que a web faz (os vencimentos no calendário, em Contas a pagar).
+    ['lembrete', 'Vencimentos no calendário', () => urlPath() === '/a-pagar'],
     ['categoria', 'Pago por categoria', () => urlPath() === '/composicao' && new URL(p.url()).searchParams.get('tipo') === 'pago'],
     ['simular', 'Simular um plano', () => urlPath() === '/simular'],
     ['cartão', 'Cartões', () => urlPath() === '/cartoes'],
@@ -6062,6 +6275,212 @@ setInterval(async () => {
   await learnBox().fill('');
   ok('nav Aprender: a busca não registra nada (nenhuma requisição nem gravação, nada no aparelho)', (await storage()) === navStorageBefore && writes.length === navWritesBefore, `${writes.length - navWritesBefore} gravações`);
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await p.waitForTimeout(500);
+
+  // ==================================================================================================================
+  // Barra flutuante (D-138, pedido de 04/12/2026: "o instagram atualizou a barra de funcionalidades deles de feed. verifica e vamos
+  // aplicar no nosso app"). No celular e na web estreita, a barra de baixo é uma pílula de vidro que flutua por cima do conteúdo. Confere:
+  // a posição e as medidas em 320, 360, 390 e 430 px, numa aba e numa tela de consulta; a aba marcada com o realce em pílula; o toque fora
+  // da pílula indo para o conteúdo; o último item de Movimentos e de telas de consulta longas rolando até ficar inteiro acima da barra; o
+  // vidro e a versão opaca com "reduzir transparência" (`prefers-reduced-transparency`, emulada pelo CDP, porque o `emulateMedia` do
+  // Playwright não a tem); e o contraste dos rótulos (4,5:1) e dos ícones (3:1) medido nos pixels da tela, com o cartão azul, o azul mais
+  // escuro, o preto, o branco e as fotos das metas passando por trás, de vidro e opaca, nos temas claro e escuro.
+  // ==================================================================================================================
+  {
+    const D138_BAR = '[role=tablist][aria-label="Navegação principal"]';
+    const d138Nav = (route, params = {}) => p.evaluate(({ route, params }) => {
+      const root = document.getElementById('root');
+      const key = Object.keys(root).find((x) => x.startsWith('__reactContainer$'));
+      const stack = [root[key].stateNode.current];
+      while (stack.length > 0) {
+        const f = stack.pop();
+        const v = f.memoizedProps?.value;
+        if (v && typeof v === 'object' && typeof v.getRootState === 'function' && typeof v.navigate === 'function') { v.navigate(route, params); return; }
+        if (f.sibling) stack.push(f.sibling);
+        if (f.child) stack.push(f.child);
+      }
+      throw new Error('navegador não encontrado');
+    }, { route, params });
+    // As preferências do navegador emuladas pelo CDP (a sessão `cdp` do roteiro): enquanto valem, ficam por cima das do Playwright, por
+    // isso a lista leva também o tema e o movimento; no fim do bloco, a lista vazia as desfaz e o `emulateMedia` manda as do Playwright de novo.
+    const d138Media = (transparency, scheme) => cdp.send('Emulation.setEmulatedMedia', { media: '', features: [
+      { name: 'prefers-reduced-transparency', value: transparency }, { name: 'prefers-color-scheme', value: scheme },
+      { name: 'prefers-reduced-motion', value: process.env.REDUZIR_MOVIMENTO ? 'reduce' : 'no-preference' }] });
+    const d138Glass = () => p.evaluate((sel) => {
+      const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0);
+      if (!e) return null;
+      const cs = getComputedStyle(e);
+      return { glass: e.dataset.barra || null, bg: cs.backgroundColor, filter: cs.backdropFilter, reduce: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+        dark: matchMedia('(prefers-color-scheme: dark)').matches, still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+    }, D138_BAR);
+    const d138Marked = () => p.evaluate((sel) => {
+      const tabs = [...document.querySelectorAll(`${sel} [role=tab]`)].filter((e) => e.getBoundingClientRect().width > 0);
+      return tabs.map((e) => { const cs = getComputedStyle(e); return [e.getAttribute('aria-selected') === 'true', cs.backgroundColor, cs.borderTopLeftRadius]; });
+    }, D138_BAR);
+
+    // ---- 1. Posição e medidas: numa aba e numa tela de consulta, em 320, 360, 390 e 430 px ----
+    await demoHome();
+    const D138_FONT = { 320: '10px', 360: '11px', 390: '12px', 430: '12px' };
+    for (const [w, h] of [[320, 640], [360, 640], [390, 844], [430, 932]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450);
+      for (const where of ['Resumo', 'Contas a pagar']) {
+        if (where === 'Contas a pagar') { await btn('Ver contas a pagar').click(); await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(500); }
+        const s = await barState();
+        ok(`D-138 barra flutuante, ${where} (${w} × ${h}): a pílula de vidro de 56 px a 12 px do fim e a ${w < 360 ? 8 : 12} px dos lados, com os cantos redondos, as abas de 48 px dentro dela e os rótulos de ${D138_FONT[w]} inteiros, sem encolher`,
+          barOk(s) && s.pill.top === h - 68 && s.fonts.length === 5 && s.fonts.every((f) => f === D138_FONT[w]) && s.shrunk.length === 0 && s.selected.length === 1, JSON.stringify(s));
+        if (where === 'Contas a pagar') { await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(400); }
+      }
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+    const d138Light = await d138Marked();
+    ok('D-138 barra flutuante: só a aba marcada tem o realce, uma pílula azul-clara (brandTint) de cantos redondos; as outras ficam sem fundo',
+      d138Light.length === 5 && d138Light.every(([sel, bg, rad]) => (sel ? bg === 'rgb(234, 240, 255)' && rad === '999px' : bg === 'rgba(0, 0, 0, 0)')) && d138Light.filter(([sel]) => sel).length === 1, JSON.stringify(d138Light));
+
+    // ---- 2. O conteúdo passa por baixo da barra, e só a pílula recebe o toque ----
+    await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(500);
+    const d138Under = await p.evaluate((sel) => {
+      const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? Boolean(e.closest(sel)) : null; };
+      const scrollers = [...document.querySelectorAll('div')].filter((e) => { const cs = getComputedStyle(e); return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.clientHeight > 200 && e.getBoundingClientRect().width > 0; });
+      const main = scrollers.sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
+      return { side: at(4, innerHeight - 40), below: at(innerWidth / 2, innerHeight - 5), inside: at(innerWidth / 2, innerHeight - 40), scrollBottom: main ? Math.round(main.getBoundingClientRect().bottom) : null, h: innerHeight };
+    }, D138_BAR);
+    ok('D-138 barra flutuante: em Movimentos, a lista rola até o fim da tela, por baixo da pílula, e o toque ao lado e abaixo da pílula vai para o conteúdo (só a pílula é da barra)',
+      d138Under.scrollBottom === d138Under.h && d138Under.side === false && d138Under.below === false && d138Under.inside === true, JSON.stringify(d138Under));
+
+    // ---- 3. O último item de cada tela rola até ficar inteiro acima da barra ----
+    const d138Last = () => p.evaluate(async (sel) => {
+      const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const scrollers = [...document.querySelectorAll('div')].filter((e) => { const cs = getComputedStyle(e); return shown(e) && (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 200; });
+      const sc = scrollers.sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
+      const bar = [...document.querySelectorAll(sel)].find(shown);
+      if (!sc || !bar) return null;
+      // Rola até o fim, de novo enquanto a lista virtualizada monta mais linhas.
+      for (let i = 0, last = -1; i < 40 && sc.scrollHeight !== last; i++) { last = sc.scrollHeight; sc.scrollTop = sc.scrollHeight; await new Promise((r) => setTimeout(r, 250)); }
+      sc.scrollTop = sc.scrollHeight; await new Promise((r) => setTimeout(r, 400));
+      const items = [...sc.querySelectorAll('*')].filter((e) => shown(e) && !e.closest('svg') && ((e.childElementCount === 0 && (e.textContent || '').trim()) || e.matches('[role=button],[role=link],[data-card]')));
+      const lastEl = items.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+      const lb = lastEl.getBoundingClientRect().bottom; const top = bar.getBoundingClientRect().top;
+      return { last: (lastEl.getAttribute('aria-label') || lastEl.textContent || '').slice(0, 50), lastBottom: Math.round(lb), barTop: Math.round(top), gap: Math.round(top - lb), atEnd: Math.abs(sc.scrollTop + sc.clientHeight - sc.scrollHeight) < 2 };
+    }, D138_BAR);
+    const D138_LONG = [['aprender/guia/index', {}, 'Como usar o app do Clarevo', 'o guia de Aprender'], ['aprender/guia/[id]', { id: 'cartoes' }, 'Como usar', 'a entrada "Cartões e faturas" do guia'], ['a-pagar/index', {}, 'Ainda a pagar neste mês', 'Contas a pagar']];
+    for (const [w, h] of [[390, 844], [320, 640]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450);
+      await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(500);
+      let r = await d138Last();
+      ok(`D-138 Movimentos (${w} × ${h}): rolando até o fim, o último item fica inteiro acima da barra, com pelo menos 16 px de folga`, r !== null && r.atEnd && r.gap >= 16, JSON.stringify(r));
+      for (const [route, params, wait, name] of D138_LONG) {
+        await d138Nav(route, params); await waitText(wait, 15000); await p.waitForTimeout(700);
+        r = await d138Last();
+        ok(`D-138 ${name}, tela de consulta longa (${w} × ${h}): rolando até o fim, o último item fica inteiro acima da barra, com pelo menos 16 px de folga`, r !== null && r.atEnd && r.gap >= 16, JSON.stringify(r));
+        await tabByName('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
+      }
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+
+    // ---- 4. Vidro e opaca: "reduzir transparência" deixa a barra opaca, ligado antes ou com o app aberto ----
+    let g = await d138Glass();
+    ok('D-138 vidro (tema claro): a pílula translúcida, branca a 86%, com o desfoque do que passa por trás', g !== null && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)' && /blur\(20px\)/.test(g.filter) && !g.reduce, JSON.stringify(g));
+    await d138Media('reduce', 'light'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" ligado com o app aberto: a barra fica opaca (branca) e sem desfoque, na hora', g !== null && g.reduce && g.glass === 'opaca' && g.bg === 'rgb(255, 255, 255)' && g.filter === 'none', JSON.stringify(g));
+    await demoHome();
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" já ligado ao abrir o app: a barra vem opaca', g !== null && g.reduce && g.glass === 'opaca' && g.bg === 'rgb(255, 255, 255)' && g.filter === 'none', JSON.stringify(g));
+    await d138Media('no-preference', 'light'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 "reduzir transparência" desligado: o vidro volta', g !== null && !g.reduce && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)', JSON.stringify(g));
+
+    // ---- 5. Contraste medido nos pixels, com o conteúdo passando por trás da barra ----
+    // Um fundo posto atrás da pílula (por cima do conteúdo da tela); com o rótulo e o ícone de cada aba escondidos, a tela é fotografada e
+    // o pior pixel da caixa de cada rótulo e de cada ícone é comparado com a cor do rótulo (a mesma do ícone).
+    const d138PhotoDir = path.join(DIST, 'assets', 'assets', 'metas');
+    const d138Photos = fs.existsSync(d138PhotoDir) ? fs.readdirSync(d138PhotoDir).filter((f) => /\.(jpe?g|png|webp)$/.test(f)).sort() : [];
+    const D138_BACKDROPS = [['o cartão azul (#2457F5)', 'background:#2457F5'], ['o azul escuro (#1E4BD8)', 'background:#1E4BD8'], ['preto', 'background:#000'], ['branco', 'background:#fff'],
+      ...d138Photos.map((f) => [`a foto ${f.split('.')[0]}`, `background:url(/assets/assets/metas/${f}) center/cover`])];
+    const d138Contrast = async (css) => {
+      const boxes = await p.evaluate(({ sel, css }) => {
+        const bar = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0);
+        const wrap = bar.parentElement;
+        document.getElementById('__d138fundo')?.remove();
+        const d = document.createElement('div'); d.id = '__d138fundo'; d.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:140px;${css}`;
+        wrap.parentElement.insertBefore(d, wrap);
+        const out = [];
+        for (const t of bar.querySelectorAll('[role=tab]')) {
+          const label = [...t.querySelectorAll('div,span')].find((x) => x.childElementCount === 0 && (x.textContent || '').trim());
+          const svg = t.querySelector('svg');
+          const lr = label.getBoundingClientRect(); const ir = svg.getBoundingClientRect();
+          out.push({ name: t.getAttribute('aria-label'), color: getComputedStyle(label).color, label: [lr.left, lr.top, lr.width, lr.height], icon: [ir.left, ir.top, ir.width, ir.height] });
+          label.dataset.d138 = `${label.style.getPropertyValue('color')}|${label.style.getPropertyPriority('color')}`;
+          label.style.setProperty('color', 'transparent', 'important'); svg.style.visibility = 'hidden';
+        }
+        const r = bar.getBoundingClientRect();
+        return { out, clip: { x: r.left, y: r.top, width: r.width, height: r.height } };
+      }, { sel: D138_BAR, css });
+      await p.waitForTimeout(250);
+      const png = await p.screenshot({ clip: boxes.clip });
+      const res = await p.evaluate(async ({ b64, boxes }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; const cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+        const data = cx.getImageData(0, 0, cv.width, cv.height).data; const k = cv.width / boxes.clip.width;
+        const ch = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = (r, g, b) => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+        const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const worst = (rect, fg) => {
+          let m = 99;
+          const x0 = Math.max(0, Math.floor((rect[0] - boxes.clip.x) * k)), y0 = Math.max(0, Math.floor((rect[1] - boxes.clip.y) * k));
+          const x1 = Math.min(cv.width, Math.ceil((rect[0] + rect[2] - boxes.clip.x) * k)), y1 = Math.min(cv.height, Math.ceil((rect[1] + rect[3] - boxes.clip.y) * k));
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * cv.width + x) * 4; m = Math.min(m, ratio(fg, lum(data[i], data[i + 1], data[i + 2]))); }
+          return Math.round(m * 100) / 100;
+        };
+        return boxes.out.map((t) => { const c = t.color.match(/\d+/g).map(Number); const fg = lum(c[0], c[1], c[2]); return { name: t.name, color: t.color, label: worst(t.label, fg), icon: worst(t.icon, fg) }; });
+      }, { b64: png.toString('base64'), boxes });
+      await p.evaluate(() => {
+        for (const x of document.querySelectorAll('[data-d138]')) { const [v, pr] = x.dataset.d138.split('|'); x.style.removeProperty('color'); if (v) x.style.setProperty('color', v, pr); delete x.dataset.d138; }
+        for (const s of document.querySelectorAll('[role=tab] svg')) s.style.visibility = '';
+        document.getElementById('__d138fundo')?.remove();
+      });
+      return res;
+    };
+    const d138ContrastAll = async (scheme) => {
+      const all = []; const colors = new Set();
+      for (const [mode, reduce] of [['vidro', 'no-preference'], ['opaca', 'reduce']]) {
+        await d138Media(reduce, scheme); await p.waitForTimeout(400);
+        for (const [bg, css] of D138_BACKDROPS) {
+          const res = await d138Contrast(css);
+          colors.add(res.map((x) => x.color).join(','));
+          for (const x of res) all.push({ mode, bg, ...x });
+        }
+      }
+      await d138Media('no-preference', scheme); await p.waitForTimeout(400);
+      const min = (pred, key) => { const xs = all.filter(pred); return xs.length ? Math.min(...xs.map((x) => x[key])) : null; };
+      return {
+        n: all.length, colors: colors.size, label: min(() => true, 'label'), icon: min(() => true, 'icon'),
+        blue: min((x) => x.mode === 'vidro' && x.bg.startsWith('o cartão azul'), 'label'), photos: min((x) => x.mode === 'vidro' && x.bg.startsWith('a foto'), 'label'),
+        solid: min((x) => x.mode === 'opaca', 'label'), bad: all.filter((x) => x.label < 4.5 || x.icon < 3).slice(0, 4),
+      };
+    };
+    let c = await d138ContrastAll('light');
+    ok(`D-138 contraste (tema claro), medido nos pixels: os rótulos com 4,5:1 ou mais e os ícones com 3:1 ou mais, com o cartão azul, o azul escuro, o preto, o branco e as ${d138Photos.length} fotos das metas por trás, de vidro e opaca`,
+      d138Photos.length >= 10 && c.n === D138_BACKDROPS.length * 2 * 5 && c.colors === 1 && c.label >= 4.5 && c.icon >= 3, JSON.stringify(c));
+
+    // Tema escuro: o tema é lido ao abrir a página.
+    await d138Media('no-preference', 'dark'); await demoHome();
+    g = await d138Glass();
+    ok('D-138 vidro (tema escuro): a pílula translúcida, azul-marinho da superfície a 90%, com o desfoque', g !== null && g.glass === 'vidro' && g.bg === 'rgba(29, 43, 84, 0.9)' && /blur\(20px\)/.test(g.filter), JSON.stringify(g));
+    const d138Dark = await d138Marked();
+    ok('D-138 tema escuro: a aba marcada com o realce em pílula (#283B70), as outras sem fundo', d138Dark.length === 5 && d138Dark.every(([sel, bg, rad]) => (sel ? bg === 'rgb(40, 59, 112)' && rad === '999px' : bg === 'rgba(0, 0, 0, 0)')), JSON.stringify(d138Dark));
+    await d138Media('reduce', 'dark'); await p.waitForTimeout(400);
+    g = await d138Glass();
+    ok('D-138 tema escuro com "reduzir transparência": a barra opaca, na cor da superfície', g !== null && g.glass === 'opaca' && g.bg === 'rgb(29, 43, 84)' && g.filter === 'none', JSON.stringify(g));
+    c = await d138ContrastAll('dark');
+    ok(`D-138 contraste (tema escuro), medido nos pixels: os rótulos com 4,5:1 ou mais e os ícones com 3:1 ou mais, com o cartão azul, o azul escuro, o preto, o branco e as ${d138Photos.length} fotos das metas por trás, de vidro e opaca`,
+      d138Photos.length >= 10 && c.n === D138_BACKDROPS.length * 2 * 5 && c.colors === 1 && c.label >= 4.5 && c.icon >= 3, JSON.stringify(c));
+    // De volta às preferências do Playwright: a lista vazia desfaz as do CDP, e o `emulateMedia` manda a lista do Playwright inteira de novo.
+    await cdp.send('Emulation.setEmulatedMedia', { media: '', features: [] }); await p.emulateMedia({ colorScheme: null }); await demoHome();
+    g = await d138Glass();
+    ok('D-138: de volta às preferências do roteiro (navegador claro, sem "reduzir transparência", o movimento como estava), a barra é de vidro de novo',
+      g !== null && g.glass === 'vidro' && g.bg === 'rgba(255, 255, 255, 0.86)' && !g.reduce && !g.dark && g.still === Boolean(process.env.REDUZIR_MOVIMENTO), JSON.stringify(g));
+  }
 
   // ==================================================================================================================
   // Ciclo F1 · Plano para quitar dívidas (D-040, docs/08 §5 item 10). Calculadora educativa em /calcular/plano-dividas: nada é
@@ -7511,7 +7930,7 @@ setInterval(async () => {
   };
   const g1OpenConta = async () => {
     await goResumo();
-    await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
   };
   const g1Rows = async () => ((await sectionRows('Bancos e carteira')) ?? []).filter((x) => / Abrir para editar\.$/.test(x));
   const g1Row = (name) => p.getByRole('button', { name: new RegExp(`^${name}, .*Abrir para editar\\.$`) }).filter({ visible: true }).first();
@@ -8931,6 +9350,14 @@ setInterval(async () => {
   await newAcct('Ivo Teste', 'ivo@exemplo.com');
   await tabByName('Movimentos').click(); await waitText('Organizar'); await p.waitForTimeout(400);
   ok('I1 conta nova: Movimentos sem registros de exemplo e com a linha "Importar extrato ou fatura"', (await visibleCount('button', SC.importar)) === 1 && (await body()).includes('Nenhum registro em outubro de 2026'));
+  // QA de 04/12/2026: Cartões sem nenhum cartão dizia a mesma frase duas vezes (a explicação do topo e a do cartão vazio). Agora, a do topo
+  // com "Cadastrar cartão" e o cartão vazio só com o título.
+  await p.getByRole('button', { name: /^Cartões, / }).filter({ visible: true }).first().click(); await waitCardsList(); await p.waitForTimeout(500);
+  t1 = await body();
+  ok('I1 conta nova, Cartões sem cartão: a explicação uma vez só, no topo, com "Cadastrar cartão", e o cartão vazio só com "Nenhum cartão cadastrado"',
+    (await h1Name()) === 'Cartões' && t1.split('para anotar as compras na fatura').length === 2 && t1.includes('Cadastre seus cartões para anotar as compras na fatura. Elas só contam em Pago quando você paga a fatura.') &&
+      !t1.includes('Cadastre um cartão para anotar') && t1.includes('Nenhum cartão cadastrado') && (await visibleCount('button', 'Cadastrar cartão')) === 1, t1.slice(0, 600));
+  await btn('Voltar').click(); await waitText('Organizar'); await p.waitForTimeout(400);
   await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await i1Pick(i1Ofx); await waitText('Arquivo lido: extrato.ofx', 12000);
   await radio('Cartão de crédito').click(); await p.waitForTimeout(300);
   t1 = await i1Keep();
@@ -9047,8 +9474,10 @@ setInterval(async () => {
   await p.waitForURL((u) => u.pathname === '/conta/telegram', { timeout: 12000 }).catch(() => {}); await p.waitForTimeout(800);
   ok('primeiro passo (D-125): "Anotar pelo Telegram" cria a conta e abre a tela do Telegram (/conta/telegram), que na demonstração explica', j1Path() === '/conta/telegram' && (await body()).includes('Telegram'), p.url());
   await shot('03c_primeiro_passo_telegram');
-  await btn('Voltar').click(); await waitText('Diferença do mês'); await waitText('Primeiros passos');
-  ok('primeiro passo (D-125): do Telegram, "Voltar" leva ao Resumo da conta nova', j1Path() === '/');
+  // QA de 04/12/2026 (D-138): o voltar do navegador também leva ao Resumo (antes, a tela do primeiro passo tomava o lugar da entrada do
+  // histórico, sem o Resumo embaixo, e o voltar do navegador saía do app). O "Voltar" do cabeçalho fica conferido na importação, acima.
+  await p.goBack(); await waitText('Diferença do mês'); await waitText('Primeiros passos'); await p.waitForTimeout(400);
+  ok('primeiro passo (D-125, QA 04/12): do Telegram, o voltar do navegador leva ao Resumo da conta nova, sem sair do app', j1Path() === '/' && (await headingShown('Primeiros passos')), p.url());
   // Revisão de 26/11/2026: numa conta sem cartão, o Orçamento mostra a regra dos gastos e contas pagas, que vale sem cartão, e não a das
   // compras no cartão.
   await j1Tab('Movimentos do mês').click(); await waitText('Registrar recebimento');
@@ -9148,17 +9577,18 @@ setInterval(async () => {
   await j1Keep();
   await j1Widths(async (w) => { await layoutChecks(`tutorial aprender com o guia ${w}px`); await shot(w === 390 ? '320_aprender_como_usar' : '320_aprender_como_usar_320px'); });
 
-  // ---- 7. A lista do guia: cinco grupos, quarenta e duas entradas ("Espaço Negócio", D-113, "Assinatura e teste grátis", D-083, 28 do D-049, "Seu mês em 30 segundos", D-052, "Evolução", D-057, "Análises", D-059, "Família", D-055, "Painel da empresa" e "Benefício pela empresa", D-056, "Excluir minha conta", D-058, "Ler comprovante, holerite ou nota de serviço" e "Ler boleto", D-078 e D-079, e "Anotar pelo Telegram", D-081) ----
+  // ---- 7. A lista do guia: cinco grupos, quarenta e três entradas ("Pôr o Clarevo na tela inicial", D-136; sem os apps das lojas, "Vencimentos no calendário" em Contas e cartões, D-138; "Espaço Negócio", D-113, "Assinatura e teste grátis", D-083, 28 do D-049, "Seu mês em 30 segundos", D-052, "Evolução", D-057, "Análises", D-059, "Família", D-055, "Painel da empresa" e "Benefício pela empresa", D-056, "Excluir minha conta", D-058, "Ler comprovante, holerite ou nota de serviço" e "Ler boleto", D-078 e D-079, e "Anotar pelo Telegram", D-081) ----
   await p.getByRole('button', { name: 'Como usar o app do Clarevo. Onde fica cada função e como usar, passo a passo.', exact: true }).filter({ visible: true }).first().click(); await waitText('Ver o tour do app');
   const j1Groups = () => p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((h) => h.getBoundingClientRect().width > 0).map((h) => ({
     title: h.textContent, rows: [...h.parentElement.parentElement.querySelectorAll('[role=button]')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.getAttribute('aria-label') || b.textContent) })));
   const j1G = await j1Groups();
   ok('Tutorial guia: /aprender/guia com o título "Como usar o app do Clarevo", a barra inferior (Aprender marcada) e o botão "Ver o tour do app"', j1Path() === '/aprender/guia' && (await h1Name()) === 'Como usar o app do Clarevo' &&
     (await p.getByRole('tab', { name: 'Aprender e dúvidas', selected: true }).filter({ visible: true }).count()) === 1 && (await visibleCount('button', 'Ver o tour do app')) === 1);
-  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 8, 9, 2 e 13 entradas (Conta e privacidade ganhou "Pôr o Clarevo na tela inicial", D-136, "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
-    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 8, 9, 2, 13]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
+  ok('Tutorial guia: cinco grupos nesta ordem (Dia a dia, Contas e cartões, Planejar, Aprender e ajuda, Conta e privacidade), com 11, 9, 9, 2 e 12 entradas (só na web, sem os apps das lojas, a entrada dos lembretes é "Vencimentos no calendário", em Contas e cartões, logo depois de Contas a pagar, e sai de Conta e privacidade, QA de 04/12/2026, D-138; Conta e privacidade ganhou "Pôr o Clarevo na tela inicial", D-136, "Espaço Negócio", D-113, e "Nível da conta", Planejar ganhou "Investimentos", Dia a dia ganhou "Seu mês em 30 segundos", "Evolução", "Análises" e "Ler comprovante, holerite ou nota de serviço", Contas e cartões ganhou "Ler boleto" e Conta e privacidade ganhou "Família", "Painel da empresa", "Benefício pela empresa", "Anotar pelo Telegram" e "Assinatura e teste grátis")', JSON.stringify(j1G.map((g) => g.title)) === JSON.stringify(['Dia a dia', 'Contas e cartões', 'Planejar', 'Aprender e ajuda', 'Conta e privacidade']) &&
+    JSON.stringify(j1G.map((g) => g.rows.length)) === JSON.stringify([11, 9, 9, 2, 12]), JSON.stringify(j1G.map((g) => [g.title, g.rows.length])));
   const j1Rows = j1G.flatMap((g) => g.rows);
-  ok('Tutorial guia: cada linha tem o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar)', j1Rows.length === 43 &&
+  ok('Tutorial guia: as 43 linhas têm o nome acessível "{título}. {para que serve}" (as funções novas: Buscar, Exportar e Importar), e Contas e cartões tem "Vencimentos no calendário" logo depois de "Contas a pagar e Já paguei"', j1Rows.length === 43 &&
+    JSON.stringify(j1G[1].rows.slice(0, 2).map((r) => r.split('. ')[0])) === JSON.stringify(['Contas a pagar e Já paguei', 'Vencimentos no calendário']) &&
     j1Rows.includes('Buscar em Movimentos. Acha um gasto ou recebimento em todos os meses e mostra quanto deu no período.') &&
     j1Rows.includes('Exportar meus dados. Leva seus gastos e recebimentos para uma planilha (CSV) ou para um resumo em PDF, montado neste aparelho.') &&
     j1Rows.some((r) => r.startsWith('Importar extrato ou fatura. Traz gastos, recebimentos e compras no cartão de um arquivo do banco')) &&
@@ -9345,7 +9775,7 @@ setInterval(async () => {
   await j1Help('Renda comprometida', 'Renda comprometida e limite pessoal', 'Toque em "Informar renda de referência"');
   await btn('Voltar').click(); await waitText('Diferença do mês');
   // Bancos e carteira: Conta › Adicionar banco ou carteira
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await j1Keep(); await scrollTo('Lembretes'); await shot('329_conta_privacidade');
   await btn('Adicionar banco ou carteira').click(); await waitText('Por exemplo: Carteira ou o nome do banco.');
   await j1Help('Bancos e carteira', 'Bancos e carteira', 'Toque no círculo com as suas iniciais', '327_ajuda_contas_de_origem');
@@ -10263,7 +10693,7 @@ setInterval(async () => {
 
   // ---- 12. Conta › "Widget na tela inicial": só no app para celular. Na web, o card sai de Conta (auditoria visual de 18/11/2026: ele
   // aparecia só para dizer que é do celular); D-110: o interruptor "Mostrar valores no widget" vale só no celular. ----
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
   await scrollTo('Privacidade neste aparelho');
   t = await k1Keep();
   const k1StoreW0 = await k1Store();
@@ -10912,7 +11342,7 @@ setInterval(async () => {
     for (let i = 0; i < 5 && (await tab().count()) === 0; i++) { await btn('Voltar').click(); await p.waitForTimeout(400); }
     await tab().first().click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
   };
-  const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
+  const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
   const famSignOut = async () => { await famConta(); await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira'); };
   const famTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const famGoFamilia = async () => { await famConta(); await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(500); };
@@ -13038,7 +13468,11 @@ setInterval(async () => {
   ok('Excluir: título, introdução (perde o acesso na hora, não é possível desfazer, e-mail livre, conta nova vazia) e as duas listas', (await famH1()) === 'Excluir minha conta' &&
     t.includes('Ao excluir, você perde o acesso na hora e não é possível desfazer. O seu e-mail fica livre para uma conta nova, que começa vazia.') && t.includes('O que é apagado') && t.includes('O que continua') &&
     t.includes('Os dados são apagados de verdade, não ficam só escondidos.') && t.includes('Se você usa o Clarevo como benefício da empresa, o benefício termina na hora.') && t.includes('A empresa vê só que a licença terminou.') &&
-    t.includes('Nada da sua conta fica guardado para uso depois. Só as cópias de segurança do banco de dados podem manter os dados apagados por um tempo, até serem descartadas.'), t.slice(0, 900));
+    // O que continua (D-138): cada item com o prazo, o mesmo da página de exclusão de conta.
+    t.includes('Depois da exclusão, continua guardado só o que está nesta parte, cada item pelo seu prazo. Fora isso, o Clarevo não guarda nada por garantia.') &&
+    t.includes('A lei manda guardar cada registro por 6 meses, e depois ele é apagado automaticamente, salvo se uma autoridade pedir que ele seja guardado por mais tempo.') && t.includes('A lista de contas excluídas, só com o identificador da conta e a hora da exclusão, por 30 dias.') &&
+    t.includes('As cópias de segurança do banco de dados, uma por dia, guardadas por 7 dias.') && t.includes('Os dados de pagamento guardados pelo Asaas e o documento fiscal de cada pagamento, pelo prazo da lei.') &&
+    !t.includes('Nada da sua conta fica guardado para uso depois.'), t.slice(0, 1600));
   ok('Excluir sem Família: diz que não está em nenhuma Família e explica o que acontece em cada papel', t.includes('Você não está em nenhuma Família.') && t.includes('Quem anota ou só vê sai da Família, e o que anotou fica lá com o nome "Pessoa que saiu".') &&
     t.includes('Quem é titular e tem outras pessoas na Família precisa passar a titularidade antes. Se a Família tem só a pessoa titular, a Família é apagada junto.'), t.slice(900, 1800));
   ok('Excluir: oferece "Exportar meus dados antes" e pede a palavra EXCLUIR; o botão final está desligado e não há alerta de erro', t.includes('Depois de excluir, não há como recuperar.') && (await visibleCount('button', 'Exportar meus dados antes')) === 1 &&
@@ -15610,6 +16044,10 @@ setInterval(async () => {
       ok('Assinatura, ordem nova (jornada de compra de 27/11/2026): o período, o resumo do contrato aberto (com "Na página de pagamento, você informa nome, CPF, e-mail e os dados do cartão." e os Termos), o botão de cada plano dentro do cartão dele, o Pix como segunda opção e "O que a assinatura libera" depois dos botões',
         crescente(o390) && o390.dentro, JSON.stringify(o390));
       ok('Assinatura, ordem nova: no celular (390 px), o primeiro botão de assinar fica bem mais perto do alto (antes, a 1.852 px)', o390.individual !== null && o390.individual < 1450, JSON.stringify(o390));
+      // QA de 04/12/2026 (D-136): sem os apps das lojas, "O que a assinatura libera" não promete lembretes, que a web não tem; os vencimentos
+      // vão para o calendário (Adicionar ao calendário).
+      ok('Assinatura, "O que a assinatura libera" (D-136, só a web): "Cartões, a fatura de cada mês e os vencimentos no calendário", sem "Lembretes"',
+        t.includes('Cartões, a fatura de cada mês e os vencimentos no calendário') && !/Lembretes, cartões|\blembretes?\b/i.test(t.slice(t.indexOf('O que a assinatura libera'))), t.slice(t.indexOf('O que a assinatura libera'), t.indexOf('O que a assinatura libera') + 400));
       await cp.setViewportSize({ width: 1280, height: 900 }); await cp.waitForTimeout(500);
       const o1280 = await cpOrdem();
       ok('Assinatura, ordem nova, no computador (1280 px): os dois planos lado a lado, cada um com o seu botão na mesma altura, e a mesma ordem',
@@ -15868,6 +16306,209 @@ setInterval(async () => {
         fora.length === 0 && cpWrites.length === 0 && cpErrors.length === 0, JSON.stringify({ fora: fora.slice(0, 3), cpWrites: cpWrites.slice(0, 3), cpErrors: cpErrors.slice(0, 3) }));
     } finally {
       await cpCtx.close();
+    }
+  }
+
+  // ==================================================================================================================
+  // A Versão 2 dos termos e da política em duas fases (A10, D-138) e a trava da compra sem o endereço do site (A7), em contextos à parte.
+  // Com as marcas do roteiro `__clarevoTesteAceite` (o endereço do site) e `__clarevoTesteFase` (apps/app/src/lib/capture.ts), a
+  // demonstração faz de conta que as duas datas da Versão 2 estão marcadas em volta do dia dela. Na fase do aviso: no Resumo, "Os termos de
+  // uso e a política de privacidade mudam em <data>." com o resumo e os links dos textos novos, sem travar nada. Na da vigência: nada antes
+  // de o banco dizer 2 (o roteiro muda o `current` do repositório em memória, como a migração 0057); depois, o aceite da Versão 2 por cima
+  // do app, com os links (abrem o endereço do site; o roteiro só anota), "Aceitar e continuar" e "Sair da conta". Sem as marcas, a
+  // demonstração nunca mostra o aviso nem o aceite. Com `__clarevoTesteCompra = 'sem-site'`, a tela Assinatura com `?assinar=teste` fica
+  // como num app publicado sem EXPO_PUBLIC_SITE_URL: nenhum botão de assinar ou pagar e a frase calma no lugar. A demonstração nunca pede o
+  // registro de acesso (A5). Nada vai à rede.
+  // ==================================================================================================================
+  {
+    const SITE = 'https://clarevo.app.br';
+    const V2 = 'Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.';
+    // O dia da demonstração (07/10/2026) mais 30 dias: a vigência de mentira da fase do aviso.
+    const AVISO_V2 = 'Os termos de uso e a política de privacidade mudam em 06/11/2026. Assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.';
+    const SEM_SITE = 'A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde.';
+    const lcNovo = async (marcas) => {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      await ctx.addInitScript((m) => {
+        Object.assign(window, m);
+        window.__abertas = [];
+        window.open = (u) => { window.__abertas.push(String(u)); return null; };
+        // Só para o roteiro: o repositório da demonstração (em memória) e o QueryClient, para ler o aceite guardado e as chamadas do registro
+        // de acesso e para simular uma conta antiga no teste que conta do início da cobrança (A11).
+        const find = () => {
+          const root = document.getElementById('root');
+          const key = root && Object.keys(root).find((k) => k.startsWith('__reactContainer$'));
+          const stack = key ? [root[key].stateNode.current] : [];
+          let session = null;
+          let client = null;
+          while (stack.length > 0 && !(session && client)) {
+            const f = stack.pop();
+            const props = f.memoizedProps;
+            if (props && typeof props === 'object') {
+              const v = props.value;
+              if (!session && v && typeof v === 'object' && 'repo' in v && 'auth' in v && 'user' in v) session = v;
+              if (!client && props.client && typeof props.client.invalidateQueries === 'function') client = props.client;
+            }
+            if (f.sibling) stack.push(f.sibling);
+            if (f.child) stack.push(f.child);
+          }
+          return { session, client };
+        };
+        window.__lc = {
+          aceite: async () => { const r = await find().session.auth.demoRepo; return (await r.getLegalAcceptance()).version; },
+          acessos: async () => (await find().session.auth.demoRepo).accessLogCalls,
+          // O banco passa a dizer que a Versão 2 vale para quem já tem conta (o que a migração 0057 faz no dia da vigência).
+          vigente: async () => {
+            const { session, client } = find();
+            (await session.auth.demoRepo).opts.legalCurrent = 2;
+            await client.invalidateQueries();
+          },
+          // O teste grátis da demonstração passa a contar do início da cobrança (o dia da demonstração), como o de uma conta antiga.
+          contaAntiga: async () => {
+            const { session, client } = find();
+            const repo = await session.auth.demoRepo;
+            const a = await repo.getMyAccess();
+            const inicio = new Date(Date.parse(a.until) - 14 * 86400000).toISOString();
+            repo.getMyAccess = async () => ({ ...a, billingFrom: inicio });
+            await client.invalidateQueries();
+          },
+        };
+      }, marcas);
+      const fora = [];
+      await ctx.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (u.hostname === 'localhost' || u.protocol === 'data:' || u.protocol === 'blob:') return r.continue();
+        fora.push(r.request().url());
+        return r.abort();
+      });
+      const pg = await ctx.newPage();
+      const erros = [];
+      pg.on('pageerror', (e) => erros.push(e.message));
+      const gravacoes = [];
+      pg.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && gravacoes.push(`${r.method()} ${r.url()}`));
+      return { ctx, pg, fora, erros, gravacoes };
+    };
+    const lcWait = (pg, t, timeout = 15000) => pg.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
+    const lcBody = async (pg) => (await pg.locator('body').innerText()).replace(/ /g, ' ');
+    const lcCount = (pg, role, name) => pg.getByRole(role, { name, exact: typeof name === 'string' }).filter({ visible: true }).count();
+    const lcOpen = async (pg, endereco, espera) => {
+      await pg.goto(`http://localhost:${PORT}${endereco}`);
+      await lcWait(pg, 'Cuidar da vida financeira');
+      await pg.getByRole('button', { name: 'Ver a demonstração', exact: true }).filter({ visible: true }).first().click();
+      await lcWait(pg, espera);
+      await pg.waitForTimeout(700);
+    };
+    const lcNada = (c) => JSON.stringify({ fora: c.fora.slice(0, 3), gravacoes: c.gravacoes.slice(0, 3), erros: c.erros.slice(0, 3) });
+
+    // 1. Fase do aviso: no Resumo, o aviso com a data, o resumo e os links dos textos novos; nada trava, e o aceite continua a Versão 1.
+    let c = await lcNovo({ __clarevoTesteAceite: SITE, __clarevoTesteFase: 'aviso' });
+    try {
+      await lcOpen(c.pg, '/', 'Os termos de uso e a política de privacidade mudam em');
+      const t = await lcBody(c.pg);
+      ok('Aviso da Versão 2 (A10, D-138): na fase do aviso, quem tem a Versão 1 vê no Resumo "Os termos de uso e a política de privacidade mudam em 06/11/2026. Assinatura na web por cartão ou Pix, desistência em 7 dias pelo app, registro de acesso por 6 meses e novos prazos de resposta.", com "Ler os termos de uso", "Ler a política de privacidade" e "Ver o que muda", sem nada por cima do app',
+        t.includes(AVISO_V2) && !t.includes(V2) && (await c.pg.getByRole('dialog').filter({ visible: true }).count()) === 0 &&
+          (await lcCount(c.pg, 'button', 'Ler os termos de uso')) === 1 && (await lcCount(c.pg, 'button', 'Ler a política de privacidade')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Ver o que muda')) === 1 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 900));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/629_resumo_aviso_versao_2.png`, fullPage: true });
+      for (const nome of ['Ler os termos de uso', 'Ler a política de privacidade', 'Ver o que muda']) {
+        await c.pg.getByRole('button', { name: nome, exact: true }).filter({ visible: true }).first().click(); await c.pg.waitForTimeout(300);
+      }
+      const abertas = await c.pg.evaluate(() => window.__abertas);
+      ok('Aviso da Versão 2 (A10): os links abrem os termos, a política e a página de versões do site (o roteiro só anota o endereço)',
+        JSON.stringify(abertas) === JSON.stringify([`${SITE}/termos.html`, `${SITE}/privacidade.html`, `${SITE}/versoes.html`]), JSON.stringify(abertas));
+      ok('Aviso da Versão 2 (A10) e registro de acesso (A5): o aceite continua a Versão 1, nenhuma chamada do registro de acesso, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.aceite())) === 1 && (await c.pg.evaluate(() => window.__lc.acessos())) === 0 &&
+          c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 2. Fase da vigência: nada enquanto o banco diz 1; com o banco dizendo 2, o aceite da Versão 2 por cima do app, com os dois textos, o
+    // que mudou e as duas saídas.
+    c = await lcNovo({ __clarevoTesteAceite: SITE, __clarevoTesteFase: 'vigente' });
+    try {
+      await lcOpen(c.pg, '/', 'Resumo');
+      await c.pg.waitForTimeout(1200);
+      let t = await lcBody(c.pg);
+      const dialogo = c.pg.getByRole('dialog', { name: 'Termos de uso e política de privacidade' }).filter({ visible: true });
+      ok('Aceite da Versão 2 (A10, D-138): no dia da vigência, enquanto o banco ainda diz que a vigente é a 1 (sem a migração 0057), nada aparece: nem o aceite nem o aviso',
+        !t.includes(V2) && !t.includes('mudam em') && (await dialogo.count()) === 0 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 600));
+      await c.pg.evaluate(() => window.__lc.vigente());
+      await lcWait(c.pg, V2);
+      await c.pg.waitForTimeout(500);
+      t = await lcBody(c.pg);
+      ok('Aceite da Versão 2 (A10, D-138): com o banco dizendo 2, quem aceitou a Versão 1 vê, por cima do app, "Os termos de uso e a política de privacidade foram atualizados para a Versão 2. Para continuar usando o Clarevo, leia os dois textos e confirme que concorda.", os links dos dois textos e do que mudou, "Aceitar e continuar" e "Sair da conta"',
+        (await dialogo.count()) === 1 && t.includes(V2) && !t.includes('18 anos ou mais') &&
+          (await lcCount(c.pg, 'button', 'Ler os termos de uso')) === 1 && (await lcCount(c.pg, 'button', 'Ler a política de privacidade')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Ver o que mudou')) === 1 && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 1 &&
+          (await lcCount(c.pg, 'button', 'Sair da conta')) === 1 && t.includes('Se não concordar, você pode exportar os seus dados e excluir a conta.') &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 900));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/626_aceite_versao_2.png`, fullPage: true });
+      for (const nome of ['Ler os termos de uso', 'Ler a política de privacidade', 'Ver o que mudou']) {
+        await c.pg.getByRole('button', { name: nome, exact: true }).filter({ visible: true }).first().click(); await c.pg.waitForTimeout(300);
+      }
+      const abertas = await c.pg.evaluate(() => window.__abertas);
+      ok('Aceite da Versão 2 (A10): os links abrem os termos, a política e a página de versões do site (o roteiro só anota o endereço)',
+        JSON.stringify(abertas) === JSON.stringify([`${SITE}/termos.html`, `${SITE}/privacidade.html`, `${SITE}/versoes.html`]), JSON.stringify(abertas));
+      await c.pg.getByRole('button', { name: 'Aceitar e continuar', exact: true }).filter({ visible: true }).first().click();
+      for (const end = Date.now() + 5000; Date.now() < end && (await lcBody(c.pg)).includes(V2);) await c.pg.waitForTimeout(100);
+      t = await lcBody(c.pg);
+      ok('Aceite da Versão 2 (A10): "Aceitar e continuar" guarda a Versão 2 e o aviso sai da frente',
+        !t.includes(V2) && (await dialogo.count()) === 0 && (await c.pg.evaluate(() => window.__lc.aceite())) === 2, t.slice(0, 600));
+      // O aviso do início da cobrança (A11) no Resumo, para a conta antiga no teste que conta do início: calmo, com "Entendi".
+      await c.pg.evaluate(() => window.__lc.contaAntiga());
+      await lcWait(c.pg, 'o Clarevo é pago. Como você já usava'); await c.pg.waitForTimeout(500);
+      t = await lcBody(c.pg);
+      const aviso = /Desde (\d{2}\/\d{2}\/\d{4}), o Clarevo é pago\. Como você já usava, ganhou 14 dias grátis a contar dessa data: o seu teste grátis termina em (\d{2}\/\d{2}\/\d{4})\. Depois, sem assinatura, a conta fica só para ver e exportar, com os seus dados guardados\. Nada é cobrado sem você assinar\./.exec(t);
+      const entendi = c.pg.getByRole('button', { name: 'Entendi, ocultar este aviso', exact: true }).filter({ visible: true });
+      ok('Início da cobrança (A11, D-138): no Resumo, para quem já tinha conta, "Desde <dia>, o Clarevo é pago. Como você já usava, ganhou 14 dias grátis a contar dessa data: o seu teste grátis termina em <dia>. ..." com "Ver a assinatura" e "Entendi", sem o aviso do fim do teste',
+        aviso !== null && (await entendi.count()) === 1 && (await lcCount(c.pg, 'button', 'Ver a assinatura')) >= 1 && !/O seu teste grátis termina (hoje|amanhã|em \d+ dias\.)/.test(t), t.slice(0, 900));
+      await c.pg.waitForTimeout(300); await c.pg.screenshot({ path: `${OUT}/628_resumo_inicio_da_cobranca.png`, fullPage: true });
+      await entendi.first().click();
+      for (const end = Date.now() + 5000; Date.now() < end && (await lcBody(c.pg)).includes('o Clarevo é pago. Como você já usava');) await c.pg.waitForTimeout(100);
+      ok('Início da cobrança (A11): "Entendi" oculta o aviso',
+        !(await lcBody(c.pg)).includes('o Clarevo é pago. Como você já usava') && (await entendi.count()) === 0);
+      ok('Aceite da Versão 2 (A10) e registro de acesso (A5): na demonstração, nenhuma chamada do registro de acesso, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.acessos())) === 0 && c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 3. Sem as marcas do aceite (e com a do roteiro da compra sem o endereço do site): nenhum aviso nem aceite na demonstração, e a compra
+    // travada.
+    c = await lcNovo({ __clarevoTesteCompra: 'sem-site' });
+    try {
+      await lcOpen(c.pg, '/conta/assinatura?assinar=teste', SEM_SITE);
+      await c.pg.waitForTimeout(800);
+      const t = await lcBody(c.pg);
+      ok('Demonstração (A10): sem a marca do roteiro, o aceite nunca aparece, nem com a Versão 1 guardada',
+        !t.includes(V2) && !t.includes('confirme que concorda') && (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 &&
+          (await c.pg.evaluate(() => window.__lc.aceite())) === 1, t.slice(0, 600));
+      ok('Compra na web sem o endereço do site (A7, D-138): com "?assinar=teste", nenhum botão de assinar ou pagar, nenhum link dos Termos, e no lugar "A assinatura não está disponível agora. Nada muda na sua conta: tente de novo mais tarde."',
+        t.includes(SEM_SITE) && (await lcCount(c.pg, 'button', /^(Assinar|Pagar)/)) === 0 && (await lcCount(c.pg, 'button', 'Termos de uso')) === 0 &&
+          !t.includes('Assinatura em breve') && !t.includes('Ou pague um mês por vez') && t.includes('R$ 29,90'), t.slice(0, 1400));
+      await c.pg.waitForTimeout(450); await c.pg.screenshot({ path: `${OUT}/627_assinatura_sem_endereco_do_site.png`, fullPage: true });
+      // A aba volta a ficar visível: na demonstração, o registro de acesso continua sem chamada.
+      await c.pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await c.pg.waitForTimeout(300);
+      ok('Compra sem o endereço do site (A7) e registro de acesso (A5): nenhuma chamada do registro na demonstração, nada vai à rede e nenhum erro na página',
+        (await c.pg.evaluate(() => window.__lc.acessos())) === 0 && c.fora.length === 0 && c.gravacoes.length === 0 && c.erros.length === 0, lcNada(c));
+    } finally {
+      await c.ctx.close();
+    }
+
+    // 4. Só com a marca do endereço do site, sem a da fase: o Resumo da demonstração sem aviso e sem aceite.
+    c = await lcNovo({ __clarevoTesteAceite: SITE });
+    try {
+      await lcOpen(c.pg, '/', 'Resumo');
+      await c.pg.waitForTimeout(1200);
+      const t = await lcBody(c.pg);
+      ok('Demonstração (A10): sem a marca da fase, o Resumo não mostra o aviso da Versão 2 nem o aceite',
+        !t.includes('mudam em') && !t.includes(V2) && (await lcCount(c.pg, 'button', 'Ver o que muda')) === 0 &&
+          (await lcCount(c.pg, 'button', 'Aceitar e continuar')) === 0 && c.fora.length === 0 && c.erros.length === 0, t.slice(0, 600));
+    } finally {
+      await c.ctx.close();
     }
   }
 
@@ -16654,7 +17295,7 @@ setInterval(async () => {
       await pg.waitForTimeout(500);
     };
     const tiConta = async (pg) => {
-      await pg.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click();
+      await pg.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click();
       await tiWait(pg, 'Privacidade neste aparelho');
       await pg.waitForTimeout(400);
     };
@@ -16807,7 +17448,7 @@ setInterval(async () => {
       (await p.getByRole('navigation').filter({ visible: true }).count()) === 1 &&
       (await Promise.all(['Resumo', 'Movimentos do mês', 'Metas', 'Investir', 'Aprender e dúvidas'].map((n) => navLink(n).count()))).every((c) => c === 1) &&
       (await p.getByRole('navigation').getByRole('button', { name: 'Anotar gasto' }).filter({ visible: true }).count()) === 1 &&
-      (await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').count()) === 1 && (await visibleTabs()) === 0);
+      (await navLink('Conta: perfil, assinatura, privacidade e segurança').count()) === 1 && (await visibleTabs()) === 0);
     ok('Computador: a área de agora vem marcada (aria-current)', (await navLink('Resumo').getAttribute('aria-current')) === 'page');
     const cols = await p.evaluate(() => {
       const h = (txt) => [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === txt && e.getBoundingClientRect().width > 0);
@@ -16848,8 +17489,8 @@ setInterval(async () => {
     await layoutChecks('Computador, painel do formulário 1280px'); await shot('632_computador_painel_formulario');
     await p.getByRole('button', { name: 'Fechar', exact: true }).filter({ visible: true }).first().click(); await p.waitForTimeout(800);
     ok('Computador: tocar no fundo fecha o formulário', new URL(p.url()).pathname === '/movimentacoes' && (await p.getByRole('dialog').filter({ visible: true }).count()) === 0);
-    await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(500);
-    ok('Computador: a Conta pela barra lateral, marcada', new URL(p.url()).pathname === '/conta' && (await navLink('Conta: perfil, assinatura, lembretes, privacidade e segurança').getAttribute('aria-current')) === 'page');
+    await navLink('Conta: perfil, assinatura, privacidade e segurança').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(500);
+    ok('Computador: a Conta pela barra lateral, marcada', new URL(p.url()).pathname === '/conta' && (await navLink('Conta: perfil, assinatura, privacidade e segurança').getAttribute('aria-current')) === 'page');
     await navLink('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(500);
     ok('Computador: voltar ao Resumo pela barra lateral fecha a Conta', new URL(p.url()).pathname === '/');
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(600);
@@ -16969,7 +17610,7 @@ setInterval(async () => {
     await p.keyboard.press('Escape'); await p.waitForTimeout(800);
     ok('Paridade 1280 px: Esc fecha o painel', (await p.getByRole('dialog').filter({ visible: true }).count()) === 0);
     // Uma tela cheia (Conta): o cabeçalho compacto também vira cartão.
-    await p.getByRole('navigation').getByRole('link', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança', exact: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(600);
+    await p.getByRole('navigation').getByRole('link', { name: 'Conta: perfil, assinatura, privacidade e segurança', exact: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(600);
     const pdConta = await pdBand();
     ok('Paridade 1280 px: em Conta (destino da barra lateral, sem a seta de voltar no computador), o cabeçalho é um cartão azul com os quatro cantos de 20 px, afastado do alto e da barra lateral', pdConta !== null && pdConta.radii === '20px 20px 20px 20px' && pdConta.top >= 16 && pdConta.left >= 256 + 16, JSON.stringify(pdConta));
     await layoutChecks('Paridade, Conta 1280px'); await shot('664_paridade_conta_1280');
@@ -18139,7 +18780,8 @@ setInterval(async () => {
       const top = (re) => { const e = [...document.querySelectorAll('[role=button]')].find((x) => vis(x) && re.test(x.getAttribute('aria-label') || '')); return e ? e.getBoundingClientRect() : null; };
       const pill = top(/^Análises do mês\. /), row = top(/, (Pago|Recebido) · \d{2}\/\d{2}\/\d{4}/);
       const title = [...document.querySelectorAll('[role=heading][aria-level="1"]')].find((h) => vis(h) && h.textContent === 'Movimentos');
-      const bar = [...document.querySelectorAll('[role=tab]')].find((e) => vis(e) && !/^Ver dados d/.test(e.getAttribute('aria-label') || ''));
+      // O alto da pílula de vidro da barra flutuante (D-138).
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(vis);
       return pill && row && title && bar ? { pill: Math.round(pill.top), pillH: Math.round(pill.height), titleTop: Math.round(title.getBoundingClientRect().top), row: Math.round(row.bottom), bar: Math.round(bar.getBoundingClientRect().top) } : null;
     });
     ok('D-105 Movimentos: a pílula "Análises" fica na linha do título, acima da lista, com 44 px, e o primeiro movimento continua à vista sem rolar em 390 × 844',
@@ -18413,13 +19055,15 @@ setInterval(async () => {
     // ---- 8. O guia: Contas a pagar, Lembretes e Metas com os passos novos ----
     for (const [id, needles] of [
       ['contas-a-pagar', ['"Adicionar ao calendário"', '"Conta a pagar", sem valor e sem descrição', 'O arquivo do calendário não se atualiza: se uma conta mudar, adicione de novo.']],
-      ['lembretes', ['"Quando avisar"', '"No dia", "1 dia antes" e "3 dias antes"', 'Sem mudar nada, o aviso chega 1 dia antes.', '"Lembrar de novo em 3 dias"']],
+      // QA de 04/12/2026 (D-136): sem os apps das lojas, a resposta "lembretes" diz só o que a web faz (os vencimentos no calendário).
+      ['lembretes', ['Vencimentos no calendário', 'Em Contas a pagar, no fim da lista, toque em "Adicionar ao calendário".', 'até o fim do terceiro mês seguinte', 'O arquivo baixa no navegador.']],
       ['metas', ['"Guardar para as metas" abre "Lembrete das metas"', '"Pausar este lembrete por 30 dias"']],
     ]) {
       await p.goto(`http://localhost:${PORT}/aprender/guia/${id}`); await waitText('Cuidar da vida financeira');
       await btn('Ver a demonstração').click(); await waitText('Para que serve', 12000).catch(() => {}); await p.waitForTimeout(500);
       t = await c5Keep();
       const missing = needles.filter((n) => !t.includes(n));
+      if (id === 'lembretes') for (const native of ['"Quando avisar"', 'Horário do aviso', 'app para celular', 'os lembretes não chegam']) if (t.includes(native)) missing.push(`sem: ${native}`);
       ok(`D-135 C guia "${id}": os passos novos`, missing.length === 0, missing.join(' | '));
     }
     // ---- Textos e escritas ----
@@ -18878,6 +19522,14 @@ setInterval(async () => {
     ok('Negócio, criar: volta para "Seu negócio", com o aviso, o mês sem anotações e o seletor já no negócio',
       (await h1Name()) === 'Seu negócio' && t.includes('Espaço Negócio criado. Toque no nome dele, no alto da tela, para anotar no negócio.') &&
         t.includes('Nada anotado neste mês. Anote uma venda, um serviço ou um gasto do negócio em Movimentos.'), t.slice(0, 500));
+    // QA de 04/12/2026: negócio recém-criado, sem anotação. "Últimos meses" tinha seis linhas de "R$ 0,00 · Nada anotado", também dos meses
+    // de antes de o negócio existir; agora, uma linha só.
+    {
+      const lm = t.slice(t.indexOf('Últimos meses'), t.indexOf('Maiores saídas do mês'));
+      ok('Negócio recém-criado: "Últimos meses" com uma linha só, sem as linhas de "R$ 0,00 · Nada anotado" dos meses de antes de o negócio existir',
+        lm.includes('Nenhum mês com anotação ainda. Cada mês aparece aqui conforme você anota entradas e saídas.') && !/Nada anotado|\b(mai|jun|jul|ago|set|out)\./i.test(lm) &&
+          !lm.includes('Entrou R$ 0,00 · Saiu R$ 0,00'), lm.slice(0, 400));
+    }
     await btn('Voltar').click(); await p.waitForTimeout(500);
     await ngToResumo();
     ok('Negócio criado: o seletor mostra Pessoal e o nome do negócio (marcado), o "+" fica só para a Família (D-113b) e o Resumo do negócio começa em zero',
@@ -18960,8 +19612,11 @@ setInterval(async () => {
     ok('Negócio, "Seu negócio": entrou R$ 760,00, saiu R$ 418,00 e sobrou R$ 342,00 em outubro, com a frase de fato',
       (await h1Name()) === 'Seu negócio' && t.includes('Entrou') && t.includes('R$ 760,00') && t.includes('Saiu') && t.includes('R$ 418,00') && t.includes('Sobrou') && t.includes('R$ 342,00') &&
         t.includes('Neste mês, na operação, entrou R$ 342,00 a mais do que saiu.') && t.includes('Demonstração · Sacolé da Maria'), t.slice(0, 900));
-    ok('Negócio, "Seu negócio": os últimos meses (de maio a outubro) com a frase do período e as maiores saídas de outubro, Material e mercadoria primeiro',
-      t.includes('Últimos meses') && t.includes('De maio a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, entrou R$ 1.501,00 a mais do que saiu.') &&
+    // QA de 04/12/2026: os últimos meses começam no primeiro mês com anotação (setembro), antes da criação do negócio (outubro, na
+    // demonstração); os meses vazios de antes dele não aparecem.
+    ok('Negócio, "Seu negócio": os últimos meses (de setembro a outubro, sem os meses vazios de antes) com a frase do período e as maiores saídas de outubro, Material e mercadoria primeiro',
+      t.includes('Últimos meses') && t.includes('De setembro a outubro de 2026, entrou mais do que saiu em 2 dos 2 meses com anotações. Somando, entrou R$ 1.501,00 a mais do que saiu.') &&
+        !/Nada anotado|\b(mai|jun|jul|ago)\./i.test(t.slice(t.indexOf('Últimos meses'), t.indexOf('Maiores saídas do mês'))) &&
         t.includes('Maiores saídas do mês') && t.indexOf('Material e mercadoria') < t.indexOf('Funcionários e ajudantes') && t.indexOf('Funcionários e ajudantes') < t.indexOf('Taxas e maquininha') &&
         t.includes('Os valores são os que você anotou. O Clarevo não faz contabilidade nem cálculo de impostos.'), t.slice(t.indexOf('Últimos meses'), t.indexOf('Últimos meses') + 700));
     // Sem cor de alerta: Entrou, Saiu e Sobrou na mesma cor de texto.
@@ -19031,7 +19686,8 @@ setInterval(async () => {
     const ngShortcut = await p.evaluate(() => {
       const byName = (n) => [...document.querySelectorAll('[role=button]')].find((x) => (x.getAttribute('aria-label') || x.textContent) === n && x.getBoundingClientRect().width > 0);
       const a = byName('Anotar gasto'), b = byName('Anotar no negócio');
-      const bar = [...document.querySelectorAll('[role=tab]')].find((x) => x.getAttribute('aria-label') === 'Resumo' && x.getBoundingClientRect().width > 0);
+      // O alto da pílula de vidro da barra flutuante (D-138).
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find((x) => x.getBoundingClientRect().width > 0);
       if (!a || !b || !bar) return null;
       const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
       return { gap: Math.round(rb.top - ra.bottom), h: Math.round(rb.height), bottom: Math.round(rb.bottom), bar: Math.round(bar.getBoundingClientRect().top) };
@@ -20270,7 +20926,7 @@ setInterval(async () => {
       throw new Error('navegador de rotas não encontrado');
     }, { route, params });
     const npLink = async () => (await body()).match(/https?:\/\/[^\s]+\/convite\/negocio\/[0-9a-f]{32}/)?.[0] ?? null;
-    const npConta = async () => { await npBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    const npConta = async () => { await npBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
     const npH = (level) => p.evaluate((level) => [...document.querySelectorAll(`[role=heading][aria-level="${level}"]`)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent), level);
     // Nada do Plus à vista: a seção, o convite e o campo do link.
     const NP_PLUS = /Pessoas do negócio|Convidar alguém|Tenho um convite para um negócio|Você administra este negócio|\nAdministra\n/;
@@ -20666,7 +21322,7 @@ setInterval(async () => {
       for (let i = 0; i < 6 && (await tab().count()) === 0; i++) { await btn('Voltar').click(); await p.waitForTimeout(400); }
       await tab().first().click(); await p.waitForTimeout(500);
     };
-    const eqConta = async () => { await eqBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400); };
+    const eqConta = async () => { await eqBack(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400); };
     // Abre um endereço sem recarregar (recarregar zera o acesso simulado): pelo histórico (os convites) ou pelo navegador de rotas (as telas
     // com sessão), como no bloco do negócio compartilhado.
     const eqGo = (path) => p.evaluate((path) => { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
@@ -20869,7 +21525,7 @@ setInterval(async () => {
     ok('Aceitar como Contabilidade (D-133): o negócio acompanhado não entra no seletor de espaço (só a pílula "Pessoal" e o "+"), nem em "Anotar no negócio"',
       JSON.stringify(await eqSpaces()) === JSON.stringify(['Ver dados de Pessoal']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 &&
         (await visibleCount('button', 'Anotar no negócio')) === 0, JSON.stringify(await eqSpaces()));
-    await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
     await p.getByRole('heading', { name: 'Negócios que você acompanha', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(300);
     t = await eqKeep();
     ok('Conta de quem acompanha: o cartão "Negócios que você acompanha" (1 negócio) e o Espaço Negócio continua oferecendo "Criar o espaço Negócio"',
@@ -20951,7 +21607,7 @@ setInterval(async () => {
       const dpWrites = []; dp.on('request', (r) => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()) && dpWrites.push(r.url()));
       await dp.goto(`http://localhost:${PORT}/?cenario=negocio-plus-contabilidade`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
       await dp.getByRole('button', { name: 'Ver a demonstração', exact: true }).first().click(); await dp.getByText('Diferença do mês', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
-      await dp.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click(); await dp.getByText('Privacidade neste aparelho').filter({ visible: true }).first().waitFor({ timeout: 10000 });
+      await dp.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await dp.getByText('Privacidade neste aparelho').filter({ visible: true }).first().waitFor({ timeout: 10000 });
       await dp.getByRole('button', { name: 'Ver os negócios que você acompanha', exact: true }).filter({ visible: true }).first().click(); await dp.getByText('Você acompanha estes negócios como Contabilidade').filter({ visible: true }).first().waitFor({ timeout: 10000 }); await dp.waitForTimeout(700);
       await dp.evaluate(AC_SRC);
       const dc = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow(), bg: getComputedStyle(document.body).backgroundColor }));
@@ -21480,10 +22136,14 @@ setInterval(async () => {
       const main = scrollers.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
       const mr = main ? main.getBoundingClientRect() : null;
       const top = band ? band.getBoundingClientRect().bottom : 0;
-      const bottom = tr.length ? Math.min(...tr.map((r) => r.top)) - 4 : innerHeight;
+      // A barra flutua por cima do conteúdo (D-138): o conteúdo à vista vai até o alto da pílula de vidro.
+      const bar = [...document.querySelectorAll('[role=tablist][aria-label="Navegação principal"]')].find(shown);
+      const br = bar ? bar.getBoundingClientRect() : null;
+      const bottom = br ? br.top : innerHeight;
       const mid = (r) => (r.top + r.bottom) / 2;
       return {
         bandH: band ? Math.round(band.getBoundingClientRect().height) : null,
+        barGap: br ? Math.round((innerHeight - br.bottom) * 10) / 10 : null, barH: br ? Math.round(br.height * 10) / 10 : null,
         sameRow: Boolean(h1 && pill) && Math.abs(mid(h1.getBoundingClientRect()) - mid(pill.getBoundingClientRect())) < 12,
         tabs: tabs.length, tabMinH: tr.length ? Math.round(Math.min(...tr.map((r) => r.height))) : 0, tabMaxH: tr.length ? Math.round(Math.max(...tr.map((r) => r.height))) : 0,
         // Ícone ao lado do rótulo: o desenho e o texto da aba na mesma altura.
@@ -21491,8 +22151,8 @@ setInterval(async () => {
         free: mr ? Math.round(Math.min(bottom, mr.bottom) - Math.max(top, mr.top)) : 0, h: innerHeight,
       };
     });
-    ok('Tamanhos, celular deitado (844 × 390): o cabeçalho de Cartões numa linha só (título e pílula lado a lado, faixa de até 72 px), a barra de baixo com as cinco abas, o ícone ao lado do rótulo e 44 a 50 px de alvo, e pelo menos 65% da altura para o conteúdo',
-      szLand.bandH !== null && szLand.bandH <= 72 && szLand.sameRow && szLand.tabs === 5 && szLand.tabMinH >= 44 && szLand.tabMaxH <= 50 && szLand.side && szLand.free >= szLand.h * 0.65, JSON.stringify(szLand));
+    ok('Tamanhos, celular deitado (844 × 390): o cabeçalho de Cartões numa linha só (título e pílula lado a lado, faixa de até 72 px), a barra de baixo flutuante (D-138: a pílula de 50 px a 6 px do fim) com as cinco abas, o ícone ao lado do rótulo e 44 px de alvo, e pelo menos 65% da altura para o conteúdo acima dela',
+      szLand.bandH !== null && szLand.bandH <= 72 && szLand.sameRow && szLand.tabs === 5 && szLand.tabMinH === 44 && szLand.tabMaxH === 44 && szLand.barGap === 6 && szLand.barH === 50 && szLand.side && szLand.free >= szLand.h * 0.65, JSON.stringify(szLand));
     await sp.screenshot({ path: `${OUT}/891_tamanho_celular_deitado.png` });
     await sp.getByRole('button', { name: /^Como usar/ }).filter({ visible: true }).first().click(); await sp.waitForTimeout(700);
     const szSheet = await sp.evaluate(() => {

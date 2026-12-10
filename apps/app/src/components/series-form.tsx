@@ -52,14 +52,14 @@ import {
   CARD_INSTALLMENTS_MAX,
   SERIES_CARD_TEXT,
 } from '@clarevo/core';
-import { router, useNavigation } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, Calculator, Check, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDiscardGuard } from '@/lib/discard-guard';
 import { STORE_CAPTURE } from '@/lib/capture';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
@@ -210,7 +210,6 @@ export function SeriesForm({
   const { today, auth } = useSession();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const create = useCreateSeries();
   const updateFrom = useUpdateSeriesFrom();
   const markSubscription = useSetSeriesSubscription();
@@ -308,9 +307,7 @@ export function SeriesForm({
   }, [personal.contextId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sair com alterações não salvas pede confirmação (voltar, gesto, botão do sistema).
-  usePreventRemove(dirty && !leaveTo, ({ data }) => {
-    setConfirmDiscard(() => () => navigation.dispatch(data.action));
-  });
+  useDiscardGuard(dirty && !leaveTo, (go) => setConfirmDiscard(() => go));
 
   useEffect(() => {
     if (leaveTo) leaveTo();
