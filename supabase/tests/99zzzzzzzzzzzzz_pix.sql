@@ -128,6 +128,12 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- 2b. Revisão independente de 11/11/2026: a tolerância não vira dias a mais, o fim do mês não perde dias e o Pix fica atrás da cortesia.
 -- ---------------------------------------------------------------------------
+-- Aqui, a cobrança começou há 60 dias: os pagamentos ficam depois do teste grátis do Gil. Com o início há 20 dias, o segundo pagamento caía
+-- dentro do teste e o período dele começava no fim do teste (D-129), e o resultado dependia do tamanho do mês (falhava em 10/12/2026, com o
+-- primeiro pagamento num dia 31). O início volta a 20 dias no fim do bloco.
+reset role;
+select public.clarevo_staff_set_billing_start(now() - interval '60 days');
+set role service_role;
 do $$
 declare
   r jsonb;
@@ -144,6 +150,9 @@ begin
   assert (r ->> 'paid_through')::date = (least(end1 + 5, pg_temp.hoje()) + interval '1 month')::date or end1 + 5 > pg_temp.hoje(),
     'depois da tolerância, sequência nova: ' || r::text;
 end $$;
+reset role;
+select public.clarevo_staff_set_billing_start(now() - interval '20 days');
+set role service_role;
 do $$
 declare
   r jsonb;
