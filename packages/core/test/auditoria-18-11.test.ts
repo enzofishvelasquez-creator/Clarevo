@@ -126,7 +126,8 @@ describe('auditoria visual de 18/11/2026', () => {
 
   it('10. espaço Negócio: entradas e saídas, sem renda comprometida e com exemplos do negócio', () => {
     expect([BUSINESS_WORDS.in, BUSINESS_WORDS.out, BUSINESS_WORDS.left, BUSINESS_WORDS.addOut, BUSINESS_WORDS.addIn]).toEqual(['Entrou', 'Saiu', 'Sobrou', 'Anotar saída', 'Anotar entrada']);
-    expect(BUSINESS_WORDS.leftCaption('2026-10', '2026-10-07')).toBe('Entrou menos saiu até 07/10 · não é saldo');
+    expect(BUSINESS_WORDS.leftCaption('2026-10', '2026-10-07')).toBe('Até 07/10 · não é saldo');
+    expect(BUSINESS_WORDS.leftCaptionA11y('2026-10', '2026-10-07')).toBe('Entrou menos saiu até 07/10. Não é saldo.');
     expect(BUSINESS_WORDS.inMonth('2026-10')).toBe('Entrou em outubro');
     for (const v of Object.values(BUSINESS_WORDS)) {
       const t = typeof v === 'function' ? (v as (m: string, d: string) => string)('2026-10', '2026-10-07') : v;

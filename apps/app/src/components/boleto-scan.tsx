@@ -94,9 +94,6 @@ export function BoletoReader({ today, disabled, onRead }: { today: IsoDate; disa
           <Txt variant="label" color={colors.brandText} style={{ fontFamily: fonts.bold }}>
             {BOLETO_TEXT.line}
           </Txt>
-          <Txt variant="caption" color={colors.textSecondary}>
-            {BOLETO_TEXT.lineHint}
-          </Txt>
         </View>
         <ChevronRight size={20} color={colors.brandText} aria-hidden />
       </Pressable>

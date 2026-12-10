@@ -42,10 +42,10 @@ export const CALENDAR_FILE_UID_DOMAIN = 'clarevo.app.br';
 export const CALENDAR_FILE_TEXT = {
   button: 'Adicionar ao calendário',
   preparing: 'Preparando…',
-  /** "Contas em aberto e faturas até 31/01/2027, cada uma em um evento de dia inteiro só com o título "Conta a pagar"..." */
-  intro: (until: IsoDate) =>
-    `Contas em aberto e faturas até ${formatDateBR(until)}, cada uma em um evento de dia inteiro só com o título "${CALENDAR_FILE_EVENT_TITLE}", sem valor e sem descrição, com um aviso às ${CALENDAR_FILE_ALARM_HOUR}h do dia anterior.`,
-  notUpdated: 'O arquivo não se atualiza: se uma conta mudar, adicione de novo. Conta paga ou excluída continua no calendário até você apagar o evento.',
+  /** "Contas em aberto até 31/01/2027, sem valores nem descrições." (o título dos eventos e o aviso ficam na resposta do guia). */
+  intro: (until: IsoDate) => `Contas em aberto até ${formatDateBR(until)}, sem valores nem descrições.`,
+  notUpdated: 'O arquivo não se atualiza: se uma conta mudar, adicione de novo.',
+  /** Na web, depois do arquivo pronto (a dica não fica à vista antes do toque). */
   hint: {
     web: 'O arquivo baixa no navegador. Abra-o, ou importe-o no seu app de calendário.',
     native: 'Abre o compartilhamento do aparelho: escolha o app de calendário, ou salve o arquivo e abra-o pelo calendário.',

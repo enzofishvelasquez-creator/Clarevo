@@ -24,7 +24,7 @@ export function CalendarFileCard({ contextId }: { contextId: string | undefined 
   const { today } = useSession();
   const wide = useWideLayout();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ tone: 'sucesso' | 'info'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'sucesso' | 'info'; text: string; hint?: string } | null>(null);
   // Outro espaço pela pílula: o aviso do arquivo anterior era do espaço de antes.
   useContextChange(contextId, () => setMsg(null));
   const { to } = calendarFileRange(today);
@@ -50,7 +50,12 @@ export function CalendarFileCard({ contextId }: { contextId: string | undefined 
         return;
       }
       const r = await deliverExportFile(result.file, T.dialogTitle);
-      setMsg(r === 'ok' ? { tone: 'sucesso', text: T.done(result.count, result.until) } : { tone: 'info', text: r === 'indisponivel' ? T.shareUnavailable : T.shareFailed });
+      // Na web, o que fazer com o arquivo baixado só aparece depois do toque; no celular, o compartilhamento já mostra os apps.
+      setMsg(
+        r === 'ok'
+          ? { tone: 'sucesso', text: T.done(result.count, result.until), hint: EXPORT_NATIVE ? undefined : T.hint.web }
+          : { tone: 'info', text: r === 'indisponivel' ? T.shareUnavailable : T.shareFailed },
+      );
     } finally {
       setBusy(false);
     }
@@ -75,15 +80,17 @@ export function CalendarFileCard({ contextId }: { contextId: string | undefined 
         <Txt variant="caption" color={colors.textSecondary}>
           {T.notUpdated}
         </Txt>
-        <Txt variant="caption" color={colors.textSecondary}>
-          {EXPORT_NATIVE ? T.hint.native : T.hint.web}
-        </Txt>
       </View>
       {msg ? (
         <Banner tone={msg.tone} icon={msg.tone === 'sucesso' ? Check : Info}>
           <Txt variant="label" color={msg.tone === 'sucesso' ? colors.successText : colors.text}>
             {msg.text}
           </Txt>
+          {msg.hint ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {msg.hint}
+            </Txt>
+          ) : null}
         </Banner>
       ) : null}
     </Card>

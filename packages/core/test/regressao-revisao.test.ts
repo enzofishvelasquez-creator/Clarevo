@@ -335,12 +335,12 @@ describe('CL-11: demonstração visível nos formulários e em Metas', () => {
     expect(header).toContain("auth.mode === 'demo'");
   });
 
-  it('formulários de gasto e de gasto fixo avisam, na linha final, que nada sai da demonstração; Metas mostra o espaço uma vez só', () => {
-    for (const file of ['apps/app/src/components/record-form.tsx', 'apps/app/src/components/series-form.tsx']) {
-      const source = read(file);
-      expect(source, file).toContain('DEMO_TEXT.saveNote');
-      expect(source, file).toContain("auth.mode === 'demo'");
-    }
+  it('o formulário de gasto fixo avisa, na linha final, que nada sai da demonstração; Metas mostra o espaço uma vez só', () => {
+    const series = read('apps/app/src/components/series-form.tsx');
+    expect(series).toContain('DEMO_TEXT.saveNote');
+    expect(series).toContain("auth.mode === 'demo'");
+    // D-139 (redesenho de Anotar gasto): a linha final saiu do formulário de gasto; a pílula do cabeçalho já diz "Demonstração · Pessoal".
+    expect(read('apps/app/src/components/record-form.tsx')).not.toContain('DEMO_TEXT.saveNote');
     // Estudo de 25/11/2026 (sinal 22): "Pessoal" aparecia duas vezes em Metas (a pílula e o seletor). Agora a única indicação é o seletor,
     // que desde a D-133 (30/11/2026) aparece sempre (só com o Pessoal, compacto, com o "+"); o selo "Demonstração" continua no
     // cabeçalho das abas.
@@ -1036,8 +1036,8 @@ describe('CL-09: explicações da reserva para imprevistos', () => {
     expect(reserve.savedCents).toBe(350_000);
   });
 
-  it('as telas mostram a nota do arredondamento no card (aba Metas) e no detalhe da reserva', () => {
-    expect(read('apps/app/src/components/goal-cards.tsx')).toContain('{t.rounding}');
+  it('a nota do arredondamento fica no detalhe da reserva, e não no card da aba Metas (redesenho de 10/12/2026)', () => {
+    expect(read('apps/app/src/components/goal-cards.tsx')).not.toContain('{t.rounding}');
     expect(read('apps/app/src/app/meta/[id]/index.tsx')).toContain('reserve ? t.rounding : null');
   });
 });

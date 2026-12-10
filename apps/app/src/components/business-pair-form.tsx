@@ -235,7 +235,6 @@ function PairForm({
               inputMode="numeric"
               maxLength={10}
               error={errors.dateText}
-              hint="Digite só os números. Só datas até hoje."
             />
             <View style={styles.chips}>
               <Chip label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />

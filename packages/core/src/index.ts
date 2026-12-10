@@ -113,3 +113,5 @@ export * from './calendar-file';
 export * from './goals-review';
 export * from './resumo-atalhos';
 export * from './record-links';
+export * from './category-look';
+export * from './dicas-uma-vez';

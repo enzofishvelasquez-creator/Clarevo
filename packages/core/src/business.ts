@@ -881,12 +881,12 @@ export const BUSINESS_WORDS = {
   outWithWithdrawals: 'Saiu, com retiradas',
   left: 'Sobrou',
   kept: 'Ficou no negócio',
-  /** "Entrou menos saiu até 07/10 · não é saldo" (com retirada: "Entrou menos saiu, com as retiradas, ..."). */
-  leftCaption: (viewedMonth: IsoMonth, today: IsoDate, withWithdrawals = false): string =>
-    `Entrou menos saiu${withWithdrawals ? ', com as retiradas,' : ''} ${monthOf(today) === viewedMonth ? `até ${formatDayMonth(today)}` : 'no mês'} · não é saldo`,
+  /** "Até 07/10 · não é saldo"; em outro mês, "Não é saldo" (D-139: os totais estão logo abaixo; o leitor de tela ouve a frase inteira). */
+  leftCaption: (viewedMonth: IsoMonth, today: IsoDate): string =>
+    monthOf(today) === viewedMonth ? `Até ${formatDayMonth(today)} · não é saldo` : 'Não é saldo',
+  /** "Entrou menos saiu até 07/10. Não é saldo." (com retirada: "Entrou menos saiu, com as retiradas, ..."). */
   leftCaptionA11y: (viewedMonth: IsoMonth, today: IsoDate, withWithdrawals = false): string =>
     `Entrou menos saiu${withWithdrawals ? ', com as retiradas,' : ''} ${monthOf(today) === viewedMonth ? `até ${formatDayMonth(today)}` : 'no mês'}. Não é saldo.`,
-  negative: 'Saídas acima das entradas no período',
   inHint: 'Abre as entradas do mês',
   outHint: 'Abre as saídas do mês, com a divisão por categoria',
   addOut: 'Anotar saída',
@@ -918,7 +918,6 @@ export const BUSINESS_WORDS = {
   outMonth: (month: IsoMonth): string => `Saiu em ${formatMonthName(month)}`,
   /** "Saiu em outubro de 2026", nas Análises do negócio. */
   outMonthYear: (month: IsoMonth): string => `Saiu em ${formatMonthYearBR(month)}`,
-  emptyList: 'Entradas e saídas já feitas aparecem aqui, da mais recente para a mais antiga.',
   /** Exemplos de "Gastos fixos e parcelamentos" em Organizar, no negócio. */
   seriesExamples: 'Aluguel do ponto, DAS, maquininha e fornecedor',
 } as const;

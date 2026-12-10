@@ -106,9 +106,9 @@ export function SummaryShortcuts({
     const title = summaryShortcutTitle(id, spaceKind);
     switch (id) {
       case 'analises':
-        return { icon: ICON[id], title, caption: T.analysesCaption, onPress: () => router.push({ pathname: '/analises', params: analysesParams(month, currentMonth) }) };
+        return { icon: ICON[id], title, spoken: T.analysesCaption, onPress: () => router.push({ pathname: '/analises', params: analysesParams(month, currentMonth) }) };
       case 'calendario':
-        return { icon: ICON[id], title, caption: T.calendarCaption(month), onPress: () => router.push({ pathname: '/calendario', params: calendarMonthParams(month, currentMonth) }) };
+        return { icon: ICON[id], title, spoken: T.calendarCaption(month), onPress: () => router.push({ pathname: '/calendario', params: calendarMonthParams(month, currentMonth) }) };
       case 'investir':
         return { icon: ICON[id], title, caption: line!.caption, a11y: line!.a11y, hint: T.investHint, onPress: () => router.navigate('/investimentos') };
       case 'atualizar-investimentos': {
@@ -117,21 +117,21 @@ export function SummaryShortcuts({
         return {
           icon: ICON[id],
           title,
-          caption: summaryShortcutCaption(id, spaceKind),
+          spoken: summaryShortcutCaption(id, spaceKind),
           hint: only ? O.updateOneHint(only.name) : O.updateManyHint,
           onPress: () => (only ? router.push({ pathname: '/investimento/[id]/movimento', params: { id: only.id, tipo: 'valor' } }) : router.navigate('/investimentos')),
         };
       }
       case 'recebimento':
-        return { icon: ICON[id], title, caption: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/registro/novo', params: { tipo: 'receita' } }) };
+        return { icon: ICON[id], title, spoken: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/registro/novo', params: { tipo: 'receita' } }) };
       case 'a-pagar':
-        return { icon: ICON[id], title, caption: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/a-pagar', params: payablesMonthParams(month, currentMonth) }) };
+        return { icon: ICON[id], title, spoken: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/a-pagar', params: payablesMonthParams(month, currentMonth) }) };
       case 'orcamento':
-        return { icon: ICON[id], title, caption: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/orcamento', params: payablesMonthParams(month, currentMonth) }) };
+        return { icon: ICON[id], title, spoken: summaryShortcutCaption(id, spaceKind), onPress: () => router.push({ pathname: '/orcamento', params: payablesMonthParams(month, currentMonth) }) };
       case 'calculadoras':
-        return { icon: ICON[id], title, caption: summaryShortcutCaption(id, spaceKind), onPress: () => router.push('/calcular') };
+        return { icon: ICON[id], title, spoken: summaryShortcutCaption(id, spaceKind), onPress: () => router.push('/calcular') };
       case 'gastos-fixos':
-        return { icon: ICON[id], title, caption: summaryShortcutCaption(id, spaceKind), onPress: () => router.push('/gastos-fixos') };
+        return { icon: ICON[id], title, spoken: summaryShortcutCaption(id, spaceKind), onPress: () => router.push('/gastos-fixos') };
     }
   };
 
@@ -162,14 +162,18 @@ export function SummaryShortcuts({
   );
 }
 
-type RowProps = { icon: LucideIcon; title: string; caption: string; a11y?: string; hint?: string; onPress: () => void };
+/**
+ * Só Investir tem legenda à vista (o valor de hoje e a data das atualizações); nos outros, a descrição (`spoken`) fica só no nome falado,
+ * "Análises, Para onde foi o dinheiro" (D-139). No nome, e não na dica: a dica não chega ao leitor de tela na web.
+ */
+type RowProps = { icon: LucideIcon; title: string; caption?: string; spoken?: string; a11y?: string; hint?: string; onPress: () => void };
 
-function Row({ icon: Icon, title, caption, a11y, hint, onPress }: RowProps) {
+function Row({ icon: Icon, title, caption, spoken, a11y, hint, onPress }: RowProps) {
   const hidden = useValuesHidden();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={maskMoneyLabel(a11y ?? `${title}, ${caption}`, hidden)}
+      accessibilityLabel={maskMoneyLabel(a11y ?? ((caption ?? spoken) ? `${title}, ${caption ?? spoken}` : title), hidden)}
       accessibilityHint={hint}
       onPress={onPress}
       style={(st) => [styles.row, styles.divider, st.pressed && { opacity: 0.7 }, (st as { focused?: boolean }).focused && styles.focusRing]}>
@@ -180,9 +184,11 @@ function Row({ icon: Icon, title, caption, a11y, hint, onPress }: RowProps) {
         <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 15 }}>
           {title}
         </Txt>
-        <Txt variant="caption" color={colors.textSecondary}>
-          {maskMoneyText(caption, hidden)}
-        </Txt>
+        {caption ? (
+          <Txt variant="caption" color={colors.textSecondary}>
+            {maskMoneyText(caption, hidden)}
+          </Txt>
+        ) : null}
       </View>
       <ChevronRight size={20} color={colors.textSecondary} aria-hidden />
     </Pressable>

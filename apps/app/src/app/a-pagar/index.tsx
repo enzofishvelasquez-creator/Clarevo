@@ -57,6 +57,7 @@ import { loadPrefs, useDevicePrefs } from '@/lib/device-prefs';
 import { useLastAccount } from '@/lib/last-account';
 import { totalChange } from '@/lib/highlight';
 import { explanationHref } from '@/lib/learn';
+import { useOnceHint } from '@/lib/once-hint';
 import { useCommitments, usePayCommitment, usePaymentsForecast, useSeriesList, useSeriesSync, useWork, useUpdateRecord, useView } from '@/state/data';
 import { useRepo, useSession } from '@/state/session';
 import { useWideLayout } from '@/lib/layout';
@@ -219,6 +220,8 @@ export default function ContasAPagarScreen() {
 
   // Próximos meses: parcelas da mesma conta do ano e do mesmo ano viram um grupo (o toque abre a conta do ano).
   const laterHasAnnual = Boolean(s?.later.some((c) => c.series?.kind === 'anual'));
+  // D-139: as legendas de Pagas e das contas do ano aparecem só nas primeiras vezes em que essas seções estão na tela.
+  const firstTimes = useOnceHint('a-pagar', Boolean(s && (s.paidInMonth.length > 0 || (isCurrent && laterHasAnnual))));
   const sections: {
     title: string;
     legend?: string;
@@ -235,10 +238,10 @@ export default function ContasAPagarScreen() {
           // "Revisar vencidas" já com 1 vencida: a revisão trata uma conta só e paga na data do vencimento (D-039).
           { title: 'Vencidas', list: s.overdue, review: s.overdue.length >= 1, lateCost: true },
           { title: `A vencer em ${monthName.toLowerCase()}`, list: s.upcomingInMonth, quickPay: true },
-          { title: 'Pagas', legend: 'Já contam em Pago, no mês da data do pagamento.', list: s.paidInMonth },
+          { title: 'Pagas', legend: firstTimes ? 'Já contam em Pago, no mês da data do pagamento.' : undefined, list: s.paidInMonth },
           {
             title: 'Próximos meses',
-            legend: laterHasAnnual
+            legend: laterHasAnnual && firstTimes
               ? 'Não entram no total deste mês. Contas do ano aparecem aqui dois meses antes de vencer.'
               : 'Não entram no total deste mês.',
             list: s.later,
@@ -247,7 +250,7 @@ export default function ContasAPagarScreen() {
         ]
       : [
           { title: 'Em aberto', list: s.items },
-          { title: 'Pagas', legend: 'Já contam em Pago, no mês da data do pagamento.', list: s.paidInMonth },
+          { title: 'Pagas', legend: firstTimes ? 'Já contam em Pago, no mês da data do pagamento.' : undefined, list: s.paidInMonth },
         ];
   const visible = sections.filter((sec) => sec.list.length > 0);
 
@@ -329,7 +332,7 @@ export default function ContasAPagarScreen() {
         ) : null}
 
         <View style={{ gap: space[1] }}>
-          <PayablesMonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} context={personal?.contextName ?? 'Pessoal'} />
+          <PayablesMonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
           <Txt variant="label" color={colors.textSecondary}>
             {isCurrent ? 'Ainda a pagar neste mês' : `Previsto para ${monthName.toLowerCase()}`}
           </Txt>
@@ -434,9 +437,10 @@ export default function ContasAPagarScreen() {
         {/* O critério do total fica aqui embaixo, para o primeiro "Já paguei" caber na primeira tela (D-039, A8). */}
         <Txt variant="label" color={colors.textSecondary}>
           {isCurrent
-            ? 'Contas em aberto com vencimento até o fim do mês, inclusive as vencidas de meses anteriores. Ainda não saíram da conta e não entram em Pago nem na diferença do mês.'
-            : `Contas com vencimento em ${monthName.toLowerCase()} que continuam em aberto. Não entram em Pago nem na diferença do mês.`}
+            ? 'Em aberto até o fim do mês, inclusive vencidas. Não entram em Pago nem na diferença do mês.'
+            : `Em aberto com vencimento em ${monthName.toLowerCase()}. Não entram em Pago nem na diferença do mês.`}
         </Txt>
+        {/* Fica sempre: evita contar o mesmo pagamento duas vezes (revisão do D-139). */}
         <Txt variant="label" color={colors.textSecondary}>
           Já anotou o pagamento como gasto? Exclua a conta a pagar para ela não continuar em Ainda a pagar.
         </Txt>
@@ -564,10 +568,10 @@ function LaterByMonth({ grouped, month, today }: { grouped: GroupedCommitment[];
 }
 
 /**
- * Seletor de mês local, na mesma linha de "Pessoal · outubro de 2026" (poupa altura: o primeiro "Já paguei" continua à
- * vista). Fora do mês atual, "Voltar para outubro de 2026". Volta sem limite e avança até 12 meses à frente (core: payablesStep).
+ * Seletor de mês local, com só o mês no meio ("Outubro de 2026"; o espaço já está na pílula do cabeçalho), numa linha só (poupa
+ * altura: o primeiro "Já paguei" continua à vista). Fora do mês atual, "Voltar para outubro de 2026". Volta sem limite e avança até 12 meses à frente (core: payablesStep).
  */
-function PayablesMonthPicker({ month, currentMonth, onChange, context }: { month: IsoMonth; currentMonth: IsoMonth; onChange: (m: IsoMonth) => void; context: string }) {
+function PayablesMonthPicker({ month, currentMonth, onChange }: { month: IsoMonth; currentMonth: IsoMonth; onChange: (m: IsoMonth) => void }) {
   const prev = payablesStep(month, currentMonth, -1);
   const next = payablesStep(month, currentMonth, 1);
   return (
@@ -584,7 +588,7 @@ function PayablesMonthPicker({ month, currentMonth, onChange, context }: { month
           <ChevronLeft size={22} color={colors.brandText} />
         </Pressable>
         <Txt variant="caption" color={colors.textSecondary} style={{ flex: 1, textAlign: 'center' }} accessibilityLiveRegion="polite">
-          {context} · {formatMonthBR(month)}
+          {formatMonthBR(month)}
         </Txt>
         <Pressable
           accessibilityRole="button"

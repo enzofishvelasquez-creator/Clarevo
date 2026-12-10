@@ -224,7 +224,7 @@ export const PAYABLES_NAV_TEXT = {
   /** Lembretes de vencimento: o interruptor e o horário ficam em Conta. */
   reminders: {
     title: 'Lembretes de vencimento',
-    caption: 'Um aviso no dia, 1 dia antes ou 3 dias antes do vencimento. Ligar em Conta.',
+    caption: 'Ligar em Conta.',
   },
 } as const;
 
@@ -245,12 +245,13 @@ export const SUMMARY_NAV_TEXT = {
   receivedHint: 'Abre os recebimentos do mês',
   paidHint: 'Abre os pagamentos do mês, com a divisão por categoria',
   /**
-   * Legenda sob "Diferença do mês" (D-054, CL-05): "Recebido menos pago até 07/10 · não é saldo". No mês de hoje, a data de hoje da
-   * sessão; em outro mês, "no mês". A estrutura do Resumo não muda (D-022): é só o texto da legenda.
+   * Legenda sob "Diferença do mês" (D-054, CL-05; mais curta na D-139): "Até 07/10 · não é saldo". No mês de hoje, a data de hoje da
+   * sessão; em outro mês, só "Não é saldo". "Recebido menos pago" saiu da tela porque os dois totais estão logo abaixo; o leitor de tela
+   * ouve a frase inteira. A estrutura do Resumo não muda (D-022): é só o texto da legenda.
    */
   differenceCaption: (viewedMonth: IsoMonth, today: IsoDate): string =>
-    `Recebido menos pago ${monthOf(today) === viewedMonth ? `até ${formatDayMonth(today)}` : 'no mês'} · não é saldo`,
-  /** A mesma legenda para o leitor de tela, sem o ponto de separação: "Recebido menos pago até 07/10. Não é saldo." */
+    monthOf(today) === viewedMonth ? `Até ${formatDayMonth(today)} · não é saldo` : 'Não é saldo',
+  /** A frase inteira para o leitor de tela: "Recebido menos pago até 07/10. Não é saldo." */
   differenceCaptionA11y: (viewedMonth: IsoMonth, today: IsoDate): string =>
     `Recebido menos pago ${monthOf(today) === viewedMonth ? `até ${formatDayMonth(today)}` : 'no mês'}. Não é saldo.`,
 } as const;

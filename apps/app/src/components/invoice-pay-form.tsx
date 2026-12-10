@@ -6,7 +6,6 @@ import {
   UNCERTAIN_TEXT,
   addDays,
   addMonths,
-  addYearsClamped,
   cardErrorText,
   chooseAccountId,
   formatBRL,
@@ -87,9 +86,6 @@ export function InvoicePayForm({ card, invoice, space: personal }: { card: CardD
     if (k === 'amountText' || k === 'dateText') setErrors((e) => ({ ...e, [k]: undefined }));
   };
 
-  // Janela da data: do menor entre 1 ano atrás e o começo do período da fatura, até hoje.
-  const oneYearAgo = addYearsClamped(today, -1);
-  const earliest = invoice.periodStartOn < oneYearAgo ? invoice.periodStartOn : oneYearAgo;
   const checked = validateInvoicePaymentDraft(draft, invoice, today);
   const partial = checked.ok && checked.partial ? invoice.totalCents - checked.amountCents : null;
   const nextMonth = addMonths(invoice.month, 1);
@@ -246,7 +242,6 @@ export function InvoicePayForm({ card, invoice, space: personal }: { card: CardD
               inputMode="numeric"
               maxLength={10}
               error={errors.dateText}
-              hint={`Digite só os números. De ${formatDateBR(earliest)} até hoje.`}
             />
             <View style={styles.chips}>
               <Chip label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />

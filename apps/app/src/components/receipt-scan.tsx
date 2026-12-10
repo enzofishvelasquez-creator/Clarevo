@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChoiceDialog, type DialogChoice } from '@/components/choice-dialog';
 import { dialogStyles, useDialogFrame } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
+import { ShortcutPill } from '@/components/form-shortcuts';
 import { MoneyTxt } from '@/components/money-text';
 import { Banner, Button, LinkButton, TextField, Txt, styles as ui } from '@/components/ui';
 import { improveCameraFocus } from '@/lib/camera-focus';
@@ -44,9 +45,31 @@ import { colors, fonts, radius, space } from '@/theme/tokens';
  * A linha de 56 px (azul claro) que abre a folha ou a câmera. `variant="comprovante"` (D-051) é a linha de Registrar recebimento:
  * "Ler comprovante de Pix ou pagamento (PDF)", que vai direto ao seletor de arquivos.
  */
-export function ScanLine({ onPress, disabled, variant = 'nota' }: { onPress: () => void; disabled?: boolean; variant?: 'nota' | 'comprovante' }) {
+export function ScanLine({
+  onPress,
+  disabled,
+  variant = 'nota',
+  compact,
+}: {
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: 'nota' | 'comprovante';
+  /** Em pílula, com o rótulo curto (D-139, Anotar gasto): o nome falado continua o completo. */
+  compact?: boolean;
+}) {
   const proof = variant === 'comprovante';
   const Icon = proof ? FileText : QrCode;
+  if (compact) {
+    return (
+      <ShortcutPill
+        icon={Icon}
+        label={proof ? COMPROVANTE_TEXT.optionShort : NOTA_FLOW_TEXT.scanShort}
+        a11y={proof ? (OCR_AVAILABLE ? COMPROVANTE_TEXT.lineA11y : COMPROVANTE_TEXT.lineA11yPdf) : NOTA_FLOW_TEXT.scanLineA11y}
+        disabled={disabled}
+        onPress={onPress}
+      />
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"

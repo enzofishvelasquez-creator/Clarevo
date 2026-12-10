@@ -204,6 +204,10 @@ const WRITTEN_PLACEHOLDERS = { expense: 'Ex.: mercado 52,30', businessExpense: '
 /** Textos do campo "Escreva como no Telegram". */
 export const WRITTEN_NOTE_TEXT = {
   label: 'Escreva como no Telegram',
+  /** O atalho em pílula que abre o campo (D-139): o campo fica recolhido até a pessoa pedir. */
+  open: 'Escrever uma frase',
+  // O nome falado começa pelo texto à vista (WCAG 2.5.3).
+  openA11y: 'Escrever uma frase, como no Telegram: o Clarevo preenche o formulário com ela',
   /** O exemplo do campo, um por formulário (QA de 04/12/2026): o de Registrar recebimento é de recebimento. `placeholderFor` escolhe. */
   placeholder: WRITTEN_PLACEHOLDERS.expense,
   businessPlaceholder: WRITTEN_PLACEHOLDERS.businessExpense,

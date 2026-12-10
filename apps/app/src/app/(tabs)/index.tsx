@@ -42,6 +42,7 @@ import { totalChange, type TotalChange } from '@/lib/highlight';
 import { explanationHref, topicBySlug } from '@/lib/learn';
 import { BusinessSummaryCard } from '@/components/business-parts';
 import { summaryTop } from '@/lib/nav';
+import { useOnceHint } from '@/lib/once-hint';
 import { maskMoneyLabel, moneyA11y, moneyText, useValuesHidden } from '@/lib/privacy';
 import { useAccessCanWrite } from '@/state/access';
 import { useBusiness } from '@/state/business';
@@ -109,9 +110,8 @@ export default function ResumoScreen() {
   const kept = withdrawn || (bizMonth ? bizMonth.outside.length > 0 : false);
   const words = {
     left: inBusiness ? (kept ? BUSINESS_WORDS.kept : BUSINESS_WORDS.left) : 'Diferença do mês',
-    leftCaption: inBusiness ? BUSINESS_WORDS.leftCaption(month, today, withdrawn) : SUMMARY_NAV_TEXT.differenceCaption(month, today),
+    leftCaption: inBusiness ? BUSINESS_WORDS.leftCaption(month, today) : SUMMARY_NAV_TEXT.differenceCaption(month, today),
     leftCaptionA11y: inBusiness ? BUSINESS_WORDS.leftCaptionA11y(month, today, withdrawn) : SUMMARY_NAV_TEXT.differenceCaptionA11y(month, today),
-    negative: inBusiness ? BUSINESS_WORDS.negative : 'Pagamentos acima dos recebimentos no período',
     in: inBusiness ? BUSINESS_WORDS.in : 'Recebido',
     out: inBusiness ? (withdrawn ? BUSINESS_WORDS.outWithWithdrawals : BUSINESS_WORDS.out) : 'Pago',
     inHint: inBusiness ? BUSINESS_WORDS.inHint : SUMMARY_NAV_TEXT.receivedHint,
@@ -181,12 +181,6 @@ export default function ResumoScreen() {
                   <Txt variant="caption" color={colors.textOnBrandSoft}>
                     {words.leftCaption}
                   </Txt>
-                  {/* Com valores ocultos, o valor aparece sem sinal (R$ ••••): a frase do negativo também some, para não revelar o sinal. */}
-                  {s.differenceCents < 0 && !hidden ? (
-                    <Txt variant="caption" color={colors.textOnBrand} style={{ fontFamily: fonts.bold }}>
-                      {words.negative}
-                    </Txt>
-                  ) : null}
                 </Pressable>
                 {/* Fora da área tocável, para o leitor de tela ler a linha. Mês sem anotação não é mês sem gastos. */}
                 {emptyCaption ? (
@@ -385,6 +379,8 @@ function ToPayCard({ contextId, canWrite }: { contextId: string | undefined; can
   const hidden = useValuesHidden();
   const commitments = useCommitments(contextId, month);
   const s = commitments.summary;
+  // D-139: a explicação aparece só nas primeiras vezes em que o card mostra o total.
+  const previstosHint = useOnceHint('resumo-previstos', Boolean(s) && !commitments.isError);
   const isCurrent = month === currentMonth;
   const monthName = formatMonthBR(month).toLowerCase();
   const label = isCurrent ? 'Ainda a pagar neste mês' : `Previsto para ${monthName}`;
@@ -463,9 +459,11 @@ function ToPayCard({ contextId, canWrite }: { contextId: string | undefined; can
             {caption.includes ? <MoneyTxt variant="caption">{caption.includes}</MoneyTxt> : null}
             {/* Gastos fixos que mudam de valor (luz, água): parte do total é a referência, ainda estimada. */}
             {caption.estimated ? <MoneyTxt variant="caption">{caption.estimated}</MoneyTxt> : null}
-            <Txt variant="caption" color={colors.textSecondary}>
-              Valores previstos, separados do que já foi pago.
-            </Txt>
+            {previstosHint ? (
+              <Txt variant="caption" color={colors.textSecondary}>
+                Valores previstos, separados do que já foi pago.
+              </Txt>
+            ) : null}
           </View>
           <CalendarClock size={22} color={colors.textSecondary} aria-hidden />
         </Pressable>

@@ -28,6 +28,10 @@ import { fitWords, fold, trimEdges } from './texto';
 export const COMPROVANTE_TEXT = {
   /** Linha de Registrar recebimento (e o nome geral da leitura, no guia). */
   option: 'Ler comprovante de Pix ou pagamento',
+  /** O atalho em pílula de Registrar recebimento (D-139), com o nome falado completo em `lineA11y`. */
+  optionShort: 'Ler comprovante',
+  /** Debaixo da pílula (D-139): o seletor de arquivos abre direto, então a privacidade fica à vista antes de escolher. */
+  pillPrivacy: 'Lido aqui no aparelho e não guardado.',
   /** Opção da folha "Escanear nota fiscal" (Anotar gasto): também lê um boleto ou uma conta de consumo pela linha digitável (teste de 09/11/2026). */
   optionExpense: 'Ler comprovante ou boleto',
   /** Com a leitura de imagem (no navegador, D-078 B): PDF ou print. */

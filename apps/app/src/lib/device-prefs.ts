@@ -29,6 +29,8 @@ import {
   DEFAULT_REMINDER_OFFSETS,
   type ReminderOffset,
   parseSummaryShortcutChoices,
+  parseOnceHintsSeen,
+  type OnceHintsSeen,
   parseWebLockCredential,
   type CategoryView,
   type InvestmentReminderHolds,
@@ -187,6 +189,11 @@ export interface DevicePrefs {
    * início da cobrança). Com outro dia, o aviso volta. Só neste aparelho; nada vai para o servidor.
    */
   billingNoticeDismissed: string | null;
+  /**
+   * Texto de ajuda das primeiras vezes (D-139): em quantas aberturas do app cada dica já apareceu (`dicas-uma-vez.ts`). Só neste
+   * aparelho; não é dado financeiro, não registra leitura e nada vai para o servidor.
+   */
+  hintsSeen: OnceHintsSeen;
 }
 
 export const DEFAULT_PREFS: DevicePrefs = {
@@ -223,6 +230,7 @@ export const DEFAULT_PREFS: DevicePrefs = {
   summaryShortcuts: {},
   recurringDismissed: [],
   billingNoticeDismissed: null,
+  hintsSeen: {},
 };
 
 const PREFIX = 'clarevo.aparelho.v1.';
@@ -275,6 +283,7 @@ function parse(raw: string | null | undefined): DevicePrefs {
       summaryShortcuts: parseSummaryShortcutChoices(v.summaryShortcuts),
       recurringDismissed: Array.isArray(v.recurringDismissed) ? v.recurringDismissed.filter(isRecurringDismissKey).slice(-RECURRING_DISMISS_KEEP) : [],
       billingNoticeDismissed: isBillingNoticeKey(v.billingNoticeDismissed) ? v.billingNoticeDismissed : null,
+      hintsSeen: parseOnceHintsSeen(v.hintsSeen),
     };
   } catch {
     return DEFAULT_PREFS;

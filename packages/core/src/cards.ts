@@ -1503,7 +1503,7 @@ export const CARDS_TEXT = {
 
   /** Telas do app: lista, cartão, fatura e formulários (textos fixos; os montados com números ficam nas telas). */
   screens: {
-    listIntro: 'Cadastre seus cartões para anotar as compras na fatura. Elas só contam em Pago quando você paga a fatura.',
+    listIntro: 'As compras só contam em Pago quando você paga a fatura.',
     openCardHint: 'Abre o cartão e as faturas',
     openInvoiceHint: 'Abre a fatura',
     cardHeader: 'Cartão',
@@ -1549,7 +1549,7 @@ export const CARDS_TEXT = {
     /** Compra com parcela em fatura já paga: o formulário muda só a descrição e a categoria. */
     purchaseEditPaidNote:
       'Esta compra tem parcelas em uma fatura já paga. Aqui você muda só a descrição e a categoria. Para mudar valor, data ou parcelas, desfaça o pagamento da fatura.',
-    purchaseEditNote: 'Mudar o valor, a data ou as parcelas recalcula as parcelas e pode mudar as faturas em que a compra aparece.',
+    purchaseEditNote: 'Mudar valor, data ou parcelas pode mudar as faturas.',
     purchaseFromReceipt: 'Compra anotada com a leitura de uma nota fiscal.',
     noCardsInline: 'Você ainda não cadastrou um cartão.',
     cardPurchaseNote: 'Compra no cartão não entra em Pago agora: ela entra quando a fatura for paga.',

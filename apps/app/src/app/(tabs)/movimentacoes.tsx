@@ -60,7 +60,9 @@ const FILTERS: { value: Filter; label: string }[] = [
 /** Linha da lista: o cartão inteiro (lista curta) ou, na lista longa, o título de um dia ou um registro. */
 type Cell = { type: 'card'; key: string; first: boolean; last: boolean } | DayRow;
 
-type Shortcut = { icon: LucideIcon; title: string; caption: string; open: () => void };
+/** Só a legenda com números do mês fica na tela; a descrição fixa vai só para o leitor de tela (D-139). */
+/** `caption`: dado à vista (contagens, orçamento). `spoken`: a descrição, só no nome falado (D-139; a dica não chega ao leitor na web). */
+type Shortcut = { icon: LucideIcon; title: string; caption?: string; spoken?: string; open: () => void };
 
 /**
  * Bloco "Organizar" (D-033, D-034, D-037, D-041, D-105): Contas a pagar e Gastos fixos e parcelamentos com legendas do mês (a mesma origem
@@ -81,7 +83,8 @@ function organizeShortcuts(
     {
       icon: CalendarClock,
       title: ORGANIZE_TEXT.payables.title,
-      caption: payables ?? ORGANIZE_TEXT.payables.fallback,
+      caption: payables ?? undefined,
+      spoken: ORGANIZE_TEXT.payables.fallback,
       // A legenda fala do mês em exibição; Contas a pagar abre nesse mesmo mês (seletor local, D-039).
       open: () => router.push({ pathname: '/a-pagar', params: payablesMonthParams(month, currentMonth) }),
     },
@@ -89,13 +92,14 @@ function organizeShortcuts(
       // Calendário financeiro (D-105): contas, faturas, vencimentos e datas do mês em exibição, só leitura.
       icon: CalendarDays,
       title: CALENDAR_TEXT.rowTitle,
-      caption: CALENDAR_TEXT.rowCaption,
+      spoken: CALENDAR_TEXT.rowCaption,
       open: () => router.push({ pathname: '/calendario', params: calendarMonthParams(month, currentMonth) }),
     },
     {
       icon: Repeat,
       title: ORGANIZE_TEXT.series.title,
-      caption: series ?? (business ? ORGANIZE_TEXT.series.businessFallback : ORGANIZE_TEXT.series.fallback),
+      caption: series ?? undefined,
+      spoken: business ? ORGANIZE_TEXT.series.businessFallback : ORGANIZE_TEXT.series.fallback,
       open: () => router.push('/gastos-fixos'),
     },
     {
@@ -107,20 +111,21 @@ function organizeShortcuts(
     {
       icon: Target,
       title: BUDGET_TEXT.organize.title,
-      caption: budget ? budgetCaption(budget) : BUDGET_TEXT.organize.fallback,
+      caption: budget ? budgetCaption(budget) : undefined,
+      spoken: BUDGET_TEXT.organize.fallback,
       // A legenda fala do mês em exibição; o Orçamento abre nesse mesmo mês (seletor local).
       open: () => router.push({ pathname: '/orcamento', params: payablesMonthParams(month, currentMonth) }),
     },
     {
       icon: FileUp,
       title: IMPORT_TEXT.rowTitle,
-      caption: IMPORT_TEXT.rowCaption,
+      spoken: IMPORT_TEXT.rowCaption,
       open: () => router.push('/importar'),
     },
     {
       icon: Calculator,
       title: ORGANIZE_TEXT.calculators.title,
-      caption: ORGANIZE_TEXT.calculators.caption,
+      spoken: ORGANIZE_TEXT.calculators.caption,
       open: () => router.push('/calcular'),
     },
   ];
@@ -230,7 +235,9 @@ export default function MovimentacoesScreen() {
           { tipo: 'pago', label: 'Pago', cents: s.paidCents, color: undefined },
         ] as const
       ).map((t) => {
+        // D-139: na tela, só "Recebido" e "Pago" (o mês está logo acima, no seletor); o leitor de tela ouve o mês.
         const title = inBusiness ? (t.tipo === 'recebido' ? BUSINESS_WORDS.inMonth(month) : BUSINESS_WORDS.outMonth(month)) : `${t.label} em ${formatMonthBR(month).split(' ')[0]!.toLowerCase()}`;
+        const shortTitle = inBusiness ? (t.tipo === 'recebido' ? BUSINESS_WORDS.in : BUSINESS_WORDS.out) : t.label;
         return (
           <Pressable
             key={t.tipo}
@@ -241,7 +248,7 @@ export default function MovimentacoesScreen() {
             <Card style={styles.total}>
               <View style={styles.totalHead}>
                 <Txt variant="caption" color={colors.textSecondary} style={{ fontFamily: fonts.bold, flexShrink: 1 }}>
-                  {title}
+                  {shortTitle}
                 </Txt>
                 <ChevronRight size={16} color={colors.textSecondary} />
               </View>
@@ -325,10 +332,9 @@ export default function MovimentacoesScreen() {
               />
             ) : undefined
           }>
+          {/* D-139: sem filtro, o título já diz tudo (os botões de anotar ficam no alto da tela). */}
           {filter === 'todos' && accountId === null
-            ? inBusiness
-              ? BUSINESS_WORDS.emptyList
-              : 'Recebimentos e gastos já realizados aparecem aqui, do mais recente para o mais antigo.'
+            ? null
             : accountId !== null
               ? 'Nenhum registro desta conta no mês.'
               : 'Nenhum registro deste tipo no mês.'}
@@ -443,12 +449,12 @@ export default function MovimentacoesScreen() {
 }
 
 /** Linha de atalho: ícone, nome, legenda curta e seta; nome acessível com a legenda ("Contas a pagar, R$ 650,00 em aberto neste mês, 1 vencida"). */
-function ShortcutRow({ icon: Icon, title, caption, open, last }: Shortcut & { last: boolean }) {
+function ShortcutRow({ icon: Icon, title, caption, spoken, open, last }: Shortcut & { last: boolean }) {
   const hidden = useValuesHidden();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={maskMoneyLabel(shortcutA11yLabel(title, caption), hidden)}
+      accessibilityLabel={maskMoneyLabel((caption ?? spoken) ? shortcutA11yLabel(title, caption ?? spoken ?? '') : title, hidden)}
       onPress={open}
       style={(st) => [
         styles.shortcut,
@@ -463,9 +469,11 @@ function ShortcutRow({ icon: Icon, title, caption, open, last }: Shortcut & { la
         <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 15 }}>
           {title}
         </Txt>
-        <Txt variant="caption" color={colors.textSecondary}>
-          {maskMoneyText(caption, hidden)}
-        </Txt>
+        {caption ? (
+          <Txt variant="caption" color={colors.textSecondary}>
+            {maskMoneyText(caption, hidden)}
+          </Txt>
+        ) : null}
       </View>
       <ChevronRight size={20} color={colors.textSecondary} aria-hidden />
     </Pressable>

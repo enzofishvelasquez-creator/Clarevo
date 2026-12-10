@@ -548,7 +548,6 @@ export function PaymentForm({ commitment: c, space: personal, paidOnDue }: { com
               inputMode="numeric"
               maxLength={10}
               error={errors.dateText}
-              hint="Digite só os números. Só datas até hoje."
             />
             <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Atalhos da data do pagamento">
               <Chip label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />

@@ -2982,8 +2982,8 @@ describe('textos das decisões de 16/10/2026 (D-054)', () => {
     const texts: string[] = [];
     for (const today of ['2026-10-07', '2026-10-31', '2026-12-01', '2027-02-28']) for (const month of ['2026-09', '2026-10', '2026-12', '2027-02']) texts.push(SUMMARY_NAV_TEXT.differenceCaption(month, today));
     check(texts);
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-10', '2026-10-07')).toBe('Recebido menos pago até 07/10 · não é saldo');
-    for (const t of texts) expect(t.endsWith('não é saldo'), t).toBe(true);
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-10', '2026-10-07')).toBe('Até 07/10 · não é saldo');
+    for (const t of texts) expect(t.toLowerCase().endsWith('não é saldo'), t).toBe(true);
   });
 
   it('a nota de percentuais da renda comprometida segue sem texto novo: os grupos só mudam de número', () => {

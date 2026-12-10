@@ -397,7 +397,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
           `Em Contas a pagar, no fim da lista, toque em ${q(CALENDAR_FILE_TEXT.button)}. O mesmo botão fica no ${q(CALENDAR_TEXT.rowTitle)}.`,
           `As contas em aberto e as faturas, de hoje até o fim do terceiro mês seguinte, viram eventos de dia inteiro só com o título ${q(CALENDAR_FILE_EVENT_TITLE)}, sem valor e sem descrição, com um aviso às ${CALENDAR_FILE_ALARM_HOUR}h do dia anterior. Há calendários que usam o aviso padrão deles.`,
           CALENDAR_FILE_TEXT.hint.web,
-          CALENDAR_FILE_TEXT.notUpdated,
+          `${CALENDAR_FILE_TEXT.notUpdated} Conta paga ou excluída continua no calendário até você apagar o evento.`,
         ],
         screenName: ORGANIZE_TEXT.payables.title,
         href: '/a-pagar',

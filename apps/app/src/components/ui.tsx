@@ -18,6 +18,7 @@ import {
   type TextProps,
   type ViewProps,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   FadeIn,
@@ -441,11 +442,17 @@ export function LinkButton({
  * `moneyHint`: a dica traz um valor em reais de dados guardados ("A estimativa era R$ 180,00."); com "Ocultar valores"
  * (lib/privacy.ts), aparece como "R$ ••••" e o leitor de tela diz "valor oculto". Limites fixos ("até R$ 9.999.999,99")
  * não são dados da pessoa e ficam sem essa opção.
+ * `hero` (D-139): o valor como destaque da tela (Anotar gasto), grande e centralizado, sem a caixa do campo, só com a linha embaixo; o
+ * rótulo fica só para o leitor de tela (o "R$" e o número já dizem o que é). `accessory`: atalhos na linha do rótulo, à direita (a data com
+ * "Hoje" e "Ontem"), para o campo ocupar uma linha a menos; com letra grande ou tela estreita, descem para baixo do rótulo.
  */
+/** Tamanho do valor em destaque (D-139). */
+const HERO_FONT_SIZE = 44;
+
 export const TextField = forwardRef<
   TextInput,
-  TextInputProps & { label: string; error?: string; hint?: string; moneyHint?: boolean; large?: boolean; prefix?: string }
->(function TextField({ label, error, hint, moneyHint, large, prefix, style, onFocus, onBlur, onChangeText, onKeyPress, secureTextEntry, ...props }, ref) {
+  TextInputProps & { label: string; error?: string; hint?: string; moneyHint?: boolean; large?: boolean; prefix?: string; hero?: boolean; accessory?: ReactNode }
+>(function TextField({ label, error, hint, moneyHint, large, prefix, hero, accessory, style, onFocus, onBlur, onChangeText, onKeyPress, secureTextEntry, ...props }, ref) {
   const hidden = useValuesHidden();
   // Campo de valor em reais (prefixo "R$"): a mesma máscara em todos (estudo de 25/11/2026, sinal 26). Os milhares ganham o ponto durante a
   // digitação ("2000" vira "2.000") e o valor fica completo ao sair do campo ("2.000,00"); colar segue a leitura de parseBRL
@@ -498,14 +505,54 @@ export const TextField = forwardRef<
   const spokenHint = error ?? (moneyHint && hint !== undefined ? maskMoneyLabel(hint, hidden) : hint);
   // Atributos ARIA que o React Native Web repassa ao campo na web.
   const aria = { 'aria-invalid': Boolean(error), 'aria-describedby': describedBy } as object;
+  // No destaque, a largura do campo acompanha o número (o campo do navegador tem largura fixa, e o do celular não mede o texto do mesmo
+  // jeito nos dois sistemas), para o "R$" ficar colado nele e o conjunto, centralizado: cerca de 0,64 da letra por caractere nos números
+  // de largura fixa, com folga para o cursor.
+  const heroChars = Math.max(current.length, (typeof props.placeholder === 'string' ? props.placeholder : '').length, 4);
+  // Letra grande do aparelho: o número cresce junto, até 1,4 vez. Em tela estreita, encolhe até 28 para caber inteiro (margens da tela e do
+  // cartão, cerca de 72, mais o "R$" e a folga da linha, cerca de 48), em vez de cortar "100.000,00" em 320 px.
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const heroRoom = Math.min(windowWidth, WIDE_TAB_MAX) - 120;
+  const heroFont = Math.max(28, Math.min(HERO_FONT_SIZE * Math.min(Math.max(fontScale, 1), 1.4), (heroRoom - 12) / (heroChars * 0.64)));
+  // "flex: 0" vira "0 1 0%" no React Native Web e encolhe o campo até a largura mínima: a base é a largura, sem crescer.
+  const heroWidth = hero
+    ? {
+        width: Math.round(heroChars * heroFont * 0.64 + 12),
+        fontSize: heroFont,
+        lineHeight: Math.round(heroFont * 1.23),
+        flexGrow: 0,
+        flexShrink: 1,
+        flexBasis: 'auto' as const,
+        maxWidth: '100%' as const,
+      }
+    : null;
   return (
     <View style={{ gap: space[2] }}>
-      <Txt variant="label" style={{ fontFamily: fonts.bold }}>
-        {label}
-      </Txt>
-      <View style={[styles.input, large && styles.inputLarge, focused && styles.inputFocused, error ? styles.inputError : null]}>
+      {hero ? null : accessory ? (
+        <View style={styles.labelRow}>
+          <Txt variant="label" style={{ fontFamily: fonts.bold, flexShrink: 1 }}>
+            {label}
+          </Txt>
+          <View style={styles.labelAccessory}>{accessory}</View>
+        </View>
+      ) : (
+        <Txt variant="label" style={{ fontFamily: fonts.bold }}>
+          {label}
+        </Txt>
+      )}
+      <View
+        style={
+          hero
+            ? [styles.heroInput, focused && styles.heroInputFocused, error ? styles.heroInputError : null]
+            : [styles.input, large && styles.inputLarge, focused && styles.inputFocused, error ? styles.inputError : null]
+        }>
         {prefix ? (
-          <Txt variant={large ? 'amount' : 'body'} color={colors.textSecondary} style={styles.prefix} accessibilityElementsHidden importantForAccessibility="no">
+          <Txt
+            variant={large || hero ? 'amount' : 'body'}
+            color={colors.textSecondary}
+            style={[styles.prefix, hero && styles.heroPrefix]}
+            accessibilityElementsHidden
+            importantForAccessibility="no">
             {prefix}
           </Txt>
         ) : null}
@@ -514,6 +561,8 @@ export const TextField = forwardRef<
           accessibilityLabel={label}
           accessibilityHint={spokenHint === undefined ? undefined : yearA11y(spokenHint)}
           placeholderTextColor={colors.placeholder}
+          // No destaque, o tamanho já considera a letra do aparelho (acima): sem somar a escala outra vez.
+          allowFontScaling={hero ? false : undefined}
           secureTextEntry={secureTextEntry && !revealed}
           {...aria}
           {...props}
@@ -534,7 +583,7 @@ export const TextField = forwardRef<
             if (complete !== null) onChangeText?.(complete);
             onBlur?.(e);
           }}
-          style={[styles.inputText, large && styles.inputTextLarge, style]}
+          style={[styles.inputText, large && styles.inputTextLarge, hero && styles.heroText, heroWidth, style]}
         />
         {secureTextEntry ? (
           <Pressable
@@ -551,6 +600,7 @@ export const TextField = forwardRef<
         <Txt
           variant="caption"
           color={colors.textSecondary}
+          style={hero ? { textAlign: 'center' } : undefined}
           nativeID={`${id}-dica`}
           accessibilityLabel={moneyHint ? spokenText(hint, hidden) : yearA11yLabel(hint)}>
           {moneyHint ? maskMoneyText(hint, hidden) : hint}
@@ -564,6 +614,7 @@ export const TextField = forwardRef<
             accessibilityLiveRegion="polite"
             accessibilityRole="alert"
             nativeID={`${id}-erro`}
+            style={hero ? { textAlign: 'center' } : undefined}
             accessibilityLabel={yearA11yLabel(error)}>
             {error}
           </Txt>
@@ -762,6 +813,26 @@ export const styles = StyleSheet.create({
     outlineStyle: 'none',
   } as object,
   inputLarge: { minHeight: 60 },
+  // O valor em destaque (D-139): sem caixa, centralizado, com a linha embaixo (azul com o foco, vermelha com erro).
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[3], rowGap: space[1] },
+  labelAccessory: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginLeft: 'auto' },
+  heroInput: {
+    alignSelf: 'center',
+    minWidth: 220,
+    maxWidth: '100%',
+    minHeight: 76,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 2,
+    // A mesma cor da borda dos outros campos (contraste de 3:1 com o fundo): a linha mostra onde digitar.
+    borderBottomColor: colors.borderStrong,
+    paddingHorizontal: space[2],
+  },
+  heroInputFocused: { borderBottomColor: colors.brandText },
+  heroInputError: { borderBottomColor: colors.error },
+  heroPrefix: { fontSize: 22, lineHeight: 28, marginRight: space[1], alignSelf: 'center' },
+  heroText: { flexGrow: 0, textAlign: 'center', fontFamily: fonts.extrabold, fontSize: HERO_FONT_SIZE, lineHeight: 54, paddingVertical: space[2], fontVariant: ['tabular-nums'], minWidth: 96 } as object,
   inputTextLarge: { fontFamily: fonts.extrabold, fontSize: 24, fontVariant: ['tabular-nums'] },
   prefix: { marginRight: space[2] },
   reveal: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -space[3] },

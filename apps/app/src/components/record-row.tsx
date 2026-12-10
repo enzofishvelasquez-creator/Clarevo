@@ -2,6 +2,7 @@ import { BUSINESS_WORDS, CARDS_TEXT, NEXT_MONTH_TEXT, RECORD_LINK_TEXT, formatDa
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { CategoryBadge } from '@/components/category-picker';
 import { Money, Txt, clampLines } from '@/components/ui';
 import { moneyA11y, useValuesHidden } from '@/lib/privacy';
 import { useBusiness } from '@/state/business';
@@ -60,9 +61,14 @@ export function RecordRow({
         s.pressed && { opacity: 0.7 },
         (s as { focused?: boolean }).focused && { outlineWidth: 3, outlineColor: colors.brandText, outlineStyle: 'solid' },
       ]}>
-      <View style={[styles.icon, isIn && { backgroundColor: colors.successTint }]}>
-        <Icon size={18} color={isIn ? colors.success : colors.brandText} />
-      </View>
+      {/* Com categoria, o ícone e o tom dela (D-139): a lista se lê pelo desenho antes do texto. Sem categoria, a seta de entrada ou saída. */}
+      {record.category ? (
+        <CategoryBadge category={record.category} size={40} />
+      ) : (
+        <View style={[styles.icon, isIn && { backgroundColor: colors.successTint }]}>
+          <Icon size={18} color={isIn ? colors.success : colors.brandText} />
+        </View>
+      )}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 15 }} numberOfLines={clampLines(2)}>
           {record.description}

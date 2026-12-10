@@ -196,7 +196,7 @@ export function charCount(text: string): number {
 }
 
 /** Ordem dos campos na tela: o foco vai para o primeiro erro. */
-export const FIELD_ORDER: DraftField[] = ['description', 'amountText', 'dateText', 'accountId'];
+export const FIELD_ORDER: DraftField[] = ['amountText', 'description', 'dateText', 'accountId']; // D-139: o valor vem primeiro no formulário.
 
 export type DraftValidation = { ok: true; input: RecordInput } | { ok: false; errors: FieldErrors };
 

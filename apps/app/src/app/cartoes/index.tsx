@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '@/components/states';
 import { Button, Card, Screen, Skeleton, Txt } from '@/components/ui';
 import { useCardsOverview, useIncomeReferences, useWork } from '@/state/data';
 import { useWideLayout } from '@/lib/layout';
+import { useOnceHint } from '@/lib/once-hint';
 import { useSession } from '@/state/session';
 import { colors, space } from '@/theme/tokens';
 
@@ -34,6 +35,8 @@ export default function CartoesScreen() {
   const list = overview.data ?? [];
   const active = list.filter((o) => o.card.status === 'ativo');
   const archived = list.filter((o) => o.card.status === 'arquivado');
+  // D-139: a regra do limite usado aparece só nas primeiras vezes em que há cartão ativo na tela.
+  const limitHint = useOnceHint('cartoes-limite', active.length > 0);
   const canWrite = personal?.canWrite !== false;
   // Sem cartão (ou sem conseguir ler a lista): a explicação e o botão principal no topo. Enquanto carrega, nenhum dos dois, para a tela
   // não trocar de botão quando a lista chega.
@@ -81,7 +84,7 @@ export default function CartoesScreen() {
             {active.map((o) => (
               <CardTile key={o.card.id} summary={o.summary} today={today} />
             ))}
-            {active.length > 0 ? (
+            {active.length > 0 && limitHint ? (
               <Txt variant="caption" color={colors.textSecondary}>
                 {T.limitNote}
               </Txt>
