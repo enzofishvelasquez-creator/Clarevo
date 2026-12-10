@@ -15475,12 +15475,14 @@ setInterval(async () => {
   const acJs = fs.readdirSync(acJsDir).filter((f) => f.endsWith('.js')).map((f) => ({ f, size: fs.statSync(path.join(acJsDir, f)).size }));
   const acEntry = acJs.filter((x) => x.f.startsWith('entry-'));
   const acPdf = acJs.filter((x) => x.f.startsWith('pdfjs-'));
+  // Limite de 6,6 MB desde 10/12/2026 (era 6,4 MB): o redesenho de Anotar gasto (D-139) trouxe 15 ícones de categoria e os componentes novos
+  // (grade de categorias, seletor de tipo e atalhos em pílula) e levou a entrada a 6,41 MB, sem dependência nova.
   // Limite de 6,4 MB desde 24/11/2026 (era 6,0 MB desde 17/11): o computador (D-118, D-119), o negócio compartilhado (D-120) e os movimentos
   // do negócio (D-121) levaram a entrada a 6,03 MB, sem dependência nova e com os mesmos ícones usados.
   // Limite de 6,0 MB desde 17/11/2026 (era 5,6 MB desde 16/11 e 5,5 MB antes): as dez frentes de 17/11 (calendário, desempenho, ficha do
   // investimento, lançamentos ligados, importação por print, níveis, tema e outras) levaram a entrada a 5,79 MB. O limite existe para pegar
   // o pacote inteiro de ícones, que somaria cerca de 1,4 MB a mais (docs/19, seção 8.1).
-  ok('Acessibilidade, pacote: o JavaScript principal fica abaixo de 6,4 MB (só os ícones usados; o pacote inteiro de ícones somaria cerca de 1,4 MB)', acEntry.length === 1 && acEntry[0].size < 6_400_000, acEntry.map((x) => `${x.f} ${(x.size / 1e6).toFixed(2)} MB`).join(' '));
+  ok('Acessibilidade, pacote: o JavaScript principal fica abaixo de 6,6 MB (só os ícones usados; o pacote inteiro de ícones somaria cerca de 1,4 MB)', acEntry.length === 1 && acEntry[0].size < 6_600_000, acEntry.map((x) => `${x.f} ${(x.size / 1e6).toFixed(2)} MB`).join(' '));
   ok('Acessibilidade, pacote: o leitor de PDF (pdfjs, mais de 1 MB) é um arquivo à parte do principal', acPdf.length === 1 && acPdf[0].size > 1_000_000 && acEntry[0].size < acPdf[0].size * 4, acPdf.map((x) => `${x.f} ${(x.size / 1e6).toFixed(2)} MB`).join(' '));
   const acPdfReqs = [];
   p.on('request', (r) => { if (/pdfjs/.test(r.url())) acPdfReqs.push(r.url()); });

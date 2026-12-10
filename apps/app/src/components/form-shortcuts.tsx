@@ -31,6 +31,8 @@ export function ShortcutPill({
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityState={{ disabled: Boolean(disabled), ...(expanded === undefined ? {} : { expanded }) }}
+      // Na web, `accessibilityState.expanded` não vira atributo: o leitor de tela só sabe se está aberto por `aria-expanded`.
+      aria-expanded={expanded}
       disabled={disabled}
       onPress={onPress}
       style={(s) => [
