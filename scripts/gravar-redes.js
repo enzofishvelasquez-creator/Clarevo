@@ -1247,7 +1247,7 @@ function auxiliaresDaFamilia(c) {
     await campoDe('E-mail').fill(email); await campoDe('Senha').fill(SENHA_FICTICIA);
     await bt('Entrar').click(); await esperar('Diferença do mês'); await p.waitForTimeout(500);
   };
-  const sair = async () => { await aConta(); await bt('Sair deste aparelho').click(); await esperar('Cuidar da vida financeira'); };
+  const sair = async () => { await aConta(); await bt('Sair da conta').click(); await esperar('Cuidar da vida financeira'); };
   /** A conta titular gera um convite com o papel dado e devolve o link (só para as outras contas aceitarem; o link nunca é mostrado legível no vídeo). */
   const convidar = async (papel) => {
     await bt('Convidar').click(); await esperar('O que a pessoa poderá fazer');
