@@ -893,7 +893,7 @@ const VIDEOS = [
       await c.quadro('conferencia', 0.8);
       await pausa(1800);
       await tocar(botao('Anotar gasto'), { antes: 400 });
-      await esperar('Será salvo em');
+      await esperar('Salvar gasto');
       await s.fim();
       // O formulário.
       s = await c.fala('Comece com uma despesa que você já conhece. No exemplo fictício, vamos registrar R$ 35,00.');
@@ -954,7 +954,7 @@ const VIDEOS = [
       await c.quadro('conferencia', 0.8);
       await pausa(1500);
       await tocar(botao('Anotar gasto'), { antes: 400 });
-      await esperar('Será salvo em');
+      await esperar('Salvar gasto');
       await s.fim();
       // Descrição, valor e a categoria Mercado.
       s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado e na subcategoria Feira.');
@@ -1045,7 +1045,7 @@ const VIDEOS = [
       await pausa(450);
       await anotar.click();
       await desfocar(350);
-      await esperar('Será salvo em');
+      await esperar('Salvar gasto');
       await s.fim();
       // Descrição, valor e a categoria Mercado: um campo de cada vez, de perto.
       s = await c.fala('No exemplo fictício, uma compra de R$ 38,90 na feira, já paga, na categoria Mercado e na subcategoria Feira.');
@@ -1155,7 +1155,7 @@ const VIDEOS = [
       await c.quadro('conferencia', 0.8);
       await pausa(1400);
       await tocar(botao('Anotar gasto'), { antes: 400 });
-      await esperar('Será salvo em');
+      await esperar('Salvar gasto');
       await s.fim();
       // 1. Nota fiscal: o PDF de uma compra on-line (DANFE fictício).
       s = await c.fala('Nota fiscal de uma compra on-line, em PDF: a loja, o valor e a data entram sozinhos.');
@@ -1174,7 +1174,7 @@ const VIDEOS = [
       // 2. Comprovante de Pix em PDF.
       s = await c.fala('Comprovante de Pix, em PDF ou print: o valor, a data e quem recebeu.');
       await tocar(botao('Anotar gasto'), { antes: 300 });
-      await esperar('Será salvo em');
+      await esperar('Salvar gasto');
       await tocar(varredura(), { antes: 300 });
       await esperar('Como você quer ler a nota?');
       await pausa(600);
@@ -1227,7 +1227,7 @@ function auxiliaresDaFamilia(c) {
     for (let i = 0; i < 6 && (await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).count()) === 0; i++) { await bt('Voltar').click(); await p.waitForTimeout(400); }
     await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click();
     await esperar('Diferença do mês');
-    await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click();
+    await p.getByRole('button', { name: /^Conta: perfil, assinatura/ }).filter({ visible: true }).first().click();
     await esperar('Privacidade neste aparelho');
   };
   const aFamilia = async () => {
@@ -1467,7 +1467,7 @@ const CLIPES = [
     mostra: 'Painel da "Empresa Exemplo (demonstração)": contrato e vagas, convite por e-mail (links desfocados), licenças ativas, "Uso do app" só com contagens, e a tela "Quem vê estes dados?".',
     preparar: async (c) => {
       const { p, botao, esperar } = c;
-      await p.getByRole('button', { name: 'Conta: perfil, assinatura, lembretes, privacidade e segurança' }).filter({ visible: true }).first().click();
+      await p.getByRole('button', { name: /^Conta: perfil, assinatura/ }).filter({ visible: true }).first().click();
       await esperar('Abrir painel da empresa');
       await botao('Abrir painel da empresa').click();
       await esperar('Empresa Exemplo (demonstração)');
@@ -1565,13 +1565,13 @@ async function gravarCapturas(browser, servidor, saida, manifesto, problemas) {
   await f.tocar(f.aba('Resumo'), { antes: 0 });
   await f.esperar('R$ 2.100,00');
   await f.rolarPara(0, 0);
-  await captura('resumo-diferenca-do-mes', 'Resumo de outubro: Diferença do mês, Recebido e Pago, com "não é saldo"', 'P04, P10', ['Diferença do mês', 'Recebido menos pago até 07/10 · não é saldo']);
+  await captura('resumo-diferenca-do-mes', 'Resumo de outubro: Diferença do mês, Recebido e Pago, com "não é saldo"', 'P04, P10', ['Diferença do mês', 'Até 07/10 · não é saldo']);
 
   // Contas a pagar (P04): o que ainda falta pagar no mês, e a lista das contas.
   await f.tocar(p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first(), { antes: 0 });
-  await f.esperar('Contas em aberto com vencimento até o fim do mês');
+  await f.esperar('Em aberto até o fim do mês, inclusive vencidas.');
   await p.waitForTimeout(600);
-  await captura('contas-a-pagar-1-ainda-a-pagar', 'Contas a pagar de outubro: o que ainda falta pagar no mês', 'P04', ['Contas em aberto com vencimento até o fim do mês', 'R$ 650,00']);
+  await captura('contas-a-pagar-1-ainda-a-pagar', 'Contas a pagar de outubro: o que ainda falta pagar no mês', 'P04', ['Em aberto até o fim do mês, inclusive vencidas.', 'R$ 650,00']);
   await f.rolarAte(f.texto('A vencer em outubro'), 0, 14);
   await captura('contas-a-pagar-2-a-vencer', 'Contas a pagar de outubro: as contas que ainda vencem no mês', 'P04', ['A vencer em outubro']);
 
@@ -1595,7 +1595,7 @@ async function gravarCapturas(browser, servidor, saida, manifesto, problemas) {
   const doTopo = async (rotulo) => { await f.esperar(rotulo, 20000); await p.waitForTimeout(500); await f.rolarAte(f.texto(rotulo), 0, 14); };
   await entrarNaDemo(p, servidor.base, f);
   await f.tocar(f.botao('Anotar gasto'), { antes: 0 });
-  await f.esperar('Será salvo em');
+  await f.esperar('Salvar gasto');
   await f.tocar(varredura(), { antes: 0 });
   const [nota] = await Promise.all([p.waitForEvent('filechooser'), f.tocar(f.botao('Escolher o PDF da nota'), { antes: 0 })]);
   await nota.setFiles(DOCUMENTOS.danfe);
@@ -1604,7 +1604,7 @@ async function gravarCapturas(browser, servidor, saida, manifesto, problemas) {
 
   await entrarNaDemo(p, servidor.base, f);
   await f.tocar(f.botao('Anotar gasto'), { antes: 0 });
-  await f.esperar('Será salvo em');
+  await f.esperar('Salvar gasto');
   await f.tocar(varredura(), { antes: 0 });
   const [comp] = await Promise.all([p.waitForEvent('filechooser'), f.tocar(f.botao('Ler comprovante ou boleto'), { antes: 0 })]);
   await comp.setFiles(DOCUMENTOS.pix);

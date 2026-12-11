@@ -311,10 +311,10 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       abrir: async (f) => {
         await f.entrar();
         await f.p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click();
-        await f.esperar('Contas em aberto com vencimento até o fim do mês');
+        await f.esperar('Em aberto até o fim do mês, inclusive vencidas.');
         await f.p.waitForTimeout(500);
       },
-      confere: ['Contas em aberto com vencimento até o fim do mês', 'Já paguei'],
+      confere: ['Em aberto até o fim do mês, inclusive vencidas.', 'Já paguei'],
     },
     {
       // A Família (D-055) na memória da página: Maria cria "Casa Alves" e convida Davi (nomes fictícios); a tela é a de quem é titular.
@@ -439,22 +439,22 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
           id: '02_anotar_gasto',
           abrir: async () => {
             await f.botao('Anotar gasto').click();
-            await f.esperar('Será salvo em');
+            await f.esperar('Salvar gasto');
             await f.campo('Descrição').fill('Feira de sábado');
             await f.campo('Valor em reais').fill('86,40');
             await p.waitForTimeout(300);
           },
-          confere: ['Será salvo em'],
+          confere: ['Salvar gasto'],
           confereCampos: [['Descrição', 'Feira de sábado'], ['Valor em reais', '86,40']],
         },
         {
           id: '03_contas_a_pagar',
           abrir: async () => {
             await p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click();
-            await f.esperar('Contas em aberto com vencimento até o fim do mês');
+            await f.esperar('Em aberto até o fim do mês, inclusive vencidas.');
             await p.waitForTimeout(500);
           },
-          confere: ['Contas em aberto com vencimento até o fim do mês'],
+          confere: ['Em aberto até o fim do mês, inclusive vencidas.'],
         },
         {
           id: '04_cartoes',
@@ -526,7 +526,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
           id: '09_comprovante_lido',
           abrir: async () => {
             await f.botao('Anotar gasto').click();
-            await f.esperar('Será salvo em');
+            await f.esperar('Salvar gasto');
             await p.getByRole('button', { name: /^Escanear nota fiscal/ }).filter({ visible: true }).first().click();
             const [escolha] = await Promise.all([p.waitForEvent('filechooser'), f.botao('Ler comprovante ou boleto').click()]);
             await escolha.setFiles(comprovante);

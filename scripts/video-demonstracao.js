@@ -454,7 +454,7 @@ function instantesDosSinais(nome, esperados, achados) {
         // 2. Anotar gasto (salva só na memória da demonstração)
         await legenda(LEGENDAS.anotar);
         await tocar(botao('Anotar gasto'));
-        await esperar('Será salvo em');
+        await esperar('Salvar gasto');
         await pausa(800);
         await digitar(campo('Descrição'), 'Feira de sábado', 70);
         await pausa(300);
@@ -474,7 +474,7 @@ function instantesDosSinais(nome, esperados, achados) {
         // 3. Contas a pagar, com o aviso de dia útil
         await legenda(LEGENDAS.contas);
         await tocar(p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first());
-        await esperar('Contas em aberto com vencimento até o fim do mês');
+        await esperar('Em aberto até o fim do mês, inclusive vencidas.');
         await pausa(1800);
         await rolarAte(texto('Próximos meses', true), 1500, 110);
         await pausa(700);
