@@ -731,7 +731,6 @@ export function SeriesForm({
         inputMode="numeric"
         maxLength={7}
         error={errors.firstMonthText}
-        hint="Digite só os números."
       />
     ) : errors.firstMonthText ? (
       <Txt variant="label" color={colors.error} accessibilityRole="alert">
@@ -753,10 +752,8 @@ export function SeriesForm({
         charCount(draft.description) >= 60
           ? `${charCount(draft.description)} de ${DESCRIPTION_MAX} caracteres`
           : parcelada
-            ? 'Ex.: Financiamento do carro, Parcelas do imóvel'
-            : anual
-              ? 'Ex.: IPVA, IPTU, Matrícula, Material escolar, Seguro do carro. Não é preciso citar pessoas.'
-              : 'Ex.: Aluguel, Escola, Luz, Internet. Nomes curtos bastam; não é preciso citar pessoas.'
+            ? undefined
+            : 'Não é preciso citar pessoas.'
       }
       returnKeyType="next"
       onSubmitEditing={() => refs.amountText.current?.focus()}
@@ -791,22 +788,9 @@ export function SeriesForm({
         inputMode="decimal"
         large
         error={errors.amountText}
-        hint={
-          variable
-            ? anual
-              ? `Use o valor do último ano. Ele aparece como estimado até você informar o valor do ano. ${annual.inParts ? ANNUAL_HELP_TEXT.amountExampleParts : ANNUAL_HELP_TEXT.amountExampleSingle}`
-              : 'Use o valor de uma conta recente. Ele aparece como estimado até você informar o valor de cada conta.'
-            : anual
-              ? annual.inParts
-                ? ANNUAL_HELP_TEXT.amountExampleParts
-                : ANNUAL_HELP_TEXT.amountExampleSingle
-              : undefined
-        }
+        hint={variable ? (anual ? 'Use o valor do último ano; fica como estimado.' : 'Use uma conta recente; fica como estimado.') : undefined}
       />
       <SumValues target={refs.amountText} onUse={(t) => set('amountText', t)} />
-      {variable && !anual ? (
-        <LinkButton label="Contas que mudam de valor" style={styles.inlineLink} onPress={() => router.push(explanationHref('estimativa'))} />
-      ) : null}
     </>
   );
 
@@ -821,13 +805,7 @@ export function SeriesForm({
       inputMode="numeric"
       maxLength={2}
       error={errors.dueDayText}
-      hint={
-        day !== null && day >= 29
-          ? 'Nos meses mais curtos, vence no último dia do mês.'
-          : anual
-            ? `De 1 a 31. ${ANNUAL_HELP_TEXT.dayExample}`
-            : 'De 1 a 31.'
-      }
+      hint={day !== null && day >= 29 ? 'Nos meses mais curtos, vence no último dia do mês.' : undefined}
     />
   );
 
@@ -837,7 +815,7 @@ export function SeriesForm({
 
   const endingBlock = !parcelada ? (
     <View style={{ gap: space[2] }}>
-      <ChoiceGroup label="Até quando?" hint={anual ? 'Útil quando você vai vender o carro ou o imóvel.' : 'Útil para escola, curso ou contrato com prazo.'}>
+      <ChoiceGroup label="Até quando?">
         <Chip label="Sem data para terminar" selected={!ending} onPress={() => setEnding(false)} />
         <Chip label="Termina em…" selected={ending} onPress={() => setEnding(true)} />
       </ChoiceGroup>
@@ -852,7 +830,7 @@ export function SeriesForm({
           inputMode="numeric"
           maxLength={anual ? 4 : 7}
           error={errors.lastMonthText}
-          hint={(anual ? annualLastYearHint : null) ?? 'Digite só os números.'}
+          hint={anual ? (annualLastYearHint ?? undefined) : undefined}
         />
       ) : null}
     </View>
@@ -865,7 +843,7 @@ export function SeriesForm({
   /** Todo ano: forma, parcelas, mês, dia, modo, valor, primeiro ano (ou próxima parcela) e término (seção 1.7). */
   const annualFields = (
     <>
-      <ChoiceGroup label="Como você paga?" hint={ANNUAL_HELP_TEXT.howPaysHint}>
+      <ChoiceGroup label="Como você paga?">
         <Chip label="Uma vez no ano (cota única)" selected={!annual.inParts} onPress={() => setAnnualField('inParts', false)} />
         <Chip label="Em parcelas no ano" selected={annual.inParts} onPress={() => setAnnualField('inParts', true)} />
       </ChoiceGroup>
@@ -885,13 +863,12 @@ export function SeriesForm({
           inputMode="numeric"
           maxLength={2}
           error={errors.partsPerYearText}
-          hint="As parcelas vencem em meses seguidos, como um IPTU de fevereiro a novembro. Parcelas no cartão já entram na fatura: anote aqui só carnê, boleto ou débito."
+          hint="Parcelas no cartão já entram na fatura: anote aqui só carnê, boleto ou débito."
         />
       ) : null}
 
       <ChoiceGroup
         label={annual.inParts ? 'Mês da primeira parcela' : 'Mês do vencimento'}
-        hint={annual.inParts ? ANNUAL_HELP_TEXT.monthHintParts : ANNUAL_HELP_TEXT.monthHintSingle}
         error={annual.month === null ? errors.firstMonthText : undefined}>
         {MONTH_SHORT.map((m, i) => (
           <Chip
@@ -908,7 +885,7 @@ export function SeriesForm({
 
       {dayField}
 
-      <ChoiceGroup label="O valor muda de um ano para outro?" hint={variable ? ANNUAL_HELP_TEXT.changesHint : ANNUAL_HELP_TEXT.sameHint}>
+      <ChoiceGroup label="O valor muda de um ano para outro?" hint={variable ? ANNUAL_HELP_TEXT.changesHint : undefined}>
         <Chip label="Sim, muda todo ano (como IPVA e IPTU)" selected={variable} onPress={() => setMode('variavel')} />
         <Chip label="Não, é sempre o mesmo" selected={!variable} onPress={() => setMode('fixo')} />
       </ChoiceGroup>
@@ -919,7 +896,7 @@ export function SeriesForm({
       {startChoices ? (
         <>
           {yearChips.length > 0 ? (
-            <ChoiceGroup label="Primeiro ano" hint={ANNUAL_HELP_TEXT.firstYearHint} error={startedGroup ? undefined : startErrorShown}>
+            <ChoiceGroup label="Primeiro ano" error={startedGroup ? undefined : startErrorShown}>
               {yearChips.map((c) => (
                 <Chip
                   key={startKey(c)}
@@ -1041,7 +1018,7 @@ export function SeriesForm({
             <>
               {parcelada ? (
                 <>
-                  <ChoiceGroup label="Tipo do parcelamento" hint="Os dois primeiros contam como dívida na renda comprometida." error={errors.nature}>
+                  <ChoiceGroup label="Tipo do parcelamento" hint="Financiamento e compra parcelada contam como dívida na renda comprometida." error={errors.nature}>
                     {INSTALLMENT_NATURES.map((n) => (
                       <Chip key={n} label={SERIES_NATURE_LABEL[n]} selected={draft.nature === n} onPress={() => set('nature', n)} />
                     ))}
@@ -1076,7 +1053,6 @@ export function SeriesForm({
                     inputMode="numeric"
                     maxLength={3}
                     error={errors.installmentTotalText}
-                    hint="De 2 a 480."
                   />
                   <LinkButton label={CALC_UI_TEXT.links.parcelado} icon={Calculator} style={styles.inlineLink} onPress={openInstallmentCalc} />
                   <TextField
@@ -1089,9 +1065,8 @@ export function SeriesForm({
                     inputMode="numeric"
                     maxLength={3}
                     error={errors.firstNumberText}
-                    hint="Se você já pagou parcelas antes de usar o app do Clarevo, informe o número da próxima. As anteriores não viram gastos."
+                    hint="Já pagou algumas? Informe o número da próxima. As anteriores não viram gastos."
                   />
-                  <TermHint term="Parcelas pagas antes" slug="parcelamentos" />
                   <ChoiceGroup label="Mês da próxima parcela">{monthChips}</ChoiceGroup>
                   {otherMonthField}
                 </>
@@ -1181,20 +1156,13 @@ export function SeriesForm({
               </Txt>
             </View>
             <Txt variant="label" color={colors.textSecondary}>
-              Será salva em <Txt variant="label" style={{ fontFamily: fonts.bold }}>{contextName}</Txt>. Cada conta do ano vira uma conta a pagar,
-              e só o que você marca como paga entra em Pago.
+              Cada conta do ano vira uma conta a pagar, e só o que você marca como paga entra em Pago.
             </Txt>
-            <LinkButton
-              label="Contas que chegam uma vez por ano"
-              color={colors.textSecondary}
-              onPress={() => router.push(explanationHref('contas-do-ano'))}
-            />
           </>
         ) : (
           <>
             <Txt variant="label" color={colors.textSecondary}>
-              Será salvo em <Txt variant="label" style={{ fontFamily: fonts.bold }}>{contextName}</Txt>. Cada mês vira uma conta a pagar, e só o
-              que você marca como paga entra em Pago.
+              Cada mês vira uma conta a pagar, e só o que você marca como paga entra em Pago.
             </Txt>
             {auth.mode === 'demo' && !STORE_CAPTURE ? (
               <Txt variant="label" color={colors.textSecondary}>

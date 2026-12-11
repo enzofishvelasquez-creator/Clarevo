@@ -119,7 +119,7 @@ export const CATEGORY_MAX = 40;
 export function charCount(text) {
     return [...text].length;
 }
-export const FIELD_ORDER = ['description', 'amountText', 'dateText', 'accountId'];
+export const FIELD_ORDER = ['amountText', 'description', 'dateText', 'accountId'];
 export function validateRecordDraft(draft, today) {
     const errors = {};
     const description = draft.description.trim();

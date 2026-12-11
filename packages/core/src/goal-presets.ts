@@ -87,13 +87,12 @@ export function goalPresetById(id: string | null | undefined): GoalPreset | null
 /** Textos da grade de metas prontas e da imagem sugerida em "Nova meta". */
 export const GOAL_PRESET_TEXT = {
   title: 'O que você quer conquistar?',
-  intro: 'Toque em uma das metas mais comuns ou escolha "Outra meta". Dá para mudar o nome depois.',
   other: 'Outra meta',
   /** O caminho até a reserva para imprevistos, para quem ainda não tem uma. */
   reserveOpen: 'Calcular minha reserva',
   hintTitle: 'O que costuma entrar na conta',
   /** A imagem que o nome puxa, logo acima do nome. */
-  imageCaption: 'Imagem sugerida pelo nome. Depois de criar, dá para trocar por outra ou por uma foto sua.',
+  imageCaption: 'Dá para trocar depois.',
   /** No Metas sem nenhuma meta: as mais comuns, com um toque. */
   emptyShortcuts: 'Comece por uma das mais comuns',
   seeAll: 'Ver todas',

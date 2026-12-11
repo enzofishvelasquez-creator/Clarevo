@@ -249,7 +249,6 @@ export function CardPurchaseForm({ card, month, entry, textOnly = false }: { car
                   inputMode="numeric"
                   maxLength={10}
                   error={errors.dateText}
-                  hint="Digite só os números. Só datas até hoje."
                 />
                 <View style={styles.chips}>
                   <Chip label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />
@@ -265,7 +264,7 @@ export function CardPurchaseForm({ card, month, entry, textOnly = false }: { car
                 inputMode="numeric"
                 maxLength={2}
                 placeholder="1"
-                hint={(entry.installmentOffset ?? 0) > 0 ? S.importedInProgressNote(entry.installments, entry.installmentOffset!) : CARDS_TEXT.expense.installmentsHint}
+                hint={(entry.installmentOffset ?? 0) > 0 ? S.importedInProgressNote(entry.installments, entry.installmentOffset!) : undefined}
                 error={errors.installmentsText}
               />
               {installmentsLine ? (

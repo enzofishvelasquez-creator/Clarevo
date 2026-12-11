@@ -1,4 +1,4 @@
-import { BUSINESS_TEXT, CALC_UI_TEXT, COMMITTED_TEXT, calculatorBySlug, ERROR_TEXT, GOALS_NAV_TEXT, GOALS_TEXT, goalsMonthTexts, monthOf, type Goal, type GoalImage } from '@clarevo/core';
+import { BUSINESS_TEXT, COMMITTED_TEXT, calculatorBySlug, ERROR_TEXT, GOALS_NAV_TEXT, GOALS_TEXT, goalsMonthTexts, monthOf, type Goal, type GoalImage } from '@clarevo/core';
 import { router } from 'expo-router';
 import { ArrowUpDown, Calculator, ChartLine, ListOrdered, Plus, ShieldCheck } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -112,19 +112,8 @@ export default function MetasScreen() {
             </Txt>
             <Card style={{ paddingVertical: space[2] }}>
               <CalcNavRow icon={ChartLine} title={GOALS_TEXT.simulateTitle} caption={GOALS_TEXT.simulateBody} onPress={() => router.push('/simular')} />
-              <CalcNavRow
-                icon={ListOrdered}
-                title={calculatorBySlug('plano-dividas')!.title}
-                caption={calculatorBySlug('plano-dividas')!.subtitle}
-                onPress={() => openCalc('plano-dividas')}
-              />
-              <CalcNavRow
-                icon={Calculator}
-                title={GOALS_TEXT.calculators}
-                caption={CALC_UI_TEXT.shortcutCaption}
-                onPress={() => router.push('/calcular')}
-                last
-              />
+              <CalcNavRow icon={ListOrdered} title={calculatorBySlug('plano-dividas')!.title} onPress={() => openCalc('plano-dividas')} />
+              <CalcNavRow icon={Calculator} title={GOALS_TEXT.calculators} onPress={() => router.push('/calcular')} last />
             </Card>
           </View>
 
@@ -212,9 +201,7 @@ function GoalsSection({
       </View>
       {active.length === 0 ? (
         <Card>
-          <EmptyState title={GOALS_TEXT.emptyTitle} art="metas">
-            {GOALS_TEXT.emptyBody}
-          </EmptyState>
+          <EmptyState title={GOALS_TEXT.emptyTitle} art="metas" />
           {canWrite ? <GoalPresetShortcuts /> : null}
         </Card>
       ) : (

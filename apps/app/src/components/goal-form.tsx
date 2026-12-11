@@ -345,9 +345,6 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
             <Txt variant="title" accessibilityRole="header" aria-level={2}>
               {GOAL_PRESET_TEXT.title}
             </Txt>
-            <Txt variant="label" color={colors.textSecondary}>
-              {GOAL_PRESET_TEXT.intro}
-            </Txt>
             <GoalPresetGrid presets={presets} choice={presetChoice} onChoose={choosePreset} />
             {reservePreset ? <GoalPresetReserve preset={reservePreset} /> : null}
           </Card>
@@ -432,7 +429,6 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
               clear('targetMonthText');
             }}
             error={errors.targetMonthText}
-            hint="Digite só os números, como 072027."
           />
           {/* Atalhos de prazo (D-093): o mês de hoje mais 6, 12, 24 ou 60 meses, editável no campo. */}
           <View style={styles.shortcuts} accessibilityRole="radiogroup" accessibilityLabel={T.deadlineShortcuts}>
@@ -494,10 +490,6 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
             </MoneyTxt>
           ) : null}
         </Card>
-
-        <Txt variant="label" color={colors.textSecondary}>
-          Uma meta mostra só o que você registrar como guardado. O Clarevo não guarda nem movimenta dinheiro.
-        </Txt>
       </Screen>
 
       <FormFooter error={error} onCancel={guard.requestCancel} submitLabel={goal ? T.save : T.create} busy={busy} onSubmit={submit} />

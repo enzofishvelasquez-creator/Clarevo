@@ -267,7 +267,7 @@ describe('assinaturas: quando mostrar o lembrete (D-046)', () => {
 describe('assinaturas: textos (D-046)', () => {
   it('os textos da especificação', () => {
     expect(SUBSCRIPTION_TEXT.switchLabel).toBe('É uma assinatura?');
-    expect(SUBSCRIPTION_TEXT.switchCaption).toBe('Streaming, aplicativo, academia, clube, plano de celular.');
+    expect(SUBSCRIPTION_TEXT.switchCaption).toBe('Streaming, app, academia.');
     expect(SUBSCRIPTION_TEXT.groupTitle).toBe('Assinaturas');
     expect(SUBSCRIPTION_TEXT.totals(13890, 166680)).toBe('R$ 138,90 por mês · R$ 1.666,80 por ano');
     expect(SUBSCRIPTION_TEXT.perYear(47880)).toBe('R$ 478,80 por ano');

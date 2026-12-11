@@ -551,10 +551,8 @@ describe('D-135 item 11: o arquivo de calendário (RFC 5545)', () => {
 
   it('textos da tela: o horizonte com a data, o aviso de que o arquivo não se atualiza e as regras de redação', () => {
     expect(CALENDAR_FILE_TEXT.button).toBe('Adicionar ao calendário');
-    expect(CALENDAR_FILE_TEXT.intro('2027-01-31')).toBe(
-      'Contas em aberto e faturas até 31/01/2027, cada uma em um evento de dia inteiro só com o título "Conta a pagar", sem valor e sem descrição, com um aviso às 9h do dia anterior.',
-    );
-    expect(CALENDAR_FILE_TEXT.notUpdated).toBe('O arquivo não se atualiza: se uma conta mudar, adicione de novo. Conta paga ou excluída continua no calendário até você apagar o evento.');
+    expect(CALENDAR_FILE_TEXT.intro('2027-01-31')).toBe('Contas em aberto até 31/01/2027, sem valores nem descrições.');
+    expect(CALENDAR_FILE_TEXT.notUpdated).toBe('O arquivo não se atualiza: se uma conta mudar, adicione de novo.');
     expect(CALENDAR_FILE_TEXT.done(1, '2027-01-31')).toBe('Arquivo pronto, com 1 conta até 31/01/2027.');
     expect(CALENDAR_FILE_TEXT.done(16, '2027-01-31')).toBe('Arquivo pronto, com 16 contas até 31/01/2027.');
     const all = [

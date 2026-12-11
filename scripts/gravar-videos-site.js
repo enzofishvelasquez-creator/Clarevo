@@ -578,7 +578,7 @@ const ROTEIROS = {
       preparar: async (c) => {
         await naCapa(c);
         await c.tocar(c.botao('Anotar gasto'), { antes: 0 });
-        await c.esperar('Será salvo em');
+        await c.esperar('Salvar gasto');
         await c.pausa(500);
       },
       roteiro: async (c) => {
@@ -850,7 +850,7 @@ Object.assign(ROTEIROS, {
       preparar: async (c) => {
         await naCapa(c);
         await c.tocar(c.botao('Anotar gasto'), { antes: 0 });
-        await c.esperar('Será salvo em');
+        await c.esperar('Salvar gasto');
         await c.pausa(600);
       },
       roteiro: async (c) => {
@@ -1070,19 +1070,19 @@ const irParaMovimentos = async (c) => {
 const TELAS_DE_O_APP = [
   { nome: 'app-resumo', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Diferença do mês', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00'], ir: async (c) => { await c.esperar('Ainda a pagar neste mês'); } },
   {
-    nome: 'app-anotar-gasto', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Será salvo em'],
+    nome: 'app-anotar-gasto', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Salvar gasto'],
     ir: async (c) => {
-      await c.botao('Anotar gasto').click(); await c.esperar('Será salvo em');
+      await c.botao('Anotar gasto').click(); await c.esperar('Salvar gasto');
       await c.campo('Descrição').fill('Feira de sábado');
       await c.campo('Valor em reais').fill('86,40');
       await c.pausa(300);
     },
   },
   {
-    nome: 'app-contas-a-pagar', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Contas em aberto com vencimento até o fim do mês'],
+    nome: 'app-contas-a-pagar', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Em aberto até o fim do mês, inclusive vencidas.'],
     ir: async (c) => {
       await c.p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click();
-      await c.esperar('Contas em aberto com vencimento até o fim do mês');
+      await c.esperar('Em aberto até o fim do mês, inclusive vencidas.');
       await c.pausa(500);
     },
   },
@@ -1115,7 +1115,7 @@ const TELAS_DE_O_APP = [
     // O comprovante de Pix em PDF (fictício), lido no próprio navegador, preenche o gasto (D-078, D-088).
     nome: 'app-comprovante-lido', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Comprovante lido: Pix enviado', 'R$ 58,90', 'preencheu o que o comprovante informa'],
     ir: async (c) => {
-      await c.botao('Anotar gasto').click(); await c.esperar('Será salvo em');
+      await c.botao('Anotar gasto').click(); await c.esperar('Salvar gasto');
       await c.p.getByRole('button', { name: /^Escanear nota fiscal/ }).filter({ visible: true }).first().click();
       const [escolha] = await Promise.all([c.p.waitForEvent('filechooser'), c.botao('Ler comprovante ou boleto').click()]);
       await escolha.setFiles(c.comprovante);

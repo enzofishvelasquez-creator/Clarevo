@@ -928,7 +928,7 @@ export const GOALS_TEXT = {
   percent: pct,
   /** "Cobre 0,9 mês dos seus gastos essenciais" */
   coverage: (tenths: number, savedCents: Cents) => `Cobre ${formatCoverage(tenths, savedCents)} dos seus gastos essenciais`,
-  /** "Planejado: R$ 500,00 por mês, sem contar rendimentos" */
+  /** "Planejado: R$ 500,00 por mês, sem contar rendimentos" (CL-09: o plano é só o que se guarda, sem estimar rendimento). */
   plannedShort: (cents: Cents) => `Planejado: ${formatBRL(cents)} por mês, sem contar rendimentos`,
   /** Sob o percentual e a cobertura da reserva (CL-09): os dois mostram só a parte inteira. */
   roundingNote: 'O percentual e os meses cobertos são arredondados para baixo.',
@@ -942,7 +942,6 @@ export const GOALS_TEXT = {
   goalsTitle: 'Suas metas',
   newGoal: 'Nova meta',
   emptyTitle: 'Nenhuma meta ainda',
-  emptyBody: 'Viagem, curso, troca do carro ou entrada de um imóvel. Uma meta mostra só o que você registrou como guardado.',
   /** "Até julho de 2027 · R$ 480,00 por mês para chegar lá" */
   cardDeadline: (month: IsoMonth, monthlyCents: Cents) => `Até ${formatMonthYearBR(month)} · ${formatBRL(monthlyCents)} por mês para chegar lá`,
   /** "Prazo: setembro de 2026" (o prazo chegou) */
@@ -990,7 +989,7 @@ export const GOALS_TEXT = {
 
   // Simular e Aprender.
   simulateTitle: 'Simular um plano',
-  simulateBody: 'Quanto guardar por mês, em quanto tempo e quanto você pode ter, com hipóteses suas.',
+  simulateBody: 'Com hipóteses suas.',
   learnReserves: 'Reserva para imprevistos e reserva de oportunidade',
   learnDeposit: 'O que muda ao registrar um aporte',
   calculators: 'Calculadoras',
@@ -998,7 +997,7 @@ export const GOALS_TEXT = {
   /** Acréscimo em "Quem vê estes dados?" (Ciclos A a D). */
   whoSeesGoals:
     'Gastos fixos, renda de referência, renda comprometida, metas e simulações também ficam só no seu Pessoal, sem nenhuma outra pessoa do app ver. A empresa que oferece o benefício não vê nada disso, nem em números somados aos de outras pessoas.',
-  footer: 'O Clarevo não guarda nem movimenta dinheiro. Os valores mostram só o que você registrou.',
+  footer: 'O Clarevo não guarda nem movimenta dinheiro.',
 
   // Calculadora da reserva (/reserva).
   reserve: {
@@ -1061,7 +1060,7 @@ export const GOALS_TEXT = {
     typeOpportunity: GOAL_TYPE_LABEL.oportunidade,
     opportunityHint: 'Para aproveitar oportunidades, separada da reserva para imprevistos.',
     nameLabel: 'Nome da meta',
-    nameHint: 'Use um nome curto, como Viagem ou Curso. Evite detalhes de saúde, religião ou de outras pessoas.',
+    nameHint: 'Evite detalhes de saúde, religião ou de outras pessoas.',
     targetLabel: 'Valor da meta',
     deadlineLabel: 'Até quando? (opcional)',
     /** Atalhos de prazo (D-093). */
@@ -1142,12 +1141,12 @@ export const GOALS_TEXT = {
     },
     resgate: {
       title: 'Registrar resgate',
-      help: 'Resgate não é renda: ele diminui o valor guardado e não entra em Recebido. Se usou o dinheiro, anote o gasto normalmente.',
+      help: 'Resgate não é renda. Se usou o dinheiro, anote o gasto.',
       saved: 'Resgate registrado.',
     },
     rendimento: {
       title: 'Registrar rendimento recebido',
-      help: 'Informe o rendimento que apareceu no seu extrato. O Clarevo não estima rendimentos.',
+      help: 'Use o valor do extrato.',
       saved: 'Rendimento registrado.',
     },
     valorizacao: { saved: 'Valorização registrada.' },
@@ -1352,7 +1351,7 @@ export interface ReserveCardTexts {
   percent: string;
   coverage: string | null;
   planned: string | null;
-  /** "O percentual e os meses cobertos são arredondados para baixo." (CL-09) */
+  /** "O percentual e os meses cobertos são arredondados para baixo." (CL-09; desde 10/12/2026 a tela mostra a nota só no detalhe). */
   rounding: string;
   a11yLabel: string;
 }

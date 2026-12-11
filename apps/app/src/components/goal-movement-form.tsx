@@ -109,6 +109,7 @@ export function GoalMovementForm({ goal, movements, mode }: { goal: Goal; moveme
       mode.type === 'novo' && mode.kind === 'aporte' && !mode.emptyAmount && goal.status === 'ativa' && goal.plannedMonthlyCents ? centsToInput(goal.plannedMonthlyCents) : '';
     return { amountText: planned, dateText: formatDateBR(today), note: '', savedText: '', accountId: chooseAccountId(activeAccounts, lastAccount.last) || null };
   })();
+  // Fica (revisão do D-139): o valor que já vem preenchido é o planejado, e não um aporte que aconteceu.
   const plannedPrefilled = initial.amountText !== '' && !editing;
   const [first] = useState(initial);
   const [amountText, setAmountText] = useState(first.amountText);
@@ -404,7 +405,6 @@ export function GoalMovementForm({ goal, movements, mode }: { goal: Goal; moveme
                     clear('dateText');
                   }}
                   error={errors.dateText}
-                  hint="Digite só os números. Só datas até hoje."
                 />
                 <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Atalhos de data">
                   <Chip label={M.today} selected={dateText === formatDateBR(today)} onPress={() => setDateText(formatDateBR(today))} />
@@ -438,12 +438,6 @@ export function GoalMovementForm({ goal, movements, mode }: { goal: Goal; moveme
             </>
           )}
         </Card>
-
-        {mode.type === 'novo' && mode.kind === 'aporte' ? (
-          <Txt variant="label" color={colors.textSecondary}>
-            {GOALS_TEXT.detail.rule}
-          </Txt>
-        ) : null}
 
         {editing && current ? (
           <Button label={M.deleteConfirm} icon={Trash2} tone="danger" disabled={busy || archived} onPress={() => setConfirmDelete(true)} />

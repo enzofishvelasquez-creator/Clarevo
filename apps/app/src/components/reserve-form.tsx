@@ -383,7 +383,6 @@ export function ReserveForm({
               clearError('targetMonthText');
             }}
             error={errors.targetMonthText}
-            hint="Digite só os números, como 072027."
           />
           {preview ? (
             <MoneyTxt variant="label" style={{ fontFamily: fonts.bold }} accessibilityLiveRegion="polite">

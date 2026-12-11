@@ -46,7 +46,7 @@ export const SUBSCRIPTION_SNOOZE_DAYS = 30;
 export const SUBSCRIPTION_TEXT = {
   /** Interruptor do cadastro e da edição de gasto fixo mensal. */
   switchLabel: 'É uma assinatura?',
-  switchCaption: 'Streaming, aplicativo, academia, clube, plano de celular.',
+  switchCaption: 'Streaming, app, academia.',
   /** Grupo no topo de Gastos fixos e parcelamentos. */
   groupTitle: 'Assinaturas',
   groupIntro: 'Gastos fixos que você marcou como assinatura.',

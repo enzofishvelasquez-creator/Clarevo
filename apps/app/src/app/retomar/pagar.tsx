@@ -313,7 +313,6 @@ function PaymentForRow({ row, space: personal }: { row: ReviewRow; space: WorkSp
               inputMode="numeric"
               maxLength={10}
               error={errors.dateText}
-              hint="Digite só os números. Só datas até hoje."
             />
             <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Atalhos da data do pagamento">
               {row.dueOn < yesterday ? (

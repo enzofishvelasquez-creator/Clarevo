@@ -107,7 +107,6 @@ export function boletoFromText(raw: string, today: IsoDate): BoletoReading | nul
 /** Textos de "Ler boleto" em Anotar conta a pagar. */
 export const BOLETO_TEXT = {
   line: 'Ler boleto',
-  lineHint: 'Código de barras, linha digitável ou PDF do boleto',
   lineA11y: 'Ler boleto. Código de barras, linha digitável ou PDF do boleto.',
   sheetTitle: 'Ler boleto',
   camera: 'Usar a câmera',

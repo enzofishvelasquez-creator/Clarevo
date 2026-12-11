@@ -22,7 +22,7 @@ const emptyItems = (): Item[] => [
  * target: o campo Valor. Ao usar o total ou fechar, o foco volta para ele (o painel sai da tela): na web, o foco do
  * teclado; no iOS e no Android, só o do leitor de tela, sem abrir o teclado. No iOS, o total usado também é anunciado.
  */
-export function SumValues({ onUse, target }: { onUse: (text: string) => void; target?: RefObject<TextInput | null> }) {
+export function SumValues({ onUse, target, centered }: { onUse: (text: string) => void; target?: RefObject<TextInput | null>; centered?: boolean }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Item[]>(emptyItems);
   /** Campos que já perderam o foco: o erro de um valor só aparece depois de sair dele. */
@@ -118,7 +118,7 @@ export function SumValues({ onUse, target }: { onUse: (text: string) => void; ta
         icon={Sigma}
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
-        style={styles.link}
+        style={centered ? styles.linkCentered : styles.link}
         onPress={toggle}
       />
       {open ? (
@@ -195,6 +195,8 @@ const FOCUS_DELAY = 150;
 
 const styles = StyleSheet.create({
   link: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  // Embaixo do valor em destaque (D-139, Anotar gasto): centralizado, como o valor.
+  linkCentered: { alignSelf: 'center', paddingHorizontal: 0 },
   panel: {
     gap: space[3],
     padding: space[4],

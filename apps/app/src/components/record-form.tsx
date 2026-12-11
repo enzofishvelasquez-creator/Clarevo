@@ -24,13 +24,11 @@ import {
   NOTA_FLOW_TEXT,
   NOTA_PAYMENT_TEXT,
   NOTA_TEXT,
-  NO_CATEGORY_LABEL,
   RECORD_TEXT,
   RETURN_TEXT,
   canReadSefazPage,
   accountForPaymentForms,
   accountsForPicker,
-  pickerShowsChips,
   centsToInput,
   chooseAccountId,
   comprovanteDraft,
@@ -39,7 +37,6 @@ import {
   comprovanteMismatch,
   counterpartMemoryId,
   dateOutsideNoteMonth,
-  DEMO_TEXT,
   UNCERTAIN_TEXT,
   dayErrorText,
   dayInMonthDate,
@@ -105,7 +102,6 @@ import {
   suggestCategory,
   nextMonthAllowed,
   recordMonth,
-  KIND_SWITCH_TEXT,
   RECORD_KIND_ERROR_TEXT,
   RECORD_LINK_TEXT,
   SUBCATEGORIES,
@@ -139,14 +135,13 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { AlertCircle, Check, Info } from 'lucide-react-native';
+import { AlertCircle, Check, Info, Pencil } from 'lucide-react-native';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, PixelRatio, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDiscardGuard } from '@/lib/discard-guard';
-import { STORE_CAPTURE } from '@/lib/capture';
 import { AccountPicker } from '@/components/account-picker';
 import { SettingSwitch } from '@/components/setting-switch';
 import { ConfirmDialog } from '@/components/dialog';
@@ -161,6 +156,9 @@ import { InvestmentIncomeBlock, KindChoice, PaymentLinkBlock, SubcategoryPicker,
 import { RecordMarksBlock } from '@/components/record-marks';
 import { useSavedBefore } from '@/components/saved-before';
 import { SumValues } from '@/components/sum-values';
+import { CategoryPicker } from '@/components/category-picker';
+import { ShortcutPill, ShortcutRow } from '@/components/form-shortcuts';
+import { Segmented } from '@/components/segmented';
 import { Banner, Button, Card, Chip, LinkButton, Screen, TextField, Txt, styles as ui } from '@/components/ui';
 import { UnsavedChangesText } from '@/components/context-text';
 import { announceOnIOS } from '@/lib/a11y';
@@ -170,7 +168,6 @@ import { flash } from '@/lib/flash';
 import { guardedWrite } from '@/lib/guarded-write';
 import { totalChange } from '@/lib/highlight';
 import { KEYBOARD_BEHAVIOR } from '@/lib/keyboard';
-import { explanationHref } from '@/lib/learn';
 import { cameraWasUsed, markCameraUsed, payeeMemoryOf, rememberPayee, rememberStore, storeMemoryOf } from '@/lib/note-prefs';
 import { comprovanteHandoff } from '@/lib/comprovante-handoff';
 import { draftHandoff } from '@/lib/draft-handoff';
@@ -543,6 +540,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   // o campo "Dia" do mês fechado). Fica só na tela; nunca é guardado.
   const writtenMode = mode.type === 'novo' && dayMonth === null;
   const [written, setWritten] = useState('');
+  /** O campo de escrever fica recolhido no atalho "Escrever uma frase" até a pessoa abrir (D-139). */
+  const [writtenOpen, setWrittenOpen] = useState(false);
+  const writtenRef = useRef<TextInput>(null);
   /** O que aconteceu no último "Preencher": preenchido (o aviso usa o nome do botão de agora) ou a dica para o texto que não preencheu. */
   const [writtenResult, setWrittenResult] = useState<{ type: 'preenchido'; space: string | null; switched?: boolean } | { type: 'dica'; text: string } | null>(null);
   /**
@@ -563,7 +563,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     proof !== null ||
     (writtenMode && written.trim() !== '');
   const day = dayMode && dayMonth ? dayInMonthDate(dayMonth, dayText) : null;
-  const account = (allAccounts.data ?? personal.accounts).find((a) => a.id === draft.accountId) ?? personal.accounts[0];
   const contextName = personal.contextName;
   // As categorias do espaço (D-113): as do negócio no negócio, as de sempre no Pessoal e na Família.
   const business = personal.contextKind === 'negocio';
@@ -1176,6 +1175,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
       paymentTouched.current = true;
       if (handed.card && cardMode) writtenPending.current = { space: personal.contextKind, category: null, setCategory: false, cardHint: w.cardHint };
       setWritten(w.text);
+      // O campo da frase abre junto: o aviso de "Preenchido" fica dentro dele (revisão do D-139).
+      setWrittenOpen(true);
       // O texto trocou o formulário de tipo (QA de 04/12/2026): o aviso diz para qual, em vez de só "Preenchido".
       setWrittenResult({ type: 'preenchido', space: null, switched: true });
     }
@@ -1406,7 +1407,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     setErrors({});
     setNoted(text);
     attempts.current = newOperationKey();
-    refs.description.current?.focus();
+    refs.amountText.current?.focus();
   };
 
   const finish = (recordId: string, saved?: Pick<FinancialRecord, 'amountCents' | 'occurredOn' | 'nextMonth'>, notice: string | null = null) => {
@@ -1976,10 +1977,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     setAccountPicked(true);
     setDraft((d) => ({ ...d, accountId: created.id }));
   }, [accountIds]); // eslint-disable-line react-hooks/exhaustive-deps
-  const manageAccounts = () => {
-    registeringAccounts.current = new Set((allAccounts.data ?? personal.accounts).map((a) => a.id));
-    router.push({ pathname: '/conta', params: { secao: 'contas' } });
-  };
   // "Cadastrar banco ou carteira": o cadastro volta sozinho para cá depois de salvar.
   const registerAccount = () => {
     registeringAccounts.current = new Set((allAccounts.data ?? personal.accounts).map((a) => a.id));
@@ -2096,17 +2093,16 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   // mesmo arquivada. A conta que a nota escolheu leva uma legenda, até a pessoa escolher outra.
   const pickerAccounts = accountsForPicker(personal.accounts, allAccounts.data, mode.type === 'editar' ? mode.record.accountId : null);
   const accountFromNote = note !== null && note.accountSet !== null && note.accountSet === draft.accountId && !accountPicked;
-  // Revisão das telas (16/11/2026): com uma conta só (nada para escolher), o campo some e a conta aparece uma vez, em "Será salvo em ...",
-  // com "Gerenciar" logo abaixo. Com duas ou mais, os chips ficam no lugar da origem (depois da data).
-  const accountField = pickerShowsChips(pickerAccounts, draft.accountId) || Boolean(errors.accountId) || accountFromNote;
-  const accountPicker = !accountField ? null : (
+  // D-139: a origem fica sempre depois da data. Com duas ou mais contas, chips; com uma só, o nome em texto ("Saiu de: ..."), sem a
+  // frase "Será salvo em". "Cadastrar banco ou carteira" fica nos dois casos (volta com a conta nova escolhida); "Gerenciar" fica em Conta.
+  const accountPicker = (
     <View style={{ gap: space[1] }}>
       <AccountPicker
         accounts={pickerAccounts}
         value={draft.accountId}
         label={kind === 'despesa' ? ACCOUNTS_TEXT.out : ACCOUNTS_TEXT.into}
         error={errors.accountId}
-        onManage={manageAccounts}
+        hideManage
         onChange={(id) => {
           accountPickedRef.current = true;
           setAccountPicked(true);
@@ -2167,8 +2163,32 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
           </Banner>
         ) : null}
 
-        <Card style={{ gap: space[4] }}>
-          {/* Escanear nota fiscal: primeiro elemento do gasto novo. Depois da leitura, o bloco "Nota lida" ocupa o lugar da linha. */}
+        {/* O destaque da tela (D-139): o tipo, o valor grande e os atalhos de preenchimento, fora do cartão; os detalhes vêm no cartão,
+            abaixo. Abriu o tipo errado (docs/10 A4): o segmento troca sem perder o que foi digitado, só ao anotar um novo, fora da revisão
+            dos meses e sem comprovante lido (que já tem a própria troca). */}
+        <View style={styles.hero}>
+          {mode.type === 'novo' && dayMonth === null && !proof ? (
+            <Segmented
+              label={RECORD_LINK_TEXT.kindTitle}
+              style={styles.kindToggle}
+              options={[
+                {
+                  key: 'despesa',
+                  label: business ? BUSINESS_WORDS.outRow : RECORD_LINK_TEXT.kindExpense,
+                  selected: kind === 'despesa',
+                  onPress: () => kind !== 'despesa' && switchKindKeeping(),
+                },
+                {
+                  key: 'receita',
+                  label: business ? BUSINESS_WORDS.inRow : RECORD_LINK_TEXT.kindIncome,
+                  selected: kind === 'receita',
+                  onPress: () => kind !== 'receita' && switchKindKeeping(),
+                },
+              ]}
+            />
+          ) : null}
+
+          {/* Depois da leitura, o bloco "Nota lida" ou "Comprovante lido" vem antes do valor: é de onde os campos saíram. */}
           {proofMode && proof ? (
             <ProofBlock
               draft={proof.draft}
@@ -2181,36 +2201,78 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
               readAnotherDisabled={reading}
               onUndo={undoProof}
             />
-          ) : scanMode ? (
-            note ? (
-              <NoteBlock
-                draft={note.reading.draft}
-                issuedOn={note.issuedOn}
-                amountEmpty={draft.amountText.trim() === ''}
-                dayEmpty={draft.dateText.trim() === ''}
-                descriptionEmpty={draft.description.trim() === ''}
-                sefaz={note.sefaz}
-                sefazMessage={note.sefazMessage}
-                webLinkOnly={!sefazReadAvailable()}
-                onOpenSefaz={() => {
-                  const url = note.reading.draft.officialUrl;
-                  if (url) openOfficialUrl(url).then((ok) => ok || setScanMessage(NOTA_FLOW_TEXT.openFailed));
-                }}
-                onReadAnother={onScan}
-                readAnotherDisabled={reading}
-                onUndo={undoNote}
-                onInstallments={installmentsFromNote}
-              />
-            ) : (
-              <ScanLine onPress={onScan} disabled={reading} />
-            )
-          ) : proofMode ? (
-            <ScanLine variant="comprovante" onPress={chooseProof} disabled={reading} />
+          ) : scanMode && note ? (
+            <NoteBlock
+              draft={note.reading.draft}
+              issuedOn={note.issuedOn}
+              amountEmpty={draft.amountText.trim() === ''}
+              dayEmpty={draft.dateText.trim() === ''}
+              descriptionEmpty={draft.description.trim() === ''}
+              sefaz={note.sefaz}
+              sefazMessage={note.sefazMessage}
+              webLinkOnly={!sefazReadAvailable()}
+              onOpenSefaz={() => {
+                const url = note.reading.draft.officialUrl;
+                if (url) openOfficialUrl(url).then((ok) => ok || setScanMessage(NOTA_FLOW_TEXT.openFailed));
+              }}
+              onReadAnother={onScan}
+              readAnotherDisabled={reading}
+              onUndo={undoNote}
+              onInstallments={installmentsFromNote}
+            />
           ) : null}
-          {/* "Escreva como no Telegram" (D-135, item 8): logo depois da linha de ler, só num registro novo; o texto preenche, e a pessoa salva. */}
-          {writtenShown ? (
+
+          <TextField
+            ref={refs.amountText}
+            label="Valor em reais"
+            prefix="R$"
+            hero
+            value={draft.amountText}
+            onChangeText={(t) => set('amountText', t)}
+            onBlur={formatAmountOnBlur}
+            placeholder="0,00"
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            autoFocus={mode.type === 'novo' && !proof && !note}
+            returnKeyType="next"
+            onSubmitEditing={() => refs.description.current?.focus()}
+            error={errors.amountText}
+          />
+          <SumValues centered target={refs.amountText} onUse={(t) => set('amountText', t)} />
+
+          {/* Atalhos de preenchimento em pílula (D-139): escanear a nota (gasto), ler o comprovante (recebimento) e escrever uma frase
+              (D-135, item 8), que abre o campo no lugar. */}
+          {(scanMode && !note && !proof) || (proofMode && !proof && !scanMode) || writtenShown ? (
+            <ShortcutRow>
+              {scanMode && !note && !proof ? <ScanLine compact onPress={onScan} disabled={reading} /> : null}
+              {proofMode && !proof && !scanMode ? <ScanLine compact variant="comprovante" onPress={chooseProof} disabled={reading} /> : null}
+              {writtenShown ? (
+                <ShortcutPill
+                  icon={Pencil}
+                  label={WRITTEN_NOTE_TEXT.open}
+                  a11y={WRITTEN_NOTE_TEXT.openA11y}
+                  expanded={writtenOpen}
+                  onPress={() => {
+                    setWrittenOpen((o) => !o);
+                    if (!writtenOpen) setTimeout(() => writtenRef.current?.focus(), 50);
+                  }}
+                />
+              ) : null}
+            </ShortcutRow>
+          ) : null}
+          {proofMode && !proof && !scanMode ? (
+            <Txt variant="caption" color={colors.textSecondary} style={{ textAlign: 'center' }}>
+              {COMPROVANTE_TEXT.pillPrivacy}
+            </Txt>
+          ) : null}
+        </View>
+
+        <Card style={{ gap: space[5] }}>
+          {/* "Escreva como no Telegram" (D-135, item 8), aberto pelo atalho: o texto preenche, e a pessoa confere e salva. */}
+          {writtenShown && writtenOpen ? (
             <View style={{ gap: space[2] }}>
               <TextField
+                ref={writtenRef}
                 label={WRITTEN_NOTE_TEXT.label}
                 value={written}
                 onChangeText={(t) => {
@@ -2218,7 +2280,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                   if (writtenResult) setWrittenResult(null);
                 }}
                 placeholder={WRITTEN_NOTE_TEXT.placeholderFor(kind, personal.contextKind)}
-                hint={WRITTEN_NOTE_TEXT.hint}
                 maxLength={WRITTEN_NOTE_MAX}
                 autoCorrect={false}
                 editable={!busy && !reading}
@@ -2263,10 +2324,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
           {match ? <AlreadyNotedBanner match={match} /> : null}
           {lookalike ? <LookalikeBanner record={lookalike} onOpen={() => router.push(`/registro/${lookalike.id}`)} /> : null}
 
-          <Txt variant="caption" color={colors.textSecondary}>
-            {cardPurchase ? `${CARDS_TEXT.screens.purchaseSituation} · ${selectedCard ? cardTitle(selectedCard) : CARDS_TEXT.expense.credit}` : copy.situation}
-          </Txt>
-
           {/* Trocar entre gasto e recebimento ao editar (D-107, item 3), com o efeito no mês. */}
           {mode.type === 'editar' ? (
             <KindChoice
@@ -2284,7 +2341,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
             onChangeText={(t) => set('description', t)}
             placeholder={proof ? proof.placeholder : note ? NOTA_FLOW_TEXT.descriptionPlaceholder : kind === 'despesa' ? 'Ex.: Café' : 'Ex.: Salário'}
             maxLength={DESCRIPTION_MAX}
-            autoFocus={mode.type === 'novo'}
             error={errors.description}
             hint={
               charCount(draft.description) >= 60
@@ -2293,8 +2349,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                   ? (proof ?? note)!.legend!
                   : undefined
             }
-            returnKeyType="next"
-            onSubmitEditing={() => refs.amountText.current?.focus()}
+            returnKeyType="done"
           />
 
           {openSeriesBill && !showLink ? (
@@ -2326,20 +2381,89 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
             </Banner>
           ) : null}
 
-          <TextField
-            ref={refs.amountText}
-            label="Valor em reais"
-            prefix="R$"
-            value={draft.amountText}
-            onChangeText={(t) => set('amountText', t)}
-            onBlur={formatAmountOnBlur}
-            placeholder="0,00"
-            keyboardType="decimal-pad"
-            inputMode="decimal"
-            large
-            error={errors.amountText}
-          />
-          <SumValues target={refs.amountText} onUse={(t) => set('amountText', t)} />
+          {/* Categorias em grade de ícones (D-139). Depois de ler uma nota sem o nome da loja, tocar numa categoria com a descrição vazia
+              a preenche com o nome dela. */}
+          <View style={{ gap: space[2] }}>
+            <CategoryPicker
+              categories={categoryList}
+              value={draft.category}
+              onChange={(c) => {
+                if (c === null) set('category', null);
+                else if ((note && kind === 'despesa') || proof) setDraft((d) => ({ ...d, category: c, description: descriptionAfterCategory(d.description, c) }));
+                else set('category', c);
+              }}
+            />
+            {categorySuggestion ? (
+              // Fora do grupo de rádios (é um botão) e sem reservar espaço: aparece quando o nome combina com uma regra ou com a memória.
+              <LinkButton
+                label={categorySuggestionLabel(categorySuggestion).label}
+                accessibilityLabel={categorySuggestionLabel(categorySuggestion).a11y}
+                style={styles.inlineLink}
+                onPress={() => {
+                  set('category', categorySuggestion);
+                  announceOnIOS(`Categoria ${categorySuggestion}`);
+                }}
+              />
+            ) : null}
+          </View>
+          {/* No negócio (D-121), a ajuda curta da categoria escolhida: "Contas do ponto" também na parte da casa usada no trabalho, e as de fora
+              da operação dizem por que não entram em Entrou e Saiu, em "Seu negócio". */}
+          {business && BUSINESS_TEXT.categoryHint(draft.category) ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {BUSINESS_TEXT.categoryHint(draft.category)}
+            </Txt>
+          ) : null}
+          {/* Marcas da entrada do negócio (D-122): "Mais detalhes (opcional)", com "Teve nota fiscal?" e "Quem pagou". Só na entrada da
+              operação do negócio (Vendas, Serviços e Outras entradas), fora dos lados ligados; não mudam nenhum total. */}
+          {marksAllowed ? (
+            <RecordMarksBlock
+              hasInvoice={draft.hasInvoice}
+              payerKind={draft.payerKind}
+              onInvoice={(v) => setDraft((d) => ({ ...d, hasInvoice: v }))}
+              onPayer={(v) => setDraft((d) => ({ ...d, payerKind: v }))}
+            />
+          ) : null}
+          {/* Ao trocar uma entrada marcada para saída, as marcas saem (o banco também as tira). */}
+          {business && mode.type === 'editar' && kind === 'despesa' && mode.record.kind === 'receita' && (mode.record.hasInvoice != null || mode.record.payerKind != null) ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {RECORD_MARKS_TEXT.clearedOnExpense}
+            </Txt>
+          ) : null}
+          {/* Uma entrada marcada que passa para uma categoria sem marcas (fora da operação ou sem categoria): elas saem ao salvar. */}
+          {business && mode.type === 'editar' && kind === 'receita' && !marksAllowed && (mode.record.hasInvoice != null || mode.record.payerKind != null) ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {RECORD_MARKS_TEXT.clearedOnCategory}
+            </Txt>
+          ) : null}
+
+          {/* Subcategoria opcional (D-107, item 2): só no gasto com categoria (a compra no cartão fica sem). */}
+          {kind === 'despesa' && draft.category !== null && !cardPurchase && !business ? (
+            <SubcategoryPicker
+              ref={subRef}
+              category={draft.category}
+              value={draft.subcategory}
+              other={draft.subOther}
+              memory={subMemory}
+              editing={editingSubs}
+              error={subError}
+              onPick={(value, other) => {
+                setDraft((d) => ({ ...d, subcategory: value, subOther: other }));
+                setSubError(undefined);
+                if (other) setTimeout(() => subRef.current?.focus(), 50);
+              }}
+              onOtherText={(t) => {
+                setDraft((d) => ({ ...d, subcategory: t }));
+                setSubError(undefined);
+              }}
+              onToggleEdit={() => setEditingSubs((e) => !e)}
+              onForget={(name) => {
+                if (!userId || draft.category === null) return;
+                const current = getPrefs(userId);
+                if (current) updatePrefs(userId, { subcategories: forgetSubcategory(current.subcategories, draft.category, name) }, persistPrefs);
+                if (!draft.subOther && draft.subcategory === name) setDraft((d) => ({ ...d, subcategory: name, subOther: true }));
+              }}
+            />
+          ) : null}
 
           {dayMode && dayMonth ? (
             <View style={{ gap: space[2] }}>
@@ -2367,6 +2491,8 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
             </View>
           ) : (
             <View style={{ gap: space[2] }}>
+              {/* A data com "Hoje" e "Ontem" na linha do rótulo (D-139): a máscara põe as barras e o erro diz o que falta, sem a dica fixa
+                  embaixo. */}
               <TextField
                 ref={refs.dateText}
                 label={cardPurchase ? CARDS_TEXT.screens.purchaseDateLabel : copy.dateLabel}
@@ -2377,16 +2503,18 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                 inputMode="numeric"
                 maxLength={10}
                 error={errors.dateText}
-                hint="Digite só os números. Só datas até hoje."
+                accessory={
+                  <>
+                    <Chip compact label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />
+                    <Chip
+                      compact
+                      label="Ontem"
+                      selected={draft.dateText === formatDateBR(addDays(today, -1))}
+                      onPress={() => set('dateText', formatDateBR(addDays(today, -1)))}
+                    />
+                  </>
+                }
               />
-              <View style={styles.chips}>
-                <Chip label="Hoje" selected={draft.dateText === formatDateBR(today)} onPress={() => set('dateText', formatDateBR(today))} />
-                <Chip
-                  label="Ontem"
-                  selected={draft.dateText === formatDateBR(addDays(today, -1))}
-                  onPress={() => set('dateText', formatDateBR(addDays(today, -1)))}
-                />
-              </View>
               {futureExpense ? (
                 <LinkButton
                   label={FUTURE_EXPENSE_TEXT.toCommitment}
@@ -2504,6 +2632,10 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                         ) : null}
                       </Banner>
                     ) : null}
+                    {/* A compra no cartão conta em Pago só com a fatura paga: muda como o total do mês se lê, por isso fica. */}
+                    <Txt variant="caption" color={colors.textSecondary}>
+                      {CARDS_TEXT.screens.cardPurchaseNote}
+                    </Txt>
                   </>
                 )
               ) : null}
@@ -2511,102 +2643,6 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
           ) : null}
 
           {!cardMode && !cardPurchase ? accountPicker : null}
-
-          <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel="Categoria">
-            <Txt variant="label" style={{ fontFamily: fonts.bold }}>
-              Categoria
-            </Txt>
-            <View style={styles.chips}>
-              <Chip label={NO_CATEGORY_LABEL} selected={draft.category === null} onPress={() => set('category', null)} />
-              {categoryList.map((c) => (
-                <Chip
-                  key={c}
-                  label={c}
-                  selected={draft.category === c}
-                  onPress={() => {
-                    // Depois de ler uma nota sem o nome da loja, tocar numa categoria com a descrição vazia a preenche com o nome dela.
-                    if ((note && kind === 'despesa') || proof) setDraft((d) => ({ ...d, category: c, description: descriptionAfterCategory(d.description, c) }));
-                    else set('category', c);
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-          {/* No negócio (D-121), a ajuda curta da categoria escolhida: "Contas do ponto" também na parte da casa usada no trabalho, e as de fora
-              da operação dizem por que não entram em Entrou e Saiu, em "Seu negócio". */}
-          {business && BUSINESS_TEXT.categoryHint(draft.category) ? (
-            <Txt variant="caption" color={colors.textSecondary}>
-              {BUSINESS_TEXT.categoryHint(draft.category)}
-            </Txt>
-          ) : null}
-          {/* Marcas da entrada do negócio (D-122): "Mais detalhes (opcional)", com "Teve nota fiscal?" e "Quem pagou". Só na entrada da
-              operação do negócio (Vendas, Serviços e Outras entradas), fora dos lados ligados; não mudam nenhum total. */}
-          {marksAllowed ? (
-            <RecordMarksBlock
-              hasInvoice={draft.hasInvoice}
-              payerKind={draft.payerKind}
-              onInvoice={(v) => setDraft((d) => ({ ...d, hasInvoice: v }))}
-              onPayer={(v) => setDraft((d) => ({ ...d, payerKind: v }))}
-            />
-          ) : null}
-          {/* Ao trocar uma entrada marcada para saída, as marcas saem (o banco também as tira). */}
-          {business && mode.type === 'editar' && kind === 'despesa' && mode.record.kind === 'receita' && (mode.record.hasInvoice != null || mode.record.payerKind != null) ? (
-            <Txt variant="caption" color={colors.textSecondary}>
-              {RECORD_MARKS_TEXT.clearedOnExpense}
-            </Txt>
-          ) : null}
-          {/* Uma entrada marcada que passa para uma categoria sem marcas (fora da operação ou sem categoria): elas saem ao salvar. */}
-          {business && mode.type === 'editar' && kind === 'receita' && !marksAllowed && (mode.record.hasInvoice != null || mode.record.payerKind != null) ? (
-            <Txt variant="caption" color={colors.textSecondary}>
-              {RECORD_MARKS_TEXT.clearedOnCategory}
-            </Txt>
-          ) : null}
-          {categorySuggestion ? (
-            // Fora do grupo de rádios (é um botão) e sem reservar espaço: aparece quando o nome combina com uma regra ou com a memória.
-            <LinkButton
-              label={categorySuggestionLabel(categorySuggestion).label}
-              accessibilityLabel={categorySuggestionLabel(categorySuggestion).a11y}
-              style={styles.inlineLink}
-              onPress={() => {
-                set('category', categorySuggestion);
-                announceOnIOS(`Categoria ${categorySuggestion}`);
-              }}
-            />
-          ) : null}
-
-          {/* Subcategoria opcional (D-107, item 2): só no gasto com categoria (a compra no cartão fica sem). */}
-          {kind === 'despesa' && draft.category !== null && !cardPurchase && !business ? (
-            <View style={{ gap: space[1] }}>
-              <SubcategoryPicker
-                ref={subRef}
-                category={draft.category}
-                value={draft.subcategory}
-                other={draft.subOther}
-                memory={subMemory}
-                editing={editingSubs}
-                error={subError}
-                onPick={(value, other) => {
-                  setDraft((d) => ({ ...d, subcategory: value, subOther: other }));
-                  setSubError(undefined);
-                  if (other) setTimeout(() => subRef.current?.focus(), 50);
-                }}
-                onOtherText={(t) => {
-                  setDraft((d) => ({ ...d, subcategory: t }));
-                  setSubError(undefined);
-                }}
-                onToggleEdit={() => setEditingSubs((e) => !e)}
-                onForget={(name) => {
-                  if (!userId || draft.category === null) return;
-                  const current = getPrefs(userId);
-                  if (current) updatePrefs(userId, { subcategories: forgetSubcategory(current.subcategories, draft.category, name) }, persistPrefs);
-                  if (!draft.subOther && draft.subcategory === name) setDraft((d) => ({ ...d, subcategory: name, subOther: true }));
-                }}
-              />
-              <Txt variant="caption" color={colors.textSecondary}>
-                {RECORD_LINK_TEXT.categoryFixedNote}
-              </Txt>
-            </View>
-          ) : null}
 
           {/* O que este gasto pagou? (D-107, item 1): com "Crédito e parcelas" ou quando alguma conta em aberto parece com o gasto. */}
           {showLink ? (
@@ -2659,48 +2695,7 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
               </Txt>
             </Banner>
           ) : null}
-
-          {cardPurchase ? (
-            <Txt variant="label" color={colors.textSecondary}>
-              Será salvo em <Txt variant="label" style={{ fontFamily: fonts.bold }}>{contextName}</Txt>, na fatura do cartão. {CARDS_TEXT.screens.cardPurchaseNote}
-            </Txt>
-          ) : (
-            <View style={{ gap: space[1] }}>
-              <Txt variant="label" color={colors.textSecondary}>
-                Será salvo em <Txt variant="label" style={{ fontFamily: fonts.bold }}>{contextName}</Txt>, {account?.name}.
-              </Txt>
-              {accountField ? null : (
-                <View>
-                  <LinkButton label={ACCOUNTS_TEXT.manage} style={styles.inlineLink} onPress={manageAccounts} />
-                  <LinkButton label={RECORD_LINK_TEXT.registerAccount} style={styles.inlineLink} onPress={registerAccount} />
-                </View>
-              )}
-            </View>
-          )}
-          {auth.mode === 'demo' && !STORE_CAPTURE ? (
-            <Txt variant="label" color={colors.textSecondary}>
-              {DEMO_TEXT.saveNote}
-            </Txt>
-          ) : null}
         </Card>
-
-        {/* Abriu o tipo errado (docs/10 A4): troca sem perder o que foi digitado. Só ao anotar um novo, fora da revisão dos meses e
-            sem comprovante lido (que já tem a própria troca). */}
-        {mode.type === 'novo' && dayMonth === null && !proof ? (
-          <LinkButton
-            label={
-              business
-                ? kind === 'despesa'
-                  ? BUSINESS_WORDS.switchToIn
-                  : BUSINESS_WORDS.switchToOut
-                : kind === 'despesa'
-                  ? KIND_SWITCH_TEXT.toIncome
-                  : KIND_SWITCH_TEXT.toExpense
-            }
-            onPress={switchKindKeeping}
-          />
-        ) : null}
-        <LinkButton label="Como este registro entra no mês?" color={colors.textSecondary} onPress={() => router.push(explanationHref('diferenca'))} />
       </Screen>
 
       {/* Rodapé fixo: a ação principal fica sempre visível, acima do teclado. */}
@@ -2912,7 +2907,10 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     outlineStyle: 'none',
   } as object,
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  // O destaque (D-139): o tipo, o valor e os atalhos, sobre o fundo da tela, antes do cartão dos detalhes.
+  hero: { gap: space[3], paddingTop: space[1], paddingBottom: space[2] },
+  kindToggle: { alignSelf: 'center', width: '100%', maxWidth: 360 },
+
   inlineLink: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   fillButton: { alignSelf: 'flex-start' },
   footer: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space[3], paddingHorizontal: space[5] },

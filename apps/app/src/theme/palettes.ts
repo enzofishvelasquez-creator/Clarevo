@@ -134,6 +134,49 @@ export const levelColors = {
   esmeralda: '#6FC59B',
 } as const;
 
+/**
+ * Tons das categorias (D-139, `categoryLook` no núcleo): `tint` é o fundo do ícone, `ink` é o ícone e o rótulo da categoria escolhida, e
+ * `onInk` é o ícone sobre o tom cheio (a categoria marcada). Suaves e sem vermelho (categoria não é alerta). Contrastes conferidos em
+ * `category-look.test.ts`, nos dois temas: `ink` sobre `tint` e sobre a superfície 4,5:1 ou mais, e `onInk` sobre `ink` também.
+ */
+export type CategoryToneColors = { readonly tint: `#${string}`; readonly ink: `#${string}` };
+export type CategoryTonePalette = {
+  readonly onInk: `#${string}`;
+  readonly tones: { readonly [K in 'azul' | 'verde' | 'ciano' | 'rosa' | 'roxo' | 'ambar' | 'oliva' | 'cinza']: CategoryToneColors };
+};
+
+export const lightCategoryTones: CategoryTonePalette = {
+  onInk: '#FFFFFF',
+  tones: {
+    azul: { tint: '#E8EEFF', ink: '#2457F5' }, // ink/tint 4,82; branco/ink 5,59
+    verde: { tint: '#DFF3EA', ink: '#08704F' }, // 5,27; 6,10
+    ciano: { tint: '#DDF1F6', ink: '#0B6A85' }, // 5,27; 6,15
+    rosa: { tint: '#FCE7F0', ink: '#A8336B' }, // 5,32; 6,27
+    roxo: { tint: '#EEE8FF', ink: '#6440D6' }, // 5,43; 6,47
+    ambar: { tint: '#FCEFD4', ink: '#8A5300' }, // 5,56; 6,33
+    oliva: { tint: '#EEF6C9', ink: '#4F6410' }, // 5,90; 6,64
+    cinza: { tint: '#EBEFF6', ink: '#4B5873' }, // 6,19; 7,14
+  },
+};
+
+export const darkCategoryTones: CategoryTonePalette = {
+  onInk: '#17223B',
+  tones: {
+    azul: { tint: '#283B70', ink: '#A3BBFF' }, // ink/tint 5,70; texto escuro/ink 8,36
+    verde: { tint: '#173F3B', ink: '#7AE2BA' }, // 7,41; 10,10
+    ciano: { tint: '#143F50', ink: '#82D5EA' }, // 6,82; 9,53
+    rosa: { tint: '#47264A', ink: '#F4A9CE' }, // 6,94; 8,59
+    roxo: { tint: '#352D6E', ink: '#C6B6FF' }, // 6,59; 8,68
+    ambar: { tint: '#46391A', ink: '#F2C46B' }, // 6,92; 9,70
+    oliva: { tint: '#344019', ink: '#D4F05B' }, // 8,67; 12,36
+    cinza: { tint: '#2A3A66', ink: '#C3CCE3' }, // 6,89; 9,84
+  },
+};
+
+export function categoryTonesFor(scheme: ColorScheme): CategoryTonePalette {
+  return scheme === 'dark' ? darkCategoryTones : lightCategoryTones;
+}
+
 export function paletteFor(scheme: ColorScheme): Palette {
   return scheme === 'dark' ? darkColors : lightColors;
 }

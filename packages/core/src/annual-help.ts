@@ -50,8 +50,7 @@ export const ANNUAL_HELP_TEXT = {
   amountExampleParts: `Ex.: a parcela de ${formatBRL(annualPartsExample().partCents)} do ${parts.name}.`,
 
   /** "O valor muda de um ano para outro?" */
-  changesHint:
-    'Se muda, o Clarevo usa o valor que você cadastrou como estimativa. Quando o carnê ou o boleto do ano chegar, abra a conta do ano e informe o valor em Ano a ano.',
+  changesHint: 'Fica como estimativa até você informar o valor do ano.',
   sameHint: 'Se é sempre o mesmo, o Clarevo repete o valor todo ano e você não precisa fazer nada.',
 
   /** "Primeiro ano" */

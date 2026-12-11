@@ -28,6 +28,8 @@ export const NOTA_FLOW_TEXT = {
   /** Linha de "Escanear nota fiscal" no topo de Anotar gasto. */
   scanLineHint: 'Cupom do mercado ou PDF de compra on-line',
   scanLineA11y: 'Escanear nota fiscal. Cupom do mercado ou PDF de compra on-line.',
+  /** O atalho em pílula do Anotar gasto (D-139), com o nome falado completo em `scanLineA11y`. */
+  scanShort: 'Escanear nota',
   /** Folha do primeiro toque. */
   sheetTitle: 'Como você quer ler a nota?',
   /** Antes de pedir a câmera pela primeira vez. */

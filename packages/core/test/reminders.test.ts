@@ -230,7 +230,7 @@ describe('QA de 04/12/2026 (D-136): sem os apps das lojas, os textos dizem só o
     expect(guideSummary(entry)).toBe('Leva as contas a pagar em aberto e as faturas dos próximos meses para o calendário do celular ou do computador, com um aviso no dia anterior.');
     expect(entry.steps[0]).toBe(`Em Contas a pagar, no fim da lista, toque em "${CALENDAR_FILE_TEXT.button}". O mesmo botão fica no "Calendário do mês".`);
     expect(entry.steps).toContain(CALENDAR_FILE_TEXT.hint.web);
-    expect(entry.steps).toContain(CALENDAR_FILE_TEXT.notUpdated);
+    expect(entry.steps).toContain(`${CALENDAR_FILE_TEXT.notUpdated} Conta paga ou excluída continua no calendário até você apagar o evento.`);
     // "até o fim do terceiro mês seguinte" é o horizonte do arquivo.
     expect(CALENDAR_FILE_MONTHS).toBe(3);
     expect(entryText).toContain('até o fim do terceiro mês seguinte');

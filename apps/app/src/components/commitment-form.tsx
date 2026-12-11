@@ -523,9 +523,6 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
               <TermHint term="Gasto fixo" slug="gasto-fixo" />
             </>
           ) : null}
-          <Txt variant="caption" color={colors.textSecondary}>
-            Prevista · só entra em Pago quando for marcada como paga
-          </Txt>
           {occurrence ? (
             <Txt variant="label" color={colors.textSecondary}>
               {annualName
@@ -581,7 +578,7 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
                 ? `A estimativa era ${formatBRL(occurrence?.amountCents ?? 0)}.`
                 : occurrence?.amountIsEstimate
                   ? `Valor estimado pela referência ${ofSeries(occurrenceKind)}. Para tirar a marca de estimado, use Informar o valor da conta.`
-                  : 'Valor previsto. Ao marcar como paga, você informa o valor que saiu da conta.'
+                  : 'Ao pagar, você informa o valor que saiu.'
             }
           />
           <SumValues target={refs.amountText} onUse={(t) => set('amountText', t)} />
@@ -602,7 +599,7 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
                   ? annualName
                     ? `O vencimento fica em ${occurrenceWord}. Para mudar o dia de todos os anos, edite a conta do ano.`
                     : `O vencimento fica em ${occurrenceWord}. Para mudar o dia de todos os meses, edite o ${seriesNoun}.`
-                  : 'Digite só os números.'
+                  : undefined
               }
             />
             {showToday || showTomorrow ? (
@@ -643,9 +640,6 @@ export function CommitmentForm({ mode, space: personal, spaceControl }: { mode: 
           ) : null}
         </Card>
 
-        <Txt variant="label" color={colors.textSecondary}>
-          Será salva em <Txt variant="label" style={{ fontFamily: fonts.bold }}>{contextName}</Txt> como conta a pagar prevista.
-        </Txt>
         {mode.type === 'nova' && mode.backToRecord ? (
           <Txt variant="label" color={colors.textSecondary}>
             {RECORD_LINK_TEXT.registerBackHint}

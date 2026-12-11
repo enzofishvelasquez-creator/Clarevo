@@ -15,7 +15,7 @@
  */
 import { OPENING_THEME_CHOICE } from '@/lib/theme-choice';
 
-import { levelColors as levels, paletteFor, type ColorScheme, type Palette } from './palettes';
+import { categoryTonesFor, levelColors as levels, paletteFor, type CategoryTonePalette, type ColorScheme, type Palette } from './palettes';
 
 export type { ColorScheme } from './palettes';
 
@@ -44,6 +44,9 @@ function openingColorScheme(): ColorScheme {
 export const colorScheme: ColorScheme = openingColorScheme();
 
 export const colors: Palette = paletteFor(colorScheme);
+
+/** Tons das categorias (D-139): fundo do ícone, ícone e rótulo da escolhida, e o ícone sobre o tom cheio. Um conjunto por tema. */
+export const categoryTones: CategoryTonePalette = categoryTonesFor(colorScheme);
 
 /** Cores dos níveis de conta (D-095): só no selo pequeno do nível, com a medalha em `colors.textOnAccent`. Iguais nos dois temas. */
 export const levelColors = levels;

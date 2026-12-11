@@ -686,7 +686,7 @@ export function SeriesEndForm({
               inputMode="numeric"
               maxLength={anual ? 4 : 7}
               error={choiceError ?? newTooLate ?? undefined}
-              hint={anual ? (otherYearHint ?? 'Útil quando você vai vender o carro ou o imóvel.') : 'Digite só os números.'}
+              hint={anual ? (otherYearHint ?? 'Útil quando você vai vender o carro ou o imóvel.') : undefined}
             />
           ) : null}
 
@@ -741,7 +741,6 @@ export function SeriesEndForm({
                   inputMode="numeric"
                   maxLength={10}
                   error={payErrors.dateText}
-                  hint="Digite só os números. Só datas até hoje."
                 />
                 <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Atalhos da data do pagamento">
                   <Chip label="Hoje" selected={payDraft.dateText === formatDateBR(today)} onPress={() => setPay('dateText', formatDateBR(today))} />

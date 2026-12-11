@@ -64,11 +64,9 @@ export function AnalysesEntry({ onPress }: { onPress: () => void }) {
       style={(s) => [ui.input, ui.entryRow, styles.entry, s.pressed && { opacity: 0.7 }, (s as { focused?: boolean }).focused && ui.focusRing]}>
       <IconBlock icon={ChartPie} lime />
       <View style={{ flex: 1, minWidth: 0 }}>
+        {/* D-139: a descrição fica só no nome acessível (T.rowA11y); na tela, o título basta. */}
         <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 15 }}>
           {T.rowTitle}
-        </Txt>
-        <Txt variant="caption" color={colors.textSecondary}>
-          {T.rowCaption}
         </Txt>
       </View>
       <ChevronRight size={20} color={colors.textSecondary} aria-hidden />

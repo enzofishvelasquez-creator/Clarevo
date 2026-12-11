@@ -29,6 +29,7 @@ import { MoneyTxt, useMoneyLabelMask } from '@/components/money-text';
 import { Button, Card, FitMoney, LinkButton, Money, Txt, clampLines, styles as ui } from '@/components/ui';
 import { cardHref, invoiceHref } from '@/lib/cards';
 import { useWideLayout } from '@/lib/layout';
+import { useOnceHint } from '@/lib/once-hint';
 import { colors, fonts, radius, space, tabular } from '@/theme/tokens';
 
 const focusRing = { outlineWidth: 3, outlineColor: colors.brandText, outlineStyle: 'solid', outlineOffset: 2 } as const;
@@ -328,6 +329,8 @@ export function CardMonthSummary({
   onSeeCommitted: () => void;
   onInformIncome: () => void;
 }) {
+  // D-139: a regra do total aparece só nas primeiras vezes em que há fatura no mês.
+  const ruleHint = useOnceHint('cartoes-fatura-paga', data.invoiceCount > 0);
   return (
     <Card style={styles.month}>
       <Txt variant="title" accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 24 }}>
@@ -343,14 +346,13 @@ export function CardMonthSummary({
               {CARD_MONTH_TEXT.percent(data.percentText)}
             </Txt>
           ) : (
-            <>
-              <Txt variant="label">{CARD_MONTH_TEXT.noReference}</Txt>
-              <LinkButton label={CARD_MONTH_TEXT.noReferenceLink} trailing={ChevronRight} style={styles.monthLink} onPress={onInformIncome} />
-            </>
+            <LinkButton label={CARD_MONTH_TEXT.noReferenceLink} trailing={ChevronRight} style={styles.monthLink} onPress={onInformIncome} />
           )}
-          <Txt variant="caption" color={colors.textSecondary}>
-            {CARD_MONTH_TEXT.rule}
-          </Txt>
+          {ruleHint ? (
+            <Txt variant="caption" color={colors.textSecondary}>
+              {CARD_MONTH_TEXT.rule}
+            </Txt>
+          ) : null}
           {data.hasOpenInvoice ? (
             <Txt variant="caption" color={colors.textSecondary}>
               {CARD_MONTH_TEXT.openNote}
@@ -360,18 +362,13 @@ export function CardMonthSummary({
       )}
       {data.upcoming.length > 0 ? <UpcomingBars bars={cardMonthUpcomingBars(data)} cards={cards} today={today} /> : null}
       {committed ? (
-        <>
-          <Txt variant="caption" color={colors.textSecondary}>
-            {CARD_MONTH_TEXT.inCommitted}
-          </Txt>
-          <LinkButton
-            label={CARD_MONTH_TEXT.seeCommitted}
-            accessibilityLabel={CARD_MONTH_TEXT.seeCommittedA11y}
-            trailing={ChevronRight}
-            style={styles.monthLink}
-            onPress={onSeeCommitted}
-          />
-        </>
+        <LinkButton
+          label={CARD_MONTH_TEXT.seeCommitted}
+          accessibilityLabel={CARD_MONTH_TEXT.seeCommittedA11y}
+          trailing={ChevronRight}
+          style={styles.monthLink}
+          onPress={onSeeCommitted}
+        />
       ) : null}
     </Card>
   );

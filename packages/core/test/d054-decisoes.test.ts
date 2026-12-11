@@ -332,19 +332,19 @@ describe('acima do limite pessoal: a mesma barra (D-054, CL-10)', () => {
 // 3. Legenda do Resumo (CL-05)
 // ---------------------------------------------------------------------------
 
-describe('legenda do Resumo: "Recebido menos pago até DD/MM · não é saldo" (D-054, CL-05)', () => {
+describe('legenda do Resumo: "Até DD/MM · não é saldo" (D-054, CL-05; mais curta na D-139)', () => {
   it('no mês de hoje, com a data de hoje da sessão', () => {
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-10', DEMO_TODAY)).toBe('Recebido menos pago até 07/10 · não é saldo');
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-11', '2026-11-12')).toBe('Recebido menos pago até 12/11 · não é saldo');
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2027-01', '2027-01-03')).toBe('Recebido menos pago até 03/01 · não é saldo');
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-10', DEMO_TODAY)).toBe('Até 07/10 · não é saldo');
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-11', '2026-11-12')).toBe('Até 12/11 · não é saldo');
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2027-01', '2027-01-03')).toBe('Até 03/01 · não é saldo');
   });
 
   it('em outro mês, sem data de hoje (o período é o mês inteiro)', () => {
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-09', DEMO_TODAY)).toBe('Recebido menos pago no mês · não é saldo');
-    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-11', DEMO_TODAY)).toBe('Recebido menos pago no mês · não é saldo');
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-09', DEMO_TODAY)).toBe('Não é saldo');
+    expect(SUMMARY_NAV_TEXT.differenceCaption('2026-11', DEMO_TODAY)).toBe('Não é saldo');
   });
 
-  it('o leitor de tela lê a mesma legenda, sem o ponto de separação', () => {
+  it('o leitor de tela ouve a frase inteira, com "Recebido menos pago"', () => {
     expect(SUMMARY_NAV_TEXT.differenceCaptionA11y('2026-10', DEMO_TODAY)).toBe('Recebido menos pago até 07/10. Não é saldo.');
     expect(SUMMARY_NAV_TEXT.differenceCaptionA11y('2026-09', DEMO_TODAY)).toBe('Recebido menos pago no mês. Não é saldo.');
   });
@@ -353,7 +353,7 @@ describe('legenda do Resumo: "Recebido menos pago até DD/MM · não é saldo" (
     for (const caption of [SUMMARY_NAV_TEXT.differenceCaption('2026-10', '2026-10-31'), SUMMARY_NAV_TEXT.differenceCaption('2026-09', DEMO_TODAY)]) {
       expect(caption.length).toBeLessThanOrEqual(46);
       expect(caption).not.toContain('confirmados');
-      expect(caption.endsWith('não é saldo')).toBe(true);
+      expect(caption.toLowerCase().endsWith('não é saldo')).toBe(true);
     }
   });
 });

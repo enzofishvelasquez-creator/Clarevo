@@ -425,7 +425,6 @@ function ReceivableForm({ business, existing }: { business: BusinessContext; exi
               inputMode="numeric"
               maxLength={10}
               error={errors.dateText}
-              hint={T.dateHint}
             />
             <View style={styles.chips}>
               {dateChoices.map((c) => (
@@ -614,7 +613,6 @@ function ReceiveForm({ business, r, accounts }: { business: BusinessContext; r: 
               keyboardType="number-pad"
               inputMode="numeric"
               maxLength={10}
-              hint={T.receiveDateHint}
               error={errors.dateText}
             />
             <View style={styles.chips}>

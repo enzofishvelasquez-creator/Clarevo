@@ -137,7 +137,7 @@ export function ReserveCard({
       </View>
     </View>
   );
-  // A nota do arredondamento fica no card (CL-09), logo abaixo do que ela explica: o percentual e os meses cobertos.
+  // A nota do arredondamento (CL-09) fica só no detalhe da reserva (redesenho de 10/12/2026).
   const facts = (
     <View style={styles.facts}>
       {coverage ? (
@@ -145,9 +145,6 @@ export function ReserveCard({
           {coverage}
         </MoneyTxt>
       ) : null}
-      <Txt variant="caption" color={soft}>
-        {t.rounding}
-      </Txt>
       {pace ? (
         <MoneyTxt variant="label" color={fg} style={{ fontFamily: fonts.bold, marginTop: space[1] }}>
           {GOALS_TEXT.pace.line(pace)}
