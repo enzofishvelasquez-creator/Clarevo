@@ -1473,7 +1473,8 @@ const CLIPES = [
     mostra: 'Painel da "Empresa Exemplo (demonstração)": contrato e vagas, convite por e-mail (links desfocados), licenças ativas, "Uso do app" só com contagens, e a tela "Quem vê estes dados?".',
     preparar: async (c) => {
       const { p, botao, esperar } = c;
-      await p.getByRole('button', { name: /^Conta: perfil, assinatura/ }).filter({ visible: true }).first().click();
+      // Na tela larga, a Conta é um link no menu ao lado (no celular, um botão no cabeçalho).
+      await p.getByRole('button', { name: /^Conta: perfil, assinatura/ }).or(p.getByRole('link', { name: /^Conta: perfil, assinatura/ })).filter({ visible: true }).first().click();
       await esperar('Abrir painel da empresa');
       await botao('Abrir painel da empresa').click();
       await esperar('Empresa Exemplo (demonstração)');
@@ -1481,7 +1482,7 @@ const CLIPES = [
       await c.pausa(700);
     },
     roteiro: async (c) => {
-      const { p, botao, aba, campo, esperar, pausa, rolarAte, rolarPara, tocar, texto } = c;
+      const { p, botao, campo, esperar, pausa, rolarAte, rolarPara, tocar, texto } = c;
       await pausa(800);
       await c.quadro('capa', 0.2);
       await pausa(3000); // Empresa Exemplo, plano, vagas e situação do contrato
@@ -1503,7 +1504,8 @@ const CLIPES = [
       await pausa(1900); // as licenças ativas (e-mails fictícios)
       await rolarAte(texto('Uso do app', true), 1400, 70);
       await pausa(3000); // só contagens; a empresa não vê finanças
-      await tocar(aba('Resumo'), { antes: 400 });
+      // Na tela larga as abas são links no menu ao lado (barra flutuante só no celular, D-138): aceita a aba ou o link "Resumo".
+      await tocar(p.getByRole('tab', { name: 'Resumo', exact: true }).or(p.getByRole('link', { name: /^Resumo\b/ })).filter({ visible: true }).first(), { antes: 400 });
       await esperar('Diferença do mês');
       await rolarPara('fim', 1000);
       await pausa(300);
