@@ -12,7 +12,8 @@ import { PLANO_FIELDS, PLANO_TEXT } from '../calculators/plano-dividas';
 import { CARDS_TEXT } from '../cards';
 import { CARD_MONTH_TEXT } from '../cards-month';
 import { INVOICE_CATEGORY_TEXT } from '../invoice-categories';
-import { QUICK_PAY_TEXT } from '../commitments';
+import { PAYABLES_SECTIONS_TEXT, QUICK_PAY_TEXT } from '../commitments';
+import { MORE_DETAILS_TEXT } from '../mais-detalhes';
 import { COMMITTED_TEXT } from '../committed';
 import { BOLETO_TEXT } from '../boleto';
 import { CALENDAR_TEXT } from '../calendar';
@@ -177,7 +178,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
       `Em Movimentos, toque em ${q(ANALYSES_ENTRY_TEXT.label)}, no topo, ou em ${q(ANALYSES_TEXT.rowTitle)}, depois da lista do mês. No Resumo, o atalho ${q(SUMMARY_SHORTCUTS_TEXT.analysesTitle)} abre o mesmo. Use as setas ao lado do nome do mês para escolher o mês.`,
       `Toque em uma aba: ${list(ANALYSES_TABS.map((t) => ANALYSES_TEXT.tabs[t]), 'ou')}.`,
       `Em ${q(ANALYSES_TEXT.tabs.categorias)}, escolha ${q(ANALYSES_TEXT.categories.views.barras)} ou ${q(ANALYSES_TEXT.categories.views.bolhas)}. As barras comparam com mais precisão; as bolhas são uma visão exploratória, com o nome e o percentual escritos em cada uma. A escolha fica só neste aparelho.`,
-      `Toque em uma categoria para abrir o cartão ${q(ANALYSES_TEXT.categories.selected.title)}, com o valor, o percentual e os lançamentos do mês nela. Toque em um lançamento para abri-lo.`,
+      `Toque em uma categoria para abrir o cartão ${q(ANALYSES_TEXT.categories.selected.title)}, com o valor, o percentual e os lançamentos do mês nela. Toque em um lançamento para abri-lo, ou em ${q(ANALYSES_TEXT.categories.selected.add)} para anotar um gasto já com essa categoria.`,
       `${q(ANALYSES_TEXT.tabs.evolucao)}, ${q(ANALYSES_TEXT.tabs['proximos-meses'])} e ${q(ANALYSES_TEXT.tabs.orcamento)} mostram um resumo do mês e um botão (${q(ANALYSES_TEXT.evolution.action)}, ${q(ANALYSES_TEXT.upcoming.action)} ou ${q(ANALYSES_TEXT.budget.action)}) para a tela completa.`,
       'As análises só leem: nada é gravado. Os valores seguem Ocultar valores. O espaço é o escolhido (Pessoal, Família ou o negócio): toque na pílula do espaço, no topo da tela, para trocar.',
     ],
@@ -348,7 +349,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     alsoWhere: [[TAB.resumo, 'Ainda a pagar neste mês', SUMMARY_NAV_TEXT.viewPayables]],
     steps: [
       `Toque em ${q('Anotar conta a pagar')} e preencha a descrição, o valor e o vencimento.`,
-      `A lista separa ${list(['Vencidas', 'A vencer', 'Próximos meses'], 'e')}, com o total em ${q('Ainda a pagar neste mês')}.`,
+      `A lista separa ${list(['Vencidas', 'A vencer', PAYABLES_SECTIONS_TEXT.paid, 'Próximos meses'], 'e')}, com o total em ${q('Ainda a pagar neste mês')}. ${q('A vencer')} pode se dividir em ${q(PAYABLES_SECTIONS_TEXT.soon)} e no resto do mês. Com conta em aberto, ${q(PAYABLES_SECTIONS_TEXT.paid)} fica numa linha: toque para ver a lista.`,
       `Quando pagar, toque em ${q(QUICK_PAY_TEXT.button)} na linha da conta e confirme com ${q(QUICK_PAY_TEXT.confirm)}. Para mudar o valor ou a data do pagamento, escolha ${q(QUICK_PAY_TEXT.change)}. A conta paga passa a contar em ${q('Pago')}, no mês da data do pagamento.`,
       `Use as setas ao lado do nome do mês para ver as contas de outros meses. Para ver as datas do mês num lugar só (contas, faturas, aportes planejados e o Imposto de Renda), abra ${q(CALENDAR_TEXT.rowTitle)}, em ${q(ORGANIZE_TEXT.title)} ou no Resumo.`,
       `Para ver os vencimentos no calendário do celular ou do computador, toque em ${q(CALENDAR_FILE_TEXT.button)}, no fim da lista ou no ${q(CALENDAR_TEXT.rowTitle)}. Cada conta em aberto dos próximos meses vira um evento só com o título ${q(CALENDAR_FILE_EVENT_TITLE)}, sem valor e sem descrição.`,
@@ -491,7 +492,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Mostra quanto as assinaturas custam por mês e por ano e dá um lugar para conferir, de tempos em tempos, se cada uma ainda é usada.',
     where: [...organizar(ORGANIZE_TEXT.series.title), SUBSCRIPTION_TEXT.groupTitle],
     steps: [
-      `Ao cadastrar ou editar um gasto fixo ${q('Todo mês')}, ligue ${q(SUBSCRIPTION_TEXT.switchLabel)}.`,
+      `Ao cadastrar ou editar um gasto fixo ${q('Todo mês')}, abra ${q(MORE_DETAILS_TEXT.title)} e ligue ${q(SUBSCRIPTION_TEXT.switchLabel)}.`,
       `Em Gastos fixos e parcelamentos, as assinaturas aparecem no grupo ${q(SUBSCRIPTION_TEXT.groupTitle)}, com o total por mês e por ano.`,
       `Toque em ${q(SUBSCRIPTION_TEXT.reviewLink)} para ver cada uma e o custo por ano.`,
       `Se não usa mais uma assinatura, toque em ${q(SUBSCRIPTION_TEXT.endFrom)} e escolha o mês. Isso a tira só do Clarevo: para deixar de pagar, encerre também com quem oferece o serviço.`,

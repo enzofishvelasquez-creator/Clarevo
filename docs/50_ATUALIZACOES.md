@@ -33,6 +33,8 @@ Vai pelo ar: telas, textos, regras do núcleo (`packages/core`) e correções do
 
 Como saber: a equipe avisa no PR quando ele pede build novo. Se ninguém avisou e a última linha de Conta não muda depois do merge (fechando e abrindo duas vezes), é sinal de que precisa de build novo.
 
+**Lição registrada em 14/12/2026 (D-140).** A troca da marca para o masculino (D-134, PR #74) mexeu em `apps/app/app.json`, e o PR não avisou. Depois do merge, o app instalado não mudou ("o app não mudou"), porque a impressão digital tinha mudado e só um build novo recebia as atualizações seguintes; o Enzo fez o build e instalou, e aí o redesenho chegou. Desde então, todo PR que toca um dos arquivos da lista acima diz na descrição, numa linha: "Pede build novo: muda `<arquivo>`". O PR da D-140 não toca nenhum deles e vai pelo ar.
+
 ## 4. A versão em Conta e o "Enviar sugestão ou problema"
 
 - **Conta, última linha:** "Versão 1.0.1 (build 12) · atualização 1a2b3c4d" (exemplo). "original do build" quer dizer que o celular ainda roda o que veio no APK. Na web aparece só a versão.

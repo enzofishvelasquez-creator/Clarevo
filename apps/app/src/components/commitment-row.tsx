@@ -10,7 +10,7 @@ import {
   type Commitment,
   type IsoDate,
 } from '@clarevo/core';
-import { AlertCircle, CalendarClock, CalendarRange, Check, CircleDashedCheck, Clock, type LucideIcon } from 'lucide-react-native';
+import { AlarmClock, AlertCircle, CalendarClock, CalendarRange, Check, CircleDashedCheck, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DueDaySign } from '@/components/due-day-notice';
@@ -20,13 +20,13 @@ import { colors, fonts, radius, space, tabular } from '@/theme/tokens';
 
 /**
  * Ícone e cores de cada situação. O texto da situação sempre acompanha o ícone (nunca só a cor), e cada situação tem um desenho próprio,
- * que se reconhece em preto e branco (D-140, princípio 4 do estudo docs/54): calendário com relógio (a vencer), relógio (vence hoje),
- * círculo com exclamação (vencida), visto (paga) e visto num círculo tracejado (paga em parte). A vencida não usa vermelho (D-140): o
- * tom é o neutro forte (texto escuro sobre `muted`), e o vermelho fica para erros e excluir.
+ * que se reconhece em preto e branco (D-140, princípio 4 do estudo docs/54): calendário com relógio (a vencer), despertador (vence hoje;
+ * o relógio é o de "Juros e multas"), círculo com exclamação (vencida), visto (paga) e visto num círculo tracejado (paga em parte). A
+ * vencida não usa vermelho (D-140): o tom é o neutro forte (texto escuro sobre `muted`), e o vermelho fica para erros e excluir.
  */
 export const SITUATION_LOOK = {
   a_vencer: { Icon: CalendarClock, fg: colors.brandText, bg: colors.brandTint, label: 'A vencer' },
-  vence_hoje: { Icon: Clock, fg: colors.brandText, bg: colors.brandTint, label: 'Vence hoje' },
+  vence_hoje: { Icon: AlarmClock, fg: colors.brandText, bg: colors.brandTint, label: 'Vence hoje' },
   vencida: { Icon: AlertCircle, fg: colors.text, bg: colors.muted, label: 'Vencida' },
   paga: { Icon: Check, fg: colors.successText, bg: colors.successTint, label: 'Paga' },
   // A conta de uma fatura paga por menos que o total (CL-07): igual à tela da fatura ("Paga em parte").

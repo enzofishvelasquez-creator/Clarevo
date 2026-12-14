@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ANALYSES_TEXT,
   DEMO_TODAY,
+  MORE_DETAILS_TEXT,
   PAYABLES_SECTIONS_TEXT,
   PAYABLES_SOON_DAYS,
   createDemoRepository,
@@ -70,5 +72,20 @@ describe('A pagar: "Pagas" recolhida (D-140, princípio 2)', () => {
     expect(paidStartsCollapsed(s)).toBe(true);
     expect(PAYABLES_SECTIONS_TEXT.paidCaption(s.paidInMonth.length, paidTotalCents(s.paidInMonth))).toBe('1 conta · R$ 2.500,00');
     expect(splitUpcomingSoon(s.upcomingInMonth, DEMO_TODAY)).toBeNull();
+  });
+});
+
+describe('"Mais detalhes (opcional)" e o atalho da categoria (D-140, princípios 7 e 8)', () => {
+  it('o bloco tem o mesmo nome dos investimentos e diz o que há dentro, sem a origem do dinheiro', () => {
+    expect(MORE_DETAILS_TEXT.title).toBe('Mais detalhes (opcional)');
+    const contents = [MORE_DETAILS_TEXT.seriesMonthly, MORE_DETAILS_TEXT.seriesAnnual, MORE_DETAILS_TEXT.goalNew, MORE_DETAILS_TEXT.goalEdit, MORE_DETAILS_TEXT.movement];
+    expect(contents).toEqual(['Até quando e assinatura', 'Até quando', 'Tipo de meta e valor já guardado', 'Tipo de meta', 'Observação']);
+    for (const c of contents) expect(c).not.toMatch(/banco|carteira|conta de origem|saiu de/i);
+  });
+
+  it('o cartão da categoria escolhida anota com a categoria, no pessoal e no negócio, e saiu a frase da ordem', () => {
+    expect(ANALYSES_TEXT.categories.selected.add).toBe('Anotar gasto nesta categoria');
+    expect(ANALYSES_TEXT.categories.selected.addBusiness).toBe('Anotar saída nesta categoria');
+    expect(JSON.stringify(ANALYSES_TEXT.categories.selected)).not.toContain('Do maior para o menor valor.');
   });
 });

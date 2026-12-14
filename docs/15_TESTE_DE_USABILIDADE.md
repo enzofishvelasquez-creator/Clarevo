@@ -143,3 +143,26 @@ Modelo do quadro:
 - Não usa dado real de ninguém, não grava tela e não pede cadastro: a demonstração é a única conta.
 - Não testa integração bancária, convites familiares, cobrança, painel de empresas, IA nem recomendação de produtos financeiros, que estão fora do ciclo atual.
 - Não substitui o teste com contas reais antes das lojas: ele só mostra se o caminho das cinco tarefas é claro para quem chega sem explicação.
+
+## 8. Primeira vez e telas da D-140 (14/12/2026)
+
+O Clarevo não lê analytics, então duas perguntas da D-140 só se respondem com pessoas:
+
+- **O tour de cinco cartões ainda tem uso?** Desde 25/11/2026 (D-125) ele não abre sozinho: fica em Aprender › Como usar o app do Clarevo › "Ver o tour do app". A primeira vez é a tela "Sua primeira conta" e o card "Primeiros passos", que ensina fazendo.
+- **As mudanças da D-140 ajudam ou atrapalham?** "Pagas" recolhida e "Nos próximos 7 dias" em A pagar, "Mais detalhes (opcional)" nos formulários e "Anotar gasto nesta categoria" em Análises.
+
+As tarefas 6 a 9 vêm depois das cinco da seção 3.4, com as mesmas regras de condução (seção 3.3) e mais 10 minutos de sessão. A tarefa 6 usa uma conta de teste nova, sem nenhum registro (kit em `docs/27_TESTE_COM_5_PESSOAS.md`); as outras, a demonstração.
+
+| # | O que se pede (texto lido) | Resultado esperado (só para quem conduz) | Caminho no app (só para quem conduz) |
+|---|---|---|---|
+| 6 | "Você acabou de criar sua conta. Comece a usar o aplicativo como faria em casa." | Um gasto, um recebimento ou uma conta anotada em até 4 minutos, sem pedir explicação. Anote se a pessoa usa "Primeiros passos", se procura uma explicação (onde e com que palavras) e se abre o tour sem ninguém pedir | "Sua primeira conta" ou "Primeiros passos" no Resumo |
+| 7 | "Qual é a próxima conta que você precisa pagar? E quais contas você já pagou neste mês?" | Internet, R$ 150,00, em 15/10; e o Aluguel, R$ 2.500,00, depois de abrir "Pagas" | Resumo › "Ainda a pagar neste mês" › "Pagas" (um toque abre) |
+| 8 | "Veja em que categoria você mais gastou em outubro e anote mais um gasto de R$ 30,00 nela." | Moradia, e um gasto de R$ 30,00 salvo em Moradia | Resumo › "Análises do mês" › Moradia › "Anotar gasto nesta categoria" |
+| 9 | "Cadastre um streaming de música de R$ 21,90, todo dia 12, e marque que é uma assinatura." | Gasto fixo salvo com a marca de assinatura ("Marcado como assinatura.") | Movimentos › Organizar › "Gastos fixos e parcelamentos" › "Novo gasto fixo ou parcelamento" › "Mais detalhes (opcional)" › "É uma assinatura?" |
+
+Na conversa final, depois da pergunta 3 da seção 4: "No começo, você sentiu falta de alguma explicação? Qual?".
+
+**Como decidir.**
+- Tour: se pelo menos 3 das 5 pessoas fizerem a tarefa 6 sem procurar explicação, o tour continua só a pedido e pode encolher. Se 2 ou mais procurarem a mesma explicação, ela vira uma dica na hora do caso (princípio 5 de `docs/54`), no lugar onde a pessoa procurou.
+- Telas da D-140: se 2 ou mais pessoas não acharem "Pagas" (tarefa 7) ou "Mais detalhes (opcional)" (tarefa 9), a mudança é revista; por exemplo, "Pagas" passa a começar aberta.
+- O resultado entra em `docs/00_VISAO_E_DECISOES.md` como uma decisão nova, com as frases das pessoas, sem nomes.

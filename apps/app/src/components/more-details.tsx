@@ -9,8 +9,9 @@ import { colors, fonts, space } from '@/theme/tokens';
 /**
  * Bloco "Mais detalhes (opcional)" (D-140): recolhido de início, com o que há dentro embaixo do título. Abre e fecha por um botão que diz se
  * está aberto (`aria-expanded`) e fica no lugar. `forceOpen`: algo dentro já foi escolhido (fora do padrão) ou tem erro; o bloco fica aberto
- * e o título deixa de ser botão. `errorTarget`: o campo com erro aqui dentro; se o bloco estava fechado quando o erro apareceu, o foco vai
- * para ele depois de abrir (o formulário não consegue focar um campo que ainda não estava na tela).
+ * e o título deixa de ser botão; quando deixa de ser forçado, o bloco continua aberto, com o botão de volta. `errorTarget`: o campo com
+ * erro aqui dentro; se o bloco estava fechado quando o erro apareceu, o foco vai para ele depois de abrir (o formulário não consegue focar
+ * um campo que ainda não estava na tela).
  */
 export function MoreDetails({
   contents,
@@ -23,7 +24,10 @@ export function MoreDetails({
   errorTarget?: RefObject<TextInput | null> | null;
   children: ReactNode;
 }) {
-  const [userOpen, setUserOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(forceOpen);
+  // Aberto à força fica aberto: desfazer a escolha lá dentro (voltar a "Sem data para terminar", desligar a assinatura) não fecha o bloco
+  // debaixo do dedo; o título volta a ser o botão, já aberto.
+  if (forceOpen && !userOpen) setUserOpen(true);
   const open = userOpen || forceOpen;
   const openBefore = useRef(open);
   useEffect(() => {

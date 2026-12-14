@@ -7,6 +7,8 @@ Os apps estudados:
 - **Finanças fora do Brasil:** Copilot Money, YNAB e Monarch.
 - **Fora de finanças:** Duolingo, Things e Headspace, escolhidos pelo jeito de ensinar sem encher a tela e pelos formulários curtos.
 
+**Atualização de 14/12/2026 (D-140).** O Enzo aprovou as sete propostas que recebeu ("aprovo todas, pode fazer"). A seção (e) diz o que entrou no app e o que ficou para depois, e a seção (g) traz o pedido para quem desenhar os ícones. Aprender e diagramação não estavam entre as sete e continuam como propostas.
+
 O estudo serve para tirar princípios, não para copiar o visual de ninguém ("Não copiar ativos de concorrentes", `docs/referencias/CLAREVO_Handoff_Identidade_e_Experiencia_v1.0.md`). Os nomes dos apps aparecem só neste estudo interno, nunca em peça de divulgação.
 
 **Como ler.**
@@ -32,9 +34,9 @@ O estudo serve para tirar princípios, não para copiar o visual de ninguém ("N
 6. **Estado se mostra com forma e palavra, não só com cor.**
    - O próprio YNAB admitiu que vermelho e verde atrapalham quem tem daltonismo.
    - O Copilot criou "cores acessíveis" e sinais de mais e menos.
-   - Quase todos os apps de finanças usam semáforo (verde, amarelo e vermelho). O Clarevo não usa em orçamento, metas, cartões e categorias. O vermelho aparece só em conta vencida (sempre com ícone e palavra), em erros e no botão de excluir.
+   - Quase todos os apps de finanças usam semáforo (verde, amarelo e vermelho). O Clarevo não usa em orçamento, metas, cartões e categorias. O vermelho aparecia só em conta vencida (sempre com ícone e palavra), em erros e no botão de excluir; desde a D-140, só em erros e no botão de excluir.
 7. **Tom sem culpa.** "Skip the shame" (YNAB) e "desmistificar" (Headspace) são o oposto da sequência de dias movida a medo de perder (Duolingo), que fica de fora.
-8. **O Clarevo já faz boa parte disso** (seção b). O que falta virou propostas por tela (seção e), para o Enzo escolher. Nada foi mudado no app.
+8. **O Clarevo já faz boa parte disso** (seção b). O que falta virou propostas por tela (seção e), para o Enzo escolher. As sete que ele recebeu entraram pela D-140, em 14/12/2026.
 
 ---
 
@@ -110,12 +112,11 @@ Cada princípio traz o achado que o sustenta e o que ele quer dizer para o Clare
   - O Monarch põe o guia num bloco que a pessoa desliga [MO2], e o Organizze fala em "4 etapas rapidinhas" e deixa configurar "para depois" [O12][O13].
   - O Headspace começa pequeno, com "Take 10" [H4].
   - Num estudo da Irrational Labs, perguntar antes de recomendar dobrou o início de cursos no Headspace, de 31% para 63%, sem aumentar os dias de prática [H3]. Perguntas ajudam a começar, não a continuar.
-- **Para o Clarevo.** Hoje a primeira vez tem três peças:
+- **Para o Clarevo.** Hoje a primeira vez tem duas peças:
   - a tela "Sua primeira conta" (D-125);
-  - o tour de cinco cartões (`TOUR_CARDS`, D-049);
-  - o card "Primeiros passos" (D-033, D-036).
+  - o card "Primeiros passos" (D-033, D-036), que ensina fazendo.
 
-  Proposta para avaliar: o card de passos já ensina fazendo, então o tour pode encolher ou virar dicas na hora do caso (princípio 5) [dedução]. Como o Clarevo não lê analytics, decidir isso pede teste com pessoas.
+  O tour de cinco cartões (`TOUR_CARDS`, D-049) não abre sozinho desde 25/11/2026 (D-125): fica em Aprender › Como usar o app do Clarevo › "Ver o tour do app". A primeira versão deste estudo o contava como parte da primeira vez, o que estava errado. Por isso, a D-140 não mexeu no tour: o que falta é testar com pessoas se elas acham os Primeiros passos e se alguém precisa do tour (roteiro em `docs/15_TESTE_DE_USABILIDADE.md`, seção 8), já que o Clarevo não lê analytics.
 
 ### 7. No formulário, o essencial fica à vista e o resto a um toque
 
@@ -188,19 +189,26 @@ Cada princípio traz o achado que o sustenta e o que ele quer dizer para o Clare
 
 ## (e) Propostas por tela, para o Enzo escolher
 
-Nada disso está no app ainda. Pela regra da D-139, cada proposta diz o que sai ou se esconde da tela.
+Pela regra da D-139, cada proposta diz o que sai ou se esconde da tela. As sete primeiras foram aprovadas pelo Enzo em 14/12/2026 (D-140); o que entrou no app está marcado em cada uma.
 
 - **A pagar.** Recolher "Pagas" numa linha com a quantidade e o total enquanto houver contas em aberto (princípio 2). No espaço que sobra, separar "Nesta semana" do resto do mês, se o primeiro "Já paguei" continuar acima da barra (9). Sai da tela: a lista das pagas.
+  - **Feito (D-140).** "Pagas" começa recolhida numa linha ("Pagas", "1 conta · R$ 2.500,00") quando há conta em aberto no mês; um toque mostra a lista. No mês atual, quando há contas nos próximos 7 dias e depois deles, "A vencer" se divide em "Nos próximos 7 dias" e "Até o fim de outubro". O nome não é "Nesta semana" porque a semana do calendário termina no domingo e a conta de segunda ficaria de fora; com uma só das duas partes, fica a seção única de antes.
 - **Formulários de contas a pagar, gastos fixos, metas e aportes.** Levar os campos pouco usados para "Mais detalhes (opcional)" (7). Sai da tela: esses campos. A origem do dinheiro fica à vista.
+  - **Feito (D-140).** Em gasto fixo, "Até quando" e "É uma assinatura?" (só "Todo mês"); em conta do ano, "Até quando"; na meta nova, "Tipo de meta" e "Quanto você já tem guardado para isso?" (na edição, só o tipo); no aporte e no resgate, "Observação". O bloco abre sozinho quando já tem algo preenchido ou um erro. A conta a pagar não mudou: só tem campos essenciais.
 - **Anotar gasto a partir de uma categoria.** Chegar com a categoria escolhida, vindo de "Para onde foi o dinheiro" ou do orçamento dela (8). Sai: a escolha da categoria. Na tela da categoria, a entrada usa um atalho que já existe ou toma o lugar de outro.
+  - **Feito (D-140).** Em Análises, o card da categoria escolhida ganhou "Anotar gasto nesta categoria" (no negócio, "Anotar saída nesta categoria"), que abre Anotar gasto com a categoria marcada; saiu a frase "Do maior para o menor valor.". O orçamento não ganhou o botão: cada linha já abre o formulário do valor, e um botão por categoria encheria a tela.
 - **Primeira vez.** Testar com pessoas se o tour de cinco cartões ainda é necessário ao lado do card "Primeiros passos" e trocar parte dele por dicas na hora do caso (5, 6). Sai: parte do tour.
+  - **D-140.** O tour já não abre sozinho (princípio 6). Fica o teste com pessoas, em `docs/15`, seção 8.
 - **Nota da compra no cartão.** Mostrar só nas primeiras compras (5). Decisão do Enzo, porque hoje ela aparece sempre de propósito. Sai: a nota, depois das primeiras vezes.
+  - **Feito (D-140).** A nota e o complemento do aviso depois de salvar seguem a regra das primeiras vezes da D-139 (três aberturas do app em que aparecem, só neste aparelho).
 - **Conta vencida.** Avaliar trocar o vermelho por um tom neutro forte, mantendo ícone e palavra (4). Decisão do Enzo. Sai: a única cor de alerta fora de erro e de excluir.
+  - **Feito (D-140).** Vencida fica no tom do texto, com o ícone de alerta, a palavra e o prazo em negrito, na lista, no detalhe e no pagamento. "Vence hoje" ganhou um despertador (o relógio já é de "Juros e multas") e "Paga em parte", um visto num círculo tracejado, para cada estado ter o seu ícone até o desenho próprio.
 - **Aprender.** Cada tema abre com uma frase e um número; a fonte e o exemplo calculado ficam um toque abaixo, e os termos se explicam por pergunta (10, 12). Sai: o que passar disso na abertura.
 - **Diagramação.** Menos blocos em card separado e mais espaço entre eles, fora dos blocos do Resumo (10).
 - **Para quem desenhar os ícones:**
   - um desenho por estado de conta, legível em preto e branco, separando "A vencer" de "Vence hoje" e "Paga" de "Paga em parte" (4);
   - os ícones de categoria redesenhados como uma família só.
+  - **D-140.** O pedido está na seção (g). Até lá, os ícones da biblioteca fazem o papel.
 
 ---
 
@@ -215,6 +223,21 @@ Nada disso está no app ainda. Pela regra da D-139, cada proposta diz o que sai 
   - a contagem de toques para anotar;
   - os recursos de acessibilidade do Mobills, do Organizze e do Monarch.
 - **Duolingo.** Nenhuma fonte oficial atual confirma que ele ainda deixa fazer a lição antes do cadastro. O número de 20% vem de fala citada de segunda mão.
+
+---
+
+## (g) Pedido para quem desenhar os ícones
+
+Para entregar ao designer de produto que o Enzo vai contratar (D-139). Sem copiar ícone de outro app.
+
+- **Estados de conta, um desenho por estado:** "A vencer", "Vence hoje", "Vencida", "Paga" e "Paga em parte".
+  - Legíveis em preto e branco, sem depender da cor (o daltonismo e o modo escuro), no tamanho do app (18 px) e até 16 px.
+  - Diferentes dos ícones de categoria, que aparecem nas mesmas listas.
+  - "Vencida" sem vermelho e sem susto: mostra que o prazo passou, sem culpa (princípio 12).
+  - "Paga em parte" lembra "Paga", mas incompleta.
+- **Categorias como uma família só:** as categorias de `packages/core/src/category-look.ts` (as do Pessoal e da Família e as do Negócio), com o mesmo traço e o mesmo peso, sobre os oito tons suaves que já existem.
+- **Entrega:** SVG em grade de 24 px, traço de 2 px com pontas arredondadas, uma cor só (o app pinta), com o nome de cada arquivo igual à chave do estado ou da categoria.
+- **Fica com o Clarevo:** o logotipo e o símbolo C (`docs/marca/`, não redesenhar).
 
 ---
 

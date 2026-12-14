@@ -255,10 +255,13 @@ setInterval(async () => {
   const radio = (name) => p.getByRole('radio', { name, exact: true }).filter({ visible: true }).first();
   const visibleCount = (role, name) => p.getByRole(role, { name, exact: typeof name === 'string' }).filter({ visible: true }).count();
   // Seção da tela visível (card com título de nível 2): nomes acessíveis dos botões, na ordem; null se a seção não aparece.
+  // D-140: a seção que recolhe ("Pagas", com conta em aberto no mês) tem o título dentro do botão que abre e fecha ("Pagas. 1 conta ·
+  // R$ 2.500,00", com aria-expanded); o botão não entra nas linhas.
   const sectionRowsRaw = (title) =>
     p.evaluate((title) => {
-      const h = [...document.querySelectorAll('[role=heading][aria-level="2"]')].find((e) => e.textContent === title && e.getBoundingClientRect().width > 0);
-      return h ? [...h.parentElement.querySelectorAll('[role=button]')].map((b) => b.getAttribute('aria-label') || b.textContent) : null;
+      const isToggle = (b) => b.hasAttribute('aria-expanded') && (b.getAttribute('aria-label') || '').startsWith(`${title}. `);
+      const h = [...document.querySelectorAll('[role=heading][aria-level="2"]')].find((e) => (e.textContent === title || [...e.querySelectorAll('[role=button]')].some(isToggle)) && e.getBoundingClientRect().width > 0);
+      return h ? [...h.parentElement.querySelectorAll('[role=button]')].filter((b) => !isToggle(b)).map((b) => b.getAttribute('aria-label') || b.textContent) : null;
     }, title);
   // "Próximos meses" em Contas a pagar (revisão das telas, 16/11/2026): o mês seguinte fica à vista e o resto atrás de "Ver os próximos
   // meses"; para ler a seção inteira, o roteiro abre o resto antes (o botão some depois do toque).
@@ -268,9 +271,31 @@ setInterval(async () => {
     const more = p.getByRole('button', { name: /^Ver os próximos meses\./ }).filter({ visible: true });
     if (await more.count()) { await more.first().click().catch(() => {}); await p.waitForTimeout(300); }
   };
+  // D-140: "Pagas" começa recolhida quando há conta em aberto no mês; para ler as linhas, o roteiro abre a seção antes (o estado recolhido
+  // é conferido à parte, na primeira visita à lista).
+  const openPaid = async () => {
+    const toggle = p.getByRole('button', { name: /^Pagas\. / }).filter({ visible: true });
+    if ((await toggle.count()) && (await toggle.first().getAttribute('aria-expanded')) === 'false') { await toggle.first().click().catch(() => {}); await p.waitForTimeout(300); }
+  };
+  // D-140: os campos pouco usados dos formulários (gasto fixo, conta do ano, meta, aporte e resgate) ficam em "Mais detalhes (opcional)",
+  // fechado de início; para usar um deles, o roteiro abre o bloco antes (aberto à força, ele não tem botão e já está aberto).
+  const moreToggle = () => p.getByRole('button', { name: /^Mais detalhes \(opcional\)\. / }).filter({ visible: true });
+  const openMore = async () => {
+    if ((await moreToggle().count()) && (await moreToggle().first().getAttribute('aria-expanded')) === 'false') { await moreToggle().first().click(); await p.waitForTimeout(200); }
+  };
   const sectionRows = async (title) => {
     if (title === 'Próximos meses') await openLater();
+    if (title === 'Pagas') await openPaid();
     return sectionRowsRaw(title);
+  };
+  // D-140: no mês atual, com contas nos próximos 7 dias e depois deles, "A vencer em outubro de 2026" se divide em "Nos próximos 7 dias"
+  // e "Até o fim de outubro". Para as conferências que olham o mês inteiro, as duas partes juntas, na ordem; null sem nenhuma das seções.
+  const upcomingRows = async (monthTitle = 'outubro de 2026') => {
+    const single = await sectionRows(`A vencer em ${monthTitle}`);
+    if (single) return single;
+    const soon = await sectionRows('Nos próximos 7 dias');
+    const rest = await sectionRows(`Até o fim de ${monthTitle.replace(/ de \d{4}$/, '')}`);
+    return soon || rest ? [...(soon ?? []), ...(rest ?? [])] : null;
   };
   // Espera a lista de uma seção atender à condição; se não atender, a conferência seguinte acusa.
   const waitRows = async (title, pred, timeout = 3000) => { for (const end = Date.now() + timeout; Date.now() < end && !pred(await sectionRows(title));) await p.waitForTimeout(100); };
@@ -842,7 +867,12 @@ setInterval(async () => {
     await tab().first().click(); await waitText(RESUMO_READY);
   };
   const openToPay = async () => { await p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click(); await waitText(PAYABLES_FOOT); };
-  const openRow = (name) => p.getByRole('button', { name }).filter({ visible: true }).first().click();
+  // D-140: uma conta paga fica dentro de "Pagas", que pode estar recolhida; se a linha não está à vista, o roteiro abre "Pagas" antes.
+  const openRow = async (name) => {
+    const row = p.getByRole('button', { name }).filter({ visible: true });
+    if (!(await row.count())) { await openPaid(); await row.first().waitFor({ timeout: 3000 }).catch(() => {}); }
+    return row.first().click();
+  };
 
   // Validação
   await btn('Anotar gasto').click(); await waitRecord();
@@ -1429,6 +1459,20 @@ setInterval(async () => {
   ok('lista: depois de "Ver os próximos meses", um título por mês, de novembro de 2026 a agosto de 2027, e o botão sai',
     ['Novembro de 2026 · 5 contas', 'Dezembro de 2026 · 1 conta', 'Janeiro de 2027 · 1 conta', 'Agosto de 2027 · 1 conta'].every((h) => laterHeadsAll.includes(h)) &&
       (await visibleCount('button', /^Ver os próximos meses\./)) === 0, JSON.stringify(laterHeadsAll));
+  // D-140 (estudo docs/54, princípio 2): com conta em aberto no mês, "Pagas" começa recolhida numa linha com a quantidade e o total; um
+  // toque mostra a lista. O nome do botão traz o título e o resumo, e aria-expanded diz se está aberta.
+  const paidToggle = () => p.getByRole('button', { name: /^Pagas\. / }).filter({ visible: true });
+  ok('D-140: "Pagas" começa recolhida, com "1 conta · R$ 2.500,00", sem as linhas e com aria-expanded "false"',
+    (await paidToggle().count()) === 1 && (await paidToggle().first().getAttribute('aria-label')) === 'Pagas. 1 conta · R$ 2.500,00' &&
+      (await paidToggle().first().getAttribute('aria-expanded')) === 'false' && (await visibleCount('button', /^Aluguel, paga em 05\/10/)) === 0 &&
+      t.includes('1 conta · R$ 2.500,00') && !t.includes('Paga em 05/10 · Todo mês') && JSON.stringify(await sectionRowsRaw('Pagas')) === '[]',
+    `${await paidToggle().first().getAttribute('aria-label').catch(() => null)} ${JSON.stringify(await sectionRowsRaw('Pagas'))}`);
+  ok('D-140: no demonstrativo (contas em 15/10 e 20/10, mais de 7 dias depois de 07/10), "A vencer" fica numa seção só, sem "Nos próximos 7 dias"',
+    (await headingShown('A vencer em outubro de 2026')) && !(await headingShown('Nos próximos 7 dias')));
+  await shot('19a_contas_a_pagar_pagas_recolhida');
+  await paidToggle().first().click(); await waitUntil(async () => (await visibleCount('button', /^Aluguel, paga em 05\/10/)) === 1);
+  t = await body();
+  ok('D-140: um toque em "Pagas" mostra a lista, com aria-expanded "true"', (await paidToggle().first().getAttribute('aria-expanded')) === 'true' && t.includes('Paga em 05/10 · Todo mês'));
   ok('lista: aluguel de outubro pago pelo gasto fixo, em Pagas', JSON.stringify(await sectionRows('Pagas')) === JSON.stringify(['Aluguel, paga em 05/10, R$ 2.500,00, gasto fixo']) && t.includes('Paga em 05/10 · Todo mês'));
   ok('lista: sem valores estimados no total de outubro', !t.includes('em valores estimados'));
   // Ciclo A3: IPVA (20/01/2027) e IPTU (fevereiro a novembro de 2027) só entram dois meses antes do primeiro vencimento.
@@ -1514,6 +1558,16 @@ setInterval(async () => {
   // Ciclo A5 (spec3 §3.7): no fim da seção, "Quanto custa pagar depois do vencimento?" leva ao tema de Aprender.
   ok('vencidas: duas contas, o atalho "Revisar vencidas" e, no fim, "Quanto custa pagar depois do vencimento?"', JSON.stringify(await sectionRows('Vencidas')) === JSON.stringify(['Revisar vencidas', 'Gás, venceu em 28/09, R$ 40,00', 'Água, venceu em 05/10, R$ 90,00', 'Quanto custa pagar depois do vencimento?']),
     JSON.stringify(await sectionRows('Vencidas')));
+  // D-140 (estudo docs/54, princípio 4): a conta vencida perdeu o vermelho; ficam o ícone de alerta, a palavra e o prazo em negrito.
+  const overdueRed = await p.evaluate(() => {
+    const h = [...document.querySelectorAll('[role=heading][aria-level="2"]')].find((e) => e.textContent === 'Vencidas' && e.getBoundingClientRect().width > 0);
+    if (!h) return ['sem seção'];
+    return [...h.parentElement.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => {
+      const cs = getComputedStyle(e);
+      return ['color', 'backgroundColor', 'stroke', 'borderTopColor'].filter((k) => ['rgb(180, 35, 24)', 'rgb(253, 236, 234)'].includes(cs[k]) || (k === 'stroke' && (e.getAttribute('stroke') || '').toLowerCase() === '#b42318')).map((k) => `${k}:${(e.textContent || e.tagName).slice(0, 30)}`);
+    });
+  });
+  ok('D-140: na seção "Vencidas", nada com a cor nem o fundo de erro', overdueRed.length === 0, overdueRed.join(' | '));
   await btn('Quanto custa pagar depois do vencimento?').click(); await waitText('R$ 204,67');
   ok('Vencidas: "Quanto custa pagar depois do vencimento?" abre "Multa e juros por atraso", com o exemplo de R$ 204,67', new URL(p.url()).pathname === '/explicacao/multa-juros-atraso' &&
     (await p.locator('h1').filter({ hasText: /^Multa e juros por atraso$/ }).count()) === 1 && (await visibleCount('button', 'Voltar para a tarefa')) === 1, p.url());
@@ -1634,7 +1688,8 @@ setInterval(async () => {
   await btn('Já paguei').click(); await waitText('Confirmar pagamento');
   await btn('Confirmar pagamento').click(); await waitText('Pagamento registrado');
   ok('seguro pago em outubro: resumo afetado é Pago de outubro', (await body()).includes('Pago de outubro de 2026'));
-  await btn('Voltar').click(); await waitText('Já contam em Pago, no mês da data do pagamento.');
+  // D-140: de volta à lista, "Pagas" recolhida (ainda há contas em aberto); a legenda aparece ao abrir.
+  await btn('Voltar').click(); await waitText(PAYABLES_FOOT); await openPaid(); await waitText('Já contam em Pago, no mês da data do pagamento.');
   // "Próximos meses" continua com os gastos fixos de novembro: o Seguro sai dessa seção e entra em "Pagas".
   const isSeguro = (r) => r.startsWith('Seguro do carro');
   // Espera a tela inteira chegar ao estado final (a lista completa de "Próximos meses" sem o Seguro, o Seguro em "Pagas" e o total
@@ -1757,7 +1812,15 @@ setInterval(async () => {
   await field('Descrição').fill('Escola'); await field('Valor por mês').fill('900'); await field('Dia do vencimento').fill('10');
   ok('primeira conta: chips com o vencimento e o primeiro a partir de hoje escolhido', (await radio('Outubro (vence em 10/10)').getAttribute('aria-checked')) === 'true' && (await radio('Novembro (vence em 10/11)').getAttribute('aria-checked')) === 'false');
   await radio('Novembro (vence em 10/11)').click();
+  // D-140: "Até quando" e "É uma assinatura?" ficam em "Mais detalhes (opcional)", fechado; escolher "Termina em…" deixa o bloco aberto.
+  ok('D-140 Novo gasto fixo: "Mais detalhes (opcional)" fechado, com "Até quando e assinatura" no nome, sem "Termina em…" nem "É uma assinatura?" à vista',
+    (await moreToggle().count()) === 1 && (await moreToggle().first().getAttribute('aria-label')) === 'Mais detalhes (opcional). Até quando e assinatura' &&
+      (await moreToggle().first().getAttribute('aria-expanded')) === 'false' && (await visibleCount('radio', 'Termina em…')) === 0 && (await visibleCount('switch', 'É uma assinatura?')) === 0);
+  await openMore();
+  ok('D-140 Novo gasto fixo: um toque abre o bloco (aria-expanded "true"), com "Sem data para terminar" marcado e o interruptor "É uma assinatura?"',
+    (await moreToggle().first().getAttribute('aria-expanded')) === 'true' && (await radio('Sem data para terminar').getAttribute('aria-checked')) === 'true' && (await visibleCount('switch', 'É uma assinatura?')) === 1);
   await radio('Termina em…').click(); await field('Último mês (MM/AAAA)').pressSequentially('122026');
+  ok('D-140 Novo gasto fixo: com "Termina em…" escolhido, o bloco fica aberto e o título deixa de ser botão', (await moreToggle().count()) === 0 && (await visibleCount('radio', 'Termina em…')) === 1);
   await waitText('2 contas');
   ok('prévia: Escola com 2 contas, de novembro a dezembro', (await body()).includes('Escola · R$ 900,00 · todo dia 10 · de novembro a dezembro de 2026 (2 contas). A conta de novembro já entra em Contas a pagar; as próximas aparecem um mês antes de vencer.'));
   await p.getByText('Como vai ficar', { exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded();
@@ -2296,12 +2359,18 @@ setInterval(async () => {
   await radio('Não, é sempre o mesmo').click(); await field('Valor de cada parcela').fill('100'); await radio('Educação').click();
   await waitText('2026/2027 (primeira venceu em 05/09)');
   await radio('2026 a 2027 (primeira venceu em 05/09)').click(); await waitText('Esta conta já venceu.');
+  ok('D-140 Nova conta do ano: "Mais detalhes (opcional). Até quando" fechado, sem o interruptor de assinatura', (await moreToggle().count()) === 1 &&
+    (await moreToggle().first().getAttribute('aria-label')) === 'Mais detalhes (opcional). Até quando' && (await visibleCount('radio', 'Termina em…')) === 0);
+  await openMore();
+  ok('D-140 Nova conta do ano: aberto, só "Até quando", sem "É uma assinatura?"', (await visibleCount('radio', 'Termina em…')) === 1 && (await visibleCount('switch', 'É uma assinatura?')) === 0);
   await radio('Termina em…').click(); await waitText('Último ano (AAAA)');
   ok('último ano de um período que atravessa dezembro: a dica diz qual ano digitar', (await body()).includes('Digite o ano em que começa o último período, como 2026 para 2026/2027.'));
   await scrollTo('Até quando?');
   await shot('52_ultimo_ano_dica');
   await yearNames('último ano que atravessa dezembro');
   await radio('Sem data para terminar').click(); await waitGone('Digite o ano em que começa o último período');
+  ok('D-140 Nova conta do ano: voltar a "Sem data para terminar" não fecha o bloco debaixo do dedo (o botão volta, já aberto)',
+    (await visibleCount('radio', 'Sem data para terminar')) === 1 && (await moreToggle().count()) === 1 && (await moreToggle().first().getAttribute('aria-expanded')) === 'true');
   await yearNames('nova conta do ano que atravessa dezembro');
   await keepText();
   await btn('Salvar conta do ano').click(); await waitText('Conta do ano salva');
@@ -2872,7 +2941,7 @@ setInterval(async () => {
   await btn('Já paguei Internet, vence 15/10').click(); await waitText('Marcar Internet como paga hoje?');
   await confirmIn('Confirmar pagamento'); await waitText('Internet marcada como paga.');
   await waitUntil(async () => (await visibleCount('button', 'Já paguei Internet, vence 15/10')) === 0);
-  ok('"Confirmar pagamento": a Internet sai de "A vencer" e entra em "Pagas"', !((await sectionRows('A vencer em outubro de 2026')) ?? ['Internet']).some((r) => r.startsWith('Internet')) &&
+  ok('"Confirmar pagamento": a Internet sai de "A vencer" e entra em "Pagas"', !((await upcomingRows()) ?? ['Internet']).some((r) => r.startsWith('Internet')) &&
     ((await sectionRows('Pagas')) ?? []).some((r) => /^Internet, paga em 07\/10, R\$ 150,00/.test(r)));
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await expectTotals('"Já paguei" na Internet → Pago sobe R$ 150,00 (4.050), a pagar 580', 'R$ 6.000,00', 'R$ 4.050,00', 'R$ 1.950,00', 'R$ 580,00');
@@ -4120,7 +4189,7 @@ setInterval(async () => {
   await btn('Nova meta').click(); await waitText('O que você quer conquistar?'); await p.waitForTimeout(300);
   await btn('Criar meta').click(); await p.waitForTimeout(300);
   ok('C nova meta: sem nome nem valor, as duas mensagens de campo', (await body()).includes('Dê um nome de 1 a 40 caracteres.') && /Informe (um|o) valor/.test(await body()), (await body()).split('\n').filter((l) => /nome|valor/i.test(l)).slice(0, 6).join(' | '));
-  await radio('Estudos').click(); await field('Valor da meta').fill('100'); await field('Quanto você já tem guardado para isso? (opcional)').fill('100'); await p.waitForTimeout(300);
+  await radio('Estudos').click(); await field('Valor da meta').fill('100'); await openMore(); await field('Quanto você já tem guardado para isso? (opcional)').fill('100'); await p.waitForTimeout(300);
   ok('C nova meta: a prévia diz que a meta já está alcançada', (await body()).includes('Com o que você já tem guardado, a meta já está alcançada.'));
   await btn('Criar meta').click(); await waitText('Meta criada.'); await p.waitForTimeout(500);
   t = await body();
@@ -4835,7 +4904,12 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Ainda a pagar neste mês, R\$/ }).filter({ visible: true }).first().click(); await waitText(PAYABLES_FOOT); await waitText('Fatura Cartão verde'); await p.waitForTimeout(500);
   t = await body();
   const dueRows = (await sectionRows('Vencidas')) ?? [];
-  const soonRows = (await sectionRows('A vencer em outubro de 2026')) ?? [];
+  const soonRows = (await upcomingRows()) ?? [];
+  // D-140: a fatura do Cartão verde (09/10) está nos próximos 7 dias; Internet (15/10) e Condomínio (20/10), depois deles.
+  ok('D-140 Contas a pagar: "Nos próximos 7 dias" com a fatura do Cartão verde (09/10) e "Até o fim de outubro" com Internet e Condomínio',
+    ((await sectionRows('Nos próximos 7 dias')) ?? []).some((r) => r.startsWith('Fatura Cartão verde, vence em ')) &&
+      JSON.stringify(((await sectionRows('Até o fim de outubro')) ?? []).filter((r) => !/^Já paguei/.test(r)).map((r) => r.split(',')[0])) === JSON.stringify(['Internet', 'Condomínio']) &&
+      !(await headingShown('A vencer em outubro de 2026')), JSON.stringify([await sectionRows('Nos próximos 7 dias'), await sectionRows('Até o fim de outubro')]));
   ok('E Contas a pagar: as faturas de outubro aparecem como contas (duas vencidas e uma a vencer), a de novembro em "Próximos meses"', dueRows.some((r) => r.startsWith('Fatura Cartão azul, venceu em 05/10')) && dueRows.some((r) => r.startsWith('Fatura Cartão roxo, venceu em 06/10')) &&
     soonRows.some((r) => r.startsWith('Fatura Cartão verde, vence em ') && r.includes('09/10') && r.endsWith('R$ 80,00')) && ((await sectionRows('Próximos meses')) ?? []).some((r) => r.startsWith('Fatura Cartão Exemplo, vence em 10/11')), JSON.stringify([dueRows, soonRows]));
   ok('E Contas a pagar: conta de fatura nunca mostra "Já paguei" (só as outras contas a vencer mostram)', (await visibleCount('button', /^Já paguei.*Fatura/)) === 0 && (await visibleCount('button', /^Já paguei/)) >= 2);
@@ -8661,17 +8735,21 @@ setInterval(async () => {
   // ---- 7. O cadastro: "É uma assinatura?" só em "Todo mês" ----
   await btn('Novo gasto fixo ou parcelamento').click(); await waitText('Demonstração · Pessoal'); await p.waitForTimeout(400);
   t = await h2Keep();
+  // D-140: o interruptor fica em "Mais detalhes (opcional)", fechado de início.
+  ok('D-140 H2 cadastro "Todo mês": o interruptor "É uma assinatura?" fica no bloco "Mais detalhes (opcional)", fechado', (await visibleCount('switch', 'É uma assinatura?')) === 0 &&
+    (await moreToggle().count()) === 1 && (await moreToggle().first().getAttribute('aria-expanded')) === 'false');
+  await openMore(); t = await h2Keep();
   ok('H2 cadastro "Todo mês": o interruptor "É uma assinatura?" começa desligado, com a legenda "Streaming, app, academia."',
     (await visibleCount('switch', 'É uma assinatura?')) === 1 && !(await h2Checked()) && t.includes('Streaming, app, academia.'), t.slice(0, 400));
   await radio('Parcelado').click(); await p.waitForTimeout(300);
   ok('H2 cadastro "Parcelado": sem o interruptor', (await visibleCount('switch', 'É uma assinatura?')) === 0);
   await radio('Todo ano').click(); await p.waitForTimeout(300);
   ok('H2 cadastro "Todo ano": sem o interruptor', (await visibleCount('switch', 'É uma assinatura?')) === 0);
-  await radio('Todo mês').click(); await p.waitForTimeout(300);
+  await radio('Todo mês').click(); await p.waitForTimeout(300); await openMore();
   ok('H2 cadastro de volta a "Todo mês": o interruptor volta', (await visibleCount('switch', 'É uma assinatura?')) === 1);
   await atWidths(async (w) => { await layoutChecks(`H2 cadastro com o interruptor ${w}px`); });
   await field('Descrição').fill('Revista (exemplo)'); await field('Valor por mês').fill('19,90'); await field('Dia do vencimento').fill('8');
-  await h2Switch().click(); await p.waitForTimeout(300);
+  await openMore(); await h2Switch().click(); await p.waitForTimeout(300);
   ok('H2 cadastro: o interruptor liga e o leitor de tela lê "marcado"', await h2Checked());
   await h2Switch().scrollIntoViewIfNeeded(); await shot('274_cadastro_assinatura');
   await btn('Salvar gasto fixo').click(); await waitText('Gasto fixo salvo'); await waitText('Marcado como assinatura.'); await p.waitForTimeout(500);
@@ -8692,8 +8770,10 @@ setInterval(async () => {
   await btn('Aluguel, R$ 2.500,00, todo dia 5, gasto fixo').click(); await waitText('Histórico de valores'); await p.waitForTimeout(300);
   ok('H2 detalhe de um gasto fixo comum: sem a linha "Assinatura"', !(await body()).includes('Assinatura ·'));
   await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(400);
+  ok('D-140 H2 editar gasto fixo mensal sem término nem assinatura: "Mais detalhes (opcional)" começa fechado', (await moreToggle().count()) === 1 && (await moreToggle().first().getAttribute('aria-expanded')) === 'false');
+  await openMore();
   ok('H2 editar gasto fixo mensal: o interruptor está desligado e a legenda aparece', (await visibleCount('switch', 'É uma assinatura?')) === 1 && !(await h2Checked()) && (await body()).includes('Streaming, app, academia.'));
-  await h2Switch().click(); await p.waitForTimeout(300);
+  await openMore(); await h2Switch().click(); await p.waitForTimeout(300);
   await shot('276_editar_assinatura');
   await btn('Salvar alterações').click(); await waitText('Marcado como assinatura.'); await p.waitForTimeout(500);
   t = await h2Keep();
@@ -8703,13 +8783,13 @@ setInterval(async () => {
   ok('H2 o Aluguel passa ao grupo Assinaturas (4 assinaturas) e sai de "Gastos fixos"', (await h2Rows('Assinaturas'))?.some((r) => r.startsWith('Aluguel, R$ 2.500,00 por mês')) && !(await h2Rows('Gastos fixos'))?.some((r) => r.startsWith('Aluguel')));
   await btn('Aluguel, R$ 2.500,00 por mês, R$ 30.000,00 por ano, todo dia 5, assinatura').click(); await waitText('Histórico de valores');
   await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(300);
-  ok('H2 editar o Aluguel marcado: o interruptor vem ligado', await h2Checked());
-  await h2Switch().click(); await p.waitForTimeout(200);
+  ok('H2 editar o Aluguel marcado: o interruptor vem ligado, com o bloco "Mais detalhes (opcional)" já aberto (D-140)', (await h2Checked()) && (await moreToggle().count()) === 0);
+  await openMore(); await h2Switch().click(); await p.waitForTimeout(200);
   await btn('Salvar alterações').click(); await waitText('Assinatura desmarcada.'); await p.waitForTimeout(500);
   ok('H2 desmarcar: "Assinatura desmarcada." e o detalhe sem a linha de assinatura', (await body()).includes('Assinatura desmarcada.') && !(await body()).includes('Assinatura · R$'));
   // Marca e valor juntos: o diálogo "Aplicar a partir de..." vem primeiro, depois a marca.
   await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(300);
-  await h2Switch().click(); await field('Valor por mês').fill('2600,00'); await p.waitForTimeout(200);
+  await openMore(); await h2Switch().click(); await field('Valor por mês').fill('2600,00'); await p.waitForTimeout(200);
   await btn('Salvar alterações').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(400);
   ok('H2 marca e valor juntos: o diálogo de aplicar a partir de um mês aparece (a marca vai depois)', (await p.getByRole('alert').getByRole('button', { name: 'Aplicar' }).count()) >= 1 || (await p.getByRole('dialog').count()) >= 1);
   await confirmIn('Aplicar'); await waitText('Marcado como assinatura.'); await p.waitForTimeout(500);
@@ -8729,7 +8809,7 @@ setInterval(async () => {
   await p.evaluate(async () => { const r = await window.__e2e.repo(); r.setSeriesSubscription = async () => { throw new Error('falha de teste'); }; });
   await btn('Novo gasto fixo ou parcelamento').click(); await waitText('Demonstração · Pessoal'); await p.waitForTimeout(400);
   await field('Descrição').fill('Clube (exemplo)'); await field('Valor por mês').fill('45'); await field('Dia do vencimento').fill('20');
-  await h2Switch().click(); await p.waitForTimeout(200);
+  await openMore(); await h2Switch().click(); await p.waitForTimeout(200);
   await btn('Salvar gasto fixo').click(); await waitText('Gasto fixo salvo'); await p.waitForTimeout(600);
   t = await h2Keep();
   ok('H2 a marca falha: "Gasto fixo salvo..." e "O gasto fixo foi salvo, mas a marca de assinatura não."; o detalhe sem a linha de assinatura',
@@ -8738,7 +8818,7 @@ setInterval(async () => {
   ok('H2 a marca falha: o gasto fixo existe e não é assinatura', JSON.stringify((await h2Series()).filter((s) => s[0] === 'Clube (exemplo)')) === JSON.stringify([['Clube (exemplo)', false, null, 1]]));
   // Editar só a marca com a falha ainda ativa: o aviso de erro fica na tela, com "Tentar de novo".
   await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(300);
-  await h2Switch().click(); await btn('Salvar alterações').click(); await waitText('Não foi possível confirmar se salvou'); await p.waitForTimeout(400);
+  await openMore(); await h2Switch().click(); await btn('Salvar alterações').click(); await waitText('Não foi possível confirmar se salvou'); await p.waitForTimeout(400);
   ok('H2 editar só a marca com falha: o erro aparece junto do botão ("Não foi possível confirmar se salvou. Confira em Movimentos antes de anotar de novo."), que passa a "Tentar de novo", e nada é gravado', (await visibleCount('button', 'Tentar de novo')) === 1 && (await body()).includes('Não foi possível confirmar se salvou. Confira em Movimentos antes de anotar de novo.') &&
     JSON.stringify((await h2Series()).filter((s) => s[0] === 'Clube (exemplo)')) === JSON.stringify([['Clube (exemplo)', false, null, 1]]));
   // A falha passa: tentar de novo grava.
@@ -8747,7 +8827,7 @@ setInterval(async () => {
   ok('H2 tentar de novo: a marca é gravada (a versão sobe uma vez)', JSON.stringify((await h2Series()).filter((s) => s[0] === 'Clube (exemplo)')) === JSON.stringify([['Clube (exemplo)', true, null, 2]]));
   // Cancelar a edição com a marca mudada pede confirmação (alteração não salva).
   await btn('Mudar a partir de uma conta').click(); await waitText('Aplicar a partir de'); await p.waitForTimeout(300);
-  await h2Switch().click(); await p.waitForTimeout(200);
+  await openMore(); await h2Switch().click(); await p.waitForTimeout(200);
   await btn('Cancelar').click(); await waitText('Descartar o preenchimento?');
   ok('H2 sair da edição com a marca mudada e não salva pede confirmação', (await dialogText()).includes('Você tem alterações que ainda não foram salvas em Pessoal.'));
   await confirmIn('Continuar editando'); await p.waitForTimeout(300);
@@ -13077,7 +13157,9 @@ setInterval(async () => {
   };
   const anCardTop = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Categoria selecionada' && e.getBoundingClientRect().width > 0); return h ? Math.round(h.getBoundingClientRect().top) : null; });
   const anCardText = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Categoria selecionada' && e.getBoundingClientRect().width > 0); return h ? h.parentElement.innerText.replace(/ /g, ' ') : null; });
-  const anCardRows = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Categoria selecionada' && e.getBoundingClientRect().width > 0); return h ? [...h.parentElement.querySelectorAll('[role=button]')].map((b) => ({ name: b.getAttribute('aria-label').replace(/ /g, ' '), h: Math.round(b.getBoundingClientRect().height) })) : null; });
+  const anCardRows = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Categoria selecionada' && e.getBoundingClientRect().width > 0); return h ? [...h.parentElement.querySelectorAll('[role=button]')].filter((b) => !/^Anotar (gasto|saída) nesta categoria$/.test(b.getAttribute('aria-label') || b.textContent)).map((b) => ({ name: b.getAttribute('aria-label').replace(/ /g, ' '), h: Math.round(b.getBoundingClientRect().height) })) : null; });
+  // D-140: o atalho do cartão da categoria escolhida (fora de anCardRows, que lista só os lançamentos e "Ver todos").
+  const anAddCount = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Categoria selecionada' && e.getBoundingClientRect().width > 0); return h ? [...h.parentElement.querySelectorAll('[role=button]')].filter((b) => /^Anotar (gasto|saída) nesta categoria$/.test(b.getAttribute('aria-label') || b.textContent) && b.getBoundingClientRect().height >= 44).length : -1; });
   const anHeadTop = (title) => p.evaluate((title) => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && e.getBoundingClientRect().width > 0); return h ? Math.round(h.getBoundingClientRect().top) : null; }, title);
   const anPercentSum = (names) => names.reduce((sum, n) => { const m = n.match(/, (\d+(?:,\d)?)%, /); return sum + (m ? Math.round(Number(m[1].replace(',', '.')) * 10) : 0); }, 0);
 
@@ -13132,7 +13214,7 @@ setInterval(async () => {
   let anRows = await anCardRows();
   anBarList = await anBars();
   ok('Análises cartão (barra): "Categoria selecionada", Mercado, R$ 1.400,00, "35,9% do pago", "1 lançamento" e o lançamento "Mercado" de 06/10/2026 com R$ 1.400,00', anCard.includes('Categoria selecionada') && anCard.includes('Mercado') && anCard.includes('R$ 1.400,00') && anCard.includes('35,9% do pago') &&
-    anCard.includes('Lançamentos do mês') && anCard.includes('1 lançamento. Do maior para o menor valor.') && /Mercado\s+06\/10\/2026\s+R\$ 1\.400,00/.test(anCard), anCard);
+    anCard.includes('Lançamentos do mês') && anCard.includes('1 lançamento') && !anCard.includes('Do maior para o menor valor.') && /Mercado\s+06\/10\/2026\s+R\$ 1\.400,00/.test(anCard), anCard);
   ok('Análises cartão (barra): a barra tocada fica marcada (aria-pressed), a outra não; o lançamento é um botão de 44 px ou mais com o nome "Mercado, 06/10/2026, R$ 1.400,00"', anBarList[1].pressed === 'true' && anBarList[0].pressed === 'false' && anRows.length === 1 && anRows[0].name === 'Mercado, 06/10/2026, R$ 1.400,00' && anRows[0].h >= 44, JSON.stringify([anBarList, anRows]));
   const anTop = await anCardTop();
   ok('Análises cartão (barra): o cartão aparece à vista na tela (a tela rola até ele quando está abaixo)', anTop !== null && anTop > 0 && anTop < 844, `topo ${anTop}`);
@@ -13142,6 +13224,14 @@ setInterval(async () => {
   ok('Análises cartão: tocar no lançamento abre o lançamento (/registro/...), e voltar devolve as Análises com a escolha de antes', anPath().startsWith('/registro/'), anPath());
   await btn('Voltar').click(); await waitText('Categoria selecionada'); await p.waitForTimeout(500);
   ok('Análises cartão: ao voltar, a tela segue em Categorias, com Mercado ainda marcado', anPath() === '/analises' && (await anBars())[1].pressed === 'true' && (await anCardText()).includes('35,9% do pago'));
+  // D-140 (estudo docs/54, princípio 8): o cartão da categoria escolhida tem "Anotar gasto nesta categoria", que abre Anotar gasto com a
+  // categoria já marcada; sem nada digitado, voltar não pergunta (a categoria veio do caminho, não da pessoa).
+  ok('D-140: o cartão de Mercado tem um "Anotar gasto nesta categoria" de 44 px ou mais', (await anAddCount()) === 1, String(await anAddCount()));
+  await anBtn('Anotar gasto nesta categoria').click(); await waitRecord();
+  ok('D-140: "Anotar gasto nesta categoria" abre Anotar gasto (/registro/novo) com Mercado marcado, sem descrição nem valor',
+    anPath() === '/registro/novo' && (await radio('Mercado').getAttribute('aria-checked')) === 'true' && (await field('Descrição').inputValue()) === '' && (await field('Valor em reais').inputValue()) === '', anPath());
+  await btn('Voltar').click(); await waitText('Categoria selecionada'); await p.waitForTimeout(500);
+  ok('D-140: voltar sem digitar nada não pergunta e devolve as Análises com Mercado marcado', anPath() === '/analises' && (await anBars())[1].pressed === 'true' && !(await body()).includes('Descartar o preenchimento?'));
 
   // ---- 4. Bolhas: SVG, área proporcional, nome e percentual escritos, tocar numa bolha ----
   await radio('Bolhas').click(); await p.waitForTimeout(700);
@@ -13268,6 +13358,7 @@ setInterval(async () => {
   await anBtn(anBarNames[6]).click(); await p.waitForTimeout(700);
   anCard = await anCardText();
   anRows = await anCardRows();
+  ok('D-140: o cartão de "Sem categoria" não tem "Anotar gasto nesta categoria" (não é uma categoria que se escolhe)', (await anAddCount()) === 0, String(await anAddCount()));
   ok('Análises sete categorias, bolha "Sem categoria": o cartão traz R$ 90,00, "2,5% do pago" e o lançamento "Pagamento sem categoria" de 16/03/2026, que é um botão para o lançamento', anCard.includes('Sem categoria') && anCard.includes('R$ 90,00') && anCard.includes('2,5% do pago') && anRows.length === 1 && anRows[0].name === 'Pagamento sem categoria, 16/03/2026, R$ 90,00' && anRows[0].h >= 44, anCard);
   await anBtn(anBarNames[2]).click(); await p.waitForTimeout(700);
   anCard = await anCardText();
@@ -13793,7 +13884,7 @@ setInterval(async () => {
   const duResumoSemVencida = !/vencida/i.test(t);
   ok('Dia útil, demonstração: os totais de outubro seguem 6.000 / 3.900 / 2.100 / 650 (invariantes)', ['R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00'].every((x) => t.includes(x)), t.slice(0, 300));
   await duOpenList();
-  const duDemoOct = (await sectionRows('A vencer em outubro de 2026')) ?? [];
+  const duDemoOct = (await upcomingRows()) ?? [];
   const duDemoNext = (await sectionRows('Próximos meses')) ?? [];
   ok('Dia útil, demonstração: as contas de outubro (Internet 15/10 e Condomínio 20/10, quinta e terça) ficam sem aviso',
     duDemoOct.some((r) => r.startsWith('Internet, vence em 15/10')) && duDemoOct.some((r) => r.startsWith('Condomínio, vence em 20/10')) && !duDemoOct.some((r) => /dia útil/.test(r)), JSON.stringify(duDemoOct));
@@ -13818,7 +13909,12 @@ setInterval(async () => {
     await add('Conta antiga (exemplo)', 4000, '2026-10-03'); // sábado, mas já venceu
   });
   await waitText('Escola (exemplo)'); await p.waitForTimeout(600);
-  const duOct = (await sectionRows('A vencer em outubro de 2026')) ?? [];
+  const duOct = (await upcomingRows()) ?? [];
+  // D-140: Escola (11/10), Oficina (12/10) e Taxa do clube (14/10) estão nos próximos 7 dias (até 14/10, pela data anotada); o resto, depois.
+  ok('D-140 Dia útil: "Nos próximos 7 dias" com Escola, Oficina e Taxa do clube; "Até o fim de outubro" com Internet, Seguro da casa e Condomínio',
+    JSON.stringify(((await sectionRows('Nos próximos 7 dias')) ?? []).filter((r) => !/^Já paguei/.test(r)).map((r) => r.split(',')[0])) === JSON.stringify(['Escola (exemplo)', 'Oficina (exemplo)', 'Taxa do clube (exemplo)']) &&
+      JSON.stringify(((await sectionRows('Até o fim de outubro')) ?? []).filter((r) => !/^Já paguei/.test(r)).map((r) => r.split(',')[0])) === JSON.stringify(['Internet', 'Seguro da casa (exemplo)', 'Condomínio']),
+    JSON.stringify([await sectionRows('Nos próximos 7 dias'), await sectionRows('Até o fim de outubro')]));
   const duLabels = {};
   for (const d of ['Escola (exemplo)', 'Oficina (exemplo)', 'Seguro da casa (exemplo)', 'Taxa do clube (exemplo)', 'Conta antiga (exemplo)']) duLabels[d] = await duRowLabel(d);
   t = await body();
@@ -13896,7 +13992,7 @@ setInterval(async () => {
   // ---- 6. Conta paga: o aviso e o sinal somem ----
   await btn('Já paguei Seguro da casa (exemplo), vence 17/10').click(); await waitText('Confirmar pagamento'); await confirmIn('Confirmar pagamento'); await waitText('marcada como paga'); await p.waitForTimeout(700);
   t = await body();
-  const duOct2 = (await sectionRows('A vencer em outubro de 2026')) ?? [];
+  const duOct2 = (await upcomingRows()) ?? [];
   ok('Dia útil, conta paga: a linha de 17/10 vira "Paga em 07/10" sem sinal, e o aviso de domingo e o de feriado seguem nas outras duas', t.includes('Paga em 07/10') && duOct2.filter((r) => /dia útil/.test(r)).length === 2 && !/^Seguro da casa \(exemplo\).*dia útil/.test((await duRowLabel('Seguro da casa (exemplo)')) ?? ''), JSON.stringify(duOct2));
 
   // ---- 7. Gasto fixo: a conta de 12/10 (feriado) e a prevista de 12/12 (sábado) ----
@@ -17794,11 +17890,16 @@ setInterval(async () => {
         value: top('input', (e) => e.getAttribute('aria-label') === 'Valor da meta' || e.labels?.[0]?.textContent === 'Valor da meta'),
         objective: top('[role=radio]', (e) => e.getAttribute('aria-label') === 'Objetivo' || e.textContent === 'Objetivo'),
         deadline: top('input', (e) => (e.getAttribute('aria-label') || '').startsWith('Até quando?') || (e.labels?.[0]?.textContent || '').startsWith('Até quando?')),
+        more: top('[role=button]', (e) => (e.getAttribute('aria-label') || '').startsWith('Mais detalhes (opcional).')),
       };
     });
-    ok('D-093 Nova meta: "Tipo de meta" vem depois do valor e antes do prazo, com "Objetivo" marcado',
-      typeOrder.value !== null && typeOrder.objective !== null && typeOrder.deadline !== null && typeOrder.value < typeOrder.objective && typeOrder.objective < typeOrder.deadline &&
-        (await radio('Objetivo').getAttribute('aria-checked')) === 'true', JSON.stringify(typeOrder));
+    // D-140: "Tipo de meta" (D-093) e "Quanto você já tem guardado" foram para "Mais detalhes (opcional)", fechado, depois do prazo.
+    ok('D-140 Nova meta: "Mais detalhes (opcional). Tipo de meta e valor já guardado" fechado, depois do valor e do prazo, sem "Tipo de meta" à vista',
+      typeOrder.value !== null && typeOrder.deadline !== null && typeOrder.more !== null && typeOrder.value < typeOrder.deadline && typeOrder.deadline < typeOrder.more && typeOrder.objective === null &&
+        (await moreToggle().first().getAttribute('aria-label')) === 'Mais detalhes (opcional). Tipo de meta e valor já guardado' && (await moreToggle().first().getAttribute('aria-expanded')) === 'false', JSON.stringify(typeOrder));
+    await openMore();
+    ok('D-093 Nova meta: aberto o bloco, "Tipo de meta" com "Objetivo" marcado e o campo do valor já guardado', (await radio('Objetivo').getAttribute('aria-checked')) === 'true' &&
+      (await field('Quanto você já tem guardado para isso? (opcional)').count()) === 1);
     await btn('O que é isso?').click(); await p.waitForTimeout(300);
     ok('D-093 Nova meta: "O que é isso?" explica objetivo e reserva de oportunidade', (await body()).includes('Reserva de oportunidade é um valor guardado para aproveitar uma chance que aparecer'));
     const shortcutNames = await p.getByRole('radiogroup', { name: 'Atalhos de prazo' }).filter({ visible: true }).first().getByRole('radio').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
