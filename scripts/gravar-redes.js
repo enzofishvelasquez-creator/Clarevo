@@ -844,6 +844,9 @@ const VIDEOS = [
       await pausa(400);
       await digitar(campo('Até quando? (opcional)'), '062027', 100);
       await pausa(400);
+      // D-140: o valor já guardado fica em "Mais detalhes (opcional)", fechado de início.
+      await tocar(botao(/^Mais detalhes \(opcional\)\. /), { antes: 300 });
+      await pausa(400);
       await digitar(campo('Quanto você já tem guardado para isso? (opcional)'), '600', 100);
       await pausa(400);
       await digitar(campo('Quanto pretende guardar por mês? (opcional)'), '300', 100);
@@ -1323,6 +1326,9 @@ const CLIPES = [
       c.numeros = { ainda_a_pagar_antes: antes, conta_paga: 'Internet, R$ 150,00', ainda_a_pagar_depois: 'R$ 500,00' };
       await pausa(3300); // Ainda a pagar caiu e a Internet saiu da lista a vencer
       await rolarAte(texto('Pagas', true), 1400, 190);
+      // D-140: com o Condomínio ainda em aberto, "Pagas" fica numa linha ("2 contas · R$ 2.650,00"); um toque mostra a lista.
+      await pausa(1200);
+      await tocar(botao(/^Pagas\. /), { antes: 400 });
       await pausa(2600); // a Internet entre as pagas
       await tocar(botao(/^Gastos fixos e parcelamentos/), { antes: 500 });
       await esperar('Parcelamentos');

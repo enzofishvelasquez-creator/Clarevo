@@ -9,6 +9,7 @@ import {
   NO_CATEGORY_LABEL,
   SERIES_ERROR_TEXT,
   SERIES_NATURE_LABEL,
+  MORE_DETAILS_TEXT,
   SUBSCRIPTION_TEXT,
   UNCERTAIN_TEXT,
   addMonths,
@@ -78,6 +79,7 @@ import {
 import { useSavedBefore } from '@/components/saved-before';
 import { SettingSwitch } from '@/components/setting-switch';
 import { SumValues } from '@/components/sum-values';
+import { MoreDetails } from '@/components/more-details';
 import { TermHint } from '@/components/term-hint';
 import { TopicLink } from '@/components/topic-link';
 import { Banner, Button, Card, Chip, LinkButton, Screen, TextField, Txt } from '@/components/ui';
@@ -947,8 +949,6 @@ export function SeriesForm({
           <Txt variant="label">Esta conta já venceu. Ela vai aparecer em Vencidas até você marcar como paga.</Txt>
         </Banner>
       ) : null}
-
-      {endingBlock}
     </>
   );
 
@@ -1083,7 +1083,6 @@ export function SeriesForm({
                 </Banner>
               ) : null}
 
-              {endingBlock}
             </>
           )}
 
@@ -1094,9 +1093,19 @@ export function SeriesForm({
             ))}
           </ChoiceGroup>
 
-          {/* Assinatura (D-046): só gasto fixo mensal. A marca é gravada logo depois de salvar. */}
-          {draft.kind === 'mensal' ? (
-            <SettingSwitch label={SUBSCRIPTION_TEXT.switchLabel} caption={SUBSCRIPTION_TEXT.switchCaption} value={subscription} onChange={setSubscription} />
+          {/* D-140 (princípio 7 do estudo docs/54): "Até quando?" e a assinatura, que quase ninguém muda, ficam em "Mais detalhes (opcional)".
+              O bloco abre sozinho com fim escolhido, assinatura marcada ou erro no último mês. */}
+          {endingBlock ? (
+            <MoreDetails
+              contents={draft.kind === 'mensal' ? MORE_DETAILS_TEXT.seriesMonthly : MORE_DETAILS_TEXT.seriesAnnual}
+              forceOpen={ending || wantsSubscription || Boolean(errors.lastMonthText)}
+              errorTarget={errors.lastMonthText ? refs.lastMonthText : null}>
+              {endingBlock}
+              {/* Assinatura (D-046): só gasto fixo mensal. A marca é gravada logo depois de salvar. */}
+              {draft.kind === 'mensal' ? (
+                <SettingSwitch label={SUBSCRIPTION_TEXT.switchLabel} caption={SUBSCRIPTION_TEXT.switchCaption} value={subscription} onChange={setSubscription} />
+              ) : null}
+            </MoreDetails>
           ) : null}
         </Card>
 

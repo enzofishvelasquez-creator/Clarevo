@@ -11,6 +11,7 @@ import type Icon from 'lucide-react-native/icons/check';
 /** O tipo de um ícone (`LucideIcon` do pacote, o mesmo para todos eles): as telas o importam daqui, como importam os ícones. */
 export type LucideIcon = typeof Icon;
 
+export { default as AlarmClock } from 'lucide-react-native/icons/alarm-clock';
 export { default as AlertCircle } from 'lucide-react-native/icons/circle-alert';
 export { default as AppWindow } from 'lucide-react-native/icons/app-window';
 export { default as Archive } from 'lucide-react-native/icons/archive';
@@ -58,6 +59,7 @@ export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as CircleDashed } from 'lucide-react-native/icons/circle-dashed';
+export { default as CircleDashedCheck } from 'lucide-react-native/icons/circle-dashed-check';
 export { default as CircleMinus } from 'lucide-react-native/icons/circle-minus';
 export { default as CircleOff } from 'lucide-react-native/icons/circle-off';
 export { default as CirclePlay } from 'lucide-react-native/icons/circle-play';

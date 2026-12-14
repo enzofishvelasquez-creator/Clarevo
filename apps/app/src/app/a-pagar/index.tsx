@@ -6,6 +6,7 @@ import {
   QUICK_PAY_TEXT,
   RETURN_TEXT,
   PAYABLES_LATER_TEXT,
+  PAYABLES_SECTIONS_TEXT,
   createdOverdueShown,
   formatMonthBR,
   groupAnnualLater,
@@ -15,12 +16,15 @@ import {
   laterMonthsShown,
   monthOf,
   newOperationKey,
+  paidStartsCollapsed,
+  paidTotalCents,
   payablesStartMonth,
   payablesStep,
   quickPayAction,
   quickPayDraft,
   selectedAccount,
   showsRemindersLink,
+  splitUpcomingSoon,
   toPayCaption,
   type Commitment,
   type FinancialRecord,
@@ -31,7 +35,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { AlertCircle, Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, Info, ListChecks, Pencil, Plus, Repeat, ShieldCheck } from 'lucide-react-native';
+import { AlertCircle, Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Info, ListChecks, Pencil, Plus, Repeat, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View, findNodeHandle } from 'react-native';
 import Animated, { FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
@@ -43,7 +47,7 @@ import { CalendarFileCard } from '@/components/calendar-file';
 import { AnnualGroupRow, CommitmentRow, type RowAction } from '@/components/commitment-row';
 import { FlashBanner, useFlash } from '@/components/flash';
 import { ContextPill, SubHeader } from '@/components/header';
-import { MoneyTxt } from '@/components/money-text';
+import { MoneyTxt, useMoneyLabelMask } from '@/components/money-text';
 import { useReturnBand } from '@/components/retorno-faixa';
 import { EmptyState, ErrorState } from '@/components/states';
 import { TermHint } from '@/components/term-hint';
@@ -220,8 +224,28 @@ export default function ContasAPagarScreen() {
 
   // Próximos meses: parcelas da mesma conta do ano e do mesmo ano viram um grupo (o toque abre a conta do ano).
   const laterHasAnnual = Boolean(s?.later.some((c) => c.series?.kind === 'anual'));
-  // D-139: as legendas de Pagas e das contas do ano aparecem só nas primeiras vezes em que essas seções estão na tela.
-  const firstTimes = useOnceHint('a-pagar', Boolean(s && (s.paidInMonth.length > 0 || (isCurrent && laterHasAnnual))));
+  // D-140 (princípio 2 do estudo docs/54): "Pagas" começa recolhida numa linha, com a quantidade e o total, enquanto o mês ainda tem conta
+  // em aberto; um toque abre e fecha (o botão fica no lugar, sem perder o foco). Trocar de mês ou de espaço recolhe de novo: o aberto vale
+  // só para o mês e o espaço em que foi tocado (guardado junto, sem efeito, para não mostrar um quadro aberto no mês seguinte).
+  const paidCollapsible = Boolean(s && paidStartsCollapsed(s));
+  const paidKey = `${ctx ?? ''}|${month}`;
+  const [paidOpenFor, setPaidOpenFor] = useState<string | null>(null);
+  const paidOpen = paidOpenFor === paidKey;
+  const paidShown = !paidCollapsible || paidOpen;
+  // D-139: as legendas de Pagas e das contas do ano aparecem só nas primeiras vezes em que essas seções estão na tela (Pagas recolhida não conta).
+  const firstTimes = useOnceHint('a-pagar', Boolean(s && ((s.paidInMonth.length > 0 && paidShown) || (isCurrent && laterHasAnnual))));
+  // D-140 (princípio 9): "A vencer" em dois degraus, os próximos 7 dias e o resto do mês, quando os dois têm conta.
+  const soonSplit = s && isCurrent ? splitUpcomingSoon(s.upcomingInMonth, today) : null;
+  const paidSection = s
+    ? {
+        title: PAYABLES_SECTIONS_TEXT.paid,
+        legend: firstTimes && paidShown ? 'Já contam em Pago, no mês da data do pagamento.' : undefined,
+        list: s.paidInMonth,
+        toggle: paidCollapsible
+          ? { open: paidOpen, caption: PAYABLES_SECTIONS_TEXT.paidCaption(s.paidInMonth.length, paidTotalCents(s.paidInMonth)), onPress: () => setPaidOpenFor((k) => (k === paidKey ? null : paidKey)) }
+          : undefined,
+      }
+    : null;
   const sections: {
     title: string;
     legend?: string;
@@ -231,14 +255,21 @@ export default function ContasAPagarScreen() {
     quickPay?: boolean;
     /** "Quanto custa pagar depois do vencimento?" no fim da seção (spec3 §3.7). */
     lateCost?: boolean;
-  }[] = !s
+    /** D-140: seção que abre e fecha pelo título (Pagas), com a legenda de quantidade e total. */
+    toggle?: { open: boolean; caption: string; onPress: () => void };
+  }[] = !s || !paidSection
     ? []
     : isCurrent
       ? [
           // "Revisar vencidas" já com 1 vencida: a revisão trata uma conta só e paga na data do vencimento (D-039).
           { title: 'Vencidas', list: s.overdue, review: s.overdue.length >= 1, lateCost: true },
-          { title: `A vencer em ${monthName.toLowerCase()}`, list: s.upcomingInMonth, quickPay: true },
-          { title: 'Pagas', legend: firstTimes ? 'Já contam em Pago, no mês da data do pagamento.' : undefined, list: s.paidInMonth },
+          ...(soonSplit
+            ? [
+                { title: PAYABLES_SECTIONS_TEXT.soon, list: soonSplit.soon, quickPay: true },
+                { title: PAYABLES_SECTIONS_TEXT.rest(month), list: soonSplit.rest, quickPay: true },
+              ]
+            : [{ title: `A vencer em ${monthName.toLowerCase()}`, list: s.upcomingInMonth, quickPay: true }]),
+          paidSection,
           {
             title: 'Próximos meses',
             legend: laterHasAnnual && firstTimes
@@ -248,10 +279,7 @@ export default function ContasAPagarScreen() {
             grouped: groupAnnualLater(s.later),
           },
         ]
-      : [
-          { title: 'Em aberto', list: s.items },
-          { title: 'Pagas', legend: firstTimes ? 'Já contam em Pago, no mês da data do pagamento.' : undefined, list: s.paidInMonth },
-        ];
+      : [{ title: 'Em aberto', list: s.items }, paidSection];
   const visible = sections.filter((sec) => sec.list.length > 0);
 
   const openPaymentForm = (c: Commitment) => router.push({ pathname: '/a-pagar/[id]/pagar', params: { id: c.id } });
@@ -394,9 +422,13 @@ export default function ContasAPagarScreen() {
           visible.map((sec) => (
             <Animated.View key={sec.title} layout={rowLayout}>
               <Card>
-                <Txt variant="title" accessibilityRole="header" aria-level={2}>
-                  {sec.title}
-                </Txt>
+                {sec.toggle ? (
+                  <SectionToggle title={sec.title} caption={sec.toggle.caption} open={sec.toggle.open} onPress={sec.toggle.onPress} />
+                ) : (
+                  <Txt variant="title" accessibilityRole="header" aria-level={2}>
+                    {sec.title}
+                  </Txt>
+                )}
                 {sec.legend ? (
                   <Txt variant="caption" color={colors.textSecondary}>
                     {sec.legend}
@@ -405,7 +437,7 @@ export default function ContasAPagarScreen() {
                 {sec.review ? (
                   <LinkButton label="Revisar vencidas" icon={ListChecks} style={styles.inlineLink} onPress={() => router.push('/a-pagar/vencidas')} />
                 ) : null}
-                {sec.grouped ? (
+                {sec.toggle && !sec.toggle.open ? null : sec.grouped ? (
                   <LaterByMonth grouped={sec.grouped} month={month} today={today} />
                 ) : (
                   sec.list.map((c, i) => (
@@ -568,6 +600,50 @@ function LaterByMonth({ grouped, month, today }: { grouped: GroupedCommitment[];
 }
 
 /**
+ * D-140: título de seção que abre e fecha a lista (Pagas), no padrão de acordeão: o título é um cabeçalho com um botão dentro, que diz se
+ * está aberto (`aria-expanded`) e fica no lugar ao abrir, sem perder o foco. Embaixo do título, a quantidade e o total ("1 conta · R$ 2.500,00"),
+ * que respeitam "Ocultar valores".
+ */
+function SectionToggle({ title, caption, open, onPress }: { title: string; caption: string; open: boolean; onPress: () => void }) {
+  const maskLabel = useMoneyLabelMask();
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const label = maskLabel(`${title}. ${caption}`);
+  // Na web, o título de nível 2 envolve o botão (padrão de sanfona). No celular, um elemento não tem dois papéis: o bloco inteiro é o
+  // cabeçalho que o leitor de tela encontra, com o estado e a ação de abrir e fechar (tocar duas vezes).
+  const nativeHeader =
+    Platform.OS === 'web'
+      ? null
+      : {
+          accessible: true,
+          accessibilityLabel: label,
+          accessibilityState: { expanded: open },
+          accessibilityActions: [{ name: 'activate' as const }],
+          onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+            if (e.nativeEvent.actionName === 'activate') onPress();
+          },
+        };
+  return (
+    <View accessibilityRole="header" aria-level={2} {...nativeHeader}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={onPress}
+        style={(st) => [styles.sectionToggle, st.pressed && { opacity: 0.7 }, (st as { focused?: boolean }).focused && styles.focusRing]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt variant="title">{title}</Txt>
+          <MoneyTxt variant="caption" color={colors.textSecondary}>
+            {caption}
+          </MoneyTxt>
+        </View>
+        <Chevron size={22} color={colors.brandText} aria-hidden />
+      </Pressable>
+    </View>
+  );
+}
+
+/**
  * Seletor de mês local, com só o mês no meio ("Outubro de 2026"; o espaço já está na pílula do cabeçalho), numa linha só (poupa
  * altura: o primeiro "Já paguei" continua à vista). Fora do mês atual, "Voltar para outubro de 2026". Volta sem limite e avança até 12 meses à frente (core: payablesStep).
  */
@@ -704,6 +780,7 @@ function SeriesLink({ count }: { count: number | null }) {
 const styles = StyleSheet.create({
   privacy: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: space[2], minHeight: 44 },
   laterMonth: { fontFamily: fonts.bold, marginTop: space[3] },
+  sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, borderRadius: radius.sm },
   showMore: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56, paddingVertical: space[2], marginTop: space[1], borderTopWidth: 1, borderTopColor: colors.border },
   inlineLink: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   fit: { alignSelf: 'flex-start', minWidth: 220 },

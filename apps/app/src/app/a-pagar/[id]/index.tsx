@@ -420,7 +420,10 @@ export default function DetalheContaAPagar() {
                     Valor estimado
                   </Txt>
                 ) : null}
-                <Txt variant="label" color={situation === 'vencida' ? colors.error : colors.textSecondary}>
+                <Txt
+                  variant="label"
+                  color={situation === 'vencida' ? colors.text : colors.textSecondary}
+                  style={situation === 'vencida' ? { fontFamily: fonts.bold } : undefined}>
                   {dueText(c, today)}
                 </Txt>
                 {dueNotice ? <DueDayNotice notice={dueNotice} /> : null}

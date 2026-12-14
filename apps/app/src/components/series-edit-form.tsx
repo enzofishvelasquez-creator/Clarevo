@@ -7,6 +7,7 @@ import {
   NO_CATEGORY_LABEL,
   SERIES_ERROR_TEXT,
   SERIES_NATURE_LABEL,
+  MORE_DETAILS_TEXT,
   SUBSCRIPTION_TEXT,
   UNCERTAIN_TEXT,
   affectedByEditFrom,
@@ -59,6 +60,7 @@ import { useDiscardGuard } from '@/lib/discard-guard';
 import { ConfirmDialog } from '@/components/dialog';
 import { ContextPill, SubHeader } from '@/components/header';
 import { MoneyTxt } from '@/components/money-text';
+import { MoreDetails } from '@/components/more-details';
 import { ChoiceGroup, monthChipLabel, seriesStyles as styles } from '@/components/series-parts';
 import { SettingSwitch } from '@/components/setting-switch';
 import { SumValues } from '@/components/sum-values';
@@ -646,9 +648,12 @@ export function SeriesEditForm({
             ))}
           </ChoiceGroup>
 
-          {/* Assinatura (D-046): só gasto fixo mensal; vale para o gasto fixo inteiro, não só a partir do mês escolhido. */}
+          {/* Assinatura (D-046): só gasto fixo mensal; vale para o gasto fixo inteiro, não só a partir do mês escolhido. Como no cadastro
+              (D-140, princípio 7 do estudo docs/54), fica em "Mais detalhes (opcional)", aberto de início quando o gasto fixo já é assinatura. */}
           {subscribable ? (
-            <SettingSwitch label={SUBSCRIPTION_TEXT.switchLabel} caption={SUBSCRIPTION_TEXT.switchCaption} value={subscription} onChange={setSubscription} />
+            <MoreDetails contents={MORE_DETAILS_TEXT.seriesEdit} forceOpen={subscription}>
+              <SettingSwitch label={SUBSCRIPTION_TEXT.switchLabel} caption={SUBSCRIPTION_TEXT.switchCaption} value={subscription} onChange={setSubscription} />
+            </MoreDetails>
           ) : null}
         </Card>
       </Screen>

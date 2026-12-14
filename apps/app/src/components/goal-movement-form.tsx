@@ -1,4 +1,5 @@
 import {
+  MORE_DETAILS_TEXT,
   ACCOUNTS_TEXT,
   ERROR_TEXT,
   GOALS_TEXT,
@@ -41,6 +42,7 @@ import { FormFooter } from '@/components/form-footer';
 import { ContextPill, SubHeader } from '@/components/header';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { MoneyTxt } from '@/components/money-text';
+import { MoreDetails } from '@/components/more-details';
 import { useSavedBefore } from '@/components/saved-before';
 import { TermHint } from '@/components/term-hint';
 import { Banner, Button, Card, Chip, Screen, TextField, Txt } from '@/components/ui';
@@ -424,17 +426,20 @@ export function GoalMovementForm({ goal, movements, mode }: { goal: Goal; moveme
                   onChange={setAccountId}
                 />
               ) : null}
-              <TextField
-                ref={refs.note}
-                label={M.noteLabel}
-                maxLength={GOAL_NOTE_MAX}
-                value={note}
-                onChangeText={(t) => {
-                  setNote(t);
-                  clear('note');
-                }}
-                error={errors.note}
-              />
+              {/* D-140 (princípio 7 do estudo docs/54): a observação fica em "Mais detalhes (opcional)"; abre sozinha com texto ou erro. */}
+              <MoreDetails contents={MORE_DETAILS_TEXT.movement} forceOpen={note.trim() !== '' || Boolean(errors.note)} errorTarget={errors.note ? refs.note : null}>
+                <TextField
+                  ref={refs.note}
+                  label={M.noteLabel}
+                  maxLength={GOAL_NOTE_MAX}
+                  value={note}
+                  onChangeText={(t) => {
+                    setNote(t);
+                    clear('note');
+                  }}
+                  error={errors.note}
+                />
+              </MoreDetails>
             </>
           )}
         </Card>

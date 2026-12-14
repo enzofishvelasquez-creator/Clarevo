@@ -9,7 +9,7 @@
 export const ONCE_HINT_VIEWS = 3;
 
 /** As dicas que aparecem só nas primeiras vezes. A chave fica guardada no aparelho: não mudar uma chave que já existe. */
-export const ONCE_HINT_KEYS = ['resumo-previstos', 'a-pagar', 'cartoes-limite', 'cartoes-fatura-paga'] as const;
+export const ONCE_HINT_KEYS = ['resumo-previstos', 'a-pagar', 'cartoes-limite', 'cartoes-fatura-paga', 'compra-no-cartao'] as const;
 export type OnceHintKey = (typeof ONCE_HINT_KEYS)[number];
 
 /** Quantas vezes cada dica já apareceu, só para as chaves conhecidas, de 1 a ONCE_HINT_VIEWS. */

@@ -115,3 +115,4 @@ export * from './resumo-atalhos';
 export * from './record-links';
 export * from './category-look';
 export * from './dicas-uma-vez';
+export * from './mais-detalhes';

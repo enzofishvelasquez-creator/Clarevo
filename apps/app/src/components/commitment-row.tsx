@@ -10,7 +10,7 @@ import {
   type Commitment,
   type IsoDate,
 } from '@clarevo/core';
-import { AlertCircle, CalendarClock, CalendarRange, Check, type LucideIcon } from 'lucide-react-native';
+import { AlarmClock, AlertCircle, CalendarClock, CalendarRange, Check, CircleDashedCheck, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DueDaySign } from '@/components/due-day-notice';
@@ -18,14 +18,19 @@ import { Txt, clampLines } from '@/components/ui';
 import { maskMoneyLabel, maskMoneyText, moneyA11y, moneyText, useValuesHidden } from '@/lib/privacy';
 import { colors, fonts, radius, space, tabular } from '@/theme/tokens';
 
-/** Ícone e cores de cada situação. O texto da situação sempre acompanha o ícone (nunca só a cor). */
+/**
+ * Ícone e cores de cada situação. O texto da situação sempre acompanha o ícone (nunca só a cor), e cada situação tem um desenho próprio,
+ * que se reconhece em preto e branco (D-140, princípio 4 do estudo docs/54): calendário com relógio (a vencer), despertador (vence hoje;
+ * o relógio é o de "Juros e multas"), círculo com exclamação (vencida), visto (paga) e visto num círculo tracejado (paga em parte). A
+ * vencida não usa vermelho (D-140): o tom é o neutro forte (texto escuro sobre `muted`), e o vermelho fica para erros e excluir.
+ */
 export const SITUATION_LOOK = {
   a_vencer: { Icon: CalendarClock, fg: colors.brandText, bg: colors.brandTint, label: 'A vencer' },
-  vence_hoje: { Icon: CalendarClock, fg: colors.brandText, bg: colors.brandTint, label: 'Vence hoje' },
-  vencida: { Icon: AlertCircle, fg: colors.error, bg: colors.errorTint, label: 'Vencida' },
+  vence_hoje: { Icon: AlarmClock, fg: colors.brandText, bg: colors.brandTint, label: 'Vence hoje' },
+  vencida: { Icon: AlertCircle, fg: colors.text, bg: colors.muted, label: 'Vencida' },
   paga: { Icon: Check, fg: colors.successText, bg: colors.successTint, label: 'Paga' },
   // A conta de uma fatura paga por menos que o total (CL-07): igual à tela da fatura ("Paga em parte").
-  paga_em_parte: { Icon: Check, fg: colors.successText, bg: colors.successTint, label: 'Paga em parte' },
+  paga_em_parte: { Icon: CircleDashedCheck, fg: colors.successText, bg: colors.successTint, label: 'Paga em parte' },
 } as const;
 
 /** Ação rápida abaixo da linha, como "Já paguei" (nome acessível com a conta e o vencimento). */
@@ -123,8 +128,8 @@ export function CommitmentRow({
         </Txt>
         <Txt
           variant="caption"
-          color={situation === 'vencida' ? colors.error : colors.textSecondary}
-          style={situation === 'vence_hoje' ? { fontFamily: fonts.bold } : undefined}>
+          color={situation === 'vencida' ? colors.text : colors.textSecondary}
+          style={situation === 'vence_hoje' || situation === 'vencida' ? { fontFamily: fonts.bold } : undefined}>
           {caption}
         </Txt>
         {dueNotice && !compact ? <DueDaySign notice={dueNotice} /> : null}

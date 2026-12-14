@@ -473,7 +473,8 @@ export function PaymentForm({ commitment: c, space: personal, paidOnDue }: { com
           <Txt variant="label" style={{ fontFamily: fonts.bold, fontSize: 16 }}>
             {shown.description}
           </Txt>
-          <MoneyTxt variant="caption" color={overdue ? colors.error : colors.textSecondary}>
+          {/* Vencida sem vermelho (D-140): o texto escuro e em negrito diz o estado, junto de "Venceu em". */}
+          <MoneyTxt variant="caption" color={overdue ? colors.text : colors.textSecondary} style={overdue ? { fontFamily: fonts.bold } : undefined}>
             {`${overdue ? `Venceu em ${formatListDate(shown.dueOn, today)}` : (graceDue ?? `Vence em ${formatListDate(shown.dueOn, today)}`)} · ${
               shown.amountIsEstimate ? `estimado ≈ ${keepTogether(formatBRL(shown.amountCents))}` : `previsto ${keepTogether(formatBRL(shown.amountCents))}`
             }`}
