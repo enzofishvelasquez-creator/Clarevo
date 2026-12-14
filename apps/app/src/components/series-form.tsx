@@ -1098,7 +1098,7 @@ export function SeriesForm({
           {endingBlock ? (
             <MoreDetails
               contents={draft.kind === 'mensal' ? MORE_DETAILS_TEXT.seriesMonthly : MORE_DETAILS_TEXT.seriesAnnual}
-              forceOpen={ending || subscription || Boolean(errors.lastMonthText)}
+              forceOpen={ending || wantsSubscription || Boolean(errors.lastMonthText)}
               errorTarget={errors.lastMonthText ? refs.lastMonthText : null}>
               {endingBlock}
               {/* Assinatura (D-046): só gasto fixo mensal. A marca é gravada logo depois de salvar. */}

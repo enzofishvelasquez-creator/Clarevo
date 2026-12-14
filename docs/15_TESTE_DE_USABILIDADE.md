@@ -140,7 +140,7 @@ Modelo do quadro:
 ## 7. O que este roteiro não faz
 
 - Não mede desempenho nem tempo de resposta do app.
-- Não usa dado real de ninguém, não grava tela e não pede cadastro: a demonstração é a única conta.
+- Não usa dado real de ninguém, não grava tela e não pede cadastro: nas tarefas 1 a 5, a demonstração é a única conta. A exceção é a tarefa 6 (seção 8), que usa uma conta de teste nova, criada por quem conduz, com valores inventados.
 - Não testa integração bancária, convites familiares, cobrança, painel de empresas, IA nem recomendação de produtos financeiros, que estão fora do ciclo atual.
 - Não substitui o teste com contas reais antes das lojas: ele só mostra se o caminho das cinco tarefas é claro para quem chega sem explicação.
 

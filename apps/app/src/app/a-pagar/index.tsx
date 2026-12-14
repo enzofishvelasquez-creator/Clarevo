@@ -225,10 +225,12 @@ export default function ContasAPagarScreen() {
   // Próximos meses: parcelas da mesma conta do ano e do mesmo ano viram um grupo (o toque abre a conta do ano).
   const laterHasAnnual = Boolean(s?.later.some((c) => c.series?.kind === 'anual'));
   // D-140 (princípio 2 do estudo docs/54): "Pagas" começa recolhida numa linha, com a quantidade e o total, enquanto o mês ainda tem conta
-  // em aberto; um toque abre e fecha (o botão fica no lugar, sem perder o foco). Trocar de mês recolhe de novo.
+  // em aberto; um toque abre e fecha (o botão fica no lugar, sem perder o foco). Trocar de mês ou de espaço recolhe de novo: o aberto vale
+  // só para o mês e o espaço em que foi tocado (guardado junto, sem efeito, para não mostrar um quadro aberto no mês seguinte).
   const paidCollapsible = Boolean(s && paidStartsCollapsed(s));
-  const [paidOpen, setPaidOpen] = useState(false);
-  useEffect(() => setPaidOpen(false), [month, ctx]);
+  const paidKey = `${ctx ?? ''}|${month}`;
+  const [paidOpenFor, setPaidOpenFor] = useState<string | null>(null);
+  const paidOpen = paidOpenFor === paidKey;
   const paidShown = !paidCollapsible || paidOpen;
   // D-139: as legendas de Pagas e das contas do ano aparecem só nas primeiras vezes em que essas seções estão na tela (Pagas recolhida não conta).
   const firstTimes = useOnceHint('a-pagar', Boolean(s && ((s.paidInMonth.length > 0 && paidShown) || (isCurrent && laterHasAnnual))));
@@ -240,7 +242,7 @@ export default function ContasAPagarScreen() {
         legend: firstTimes && paidShown ? 'Já contam em Pago, no mês da data do pagamento.' : undefined,
         list: s.paidInMonth,
         toggle: paidCollapsible
-          ? { open: paidOpen, caption: PAYABLES_SECTIONS_TEXT.paidCaption(s.paidInMonth.length, paidTotalCents(s.paidInMonth)), onPress: () => setPaidOpen((o) => !o) }
+          ? { open: paidOpen, caption: PAYABLES_SECTIONS_TEXT.paidCaption(s.paidInMonth.length, paidTotalCents(s.paidInMonth)), onPress: () => setPaidOpenFor((k) => (k === paidKey ? null : paidKey)) }
           : undefined,
       }
     : null;
@@ -605,11 +607,26 @@ function LaterByMonth({ grouped, month, today }: { grouped: GroupedCommitment[];
 function SectionToggle({ title, caption, open, onPress }: { title: string; caption: string; open: boolean; onPress: () => void }) {
   const maskLabel = useMoneyLabelMask();
   const Chevron = open ? ChevronUp : ChevronDown;
+  const label = maskLabel(`${title}. ${caption}`);
+  // Na web, o título de nível 2 envolve o botão (padrão de sanfona). No celular, um elemento não tem dois papéis: o bloco inteiro é o
+  // cabeçalho que o leitor de tela encontra, com o estado e a ação de abrir e fechar (tocar duas vezes).
+  const nativeHeader =
+    Platform.OS === 'web'
+      ? null
+      : {
+          accessible: true,
+          accessibilityLabel: label,
+          accessibilityState: { expanded: open },
+          accessibilityActions: [{ name: 'activate' as const }],
+          onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+            if (e.nativeEvent.actionName === 'activate') onPress();
+          },
+        };
   return (
-    <View accessibilityRole="header" aria-level={2}>
+    <View accessibilityRole="header" aria-level={2} {...nativeHeader}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={maskLabel(`${title}. ${caption}`)}
+        accessibilityLabel={label}
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
         onPress={onPress}

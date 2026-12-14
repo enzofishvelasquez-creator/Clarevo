@@ -7,6 +7,8 @@ export const MORE_DETAILS_TEXT = {
   title: 'Mais detalhes (opcional)',
   /** Gasto fixo mensal. */
   seriesMonthly: 'Até quando e assinatura',
+  /** Editar um gasto fixo mensal ("Mudar a partir de uma conta"): o término fica em "Encerrar gasto fixo". */
+  seriesEdit: 'Assinatura',
   /** Conta do ano. */
   seriesAnnual: 'Até quando',
   /** Meta nova. */

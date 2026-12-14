@@ -109,6 +109,10 @@ export function readGoalPrefill(params: GoalPrefillParams): GoalPrefill {
 
 type Mode = { type: 'nova'; prefill: GoalPrefill } | { type: 'editar'; goal: Goal; movements: readonly GoalMovement[] };
 
+/** A ordem dos campos nesta tela, para o foco ir ao primeiro erro: o valor já guardado fica em "Mais detalhes (opcional)", depois do plano
+ * por mês (D-140). A reserva (reserve-form) tem outra ordem e usa a do núcleo. */
+const FORM_FIELD_ORDER: GoalField[] = [...GOAL_FIELD_ORDER.filter((f) => f !== 'initialText'), 'initialText'];
+
 const FIELD_OF_CODE: Partial<Record<string, GoalField>> = {
   nome_da_meta_invalido: 'name',
   valor_invalido: 'targetText',
@@ -251,7 +255,7 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
     if (!v.ok) {
       setErrors(v.errors);
       setError(null);
-      const firstField = GOAL_FIELD_ORDER.find((f) => v.errors[f]);
+      const firstField = FORM_FIELD_ORDER.find((f) => v.errors[f]);
       if (firstField) refs[firstField].current?.focus();
       return;
     }

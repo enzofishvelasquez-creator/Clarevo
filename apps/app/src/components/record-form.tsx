@@ -600,7 +600,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
     setAccountPicked(false);
     const inPersonal = personal.contextKind === 'pessoal';
     const inBusiness = personal.contextKind === 'negocio';
-    setInitial((i) => ({ ...i, accountId }));
+    // A categoria que veio do caminho (`?categoria=`, D-140) sai do ponto de partida junto com a do rascunho quando o espaço novo não a
+    // tem: trocar de espaço sem digitar nada não deixa o formulário "preenchido".
+    setInitial((i) => ({ ...i, accountId, category: i.category !== null && categoryList.includes(i.category) ? i.category : null }));
     const d = draftRef.current;
     const next: FormDraft = {
       ...d,
