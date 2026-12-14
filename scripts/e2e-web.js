@@ -19935,16 +19935,22 @@ setInterval(async () => {
     ok('Negócio (D-133): descartar não grava nada e o Resumo continua no Pessoal', (await ngIsPessoal()) && !(await body()).includes('Embalagens'));
     // D-140 (revisão independente): com a categoria vinda do caminho (?categoria=, o "Anotar gasto nesta categoria" das Análises), trocar
     // para o negócio pela pílula, sem digitar nada, não deixa o formulário "preenchido": "Cancelar" sai sem perguntar.
-    await p.evaluate((path) => { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, '/registro/novo?tipo=despesa&categoria=Mercado');
-    await waitRecord(); await p.waitForTimeout(400);
+    // O caminho é o da pessoa: Movimentos › Análises › barra de Mercado › "Anotar gasto nesta categoria".
+    await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /^Análises/ }).filter({ visible: true }).first().click(); await waitText('Pago em outubro de 2026'); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: 'Mercado, 35,9%, R$ 1.400,00', exact: true }).filter({ visible: true }).first().click(); await waitText('Categoria selecionada'); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: 'Anotar gasto nesta categoria', exact: true }).filter({ visible: true }).first().click(); await waitRecord(); await p.waitForTimeout(400);
     const ngCatFromPath = (await radio('Mercado').getAttribute('aria-checked')) === 'true';
     await btn('Espaço: Demonstração · Pessoal').click(); await p.waitForTimeout(500);
     await radio(`Negócio ${NG}`).click(); await p.waitForTimeout(700);
-    ok('D-140: Anotar gasto aberto com "Mercado" pelo caminho e trocado para o negócio fica em "Sem categoria"', ngCatFromPath && (await radio('Sem categoria').getAttribute('aria-checked')) === 'true');
+    ok('D-140: Anotar gasto aberto com "Mercado" pelas Análises e trocado para o negócio fica em "Sem categoria"', ngCatFromPath && (await radio('Sem categoria').getAttribute('aria-checked')) === 'true');
     await btn('Cancelar').click(); await p.waitForTimeout(700);
     const ngAsked = (await body()).includes('Descartar o preenchimento?');
     if (ngAsked) { await btn('Descartar alterações').click(); await p.waitForTimeout(500); }
-    ok('D-140: sem nada digitado, "Cancelar" sai sem perguntar e o Resumo continua no Pessoal', !ngAsked && (await ngIsPessoal()));
+    ok('D-140: sem nada digitado, "Cancelar" sai sem perguntar e volta às Análises, ainda no Pessoal', !ngAsked && (await body()).includes('Categoria selecionada') && (await visibleCount('button', 'Espaço: Demonstração · Pessoal')) === 1);
+    await btn('Voltar').click(); await p.waitForTimeout(400);
+    await ngToResumo();
+    ok('D-140: de volta ao Resumo, o seletor continua no Pessoal', await ngIsPessoal(), JSON.stringify(await ngSpaceTabs()));
     // Editar um registro que já existe: a pílula continua fixa (mudar de espaço é "Mover para o espaço Negócio").
     await p.getByRole('button', { name: /^Mercado, Pago · 06\/10\/2026/ }).filter({ visible: true }).first().click(); await waitText('Editar gasto'); await p.waitForTimeout(300);
     await btn('Editar gasto').click(); await waitRecord(); await p.waitForTimeout(300);
