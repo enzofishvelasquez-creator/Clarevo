@@ -13991,6 +13991,7 @@ setInterval(async () => {
 
   // ---- 6. Conta paga: o aviso e o sinal somem ----
   await btn('Já paguei Seguro da casa (exemplo), vence 17/10').click(); await waitText('Confirmar pagamento'); await confirmIn('Confirmar pagamento'); await waitText('marcada como paga'); await p.waitForTimeout(700);
+  await openPaid(); // D-140: com contas ainda em aberto, "Pagas" começa recolhida
   t = await body();
   const duOct2 = (await upcomingRows()) ?? [];
   ok('Dia útil, conta paga: a linha de 17/10 vira "Paga em 07/10" sem sinal, e o aviso de domingo e o de feriado seguem nas outras duas', t.includes('Paga em 07/10') && duOct2.filter((r) => /dia útil/.test(r)).length === 2 && !/^Seguro da casa \(exemplo\).*dia útil/.test((await duRowLabel('Seguro da casa (exemplo)')) ?? ''), JSON.stringify(duOct2));
