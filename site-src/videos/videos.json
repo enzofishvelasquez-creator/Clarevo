@@ -35,15 +35,15 @@
     "metas": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 15.84,
+      "duracao": 16,
       "mp4": {
         "arquivo": "metas.mp4",
-        "bytes": 1032433,
+        "bytes": 1070848,
         "crf": 26
       },
       "webm": {
         "arquivo": "metas.webm",
-        "bytes": 840794,
+        "bytes": 862307,
         "crf": 36
       },
       "capa": "metas-capa.png"
