@@ -14,6 +14,7 @@ import {
   categoryBubbles,
   categoryKey,
   evolutionFetchRange,
+  isChoosableExpenseCategory,
   isStackedLayout,
   monthCheckPlan,
   monthOf,
@@ -325,11 +326,16 @@ function SelectedCategory({
   onOpenRecord,
   onSeeAll,
   onLayout,
+  addLabel,
+  onAdd,
 }: {
   card: SelectedCategoryCard;
   onOpenRecord: (href: string) => void;
   onSeeAll: () => void;
   onLayout: (y: number | null) => void;
+  /** "Anotar gasto nesta categoria" (D-140); null sem a ação. */
+  addLabel: string | null;
+  onAdd: () => void;
 }) {
   const hidden = useValuesHidden();
   const { width, fontScale } = useWindowDimensions();
@@ -360,7 +366,8 @@ function SelectedCategory({
             {T.categories.selected.recordsTitle}
           </Txt>
           <Txt variant="caption" color={colors.textSecondary}>
-            {card.rows.length > 0 ? `${card.countText}. ${T.categories.selected.order}` : T.categories.selected.none}
+            {/* D-140: saiu "Do maior para o menor valor." (a lista já mostra a ordem), no lugar do botão de anotar nesta categoria. */}
+            {card.rows.length > 0 ? card.countText : T.categories.selected.none}
           </Txt>
         </View>
         {card.rows.length > 0 ? (
@@ -404,6 +411,7 @@ function SelectedCategory({
           </Txt>
         ) : null}
         {card.hiddenCount > 0 ? <LinkButton label={T.categories.selected.seeAll} trailing={ChevronRight} style={styles.link} onPress={onSeeAll} /> : null}
+        {addLabel ? <LinkButton label={addLabel} icon={Plus} style={styles.link} onPress={onAdd} /> : null}
         {/* Região viva escondida só da vista (1×1 px cortado): a escolha é dita uma vez ao leitor de tela. */}
         <View style={styles.liveClip} accessibilityElementsHidden={Platform.OS === 'ios'}>
           <Txt style={styles.liveText} accessibilityLiveRegion="polite" aria-live="polite">
@@ -438,7 +446,8 @@ export function CategoriesTab({
   onSelect: (key: string, announce: string | null) => void;
   onOpenRecord: (href: string) => void;
   onSeeAll: () => void;
-  onAddExpense: () => void;
+  /** Com uma categoria (o cartão da categoria escolhida, D-140), Anotar gasto abre já com ela. */
+  onAddExpense: (category?: string) => void;
   onCardLayout: (y: number | null) => void;
 }) {
   const analysis = useCategoryAnalysis(contextId, month);
@@ -487,7 +496,8 @@ function CategoriesBody({
   onSelect: (key: string, announce: string | null) => void;
   onOpenRecord: (href: string) => void;
   onSeeAll: () => void;
-  onAddExpense: () => void;
+  /** Com uma categoria (o cartão da categoria escolhida, D-140), Anotar gasto abre já com ela. */
+  onAddExpense: (category?: string) => void;
   onCardLayout: (y: number | null) => void;
 }) {
   const card = useMemo(() => (selectedKey ? selectedCategoryCard(data.shares, data.parts, selectedKey) : null), [data, selectedKey]);
@@ -510,7 +520,7 @@ function CategoriesBody({
           action={
             <View style={{ gap: space[3], alignSelf: 'stretch' }}>
               <MonthCheckBlock contextId={contextId} plan={plan} />
-              {canWrite && plan?.state !== 'conferido' ? <Button label={T.categories.emptyAction} icon={Plus} tone="soft" onPress={onAddExpense} /> : null}
+              {canWrite && plan?.state !== 'conferido' ? <Button label={T.categories.emptyAction} icon={Plus} tone="soft" onPress={() => onAddExpense()} /> : null}
             </View>
           }>
           {plan?.state === 'conferido' ? undefined : T.categories.emptyBody}
@@ -549,7 +559,17 @@ function CategoriesBody({
           </Txt>
         ) : null}
       </Card>
-      {card ? <SelectedCategory card={card} onOpenRecord={onOpenRecord} onSeeAll={onSeeAll} onLayout={onCardLayout} /> : null}
+      {card ? (
+        <SelectedCategory
+          card={card}
+          onOpenRecord={onOpenRecord}
+          onSeeAll={onSeeAll}
+          onLayout={onCardLayout}
+          // D-140: só categoria que se escolhe ao anotar (não "Sem categoria"), e só para quem pode escrever.
+          addLabel={canWrite && isChoosableExpenseCategory(card.category) ? (inBusiness ? T.categories.selected.addBusiness : T.categories.selected.add) : null}
+          onAdd={() => card.category && onAddExpense(card.category)}
+        />
+      ) : null}
     </>
   );
 }

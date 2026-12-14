@@ -134,7 +134,7 @@ export default function AnalisesScreen() {
               onSelect={select}
               onOpenRecord={(href) => router.push(href as Href)}
               onSeeAll={seeAllRecords}
-              onAddExpense={() => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa' } })}
+              onAddExpense={(category) => router.push({ pathname: '/registro/novo', params: { tipo: 'despesa', ...(category ? { categoria: category } : {}) } })}
               onCardLayout={setCardY}
             />
           ) : tab === 'evolucao' ? (

@@ -269,6 +269,44 @@ export const PAYABLES_LATER_TEXT = {
     `Mais ${count === 1 ? '1 conta' : `${count} contas`}, até ${formatMonthName(lastMonth)} de ${lastMonth.slice(0, 4)}`,
 } as const;
 
+/** D-140: quantos dias depois de hoje contam como "Nos próximos 7 dias" em A pagar. */
+export const PAYABLES_SOON_DAYS = 7;
+
+/** Textos das seções de A pagar que a D-140 acrescentou (os próximos 7 dias e "Pagas" recolhida). */
+export const PAYABLES_SECTIONS_TEXT = {
+  soon: 'Nos próximos 7 dias',
+  /** "Até o fim de dezembro" */
+  rest: (month: IsoMonth) => `Até o fim de ${formatMonthName(month)}`,
+  paid: 'Pagas',
+  /** "3 contas · R$ 1.230,00" */
+  paidCaption: (count: number, cents: number) => `${contas(count)} · ${formatBRL(cents)}`,
+} as const;
+
+/**
+ * D-140 (estudo `docs/54`, princípio 9): a seção "A vencer" do mês atual em dois degraus, as contas que vencem até 7 dias depois de hoje e
+ * o resto do mês. Só divide quando os dois lados têm conta; perto do fim do mês, tudo cabe nos 7 dias e a seção fica inteira. A data é a
+ * cadastrada (conta em dia que não é útil e ainda dentro do prazo, D-061, entra nos 7 dias).
+ */
+export function splitUpcomingSoon<T extends Pick<Commitment, 'dueOn'>>(list: readonly T[], today: IsoDate): { soon: T[]; rest: T[] } | null {
+  const limit = addDays(today, PAYABLES_SOON_DAYS);
+  const soon = list.filter((c) => c.dueOn <= limit);
+  const rest = list.filter((c) => c.dueOn > limit);
+  return soon.length > 0 && rest.length > 0 ? { soon, rest } : null;
+}
+
+/** Total pago das contas de "Pagas": o valor de cada pagamento (pode ser diferente do previsto). */
+export function paidTotalCents(list: readonly Pick<Commitment, 'payment'>[]): number {
+  return list.reduce((n, c) => n + (c.payment?.amountCents ?? 0), 0);
+}
+
+/**
+ * D-140 (princípio 2 do estudo `docs/54`): "Pagas" começa recolhida numa linha (quantidade e total) enquanto o mês ainda tem conta em
+ * aberto; sem nada em aberto, as pagas são o conteúdo da tela e ficam à vista.
+ */
+export function paidStartsCollapsed(s: Pick<ToPaySummary, 'items' | 'paidInMonth'>): boolean {
+  return s.paidInMonth.length > 0 && s.items.length > 0;
+}
+
 /**
  * Agrupa as linhas de "Próximos meses" (já em ordem de vencimento) pelo mês do vencimento de cada uma. `monthOfItem` diz o mês da linha
  * (o de um grupo de parcelas é o da primeira parcela, onde o grupo fica).

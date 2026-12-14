@@ -531,12 +531,14 @@ export const ANALYSES_TEXT = {
       recordsTitle: 'Lançamentos do mês',
       /** "1 lançamento" ou "3 lançamentos". */
       count: (n: number): string => `${n} ${n === 1 ? 'lançamento' : 'lançamentos'}`,
-      order: 'Do maior para o menor valor.',
       none: 'Nenhum lançamento nesta categoria.',
       partOfInvoice: 'Parte do pagamento da fatura',
       /** "Mais 2 lançamentos nesta categoria." */
       more: (n: number): string => `Mais ${n} ${n === 1 ? 'lançamento' : 'lançamentos'} nesta categoria.`,
       seeAll: 'Ver todos os lançamentos do mês',
+      /** D-140 (princípio 8 do estudo docs/54): abre Anotar gasto já com esta categoria escolhida. */
+      add: 'Anotar gasto nesta categoria',
+      addBusiness: 'Anotar saída nesta categoria',
       /** "Mercado do bairro, 06/10/2026, R$ 1.400,00" (com "parte do pagamento da fatura" quando for o caso). */
       rowA11y: (description: string, date: string, cents: Cents, partial: boolean): string =>
         `${description}, ${formatDateBR(date)}, ${formatBRL(cents)}${partial ? ', parte do pagamento da fatura' : ''}`,
@@ -604,6 +606,8 @@ export interface SelectedCategoryRow {
 
 export interface SelectedCategoryCard {
   key: string;
+  /** A categoria da barra (null em "Sem categoria"), para abrir Anotar gasto já com ela. */
+  category: string | null;
   title: string;
   name: string;
   valueText: string;
@@ -669,6 +673,7 @@ export function selectedCategoryCard(
   const hiddenCount = all.length - rows.length;
   return {
     key,
+    category: share.category,
     title: T.title,
     name: share.label,
     valueText: formatBRL(share.cents),

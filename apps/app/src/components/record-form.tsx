@@ -168,6 +168,7 @@ import { flash } from '@/lib/flash';
 import { guardedWrite } from '@/lib/guarded-write';
 import { totalChange } from '@/lib/highlight';
 import { KEYBOARD_BEHAVIOR } from '@/lib/keyboard';
+import { useOnceHint } from '@/lib/once-hint';
 import { cameraWasUsed, markCameraUsed, payeeMemoryOf, rememberPayee, rememberStore, storeMemoryOf } from '@/lib/note-prefs';
 import { comprovanteHandoff } from '@/lib/comprovante-handoff';
 import { draftHandoff } from '@/lib/draft-handoff';
@@ -307,7 +308,7 @@ const BUSINESS_COPY = {
  */
 export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode; space: WorkSpace; spaceControl?: FormSpaceControl }) {
   const { today, user, auth } = useSession();
-  const params = useLocalSearchParams<{ mes?: string; origem?: string; cartao?: string }>();
+  const params = useLocalSearchParams<{ mes?: string; origem?: string; cartao?: string; categoria?: string }>();
   /** Mês fechado do modo "Dia" (só ao criar); null no formulário comum. */
   const dayMonth: IsoMonth | null =
     mode.type === 'novo' && typeof params.mes === 'string' && ISO_MONTH.test(params.mes) && params.mes < monthOf(today) ? params.mes : null;
@@ -354,6 +355,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
   const selectedCard: CardData | null =
     payWith === 'cartao' ? (activeCards.find((c) => c.id === chosenCardId) ?? (activeCards.length === 1 ? activeCards[0]! : null)) : null;
   const cardPurchase = cardMode && payWith === 'cartao';
+  // D-140 (princípio 5 do estudo docs/54): "Compra no cartão não entra em Pago agora..." só nas primeiras vezes em que a compra no cartão
+  // aparece com um cartão para escolher (no formulário e no aviso depois de salvar); depois, a fatura e o Resumo já mostram isso.
+  const cardNoteFirstTimes = useOnceHint('compra-no-cartao', cardPurchase && activeCards.length > 0);
 
   // Escanear nota fiscal (D-038): só em gasto novo, fora do modo "Dia" (mesma regra de "Como você pagou?").
   const scanMode = cardMode;
@@ -398,7 +402,9 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
             accountId: chooseAccountId(personal.accounts),
             amountText: '',
             description: '',
-            category: null,
+            // D-140 (princípio 8 do estudo docs/54): aberto a partir de uma categoria ("Para onde foi o dinheiro", orçamento), já vem com ela.
+            category:
+              typeof params.categoria === 'string' && contextCategories(personal.contextKind, mode.kind).includes(params.categoria) ? params.categoria : null,
             dateText: formatDateBR(today),
             // "Este valor é do mês seguinte" (D-089 A): só no recebimento.
             ...(mode.kind === 'receita' ? { nextMonth: false } : {}),
@@ -1570,7 +1576,14 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
         // Só uma gravação confirmada agora compara o antes e o depois; uma tentativa reconciliada fica sem o aviso.
         const budgetNotice = r.status === 'ok' ? await budgetWatch.after(budgetBefore) : null;
         flash.set(
-          withNotice(invoiceMonth ? `${CARDS_TEXT.expense.savedFor(invoiceMonth, today)} ${CARDS_TEXT.screens.cardPurchaseNote}` : CARDS_TEXT.expense.saved, budgetNotice),
+          withNotice(
+            invoiceMonth
+              ? cardNoteFirstTimes
+                ? `${CARDS_TEXT.expense.savedFor(invoiceMonth, today)} ${CARDS_TEXT.screens.cardPurchaseNote}`
+                : CARDS_TEXT.expense.savedFor(invoiceMonth, today)
+              : CARDS_TEXT.expense.saved,
+            budgetNotice,
+          ),
         );
         leave(() => router.replace(invoiceMonth ? invoiceHref(card.id, invoiceMonth) : cardHref(card.id)));
         return;
@@ -2632,10 +2645,12 @@ export function RecordForm({ mode, space: personal, spaceControl }: { mode: Mode
                         ) : null}
                       </Banner>
                     ) : null}
-                    {/* A compra no cartão conta em Pago só com a fatura paga: muda como o total do mês se lê, por isso fica. */}
-                    <Txt variant="caption" color={colors.textSecondary}>
-                      {CARDS_TEXT.screens.cardPurchaseNote}
-                    </Txt>
+                    {/* A compra no cartão conta em Pago só com a fatura paga: só nas primeiras vezes (D-140, decisão do Enzo). */}
+                    {cardNoteFirstTimes ? (
+                      <Txt variant="caption" color={colors.textSecondary}>
+                        {CARDS_TEXT.screens.cardPurchaseNote}
+                      </Txt>
+                    ) : null}
                   </>
                 )
               ) : null}

@@ -58,6 +58,7 @@ export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as CircleDashed } from 'lucide-react-native/icons/circle-dashed';
+export { default as CircleDashedCheck } from 'lucide-react-native/icons/circle-dashed-check';
 export { default as CircleMinus } from 'lucide-react-native/icons/circle-minus';
 export { default as CircleOff } from 'lucide-react-native/icons/circle-off';
 export { default as CirclePlay } from 'lucide-react-native/icons/circle-play';

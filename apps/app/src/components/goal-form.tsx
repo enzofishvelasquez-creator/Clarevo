@@ -1,4 +1,5 @@
 import {
+  MORE_DETAILS_TEXT,
   GOALS_TEXT,
   GOAL_DEADLINE_SHORTCUTS,
   GOAL_ERROR_TEXT,
@@ -42,6 +43,7 @@ import { GoalPresetGrid, GoalPresetHint, GoalPresetReserve, type PresetChoice } 
 import { ContextPill, SubHeader } from '@/components/header';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { MoneyTxt } from '@/components/money-text';
+import { MoreDetails } from '@/components/more-details';
 import { useSavedBefore } from '@/components/saved-before';
 import { ChoiceGroup } from '@/components/series-parts';
 import { Banner, Button, Card, Chip, LinkButton, Screen, TextField, Txt } from '@/components/ui';
@@ -396,26 +398,6 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
             error={errors.targetText}
           />
 
-          {/* Tipo de meta depois do valor, com "Objetivo" marcado (D-093): "Reserva de oportunidade" é pouco conhecido. */}
-          <View style={{ gap: space[1] }}>
-            <ChoiceGroup label={T.typeLabel} hint={goalType === 'oportunidade' ? T.opportunityHint : undefined}>
-              <Chip label={T.typeObjective} selected={goalType === 'objetivo'} onPress={() => setGoalType('objetivo')} />
-              <Chip label={T.typeOpportunity} selected={goalType === 'oportunidade'} onPress={() => setGoalType('oportunidade')} />
-            </ChoiceGroup>
-            <LinkButton
-              label={T.typeHelp}
-              style={styles.inlineLink}
-              accessibilityState={{ expanded: typeHelpOpen }}
-              aria-expanded={typeHelpOpen}
-              onPress={() => setTypeHelpOpen((o) => !o)}
-            />
-            {typeHelpOpen ? (
-              <Txt variant="label" color={colors.textSecondary}>
-                {T.typeHelpBody}
-              </Txt>
-            ) : null}
-          </View>
-
           <TextField
             ref={refs.targetMonthText}
             label={T.deadlineLabel}
@@ -450,24 +432,6 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
             })}
           </View>
 
-          {goal ? null : (
-            <TextField
-              ref={refs.initialText}
-              label={T.initialLabel}
-              prefix="R$"
-              placeholder="0,00"
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              value={initialText}
-              onChangeText={(t) => {
-                setInitialText(t);
-                clear('initialText');
-              }}
-              onBlur={() => setInitialText(formatMoneyText(initialText))}
-              error={errors.initialText}
-            />
-          )}
-
           <TextField
             ref={refs.plannedText}
             label={T.plannedLabel}
@@ -489,6 +453,49 @@ export function GoalForm({ mode, contextId }: { mode: Mode; contextId: string })
               {preview}
             </MoneyTxt>
           ) : null}
+
+          {/* D-140 (princípio 7 do estudo docs/54): o tipo de meta ("Reserva de oportunidade" é pouco conhecido, D-093) e o valor já guardado
+              ficam em "Mais detalhes (opcional)". Abre sozinho com outro tipo, com valor já guardado preenchido ou com erro nele. */}
+          <MoreDetails
+            contents={goal ? MORE_DETAILS_TEXT.goalEdit : MORE_DETAILS_TEXT.goalNew}
+            forceOpen={goalType !== 'objetivo' || initialText.trim() !== '' || Boolean(errors.initialText)}
+            errorTarget={errors.initialText ? refs.initialText : null}>
+            <View style={{ gap: space[1] }}>
+              <ChoiceGroup label={T.typeLabel} hint={goalType === 'oportunidade' ? T.opportunityHint : undefined}>
+                <Chip label={T.typeObjective} selected={goalType === 'objetivo'} onPress={() => setGoalType('objetivo')} />
+                <Chip label={T.typeOpportunity} selected={goalType === 'oportunidade'} onPress={() => setGoalType('oportunidade')} />
+              </ChoiceGroup>
+              <LinkButton
+                label={T.typeHelp}
+                style={styles.inlineLink}
+                accessibilityState={{ expanded: typeHelpOpen }}
+                aria-expanded={typeHelpOpen}
+                onPress={() => setTypeHelpOpen((o) => !o)}
+              />
+              {typeHelpOpen ? (
+                <Txt variant="label" color={colors.textSecondary}>
+                  {T.typeHelpBody}
+                </Txt>
+              ) : null}
+            </View>
+            {goal ? null : (
+              <TextField
+                ref={refs.initialText}
+                label={T.initialLabel}
+                prefix="R$"
+                placeholder="0,00"
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                value={initialText}
+                onChangeText={(t) => {
+                  setInitialText(t);
+                  clear('initialText');
+                }}
+                onBlur={() => setInitialText(formatMoneyText(initialText))}
+                error={errors.initialText}
+              />
+            )}
+          </MoreDetails>
         </Card>
       </Screen>
 
