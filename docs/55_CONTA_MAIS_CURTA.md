@@ -1,6 +1,6 @@
 # Conta mais curta (proposta para o Enzo, 15/12/2026)
 
-Pedido do Enzo (15/12/2026): "Na aba conta, ela está muito longa, como podemos condensar isso?". Esta é a proposta; nada foi mudado no app.
+Pedido do Enzo (15/12/2026): "Na aba conta, ela está muito longa, como podemos condensar isso?". Esta é a proposta; nada foi mudado no app. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
 
 ## Como está hoje
 
@@ -8,103 +8,104 @@ Medido na demonstração, na tela de 390 px:
 - a tela rola 4.291 px, cerca de 5,5 telas de celular;
 - tem 15 cards com título e 20 botões.
 
-Na conta real, no celular, a tela fica mais longa, perto de 7 telas, porque aparecem também:
+Na conta real a tela fica mais longa. É uma estimativa, não uma medida: perto de 7 telas, porque aparecem também:
 - "Como você conheceu o Clarevo?", que sozinho ocupa quase uma tela no print do Enzo de 14/12/2026;
 - "Privacidade e termos", com 4 botões;
-- o widget;
-- WhatsApp e Telegram, quando abertos.
+- o Telegram;
+- no app de teste do celular, o widget.
 
 O motivo é que cada assunto é um card com três partes: o título, uma frase de ajuda e um botão grande. A frase e o botão repetem o título ("Exportar meus dados", depois a frase, depois "Escolher período e formato").
 
-## Proposta: uma lista de linhas, como nos ajustes do celular
+## Proposta: cada card vira uma linha
 
 Cada assunto vira uma linha:
 - o ícone;
-- o nome;
+- o nome, o mesmo de hoje;
 - à direita, a situação em poucas palavras;
 - a seta.
 
-O toque abre a tela daquele assunto, e a frase de ajuda vai para dentro dela. A ordem das seções continua a mesma.
+O toque faz uma de duas coisas:
+- **Abre a tela**, quando o assunto já tem tela própria: Assinatura, Espaço Negócio, Família, Negócios que você acompanha, Painel da empresa, Telegram, WhatsApp, Exportar, Excluir e Nível.
+- **Abre ali mesmo**, quando o assunto é pequeno: a linha se expande e mostra o que o card mostra hoje, com a frase de ajuda e os botões. Só uma linha fica aberta por vez. É o mesmo gesto de "Pagas" e de "Mais detalhes (opcional)" (D-140).
+
+A ordem das seções e dos itens continua a de hoje. Nenhuma tela nova é criada.
 
 **No alto**
-- **Perfil:** iniciais ou foto, com o selo do nível no canto, o nome e o e-mail. Abre a tela do perfil, com a foto e o nível.
-- **Enviar sugestão ou problema:** enquanto houver teste com pessoas.
+- **Perfil:** continua um card, com as iniciais ou a foto, o nome, o e-mail e "Pôr uma foto". Na demonstração, a nota da demonstração e "O que é a demonstração?" continuam nele.
+- **Nível da conta:** vira uma linha logo abaixo ("Nível Ouro · 13 de 18 marcos"), que abre a tela do nível. O aviso de queda de nível (D-111) continua aparecendo nela quando acontece.
+- **Sugestão ou problema:** uma linha, enquanto houver teste com pessoas.
 
 **Plano e espaços**
 
-| Linha | O que mostra à direita |
-|---|---|
-| Assinatura | "Teste grátis · 14 dias", "Mensal", "Anual", "Pela empresa" ou "Pela Família". O benefício pela empresa fica dentro dela. |
-| Espaço Negócio | o nome do negócio, ou "Criar" |
-| Família | o nome da Família, ou "Criar" |
-| Negócios que você acompanha | só para quem acompanha |
-| Painel da empresa | só na web e só para quem administra |
+| Linha | À direita | O toque |
+|---|---|---|
+| Assinatura | a situação que o app já mostra, com o selo lima: "Acesso completo", "Teste grátis", "Só ver e exportar", o plano, "Benefício pela empresa" ou "Cortesia" | abre a tela |
+| Espaço Negócio | o nome do negócio, ou "Criar" | abre a tela |
+| Negócios que você acompanha | quantos são; só para quem acompanha | abre a tela |
+| Família | o nome da Família, ou "Criar" | abre a tela |
+| Benefício pela empresa | a situação do benefício | abre ali mesmo, com o campo do convite |
+| Painel da empresa | só na web e só para quem administra | abre a tela |
 
 **Este aparelho**
 
-| Linha | Como funciona |
-|---|---|
-| Ocultar valores ao abrir | interruptor na própria linha, sem abrir outra tela |
-| Tema | mostra "Igual ao aparelho", "Claro" ou "Escuro"; o toque abre uma folha com as três opções |
-| Lembretes | "Ligados" ou "Desligados" no celular |
-| Widget ou "Pôr na tela inicial" | conforme o aparelho |
+| Linha | À direita | O toque |
+|---|---|---|
+| Lembretes | "Ligados" ou "Desligados"; só no app de celular. Na versão web a linha não aparece, porque lá não há lembretes. | abre ali mesmo |
+| Privacidade neste aparelho | nada | abre ali mesmo, com "Ocultar valores ao abrir" e "Pedir biometria ao abrir" |
+| Tema | "Igual ao aparelho", "Claro" ou "Escuro" | abre ali mesmo, com as três opções e o "Aplicar agora" |
+| Pôr o Clarevo na tela inicial (web no celular) ou Widget (app de celular) | nada | a folha que já existe, ou abre ali mesmo |
 
 **Dados e segurança**
 
-| Linha | O que tem dentro |
+| Linha | À direita | O toque |
+|---|---|---|
+| Segurança | nada | abre ali mesmo, com "Alterar senha" e "Sair em todos os aparelhos" |
+| Telegram e WhatsApp | "Ligado" ou "Desligado"; cada canal é uma linha e só aparece quando está aberto (hoje, só o Telegram) | abre a tela |
+| Bancos e carteira | quantos estão cadastrados | abre ali mesmo, com a lista, "Adicionar banco ou carteira", "Importar extrato", "O que é isso?" e a troca de espaço |
+| Exportar meus dados | nada | abre a tela |
+| Como você conheceu o Clarevo? | "Não respondeu" ou a resposta; só em conta real | abre ali mesmo, com as opções |
+
+**Ajuda e conta**
+
+| Linha | O toque |
 |---|---|
-| Segurança | alterar senha e sair em todos os aparelhos |
-| Bancos e carteira | à direita, quantos estão cadastrados (por exemplo, "2 cadastrados") |
-| Exportar meus dados | a tela que já existe |
-| WhatsApp e Telegram | "Ligado" ou "Desligado", quando abertos |
+| Ajuda e contato | abre ali mesmo, com "Escrever para o suporte" |
+| Privacidade e termos | abre ali mesmo, com os 4 links; só aparece com o site configurado, como hoje |
+| Sair da conta | sai, com a legenda "Você sai só neste aparelho. Seus registros continuam guardados." logo abaixo, como hoje |
+| Excluir minha conta | abre a tela que explica o que é apagado, sem cor de alerta |
 
-**Ajuda**
+No fim, a versão do app, como hoje.
 
-| Linha | O que tem dentro |
-|---|---|
-| Ajuda e contato | escrever para o suporte |
-| Privacidade e termos | os 4 links |
-| Como você conheceu o Clarevo? | à direita, "Não respondeu" ou a resposta; o toque abre uma folha com as opções |
-
-**No fim**
-- "Sair da conta".
-- "Excluir minha conta", sem cor de alerta. As lojas exigem que ela seja fácil de achar.
-- A versão do app.
-
-**Resultado esperado:** perto de 19 linhas de 56 px e 4 títulos de seção, cerca de 1.300 px. Menos de 2 telas, no lugar de 5,5 a 7.
+**Resultado esperado (estimativa):** o card do perfil, cerca de 18 linhas de 56 px e 4 títulos de seção, perto de 1.500 px. Cerca de 2 telas, no lugar de 5,5 a 7.
 
 ## O que sai da tela (D-139)
 
-- As 15 frases de ajuda dos cards vão para dentro das telas. As que protegem continuam lá, sem mudar: quem vê os dados, privacidade, o que a exclusão apaga e "você sai só neste aparelho".
+- As frases de ajuda dos cards ficam dentro da linha aberta. Nenhuma frase que protege é apagada: quem vê os dados, a privacidade, o que a exclusão apaga e "você sai só neste aparelho".
 - Os botões grandes que repetiam o título.
-- O card "Nível da conta" vira o selo no perfil e fica dentro da tela do perfil.
-- O card "Como você conheceu o Clarevo?" vira uma linha.
+- O card "Nível da conta" e o card "Como você conheceu o Clarevo?" viram linhas.
 
 ## O que não muda
 
-- O que cada coisa faz.
-- As telas que já existem: Assinatura, Exportar, Excluir, WhatsApp, Telegram, Nível, Família e Negócio.
-- Os nomes, para quem já conhece o app.
+- O que cada coisa faz, os nomes e a ordem.
+- As telas que já existem.
+- "Como você conheceu o Clarevo?" continua em Conta (D-067), e o Resumo continua dizendo "Você pode mudar em Conta".
+- Excluir continua no fim, fácil de achar e sem cor de alerta (D-058).
 - A versão no fim, para quem testa dizer qual está usando.
 
 ## Como fazer
 
-- **Telas novas, pequenas:**
-  - Perfil (foto e nível);
-  - Segurança;
-  - Lembretes;
-  - Privacidade e termos;
-  - Bancos e carteira (a lista que hoje está no card);
-  - Widget ou tela inicial.
-- **Acessibilidade:** cada linha é um botão de 44 px ou mais, com o nome completo para o leitor de tela (por exemplo, "Assinatura, teste grátis, 14 dias").
-- **Testes:**
-  - o teste das telas de Conta é refeito;
-  - as capturas do manual e das lojas que mostram Conta são tiradas de novo;
-  - os atalhos que levam a um card de Conta passam a abrir a tela certa: "Lembretes" a partir de A pagar e "Bancos e carteira" a partir de Anotar gasto.
+- **Atalhos que chegam a Conta:** hoje eles rolam a tela até o card; passam a abrir a linha certa.
+  - `?secao=lembretes`: vem de Contas a pagar, da busca do app e do guia.
+  - `?secao=contas`: vem de "Gerenciar bancos e carteira" nos formulários de pagar conta, pagar fatura, aporte e resgate e encerrar gasto fixo, além da busca e do guia.
+- **Depois de cadastrar um banco:** o aviso "Conta adicionada." e a volta para Conta continuam, com a linha "Bancos e carteira" aberta.
+- **Guia e manual:** os passos que dizem "Em Conta, no card…" passam a dizer "Em Conta, toque em…", e as capturas de Conta são tiradas de novo.
+- **Acessibilidade:** cada linha é um botão de 44 px ou mais, com o nome completo para o leitor de tela ("Assinatura, teste grátis") e, nas que abrem ali mesmo, o estado aberto ou fechado.
+- **Testes:** o teste das telas de Conta é refeito, e as capturas do manual e das lojas que mostram Conta são tiradas de novo.
 - **Esforço e entrega:** um PR, sem banco e sem parte nativa, chegando pelo ar.
+
+**Alternativa avaliada:** abrir uma tela nova para cada assunto pequeno, como nos ajustes do celular. Exigiria 7 ou 8 telas novas e mudaria todos os atalhos, o guia e a busca. Não recomendo, porque o ganho na tela é o mesmo.
 
 ## Para o Enzo decidir
 
-1. Aprovar a lista de linhas.
-2. "Enviar sugestão ou problema" no alto enquanto houver teste com pessoas, ou já junto de "Ajuda e contato".
-3. "Como você conheceu o Clarevo?" como linha em Ajuda, ou só em Assinatura, perto do fim do teste grátis.
+1. Aprovar as linhas, com os assuntos pequenos abrindo ali mesmo.
+2. "Sugestão ou problema" no alto enquanto houver teste com pessoas, ou já dentro de "Ajuda e contato".
