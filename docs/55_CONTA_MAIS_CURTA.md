@@ -2,6 +2,8 @@
 
 Pedido do Enzo (15/12/2026): "Na aba conta, ela está muito longa, como podemos condensar isso?". Esta é a proposta; nada foi mudado no app. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
 
+Proposta visual (15/12/2026): quadro com a tela de hoje ao lado da proposta, em https://claude.ai/artifact/7hvGogNTvEfSnh4D5BN1qm (página "Conta"). A tela do meio funciona no Play: as linhas abrem e fecham.
+
 ## Como está hoje
 
 Medido na demonstração, na tela de 390 px:

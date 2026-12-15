@@ -4,6 +4,8 @@ Pedido do Enzo (15/12/2026): "sabe o que eu sinto falta no mercado? Um app com a
 
 Esta é a proposta; nada foi mudado no app. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
 
+Proposta visual (15/12/2026): quadro com as fotos de hoje ao lado de esboços das cenas, a meta batida com bandeirinhas, o mês em branco e o cartão de Aprender em dezembro, em https://claude.ai/artifact/7hvGogNTvEfSnh4D5BN1qm#page-brasil. As cenas são esboços, não as fotos nem as ilustrações finais.
+
 ## (a) Resumo para o Enzo
 
 - **Por dentro, o Clarevo já é brasileiro.** Tem Pix, boleto, dia útil com feriados nacionais, 13º, IPVA e IPTU nas contas do ano, MEI e fiado no Negócio, e reconhece feira, sacolão e açougue.
