@@ -260,6 +260,8 @@ function ferramentas(p, { altura, largura, topo = 90, base = 80 }) {
   const botao = (name, exact = true) => p.getByRole('button', { name, exact }).filter({ visible: true }).first();
   const aba = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const radio = (name) => p.getByRole('radio', { name, exact: true }).filter({ visible: true }).first();
+  // Uma linha de Conta (D-141): o nome lido é o nome e, depois de uma vírgula, a situação ou a legenda ("Tema, Igual ao aparelho").
+  const linha = (nome) => p.getByRole('button', { name: new RegExp(`^${nome}(, |$)`) }).filter({ visible: true }).first();
   const campo = (name) => p.getByLabel(name, { exact: true }).filter({ visible: true }).first();
   const texto = (t, exact = false) => p.getByText(t, { exact }).filter({ visible: true }).first();
   const esperar = (t, timeout = 15000) => texto(t).waitFor({ timeout });
@@ -292,7 +294,7 @@ function ferramentas(p, { altura, largura, topo = 90, base = 80 }) {
       return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < d.h && r.right > 0 && r.left < d.w;
     }), { h: altura, w: largura });
   };
-  return { pausa, botao, aba, radio, campo, texto, esperar, rolarAte, rolarPara, tocar, digitar, mostrarToque, seloVisivel };
+  return { pausa, botao, linha, aba, radio, campo, texto, esperar, rolarAte, rolarPara, tocar, digitar, mostrarToque, seloVisivel };
 }
 
 /** Entra na demonstração e espera o Resumo de outubro. `cenario`: um cenário da demonstração (`?cenario=negocio`, D-113). */
@@ -761,7 +763,7 @@ const ROTEIROS = {
     tomadas: [
       {
         esquema: 'dark',
-        // Começa na própria tela (D-115, revisão): Conta, no tema escuro; depois, o card Tema. Desde 27/11/2026, sem o selo e já abaixo do
+        // Começa na própria tela (D-115, revisão): Conta, no tema escuro; depois, a linha Tema, que abre ali mesmo (D-141). Desde 27/11/2026, sem o selo e já abaixo do
         // cartão do perfil (que, na demonstração, diz "Demonstração: acesso simulado e dados fictícios..."): a legenda do site diz o mesmo.
         preparar: async (c) => {
           await c.tocar(c.botao('Conta: perfil, assinatura, privacidade e segurança'), { antes: 0 });
@@ -772,12 +774,15 @@ const ROTEIROS = {
           await c.pausa(400);
         },
         roteiro: async (c) => {
-          const { p, botao, radio, pausa, rolarAte, tocar } = c;
+          const { botao, linha, radio, pausa, rolarAte, tocar } = c;
           await pausa(300);
           await c.capa(); // Conta, no tema escuro
           await pausa(1000);
-          await rolarAte(p.getByRole('heading', { name: 'Tema', exact: true }).filter({ visible: true }).first(), 1300, 170);
-          await pausa(1100); // o card Tema: "Igual ao aparelho", "Claro" e "Escuro"
+          await rolarAte(linha('Tema'), 1300, 170);
+          await pausa(700);
+          await tocar(linha('Tema'), { antes: 300 }); // a linha abre ali mesmo
+          await radio('Claro').waitFor({ timeout: 8000 });
+          await pausa(1100); // as escolhas do Tema: "Igual ao aparelho", "Claro" e "Escuro"
           await tocar(radio('Claro'), { antes: 300 });
           await botao('Aplicar agora').waitFor({ timeout: 8000 });
           await pausa(1300);
@@ -794,7 +799,9 @@ const ROTEIROS = {
           await c.tocar(c.botao('Conta: perfil, assinatura, privacidade e segurança'), { antes: 0 });
           await c.esperar('Privacidade neste aparelho');
           await c.pausa(400);
-          await c.rolarAte(c.p.getByRole('heading', { name: 'Tema', exact: true }).filter({ visible: true }).first(), 0, 170);
+          await c.linha('Tema').click(); // a linha começa fechada a cada visita a Conta (D-141)
+          await c.radio('Claro').waitFor({ timeout: 8000 });
+          await c.rolarAte(c.linha('Tema'), 0, 170);
           await c.pausa(500);
         },
         roteiro: async (c) => {
@@ -1050,8 +1057,8 @@ const CAPTURAS = [
     // O painel abre pela Conta, que só existe no layout de celular: a captura começa em 390 pontos e alarga para 960 com o painel aberto.
     nome: 'empresa-painel', tela: PAINEL_CAPTURA, telaInicial: { largura: 390, altura: 844 }, avisoDaEmpresa: true, exigir: ['Empresa Exemplo (demonstração)'],
     ir: async (c) => {
-      await c.botao('Conta: perfil, assinatura, privacidade e segurança').click(); await c.esperar('Abrir painel da empresa');
-      await c.botao('Abrir painel da empresa').click(); await c.esperar('Empresa Exemplo (demonstração)');
+      await c.botao('Conta: perfil, assinatura, privacidade e segurança').click(); await c.linha('Painel da empresa').waitFor({ timeout: 15000 });
+      await c.linha('Painel da empresa').click(); await c.esperar('Empresa Exemplo (demonstração)');
     },
   },
 ];

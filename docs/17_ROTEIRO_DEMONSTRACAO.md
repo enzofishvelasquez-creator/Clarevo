@@ -12,7 +12,7 @@ A versão gravada, de cerca de 2 min 55 s (175 s, 13,9 MB, 12 passos), para envi
 |---|---|---|
 | Demonstração | https://demo.clarevo.app.br (ou https://clarevo-demo.pages.dev) | Dados fictícios e identificados ("Demonstração · Pessoal" no alto de cada tela). É a única que se usa na apresentação. |
 | Cenário da Evolução | https://demo.clarevo.app.br/?cenario=evolucao | Pago de janeiro a junho de 2026, com o "Reparo do carro" de R$ 4.400,00 em abril. Serve só para a tela Evolução: nele o Resumo de outubro fica zerado. |
-| Painel da empresa | sem endereço próprio | Resumo › avatar "MA" (canto superior direito) › Conta › "Abrir painel da empresa". Só existe na web, e a demonstração mostra a "Empresa Exemplo (demonstração)". |
+| Painel da empresa | sem endereço próprio | Resumo › avatar "MA" (canto superior direito) › Conta › linha "Painel da empresa". Só existe na web, e a demonstração mostra a "Empresa Exemplo (demonstração)". |
 
 Não use `app.clarevo.app.br` (nem `clarevo.pages.dev`) na apresentação: é a versão com login real (`docs/07_PUBLICACAO_WEB.md`).
 
@@ -102,7 +102,7 @@ Não use `app.clarevo.app.br` (nem `clarevo.pages.dev`) na apresentação: é a 
 - Diga: "Educação financeira na hora certa: temas de época, com exemplo calculado e fonte pública datada. Não recomenda produto nem oferece crédito, e o app não registra o que a pessoa lê nem o que busca." (D-032 e D-053)
 
 **9. Painel da empresa (0:55).**
-- Resumo › avatar "MA" › Conta › "Abrir painel da empresa". Mostre o "Contrato" e role até "Uso do app".
+- Resumo › avatar "MA" › Conta › linha "Painel da empresa". Mostre o "Contrato" e role até "Uso do app".
 - Diga: "A empresa paga o benefício e administra vagas e licenças. Vê os e-mails que ela mesma convidou e a situação de cada licença. Não vê quem usa o app, nem quando, e nenhum valor, categoria, meta, conta ou cartão, nem somado." (D-056)
 - Role até "Relatório de adesão" e toque em "Baixar relatório em planilha (CSV)": o app responde "Relatório baixado. Confira a pasta de downloads." A caixa "Incluir a lista de licenças" começa desmarcada, e sem ela o arquivo tem só o contrato e as quatro contagens, sem e-mail. Não toque em "Baixar relatório em PDF" ao vivo: ele abre a página de impressão em outra janela, e o navegador pode pedir para permitir janelas.
 - Diga: "Para a reunião com o RH, o relatório leva o contrato e as contagens de licenças, o mesmo que o painel mostra. O arquivo é montado neste navegador, e a Clarevo não guarda cópia. O rodapé repete que a empresa não vê dados financeiros de ninguém, nem somados." (D-062)

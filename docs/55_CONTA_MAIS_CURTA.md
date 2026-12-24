@@ -1,4 +1,6 @@
-# Conta mais curta (proposta para o Enzo, 15/12/2026)
+# Conta mais curta (proposta de 15/12/2026, aprovada e feita em 24/12/2026, D-141)
+
+> **Situação em 24/12/2026: aprovada pelo Enzo ("aprovo as linhas da conta, pode fazer") e feita (D-141, `docs/00`).** O texto abaixo é a proposta, mantida como registro; onde ele diz "hoje", leia "até 24/12/2026". O que ficou diferente da proposta está em "Como ficou", no fim.
 
 Pedido do Enzo (15/12/2026): "Na aba conta, ela está muito longa, como podemos condensar isso?". Esta é a proposta; nada foi mudado no app. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
 
@@ -111,3 +113,23 @@ No fim, a versão do app, como hoje.
 
 1. Aprovar as linhas, com os assuntos pequenos abrindo ali mesmo.
 2. "Sugestão ou problema" no alto enquanto houver teste com pessoas, ou já dentro de "Ajuda e contato".
+
+## Como ficou (24/12/2026, D-141)
+
+O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar para dentro de "Ajuda e contato" continua sendo uma escolha dele.
+
+**Medido na demonstração, na tela de 390 px:** a tela fechada rola 1.580 px (antes, 4.291 px), com 15 linhas e só os 4 títulos de seção.
+
+**Diferenças em relação à proposta:**
+- **Nível da conta:** à direita aparece "Ouro · 13 de 18", mais curto que "Nível Ouro · 13 de 18 marcos", para caber na linha; o leitor de tela diz "Nível da conta, Nível Ouro, 13 de 18 marcos". O aviso de queda (D-111) fica à vista logo abaixo da linha, com "Agora não". O que falta para o próximo nível e a frase do degrau abaixo ficam na tela do nível.
+- **Sugestão ou problema:** abre ali mesmo, com a frase "sem nenhum dado da sua conta" e o botão "Enviar sugestão ou problema", para a frase que protege continuar antes do toque que abre o e-mail.
+- **Excluir minha conta:** a linha tem uma legenda curta, "A próxima tela mostra o que é apagado e o que continua.", como a de "Sair da conta".
+- **Negócios que você acompanha:** à direita, só o número; o leitor de tela diz "1 negócio" ou "2 negócios".
+- **Benefício pela empresa:** à direita, "Ativo" ou "Encerrado"; sem benefício, nada.
+- **Tela estreita (320 px):** quando o nome e a situação não cabem lado a lado, a situação desce para a linha de baixo.
+- **Linha aberta por um atalho:** `?secao=contas` abre "Bancos e carteira" e rola até ela; `?secao=lembretes` abre "Lembretes" só no app de celular. Depois de cadastrar ou editar um banco, a volta para Conta mantém a linha aberta.
+
+**O que saiu de Conta e onde está:**
+- As frases dos cards de Assinatura, Espaço Negócio, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.
+- Na versão web, a frase "Na versão web, não há lembretes." com o caminho de "Adicionar ao calendário": o caminho continua em Contas a pagar e no guia ("Lembretes de vencimento").
+- A resposta do Telegram e do WhatsApp a quem escreve "negócio" sem ter negócio continua dizendo "abra Conta e toque em Criar o espaço Negócio". A frase não foi mudada de propósito: ela ainda leva ao lugar certo (a linha "Espaço Negócio" mostra "Criar" e abre o formulário com o botão "Criar o espaço Negócio"), e mudá-la exigiria publicar a função do Telegram de novo. Fica para a próxima vez que a função for publicada por outro motivo.

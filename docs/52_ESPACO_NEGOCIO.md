@@ -28,10 +28,11 @@ Migração: `supabase/migrations/20261117000004_espaco_negocio.sql` (0042). Núc
 
 - **Criar.** Três caminhos (D-113b, 18/11/2026): o "+" do seletor de espaço, no topo de Resumo, Movimentos e Metas, abre a folha "Criar
   um espaço" com "Espaço Negócio" ("Para quem tem CNPJ ou trabalha por conta.") e "Família"; a linha "Tem um negócio? Crie o espaço
-  Negócio" no fim de "Primeiros passos" (conta nova, só para quem ainda não tem negócio, sem contar como passo); e, em Conta, o card
-  "Espaço Negócio", logo depois da assinatura e ao lado do card da Família, que explica para quem é ("Para quem tem CNPJ ou trabalha por
-  conta: anote o que entra e o que sai do negócio num espaço separado do Pessoal e veja quanto sobrou no mês. Incluído no plano, um
-  negócio por pessoa."). Todos levam a "Criar o espaço Negócio": só o nome (1 a 60 caracteres, por exemplo "Sacolé da Mãe"). O negócio
+  Negócio" no fim de "Primeiros passos" (conta nova, só para quem ainda não tem negócio, sem contar como passo); e, em Conta, a linha
+  "Espaço Negócio", logo depois da assinatura e antes da Família, com "Criar" à direita (D-141, 24/12/2026; até então, um card com a
+  frase "Para quem tem CNPJ ou trabalha por conta: anote o que entra e o que sai do negócio num espaço separado do Pessoal e veja
+  quanto sobrou no mês. Incluído no plano, um negócio por pessoa.", que continua na tela de convite do negócio). Todos levam a "Criar
+  o espaço Negócio": só o nome (1 a 60 caracteres, por exemplo "Sacolé da Mãe"). O negócio
   nasce com a "Conta do negócio" (bancos e carteira, D-043).
 - **Seletor de espaço.** Sempre à vista nas abas que dependem do espaço (Resumo, Movimentos e Metas), mesmo só com o Pessoal (D-113b:
   numa conta só com o Pessoal, ele mostra "Pessoal" escolhido e o "+", enquanto houver um espaço para criar). De 25/11 a 30/11/2026 (D-125,

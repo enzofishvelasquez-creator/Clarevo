@@ -5,6 +5,10 @@ widget, arquivos, letra grande e leitor de tela. Esses itens estavam espalhados 
 `docs/37` (seção 6), `docs/40` (seção 4), `docs/21` (seção 6) e `docs/46` (seção 2). Este roteiro junta tudo numa ordem só, para fazer de
 uma vez quando o build de teste sair. Cada item tem um número: basta responder "ok" ou "falhou" com o número e, se falhou, um print.
 
+**Conta em linhas (D-141, 24/12/2026):** em Conta, cada assunto é uma linha. Onde um item deste roteiro diz "card", leia "linha"; os
+interruptores e os botões dos assuntos pequenos ficam dentro da linha aberta com um toque (por exemplo, Conta > "Privacidade neste
+aparelho" > "Ocultar valores ao abrir" e "Pedir biometria ao abrir"; Conta > Lembretes; Conta > Tema; Conta > "Widget na tela inicial").
+
 **Regras de sempre:** use uma conta de teste (não a demonstração, que não grava nada) ou a sua, com dados seus. Print sem senha, sem
 código e sem dado de outra pessoa; se aparecer valor seu, pode cobrir. Nada de chave ou segredo no chat.
 
@@ -138,7 +142,7 @@ lançamentos, as contas, os investimentos e as metas de teste no fim e voltar o 
 
 | # | O que fazer | O esperado |
 | --- | --- | --- |
-| 59 | Conta > Tema > "Escuro" | O card diz que o tema escolhido vale na próxima abertura e mostra "Aplicar agora"; nada muda nem recarrega sozinho |
+| 59 | Conta > Tema > "Escuro" | A linha aberta diz que o tema escolhido vale na próxima abertura e mostra "Aplicar agora"; nada muda nem recarrega sozinho |
 | 60 | Tocar em "Aplicar agora"; depois abrir Anotar gasto, o seletor de data e um alerta de confirmação | O app reabre no tema escuro; o teclado, o seletor de data e os alertas também ficam no escuro |
 | 61 | Fechar o app de vez e abrir de novo | Continua no escuro desde a abertura |
 | 62 | Conta > Tema > "Igual ao aparelho" > "Aplicar agora"; depois trocar o tema do celular, fechar o app de vez e abrir | O app volta a seguir o tema do aparelho |
@@ -154,7 +158,7 @@ lançamentos, as contas, os investimentos e as metas de teste no fim e voltar o 
 | 72 | Investir > um investimento de teste que vence daqui a 7 dias, com "Vencimentos dos investimentos" ligado em Conta > Lembretes; quando o aviso chegar, tocar nele | O aviso não mostra valor nem nome na tela bloqueada; o toque abre a tela do lembrete, com o fato e os atalhos |
 | 73 | Na tela do lembrete, "Lembrar de novo em 3 dias"; depois "Retomar este lembrete"; depois "Pausar este lembrete por 30 dias"; depois "Retomar este lembrete" | Cada escolha mostra até quando vale e troca o botão por "Retomar este lembrete"; pausado, o cartão do lembrete some do detalhe do investimento; retomar devolve tudo como antes |
 | 74 | Investir > o investimento de teste > "Registrar rendimento recebido" > "Somar a uma meta?" > uma meta | Nada vem marcado; com a meta escolhida, a meta ganha um aporte com o mesmo valor e a mesma data |
-| 75 | Conta > card do nível > "Ver meu nível" | O texto diz que o nível desce um degrau depois de 60 dias sem anotar nada e volta ao anotar de novo, e a escada mostra a Esmeralda acima do Diamante; nenhum texto diz que o nível nunca desce. O aviso de queda só aparece com o cenário da demonstração na web (`?cenario=nivel`, `docs/48_NIVEIS.md`): no aparelho, conferir só o texto |
+| 75 | Conta > linha "Nível da conta" | O texto diz que o nível desce um degrau depois de 60 dias sem anotar nada e volta ao anotar de novo, e a escada mostra a Esmeralda acima do Diamante; nenhum texto diz que o nível nunca desce. O aviso de queda só aparece com o cenário da demonstração na web (`?cenario=nivel`, `docs/48_NIVEIS.md`): no aparelho, conferir só o texto |
 
 ### L. Espaço Negócio (D-113, 17/11/2026)
 
@@ -163,7 +167,7 @@ Os números seguem depois dos da seção K. Precisa da migração 0042 aplicada 
 
 | # | O que fazer | O esperado |
 | --- | --- | --- |
-| 76 | Conta > card "Espaço Negócio" > "Criar o espaço Negócio" > nome "Negócio de teste" > "Criar o espaço Negócio" | O card explica para quem é (CNPJ ou trabalho por conta) e que o plano inclui um negócio por pessoa; depois de criar, o nome aparece no seletor do topo do Resumo, de Movimentos e de Metas, ao lado de "Pessoal" |
+| 76 | Conta > linha "Espaço Negócio" (com "Criar" à direita) > nome "Negócio de teste" > "Criar o espaço Negócio" | O formulário explica para quem é (CNPJ ou trabalho por conta); depois de criar, o nome aparece no seletor do topo do Resumo, de Movimentos e de Metas, ao lado de "Pessoal" |
 | 77 | Escolher o negócio no seletor > Movimentos > "Anotar entrada" de R$ 200,00 em "Vendas"; depois "Anotar saída" de R$ 50,00 em "Material e mercadoria" | A pílula diz "Salvando em Negócio de teste"; as categorias são as do negócio (sem subcategoria); no negócio, o vocabulário é de entradas e saídas (Entrou, Saiu, Sobrou, sem Recebido, Pago nem a renda comprometida); o Resumo do negócio mostra os dois lançamentos, e o Resumo do Pessoal não muda |
 | 78 | No negócio, Resumo > card "Seu negócio" > "Ver seu negócio" | Entrou R$ 200,00, Saiu R$ 50,00 e Sobrou R$ 150,00, numa cor só, com a frase de fato ("Neste mês, entrou R$ 150,00 a mais do que saiu."), os últimos meses, as maiores saídas e o lembrete de que a Clarevo não faz contabilidade nem cálculo de impostos; com "Ocultar valores", tudo vira R$ •••• |
 | 79 | Em "Seu negócio" > "Retirada para o Pessoal" > R$ 100,00 > "Salvar retirada"; depois, no Pessoal, abrir o recebimento "Retirada de Negócio de teste" e excluir a retirada | O negócio mostra a retirada à parte ("Não entram em Saiu") e Saiu continua R$ 50,00; o Pessoal ganha um recebimento de R$ 100,00 que não se edita; excluir pede confirmação e tira os dois lados juntos |
@@ -201,13 +205,13 @@ No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.ap
 
 | # | O que fazer | O esperado |
 | --- | --- | --- |
-| 98 | Conta > "Pôr o Clarevo na tela inicial" > "Ver como fazer"; no iPhone, seguir os passos; no Android, "Instalar o Clarevo" (ou os passos) | O ícone do Clarevo aparece na tela inicial; aberto por ele, o Clarevo abre numa janela própria e o card some de Conta. Os nomes dos menus batem com os do aparelho (se não baterem, mandar print) |
+| 98 | Conta > linha "Pôr o Clarevo na tela inicial"; no iPhone, seguir os passos; no Android, "Instalar o Clarevo" (ou os passos) | O ícone do Clarevo aparece na tela inicial; aberto por ele, o Clarevo abre numa janela própria e a linha some de Conta. Os nomes dos menus batem com os do aparelho (se não baterem, mandar print) |
 | 99 | Aberto pelo ícone: Conta > "Pedir biometria ao abrir" > ligar | O aparelho pede a digital, o rosto ou o bloqueio de tela e pode oferecer salvar uma chave de acesso (no iPhone, chave-senha); o interruptor fica ligado |
 | 100 | Sair do Clarevo por mais de 1 minuto e voltar; depois, por menos de 1 minuto | Mais de 1 minuto: a tela de trava, sem valores à vista; "Desbloquear" pede a confirmação e mostra os dados. Menos de 1 minuto: não trava |
 | 101 | Na trava, "Desbloquear" e cancelar a confirmação | Continua travado, com "Tente de novo" e "A chave de acesso foi apagada?"; "Sair da conta" funciona |
 | 102 | Conta > desligar "Pedir biometria ao abrir" | Desliga sem pedir a confirmação; ao voltar, não trava |
 | 103 | Conta > Assinatura | "A assinatura é feita na versão web do Clarevo, por cartão ou Pix, no computador ou no celular.", sem App Store nem Google Play |
-| 104 | Conta > Lembretes | "Na versão web, não há lembretes..." e o caminho de "Adicionar ao calendário", em Contas a pagar |
+| 104 | Conta, "Este aparelho"; depois, Contas a pagar | Na versão web, Conta não tem a linha "Lembretes" (D-141); o caminho para o calendário é "Adicionar ao calendário", em Contas a pagar |
 | 105 | No iPhone: Anotar gasto > "Escanear nota fiscal" > usar a câmera com o QR de um cupom | A câmera abre e lê o QR (o leitor vem do próprio endereço do Clarevo) |
 | 106 | No site, clarevo.com.br > "O app" | O cartão "No celular" fala da versão web na tela inicial, sem "em breve" nas lojas |
 | 107 | No computador, Conta | O card "Pôr o Clarevo na tela inicial" não aparece; "Instalar no computador" continua; "Pedir biometria ao abrir" aparece se o computador tiver digital, rosto ou bloqueio de tela |

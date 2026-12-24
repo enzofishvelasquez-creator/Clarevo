@@ -74,7 +74,7 @@ Além dos 17 itens de `docs/37`, seção 6 (tudo junto, numa ordem só, em `docs
 - **Leitura de texto no Android**: ler um print logo depois de instalar. O modelo do Google é baixado na instalação; se a primeira leitura falhar, tentar de novo com internet e anotar o que apareceu.
 - **Aviso dos termos**: em conta antiga, aparece uma vez, depois do desbloqueio por biometria (se ligado), e some ao tocar em "Concordo e continuar".
 - **Assinatura**: Conta, Assinatura mostra "Acesso completo", os planos e "No celular, a assinatura é feita pela loja de aplicativos do aparelho", sem botão de assinar.
-- **Telegram**: Conta, "Anotar pelo Telegram", gerar o código e "Abrir o Telegram" abre o @ClarevoBot.
+- **Telegram**: Conta, linha "Telegram", gerar o código e "Abrir o Telegram" abre o @ClarevoBot.
 - Os itens de `docs/16`, seção 10: permissões do Android, manifesto de privacidade e notificação remota no iPhone, ícone adaptativo, abertura azul.
 
 ## 5. Antes de enviar para a revisão das lojas (não trava o primeiro build)

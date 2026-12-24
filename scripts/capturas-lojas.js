@@ -187,6 +187,8 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       fora,
       erros,
       botao: (name, exact = true) => p.getByRole('button', { name, exact }).filter({ visible: true }).first(),
+      // Uma linha de Conta (D-141): o nome lido é o nome e, depois de uma vírgula, a situação ou a legenda ("Família, Criar").
+      linha: (nome) => p.getByRole('button', { name: new RegExp(`^${nome}(, |$)`) }).filter({ visible: true }).first(),
       aba: (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first(),
       campo: (name) => p.getByLabel(name, { exact: true }).filter({ visible: true }).first(),
       esperar: (texto, timeout = 12000) => p.getByText(texto, { exact: false }).filter({ visible: true }).first().waitFor({ timeout }),
@@ -235,7 +237,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       await avatar.first().click();
       await f.esperar('Privacidade neste aparelho');
     };
-    f.sair = async () => { await f.conta(); await f.botao('Sair da conta').click(); await f.esperar('Cuidar da vida financeira'); };
+    f.sair = async () => { await f.conta(); await f.linha('Sair da conta').click(); await f.esperar('Cuidar da vida financeira'); };
     /**
      * A Família (D-055) na memória da página, como quem usa: Maria cria "Casa Alves" e gera o convite (Anota e vê), sai, e Davi cria a conta
      * e abre o link (nomes fictícios). Para na tela do convite, antes de aceitar, com Davi na conta.
@@ -244,7 +246,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       await p.goto(base + '/'); await f.esperar('Cuidar da vida financeira');
       await f.criarConta('Maria Alves', 'maria.alves@exemplo.com');
       await f.conta();
-      await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await f.esperar('Anotar a casa em conjunto');
+      await f.linha('Família').click(); await f.esperar('Anotar a casa em conjunto');
       await f.botao('Criar Família').click(); await f.esperar('Nome da Família');
       await f.campo('Nome da Família').fill('Casa Alves');
       await f.botao('Criar Família').click(); await f.esperar('Seu papel: Titular');
@@ -257,7 +259,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       await f.sair();
       await f.criarConta('Davi Alves', 'davi.alves@exemplo.com');
       await f.conta();
-      await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(500);
+      await f.linha('Família').click(); await p.waitForTimeout(500);
       await f.campo('Link do convite').fill(link); await f.botao('Ver convite').click(); await f.esperar('Aceitar convite');
     };
     return { ctx, f };
@@ -329,7 +331,7 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
         await f.campo('E-mail').fill('maria.alves@exemplo.com'); await f.campo('Senha').fill('senha1234');
         await f.botao('Entrar').click(); await f.esperar('Diferença do mês'); await p.waitForTimeout(500);
         await f.conta();
-        await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await f.esperar('Seu papel: Titular');
+        await f.linha('Família').click(); await f.esperar('Seu papel: Titular');
         await p.waitForTimeout(600);
       },
       confere: ['Casa Alves', 'Seu papel: Titular', 'Davi', 'Anota e vê'],
