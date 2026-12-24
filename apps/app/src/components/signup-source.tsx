@@ -188,6 +188,11 @@ export function SignupSourceAccountLine({ open, onToggle, anchorRef }: { open: b
   const writer = useSignupSourceWriter(source.data ?? null);
   const [saved, setSaved] = useState(false);
   useLineClosed(open, () => setSaved(false));
+  // Se a linha fechar enquanto a resposta é gravada, "Resposta guardada." não fica esperando a próxima vez que ela abrir.
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
   if (!real || !source.isSuccess) return null;
   const current = source.data;
 
@@ -195,7 +200,7 @@ export function SignupSourceAccountLine({ open, onToggle, anchorRef }: { open: b
     if (current?.source === s) return;
     setSaved(false);
     if (await writer.choose(s)) {
-      setSaved(true);
+      if (openNow.current) setSaved(true);
       announceOnIOS(SIGNUP_SOURCE_TEXT.accountSaved, { queue: true });
     }
   };

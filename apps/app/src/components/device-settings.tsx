@@ -231,9 +231,10 @@ export function RemindersLine({ open, onToggle, anchorRef }: LineProps) {
     </>
   );
 
-  // A situação só com as preferências lidas, fora da demonstração (lá nenhum aviso é agendado). Com um lembrete ligado e os avisos
-  // desativados nas configurações do aparelho, a linha fechada diz isso em vez de "Ligados": o aviso e "Abrir configurações" ficam dentro.
-  const status = !demo && prefs ? remindersLineStatus({ bills: prefs.reminders, routine: routineOn, blocked: permission ? !permission.granted : false }) : null;
+  // A situação só com as preferências e a permissão lidas, fora da demonstração (lá nenhum aviso é agendado): antes disso a linha não
+  // diz nada, para não dizer "Ligados" e trocar em seguida. Com um lembrete ligado e os avisos desativados nas configurações do aparelho,
+  // a linha fechada diz isso em vez de "Ligados": o aviso e "Abrir configurações" ficam dentro.
+  const status = !demo && prefs && permission ? remindersLineStatus({ bills: prefs.reminders, routine: routineOn, blocked: !permission.granted }) : null;
   useLineClosed(open, () => setOffsetNote(false));
   return (
     <AccountLine icon={Bell} label={REMINDER_TEXT.section} status={status} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>

@@ -126,12 +126,6 @@ function pageBox(ref: RefObject<View | null>): Promise<{ y: number; height: numb
   });
 }
 
-/** Dois quadros de espera: o tempo de a rolagem pedida valer antes de a tela ser medida de novo. */
-const settled = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-
-/** A linha que um atalho abriu, onde ela estava no conteúdo e quanto a tela tinha rolado, na última vez que a tela a levou para o alto. */
-type Follow = { line: AccountInlineLine; y: number | null; scrolled: number | null };
-
 /** Uma âncora por linha que abre ali mesmo: a tela mede onde a linha está para rolar até ela. */
 function makeAnchors(): Record<AccountInlineLine, RefObject<View | null>> {
   return Object.fromEntries(ACCOUNT_INLINE_LINES.map((line) => [line, createRef<View>()])) as Record<AccountInlineLine, RefObject<View | null>>;
@@ -174,7 +168,7 @@ export default function ContaScreen() {
   const telegramLinked = useChannelLinked('telegram', telegramShown);
   const whatsappLinked = useChannelLinked('whatsapp', whatsappShown);
   // Avisos das telas de contas ("Conta adicionada.", "Conta salva."): lidos quando esta tela recebe o foco.
-  const [notice] = useFlash();
+  const [notice, setNotice] = useFlash();
   const [securityMsg, setSecurityMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState<'senha' | 'sessoes' | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -197,103 +191,85 @@ export default function ContaScreen() {
   const viewport = useRef<View>(null);
   const content = useRef<View>(null);
   const [anchors] = useState(makeAnchors);
-  // A barra flutuante de baixo cobre o fim da tela: o que abre precisa ficar acima dela.
+  // A barra flutuante de baixo cobre o fim da tela: o que abre precisa ficar acima dela. Numa referência, para a tela não rolar sozinha
+  // quando a barra some ou volta (um formulário aberto por cima, o teclado).
   const barInset = useBarInset();
+  const barInsetNow = useRef(barInset);
+  useEffect(() => {
+    barInsetNow.current = barInset;
+  }, [barInset]);
   /** Onde a linha está no conteúdo que rola, a altura dela (com o que abriu), quanto a tela já rolou e a altura do que está à vista. */
   const measureLine = useCallback(
     async (line: AccountInlineLine) => {
       const [top, first, at] = await Promise.all([pageBox(viewport), pageBox(content), pageBox(anchors[line])]);
-      if (!top || !first || !at) return null;
+      // Sem altura à vista (a tela está escondida atrás de outra), não há o que medir.
+      if (!top || !first || !at || top.height <= 0) return null;
       // `first` é o começo do conteúdo que rola: a distância até ele diz onde a linha está no conteúdo e quanto a tela já rolou.
       return { y: at.y - first.y + space[5], height: at.height, scrolled: top.y - first.y + space[5], viewport: top.height };
     },
     [anchors],
   );
+  // A linha que um atalho abriu: a tela a leva para o alto e a mantém lá enquanto as linhas de cima chegam (o nível, o benefício, que
+  // dependem de leituras), só até o primeiro gesto da pessoa (um toque, a roda do mouse, uma tecla). Daí em diante, nada rola sozinho.
+  const follow = useRef<AccountInlineLine | null>(fromLink);
   /**
-   * Depois de um toque numa linha: se ela ficou acima do que está à vista (a linha de cima fechou e a tocada subiu para fora da tela),
-   * volta para o alto; se o que abriu passou do fim da tela (uma linha tocada perto da borda de baixo), a tela sobe só o que falta para
-   * ele aparecer, sem esconder a linha. Com tudo à vista, nada rola.
+   * Leva a linha até onde a pessoa a vê.
+   * - `atalho`: para o alto da tela, enquanto a linha ainda é acompanhada (se a pessoa já tocou na tela, nada acontece).
+   * - `toque`: depois de um toque. Se a linha ficou acima do que está à vista (a linha de cima fechou e a tocada subiu para fora da
+   *   tela), volta para o alto; se o que abriu passou do fim da tela (uma linha tocada perto da borda de baixo), a tela sobe só o que
+   *   falta para ele aparecer, sem esconder a linha. Com tudo à vista, nada rola.
    */
   const reveal = useCallback(
-    async (line: AccountInlineLine) => {
+    async (line: AccountInlineLine, how: 'atalho' | 'toque') => {
       const m = await measureLine(line);
       if (!m) return;
       const lineTop = Math.max(0, m.y - space[4]);
-      const overflow = m.y + m.height + space[4] - (m.scrolled + m.viewport - barInset);
+      if (how === 'atalho') {
+        if (follow.current === line) scroll.current?.scrollTo({ y: lineTop, animated: false });
+        return;
+      }
+      const overflow = m.y + m.height + space[4] - (m.scrolled + m.viewport - barInsetNow.current);
       if (m.y < m.scrolled) scroll.current?.scrollTo({ y: lineTop, animated: false });
       else if (overflow > 0) scroll.current?.scrollTo({ y: Math.min(lineTop, m.scrolled + overflow), animated: false });
     },
-    [measureLine, barInset],
+    [measureLine],
   );
-  // A linha que um atalho abriu: a tela a leva para o alto e a acompanha enquanto as linhas de cima chegam (o nível, o benefício).
-  // Deixa de acompanhar no primeiro toque numa linha e quando a pessoa rola a tela; e só rola de novo se a linha saiu do lugar (algo
-  // chegou acima dela), nunca porque o que está dentro ou abaixo dela mudou de altura (um interruptor, uma explicação que abriu).
-  const follow = useRef<Follow | null>(fromLink ? { line: fromLink, y: null, scrolled: null } : null);
-  const following = useRef(false);
-  const followAgain = useRef(false);
-  const followLine = useCallback(async () => {
-    if (following.current) {
-      followAgain.current = true;
-      return;
-    }
-    following.current = true;
-    try {
-      do {
-        followAgain.current = false;
-        const f = follow.current;
-        if (!f) return;
-        const m = await measureLine(f.line);
-        if (!m || follow.current !== f) continue;
-        if (f.y !== null && f.scrolled !== null) {
-          const moved = m.y - f.y;
-          const rolled = m.scrolled - f.scrolled;
-          if (Math.abs(moved) <= 1) {
-            // A linha está onde estava no conteúdo (nada chegou acima dela). Se a tela não está mais onde foi deixada, a pessoa rolou,
-            // e a linha deixa de ser acompanhada; senão, nada a fazer.
-            if (Math.abs(rolled) > 2) follow.current = null;
-            continue;
-          }
-          if (Math.abs(rolled - moved) <= 2) {
-            // Algo chegou acima e o próprio navegador já rolou a mesma distância: a linha continua no mesmo lugar da tela.
-            f.y = m.y;
-            f.scrolled = m.scrolled;
-            continue;
-          }
-          if (Math.abs(rolled) > 2) {
-            follow.current = null;
-            continue;
-          }
-        }
-        // A primeira vez, ou algo chegou acima da linha sem a pessoa ter rolado: a linha vai para o alto.
-        scroll.current?.scrollTo({ y: Math.max(0, m.y - space[4]), animated: false });
-        await settled();
-        const after = await measureLine(f.line);
-        if (after && follow.current === f) {
-          f.y = after.y;
-          f.scrolled = after.scrolled;
-        }
-      } while (followAgain.current);
-    } finally {
-      following.current = false;
-    }
-  }, [measureLine]);
   useEffect(() => {
     if (!open) return;
-    const linked = follow.current?.line === open;
-    const frame = requestAnimationFrame(() => void (linked ? followLine() : reveal(open)));
+    const how = follow.current === open ? 'atalho' : 'toque';
+    const frame = requestAnimationFrame(() => void reveal(open, how));
     return () => cancelAnimationFrame(frame);
-  }, [open, reveal, followLine]);
+  }, [open, reveal]);
   const toggle = (line: AccountInlineLine) => {
     follow.current = null;
     setOpen((o) => toggleAccountLine(o, line));
   };
+  // O primeiro gesto na tela solta a linha que o atalho abriu. Na web, o toque, o clique, a roda do mouse e o teclado; no celular, o toque.
+  const [releaseOnGesture] = useState(() => {
+    const release = () => {
+      follow.current = null;
+    };
+    return (Platform.OS === 'web' ? { onPointerDown: release, onWheel: release, onKeyDown: release } : { onTouchStart: release }) as object;
+  });
+  // A linha aberta agora, para o que responde depois (um envio que demora) saber se ela ainda está aberta.
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
   // Os avisos de dentro de uma linha ("O Clarevo enviou um link...", "Não foi possível...") saem quando ela fecha.
   useLineClosed(open === 'seguranca', () => setSecurityMsg(null));
   useLineClosed(open === 'ajuda', () => setSupportFailed(false));
   useLineClosed(open === 'termos', () => setSiteFailed(false));
-  // "Conta adicionada." e "Conta salva.": com "Bancos e carteira" aberta (é assim que a pessoa volta do formulário), o aviso fica dentro
-  // da linha, à vista; no alto da tela ele ficaria acima do que a pessoa está vendo.
+  // "Adicionado em Bancos e carteira." e "Alterações salvas.": com "Bancos e carteira" aberta (é assim que a pessoa volta do formulário), o
+  // aviso fica dentro da linha; no alto da tela ele ficaria acima do que a pessoa está vendo. Quando ele chega, a linha volta para a
+  // vista se tinha saído por cima (a pessoa rolou a lista antes de abrir o formulário); quando a linha fecha, o aviso sai com ela.
   const noticeInLine = open === 'bancos';
+  useLineClosed(noticeInLine, () => setNotice(null));
+  useEffect(() => {
+    if (!notice || openNow.current !== 'bancos') return;
+    const frame = requestAnimationFrame(() => void reveal('bancos', 'toque'));
+    return () => cancelAnimationFrame(frame);
+  }, [notice, reveal]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -308,13 +284,15 @@ export default function ContaScreen() {
     try {
       await auth.requestPasswordReset(user.email);
       setCooldown(RESEND_INTERVAL_SECONDS);
+      // A linha fechou enquanto o envio acontecia: o aviso não fica guardado para a próxima vez que ela abrir.
+      if (openNow.current !== 'seguranca') return;
       setSecurityMsg({
         tone: 'info',
         text: auth.mode === 'demo' ? 'Demonstração: nenhum e-mail é enviado.' : `O Clarevo enviou um link para ${user.email}. Abra o link para definir a nova senha.`,
       });
     } catch (e) {
       if (e instanceof AuthError && e.code === 'aguarde' && e.retryAfterSeconds) setCooldown(e.retryAfterSeconds);
-      else setSecurityMsg({ tone: 'erro', text: 'Não foi possível enviar agora. Tente de novo em instantes.' });
+      else if (openNow.current === 'seguranca') setSecurityMsg({ tone: 'erro', text: 'Não foi possível enviar agora. Tente de novo em instantes.' });
     } finally {
       setBusy(null);
     }
@@ -349,16 +327,16 @@ export default function ContaScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SubHeader title="Conta" />
-      <View ref={viewport} collapsable={false} style={{ flex: 1 }}>
+      <View ref={viewport} collapsable={false} style={{ flex: 1 }} {...releaseOnGesture}>
         <Screen scrollRef={scroll} contentStyle={{ padding: space[5] }}>
-          {/* O conteúdo num bloco só, para a tela medir onde cada linha está. Quando ele muda de altura, a tela confere se a linha que
-              um atalho abriu saiu do lugar (uma linha de cima chegou) e, só nesse caso, a leva de volta para o alto. */}
+          {/* O conteúdo num bloco só, para a tela medir onde cada linha está. Quando ele muda de altura (uma linha de cima chegou), a
+              linha que um atalho abriu volta para o alto, enquanto a pessoa ainda não tocou na tela. */}
           <View
             ref={content}
             collapsable={false}
             style={{ gap: space[4] }}
             onLayout={() => {
-              if (follow.current) void followLine();
+              if (follow.current) void reveal(follow.current, 'atalho');
             }}>
             <FlashBanner message={noticeInLine ? null : notice} />
             {/* O perfil, com as iniciais no círculo e, no canto, o selo pequeno do nível da conta (D-095), como no gov.br. */}
