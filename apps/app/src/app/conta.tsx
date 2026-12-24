@@ -328,7 +328,8 @@ export default function ContaScreen() {
       if (e instanceof AuthError && e.code === 'aguarde' && e.retryAfterSeconds) setCooldown(e.retryAfterSeconds);
       else if (openNow.current === 'seguranca') setSecurityMsg({ tone: 'erro', text: 'Não foi possível enviar agora. Tente de novo em instantes.' });
     } finally {
-      setBusy(null);
+      // Só o envio do link solta o que ele mesmo prendeu: uma saída da conta confirmada nesse meio-tempo continua ocupada.
+      setBusy((b) => (b === 'senha' ? null : b));
     }
   };
 
@@ -359,13 +360,15 @@ export default function ContaScreen() {
   };
 
   /**
-   * "Sair da conta", depois da confirmação (24/12/2026): só neste aparelho, o que não depende do servidor. Com a saída, a sessão termina
-   * e esta tela sai junto com o diálogo; se algo falhar antes disso, o diálogo fecha e a pessoa continua na conta.
+   * "Sair da conta", depois da confirmação (24/12/2026): só neste aparelho. O resultado não depende do servidor, mas a espera pode levar
+   * alguns segundos sem conexão, e o diálogo fica ocupado até lá. Com a saída, a sessão termina e esta tela sai junto com o diálogo; se
+   * a saída não acontecer, o diálogo fecha, a pessoa continua na conta e a marca de "saída pedida" não vale para um fim de sessão futuro.
    */
   const signOutHere = () => {
     setBusy('sair');
     signOutIntent.mark();
     signOut().catch(() => {
+      signOutIntent.consume();
       setBusy(null);
       setConfirmOut(false);
     });

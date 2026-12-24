@@ -701,7 +701,8 @@ setInterval(async () => {
     !(await body()).includes('Sair da conta?') && (await h1Name()) === 'Conta' && (await visibleCount('button', 'Sair')) === 0 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Sair da conta',
     `${await h1Name()} · foco: ${await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))}`);
   await contaLine('Sair da conta').click(); await waitText('Sair da conta?');
-  await p.waitForTimeout(400); await p.keyboard.press('Escape'); await waitGone('Sair da conta?'); // a pausa: o diálogo só ouve a tecla depois de abrir
+  // O diálogo só ouve a tecla depois de terminar de abrir, e é aí que ele passa a ser lido como diálogo.
+  await p.getByRole('dialog').filter({ visible: true }).first().waitFor({ timeout: 4000 }); await p.keyboard.press('Escape'); await waitGone('Sair da conta?');
   ok('Sair da conta: a tecla Esc também fecha a pergunta sem sair', !(await body()).includes('Sair da conta?') && (await h1Name()) === 'Conta' && !(await body()).includes('Cuidar da vida financeira'), await h1Name());
   await contaSignOut();
   ok('sair volta para boas-vindas', (await body()).includes('Cuidar da vida financeira'));

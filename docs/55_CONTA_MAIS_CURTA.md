@@ -118,7 +118,7 @@ No fim, a versão do app, como hoje.
 
 O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar para dentro de "Ajuda e contato" continua sendo uma escolha dele.
 
-**Medido na demonstração, na tela de 390 px:** a tela fechada rola 1.580 px (antes, 4.291 px), com 15 linhas e só os 4 títulos de seção.
+**Medido na demonstração, na tela de 390 px:** a tela fechada rola 1.580 px (antes, 4.291 px), com 15 linhas e só os 4 títulos de seção. Com a frase de "Sair da conta" na pergunta (abaixo), 1.558 px.
 
 **Diferenças em relação à proposta:**
 - **Nível da conta:** à direita aparece "Ouro · 13 de 18", mais curto que "Nível Ouro · 13 de 18 marcos", para caber na linha; o leitor de tela diz "Nível da conta, Nível Ouro, 13 de 18 marcos". O aviso de queda (D-111) fica à vista logo abaixo da linha, com "Agora não". O que falta para o próximo nível e a frase do degrau abaixo ficam na tela do nível.
@@ -163,7 +163,7 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 **"Sair da conta" pede confirmação (decisão do Enzo, 24/12/2026, depois da entrega):** a linha era igual às vizinhas (só sem a seta) e saía no primeiro toque. Agora o toque abre a pergunta "Sair da conta?", com "Cancelar" e "Sair".
 - A frase "Você sai só neste aparelho. Seus registros continuam guardados." saiu de baixo do nome da linha e está na pergunta, para não aparecer duas vezes (D-139). A linha ficou só com o nome.
 - "Cancelar", a tecla Esc e o voltar do Android fecham a pergunta sem sair, e o foco volta para a linha. Tocar no fundo escuro não fecha nem sai.
-- As outras saídas não mudaram: a tela de trava, a tela do aceite dos termos, a de erro ao carregar e a da primeira conta continuam saindo no toque, porque ali sair é a porta de quem ficou preso.
+- As outras saídas não mudaram: a tela de trava, a tela do aceite dos termos, a de erro ao carregar e a da primeira conta continuam saindo no toque, porque ali sair é a porta de quem ficou sem saída.
 
 **O que saiu de Conta e onde está:**
 - As frases dos cards de Assinatura, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.
