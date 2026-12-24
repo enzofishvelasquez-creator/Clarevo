@@ -21281,7 +21281,8 @@ setInterval(async () => {
     ok('Negócio compartilhado (D-120), cenário "negocio": "Quem vê estes dados?" segue com "Só você vê e anota no espaço Negócio"', t.includes('Só você vê e anota no espaço Negócio.') && !NP_PLUS.test(t) && !t.includes('Estas pessoas veem os lançamentos do negócio'), t.slice(0, 500));
     await npConta();
     t = await body();
-    ok('Negócio compartilhado (D-120), cenário "negocio": o card de Conta segue "Só você vê e anota"', t.includes(`${NP}. Só você vê e anota. O Pessoal continua separado.`) && !t.includes(`${NP} · Administra`));
+    // D-141: a linha "Espaço Negócio" de Conta diz só o nome do negócio; quem vê e o papel de cada pessoa ficam na tela do negócio.
+    ok('Negócio compartilhado (D-120), cenário "negocio": a linha de Conta diz só o nome do negócio', (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${NP}` && !t.includes(`${NP} · Administra`) && !t.includes('Só você vê e anota'), `${await lineLabel('Espaço Negócio')}`);
 
     // 2. Cenário "negocio-plus": a seção "Pessoas do negócio" de quem administra.
     await npEnter('negocio-plus');
@@ -21385,7 +21386,7 @@ setInterval(async () => {
         !t.includes('Só você vê e anota no espaço Negócio.') && t.includes('Quem não está no negócio não vê o negócio. Ninguém do negócio vê o seu Pessoal.') && !t.includes('Nina'), t.slice(0, 900));
     await atWidths(async (w) => { await innerChecks(`Negócio compartilhado, quem vê ${w}px`); if (w === 390) await shot('817_negocio_quem_ve'); });
     await npConta();
-    ok('Negócio compartilhado: o card de Conta diz o nome e o papel ("Sacolé da Maria · Administra")', (await body()).includes(`${NP} · Administra`));
+    ok('Negócio compartilhado: a linha de Conta diz o nome do negócio ("Espaço Negócio, Sacolé da Maria"; o papel fica na tela do negócio, D-141)', (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${NP}`, `${await lineLabel('Espaço Negócio')}`);
 
     // 7. O convite: o próprio link (quem administra), um link inválido, sem sessão, e outra conta que aceita e sai.
     await npBack();
@@ -21480,7 +21481,7 @@ setInterval(async () => {
     t = await body();
     ok('Plus fechado depois: "Quem vê estes dados?" continua listando Rafa (nenhuma frase diz "só você")', t.includes('Estas pessoas veem os lançamentos do negócio') && t.includes('Rafa') && !t.includes('Só você vê e anota no espaço Negócio.'), t.slice(0, 600));
     await npConta();
-    ok('Plus fechado depois: o card de Conta segue "Sacolé da Maria · Administra"', (await body()).includes(`${NP} · Administra`));
+    ok('Plus fechado depois: a linha de Conta segue com o nome do negócio', (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${NP}`, `${await lineLabel('Espaço Negócio')}`);
     // Excluir a conta: quem administra um negócio com outras pessoas remove as pessoas antes; a tela trava antes de qualquer cancelamento.
     await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await npKeep();
@@ -21529,7 +21530,7 @@ setInterval(async () => {
     ok('Anota e vê: na conta a pagar de Bia, "Já paguei", sem "Editar conta a pagar" nem "Excluir conta a pagar"',
       (await visibleCount('button', 'Já paguei')) === 1 && (await visibleCount('button', 'Editar conta a pagar')) === 0 && (await visibleCount('button', 'Excluir conta a pagar')) === 0 && /Anotada por Bia em /.test(t), t.slice(0, 600));
     await npConta();
-    ok('Negócio de outra pessoa: o card de Conta diz "Marmitas da Bia · Anota e vê"', (await body()).includes(`${NM} · Anota e vê`));
+    ok('Negócio de outra pessoa: a linha de Conta diz "Espaço Negócio, Marmitas da Bia"', (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${NM}`, `${await lineLabel('Espaço Negócio')}`);
     // Excluir a conta: quem participa do negócio de outra pessoa sai dele, e o que anotou fica lá.
     await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await npKeep();
@@ -21706,7 +21707,7 @@ setInterval(async () => {
     ok('Negócio com equipe (D-123), Plus fechado: /contabilidade/<id> também mostra o estado neutro', (await h1Name()) === 'Nada para mostrar' && !EQ_NEW.test(await body()));
     await btn('Voltar para Conta').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
     t = await body();
-    ok('Negócio com equipe (D-123), Plus fechado: "Voltar para Conta" abre Conta, sem o cartão da Contabilidade', !EQ_NEW.test(t) && t.includes(`${EQ}. Só você vê e anota.`), t.match(EQ_NEW)?.[0] ?? '');
+    ok('Negócio com equipe (D-123), Plus fechado: "Voltar para Conta" abre Conta, sem a linha da Contabilidade', !EQ_NEW.test(t) && (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${EQ}`, `${t.match(EQ_NEW)?.[0] ?? ''} ${await lineLabel('Espaço Negócio')}`);
     await eqNav('conta/exportar', { contabilidade: 'neg-demo-pessoa-teo' }); await waitText('Período'); await p.waitForTimeout(500);
     t = await body();
     ok('Negócio com equipe (D-123), Plus fechado: "Exportar" com um negócio que a pessoa não acompanha fica a exportação de sempre ("Exportar meus dados", com a escolha do espaço)',
@@ -21773,7 +21774,7 @@ setInterval(async () => {
         (await visibleCount('button', 'Retirada para o Pessoal')) === 1, t.slice(0, 900));
     await atWidths(async (w) => { await eqPeople(); await innerChecks(`Negócio com equipe, depois de passar a administração ${w}px`); if (w === 390) await shot('866_negocio_depois_de_passar'); });
     await eqConta();
-    ok('Passar a administração: o card de Conta diz "Sacolé da Maria · Anota e vê"', (await body()).includes(`${EQ} · Anota e vê`));
+    ok('Passar a administração: a linha de Conta segue com o nome do negócio', (await lineLabel('Espaço Negócio')) === `Espaço Negócio, ${EQ}`, `${await lineLabel('Espaço Negócio')}`);
     await eqBack();
     await eqTab(EQ_TAB).click(); await p.waitForTimeout(500);
     await btn('Ver seu negócio').click(); await waitText('Últimos meses'); await p.waitForTimeout(400);
