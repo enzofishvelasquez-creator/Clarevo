@@ -5,6 +5,7 @@ import type { Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AccountLine, LineHint } from '@/components/account-line';
+import { FlashBanner } from '@/components/flash';
 import { ContextPill } from '@/components/header';
 import { useSpaceChoices } from '@/components/space-sheet';
 import { ErrorState, LoadingState } from '@/components/states';
@@ -27,12 +28,15 @@ export function AccountsLine({
   open,
   onToggle,
   anchorRef,
+  notice = null,
 }: {
   contextId: string | undefined;
   canWrite?: boolean;
   open: boolean;
   onToggle: () => void;
   anchorRef?: Ref<View>;
+  /** "Conta adicionada." ou "Conta salva.", na volta do formulário: dentro da linha aberta, onde a pessoa está olhando. */
+  notice?: string | null;
 }) {
   const accounts = useAccounts(contextId);
   const { space: kind } = useView();
@@ -47,6 +51,7 @@ export function AccountsLine({
       open={open}
       onPress={onToggle}
       anchorRef={anchorRef}>
+      <FlashBanner message={notice} />
       {/* Com a Família ou o negócio escolhido (D-055, D-113), as contas são as dele: a pílula diz de qual contexto é a lista. */}
       {kind !== 'pessoal' || several ? (
         <View style={{ alignSelf: 'flex-start' }}>

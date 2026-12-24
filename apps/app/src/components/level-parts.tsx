@@ -17,7 +17,7 @@ import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
-import { AccountLine, LineNote } from '@/components/account-line';
+import { AccountLine } from '@/components/account-line';
 import { useNotice } from '@/components/notice-queue';
 import { Button, Card, LinkButton, Txt } from '@/components/ui';
 import { useLevelSeen, useLevelWarningDismissed } from '@/lib/level-seen';
@@ -180,21 +180,15 @@ export function LevelLine() {
   if (!query.data || !shown) return null;
   const p = accountLevelProgress(query.data.marks);
   return (
-    <>
-      <AccountLine
-        icon={Award}
-        label={T.cardTitle}
-        status={ACCOUNT_LINES_TEXT.level(LEVEL_NAME[shown.level], p.done, p.total)}
-        statusA11y={`${T.level(shown.level)}, ${T.progress(p.done, p.total)}`}
-        kind="tela"
-        onPress={() => router.push('/conta/nivel')}
-      />
-      {warning ? (
-        <LineNote>
-          <LevelWarningNote warning={warning} onDismiss={dismiss} plain />
-        </LineNote>
-      ) : null}
-    </>
+    <AccountLine
+      icon={Award}
+      label={T.cardTitle}
+      status={ACCOUNT_LINES_TEXT.level(LEVEL_NAME[shown.level], p.done, p.total)}
+      statusA11y={`${T.level(shown.level)}, ${T.progress(p.done, p.total)}`}
+      kind="tela"
+      onPress={() => router.push('/conta/nivel')}
+      note={warning ? <LevelWarningNote warning={warning} onDismiss={dismiss} plain /> : undefined}
+    />
   );
 }
 

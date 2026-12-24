@@ -1,9 +1,9 @@
-import { THEME_CHOICES, THEME_TEXT, themeChoicePending, type ThemeChoice } from '@clarevo/core';
+import { THEME_CHOICES, THEME_TEXT, themeChoicePending, themeLineStatus, type ThemeChoice } from '@clarevo/core';
 import { RefreshCw, SunMoon } from 'lucide-react-native';
 import { useState, type Ref } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
-import { AccountLine, LineHint } from '@/components/account-line';
+import { AccountLine, LineHint, useLineClosed } from '@/components/account-line';
 import { Banner, Button, Chip, Txt } from '@/components/ui';
 import { OPENING_THEME_CHOICE, applyThemeNow, saveThemeChoice, useThemeChoice } from '@/lib/theme-choice';
 import { useSession } from '@/state/session';
@@ -21,7 +21,10 @@ export function ThemeLine({ open, onToggle, anchorRef }: { open: boolean; onTogg
   const choice = useThemeChoice();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  useLineClosed(open, () => setMsg(null));
   const web = Platform.OS === 'web';
+  // A escolha que ainda não vale nesta abertura: a linha fechada diz "Escuro, na próxima abertura", para não dizer "Escuro" com o app claro.
+  const pending = themeChoicePending(choice, OPENING_THEME_CHOICE);
   // As três escolhas numa linha só quando cabem; senão, uma embaixo da outra (auditoria de 18/11/2026: em 390 px ficavam 2 + 1).
   const stacked = useWindowDimensions().width < 480;
 
@@ -42,14 +45,14 @@ export function ThemeLine({ open, onToggle, anchorRef }: { open: boolean; onTogg
   };
 
   return (
-    <AccountLine icon={SunMoon} label={THEME_TEXT.section} status={THEME_TEXT.labels[choice]} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
+    <AccountLine icon={SunMoon} label={THEME_TEXT.section} status={themeLineStatus(THEME_TEXT.labels[choice], pending)} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
       <LineHint>{`${THEME_TEXT.intro} ${THEME_TEXT.deviceOnly}`}</LineHint>
       <View style={{ flexDirection: stacked ? 'column' : 'row', flexWrap: stacked ? 'nowrap' : 'wrap', gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={THEME_TEXT.section}>
         {THEME_CHOICES.map((c) => (
           <Chip key={c} label={THEME_TEXT.labels[c]} selected={choice === c} onPress={() => choose(c)} style={stacked ? { alignSelf: 'stretch' } : undefined} />
         ))}
       </View>
-      {themeChoicePending(choice, OPENING_THEME_CHOICE) ? (
+      {pending ? (
         <View style={{ gap: space[2] }}>
           <Txt variant="label">{THEME_TEXT.pending}</Txt>
           <Button label={THEME_TEXT.apply} icon={RefreshCw} tone="soft" busy={busy} busyLabel={THEME_TEXT.applyBusy} onPress={apply} />

@@ -1,6 +1,6 @@
 import { accountLineLabel } from '@clarevo/core';
 import { ChevronDown, ChevronRight, ChevronUp, type LucideIcon } from 'lucide-react-native';
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt, clampLines } from '@/components/ui';
@@ -46,6 +46,7 @@ export function AccountLine({
   open = false,
   onPress,
   anchorRef,
+  note,
   children,
 }: {
   icon: LucideIcon;
@@ -63,6 +64,8 @@ export function AccountLine({
   onPress: () => void;
   /** Para a tela medir onde a linha está e rolar até ela (um atalho que abre a linha, ou a linha de cima que fechou). */
   anchorRef?: Ref<View>;
+  /** Um aviso sempre à vista embaixo da linha, antes do fio que a separa da próxima (a queda de nível, D-111). */
+  note?: ReactNode;
   /** O que a linha mostra aberta (só nas linhas `aqui`). */
   children?: ReactNode;
 }) {
@@ -108,14 +111,22 @@ export function AccountLine({
         {kind === 'acao' ? null : <Chevron size={20} color={colors.borderStrong} strokeWidth={2} style={{ flexShrink: 0 }} aria-hidden />}
       </Pressable>
       {kind === 'aqui' && open ? <View style={styles.panel}>{children}</View> : null}
+      {note ? <View style={styles.panel}>{note}</View> : null}
       <View style={styles.divider} />
     </View>
   );
 }
 
-/** Um aviso que fica sempre à vista embaixo de uma linha (a queda de nível, D-111), com o mesmo recuo do que abre dentro dela. */
-export function LineNote({ children }: { children: ReactNode }) {
-  return <View style={styles.panel}>{children}</View>;
+/**
+ * Quando a linha fecha (pelo toque nela ou porque outra abriu), esquece os avisos de dentro dela ("Resposta guardada.", "Não foi possível
+ * ..."): eles respondem a um toque de agora e não voltam a aparecer na próxima vez que a linha abrir.
+ */
+export function useLineClosed(open: boolean, forget: () => void): void {
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (!open) forget();
+  }
 }
 
 /** A frase de ajuda de uma linha aberta: a mesma que o card mostrava embaixo do título. */

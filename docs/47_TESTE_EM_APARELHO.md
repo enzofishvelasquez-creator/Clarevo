@@ -232,6 +232,22 @@ No navegador do celular (Safari no iPhone, Chrome no Android), em app.clarevo.ap
 | 115 | Com um segundo e-mail, criar uma conta nova; em "Sua primeira conta", escolher um passo; depois voltar pelo navegador | Volta ao Resumo, sem sair do Clarevo |
 | 116 | Na conta nova do item 115, ler as boas-vindas; depois, Conta > Assinatura | As boas-vindas dizem "Por enquanto, o acesso é completo e nada é cobrado."; em Assinatura, nenhum botão de compra enquanto a compra não abre |
 
+### P. Conta em linhas (D-141, 24/12/2026)
+
+A tela Conta passou de cards para linhas. A versão web foi conferida inteira pelo teste de telas; o que só existe no app de celular (a linha "Lembretes", o widget e a rolagem medida no aparelho) nunca foi visto num aparelho. No build `preview` do Android, com a conta de teste.
+
+| # | O que fazer | O esperado |
+| --- | --- | --- |
+| 117 | Conta, sem tocar em nada | Cada assunto é uma linha, em quatro seções ("Plano e espaços", "Este aparelho", "Dados e segurança" e "Ajuda e conta"); a tela inteira cabe em pouco mais de duas rolagens; nenhuma linha fica cortada nem com texto quebrado no meio de uma palavra |
+| 118 | Conta > "Lembretes" > ligar "Lembretes de contas a pagar" e um dos "Lembretes do dia a dia" | A linha abre ali mesmo; os interruptores, os horários e "Quando avisar" cabem na largura, sem texto cortado; ao ligar um lembrete do dia a dia, a tela não pula de lugar; fechada, a linha diz "Ligados" |
+| 119 | Com um lembrete ligado, desativar os avisos do Clarevo nas configurações do aparelho e voltar a Conta | A linha "Lembretes" fechada diz "Bloqueados no aparelho"; aberta, mostra o aviso e "Abrir configurações" |
+| 120 | Contas a pagar > "Lembretes de vencimento" (o caminho que leva a Conta) | Conta abre com "Lembretes" aberta e no alto da tela; rolar a tela e mexer nos interruptores não faz a tela voltar sozinha para o alto da linha |
+| 121 | Conta > tocar em "Ajuda e contato" com ela encostada no fim da tela | A tela sobe o que falta para "Escrever para o suporte" aparecer acima da barra de baixo |
+| 122 | Conta > abrir "Privacidade neste aparelho" e, com ela aberta, tocar em "Tema" | Só uma linha fica aberta por vez; a linha tocada continua à vista |
+| 123 | Conta > "Widget na tela inicial" | A linha abre ali mesmo com os passos e o interruptor "Mostrar valores no widget" |
+| 124 | Conta > "Bancos e carteira" > "Adicionar banco ou carteira" > salvar | De volta a Conta, a linha continua aberta e o aviso "Adicionado em Bancos e carteira." aparece dentro dela, à vista |
+| 125 | Com o TalkBack ligado, passar pelas linhas de Conta | Cada linha é lida com o nome e a situação ("Assinatura, Teste grátis"; "Nível da conta, Nível Ouro, 13 de 18 marcos"); as que abrem ali mesmo dizem "recolhido" ou "expandido" |
+
 ## 2. Só no iPhone (quando houver TestFlight)
 
 | # | O que fazer | O esperado |

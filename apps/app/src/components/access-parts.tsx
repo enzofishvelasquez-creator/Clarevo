@@ -87,22 +87,6 @@ export function useAccessNow(): Date {
   return auth.mode === 'demo' ? demoInstant(today) : new Date();
 }
 
-/** Linha "Situação: Teste grátis", lida inteira pelo leitor de tela (a tela Assinatura). */
-export function AccessSituation({ situation }: { situation: string }) {
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] }} accessible accessibilityLabel={`${T.situation}: ${situation}`}>
-      <Txt variant="label" color={colors.textSecondary}>
-        {T.situation}
-      </Txt>
-      {/* A situação num selo lima, como no alto da tela Assinatura (12/11/2026). */}
-      <View style={{ flexShrink: 1, backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: space[3], paddingVertical: space[1] }}>
-        <Txt variant="label" color={colors.textOnAccent} style={{ fontFamily: fonts.bold, textAlign: 'right' }}>
-          {situation}
-        </Txt>
-      </View>
-    </View>
-  );
-}
 
 /**
  * Aviso da assinatura no Resumo (D-083): nos últimos dias do teste grátis e em só ver e exportar, com o atalho para os planos. Sem ele,
@@ -181,10 +165,8 @@ export function AccessLine() {
   const access = useAccess();
   const timeZone = useAccessTimeZone();
   const now = useAccessNow();
-  const web = useWebSubscriptionState(access.data, now);
-  const view = access.data
-    ? accessView(access.data, now, timeZone, { web: Platform.OS === 'web', webSubscription: web.reads ? web.status.data : null, firstCharge: web.firstCharge })
-    : null;
+  // Só a situação: ela não depende da assinatura no cartão da web, que a linha não lê (a tela Assinatura lê, para dizer as datas).
+  const view = access.data ? accessView(access.data, now, timeZone) : null;
   return <AccountLine icon={CreditCard} label={T.cardTitle} status={view?.situation} pill kind="tela" onPress={() => router.push('/conta/assinatura')} />;
 }
 

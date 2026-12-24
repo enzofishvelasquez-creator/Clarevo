@@ -7,6 +7,7 @@ import {
   accountLineLabel,
   channelLineStatus,
   remindersLineStatus,
+  themeLineStatus,
   toggleAccountLine,
 } from '../src';
 
@@ -72,6 +73,20 @@ describe('Conta em linhas (D-141)', () => {
     expect(remindersLineStatus({ bills: false, routine: false })).toBe('Desligados');
     expect(remindersLineStatus({ bills: true, routine: false })).toBe('Ligados');
     expect(remindersLineStatus({ bills: false, routine: true })).toBe('Ligados');
+  });
+
+  it('Lembretes: ligados com os avisos desativados no aparelho, a linha não diz "Ligados"', () => {
+    expect(remindersLineStatus({ bills: true, routine: false, blocked: true })).toBe('Bloqueados no aparelho');
+    expect(remindersLineStatus({ bills: false, routine: true, blocked: true })).toBe('Bloqueados no aparelho');
+    expect(remindersLineStatus({ bills: true, routine: true, blocked: false })).toBe('Ligados');
+    // Desligados continuam desligados: o bloqueio do aparelho só importa com algum lembrete ligado.
+    expect(remindersLineStatus({ bills: false, routine: false, blocked: true })).toBe('Desligados');
+  });
+
+  it('Tema: a escolha que ainda não vale nesta abertura diz que vale na próxima', () => {
+    expect(themeLineStatus('Escuro', false)).toBe('Escuro');
+    expect(themeLineStatus('Escuro', true)).toBe('Escuro, na próxima abertura');
+    expect(themeLineStatus('Igual ao aparelho', true)).toBe('Igual ao aparelho, na próxima abertura');
   });
 
   it('Telegram e WhatsApp: sem a leitura, a linha não diz nada', () => {

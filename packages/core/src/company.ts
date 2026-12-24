@@ -684,7 +684,7 @@ export function promoTexts(today: IsoDate): PromoText[] {
   ];
 }
 
-/** Textos de quem recebe o benefício (rota /beneficio/[código] e o card de Conta). */
+/** Textos de quem recebe o benefício (rota /beneficio/[código] e a linha de Conta). */
 export const BENEFIT_TEXT = {
   title: 'Benefício da empresa',
   signedOut:

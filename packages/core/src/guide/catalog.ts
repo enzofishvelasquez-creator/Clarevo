@@ -1,3 +1,4 @@
+import { ACCOUNT_SECTIONS } from '../account-lines';
 import { ACCOUNTS_TEXT } from '../accounts';
 import { ANALYSES_TABS, ANALYSES_TEXT } from '../analises';
 import { BUDGET_TEXT, LIMIT_TEXT } from '../budget';
@@ -88,8 +89,8 @@ const list = (labels: readonly string[], joiner: 'e' | 'ou'): string => {
 const TAB = { resumo: 'Resumo', movimentos: 'Movimentos', metas: 'Metas', investimentos: INVESTMENT_TEXT.tabLabel, aprender: LEARN_UI_TEXT.tabLabel } as const;
 const ACCOUNT_SCREEN = 'Conta';
 const PRIVACY_SECTION = 'Privacidade neste aparelho';
-/** A seção de Conta com os cards só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
-const DEVICE_SECTION = 'Este aparelho';
+/** A seção de Conta com as linhas só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
+const DEVICE_SECTION = ACCOUNT_SECTIONS.device;
 
 const calcTitle = (slug: string): string => CALCULATORS.find((c) => c.slug === slug)!.title;
 
@@ -374,7 +375,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
           'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
         where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
         steps: [
-          `No app para celular, abra Conta, toque em ${q(REMINDER_TEXT.section)} e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
+          `No app para celular, em Conta, abra ${q(REMINDER_TEXT.section)} e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
           `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
           `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
           'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
@@ -544,7 +545,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     where: [ACCOUNT_SCREEN, ACCOUNTS_TEXT.title],
     steps: [
       'Toque no círculo com as suas iniciais, no canto do cabeçalho (no computador, embaixo na barra lateral), para abrir Conta.',
-      `Toque em ${q(ACCOUNTS_TEXT.title)} e depois em ${q(ACCOUNTS_TEXT.add)}, dê um nome e escolha o tipo: banco, dinheiro ou outro.`,
+      `Abra ${q(ACCOUNTS_TEXT.title)} e toque em ${q(ACCOUNTS_TEXT.add)}; dê um nome e escolha o tipo: banco, dinheiro ou outro.`,
       `Nos gastos, pagamentos e aportes, escolha de onde saiu em ${q(ACCOUNTS_TEXT.out)}, ${q(ACCOUNTS_TEXT.into)} ou ${q(ACCOUNTS_TEXT.to)}. A principal já vem marcada.`,
       `Toque em um banco ou carteira para renomear, usar ${q(ACCOUNTS_TEXT.makeDefault)}, arquivar ou excluir.`,
       `${ACCOUNTS_TEXT.balanceNote} Ele mostra só de onde o dinheiro saiu.`,

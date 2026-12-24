@@ -30,7 +30,7 @@ import { AppWindow, Bell, BellOff, EyeOff, Settings } from 'lucide-react-native'
 import { useEffect, useState, type Ref } from 'react';
 import { AppState, Platform, View } from 'react-native';
 
-import { AccountLine } from '@/components/account-line';
+import { AccountLine, useLineClosed } from '@/components/account-line';
 import { CheckOption, ChoiceGroup } from '@/components/series-parts';
 import { SettingSwitch } from '@/components/setting-switch';
 import { Banner, Button, Chip, Txt } from '@/components/ui';
@@ -74,7 +74,6 @@ export function RemindersLine({ open, onToggle, anchorRef }: LineProps) {
 
   // Conferida ao abrir Conta e ao voltar das configurações do aparelho.
   useEffect(() => {
-    if (!DEVICE_FEATURES) return;
     let alive = true;
     const check = () =>
       getNotificationPermission().then((p) => {
@@ -111,9 +110,7 @@ export function RemindersLine({ open, onToggle, anchorRef }: LineProps) {
     if (kept) announceOnIOS(REMINDER_TEXT.offsetsMinimum);
     else updatePrefs(userId, { reminderOffsets: next }, persist);
   };
-  const body = !DEVICE_FEATURES ? (
-    <Txt color={colors.textSecondary}>{REMINDER_TEXT.web}</Txt>
-  ) : demo ? (
+  const body = demo ? (
     <Txt color={colors.textSecondary}>{REMINDER_TEXT.demo}</Txt>
   ) : !prefs || !permission || !userId ? null : (
     <>
@@ -234,8 +231,10 @@ export function RemindersLine({ open, onToggle, anchorRef }: LineProps) {
     </>
   );
 
-  // A situação só com as preferências lidas, fora da demonstração (lá nenhum aviso é agendado).
-  const status = DEVICE_FEATURES && !demo && prefs ? remindersLineStatus({ bills: prefs.reminders, routine: routineOn }) : null;
+  // A situação só com as preferências lidas, fora da demonstração (lá nenhum aviso é agendado). Com um lembrete ligado e os avisos
+  // desativados nas configurações do aparelho, a linha fechada diz isso em vez de "Ligados": o aviso e "Abrir configurações" ficam dentro.
+  const status = !demo && prefs ? remindersLineStatus({ bills: prefs.reminders, routine: routineOn, blocked: permission ? !permission.granted : false }) : null;
+  useLineClosed(open, () => setOffsetNote(false));
   return (
     <AccountLine icon={Bell} label={REMINDER_TEXT.section} status={status} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
       {body}
@@ -257,6 +256,7 @@ export function PrivacyLine({ open, onToggle, anchorRef }: LineProps) {
   const [biometrics, setBiometrics] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  useLineClosed(open, () => setMsg(null));
 
   useEffect(() => {
     if (!DEVICE_FEATURES && (!WEB_LOCK || seededDemo)) return;

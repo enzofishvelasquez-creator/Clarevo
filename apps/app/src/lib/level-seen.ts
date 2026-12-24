@@ -86,7 +86,7 @@ export function useLevelSeen(personId: string | undefined, persist: boolean) {
 /**
  * O aviso de queda do nível que a pessoa dispensou com "Agora não" (D-111), para ele só voltar no próximo marco de tempo (o aviso seguinte
  * tem outra chave: outro começo de contagem ou outro degrau). Guardado só neste aparelho, como o nível visto; o mesmo "Agora não" vale para
- * o Resumo, o card de Conta e a tela do nível. Na demonstração, só na memória.
+ * o Resumo, a linha de Conta e a tela do nível. Na demonstração, só na memória.
  */
 const WARNING_PREFIX = 'clarevo.nivel-aviso.v1.';
 const warningMemory = new Map<string, string>();

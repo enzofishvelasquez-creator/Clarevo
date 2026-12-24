@@ -54,6 +54,10 @@ export const ACCOUNT_LINES_TEXT = {
   /** Lembretes (no app de celular): ligados com qualquer aviso ligado. */
   remindersOn: 'Ligados',
   remindersOff: 'Desligados',
+  /** Lembretes ligados no Clarevo com os avisos desativados nas configurações do aparelho: nenhum aviso chega. */
+  remindersBlocked: 'Bloqueados no aparelho',
+  /** Tema: a escolha que ainda não vale nesta abertura ("Escuro, na próxima abertura"). */
+  themePending: (label: string): string => `${label}, na próxima abertura`,
   benefitActive: 'Ativo',
   benefitEnded: 'Encerrado',
   /** "Como você conheceu o Clarevo?", sem resposta. */
@@ -70,9 +74,22 @@ export const ACCOUNT_LINES_TEXT = {
   level: (name: string, done: number, total: number): string => `${name} · ${done} de ${total}`,
 } as const;
 
-/** A situação da linha "Lembretes": ligados quando os de contas a pagar ou algum do dia a dia está ligado. */
-export function remindersLineStatus(state: { bills: boolean; routine: boolean }): string {
-  return state.bills || state.routine ? ACCOUNT_LINES_TEXT.remindersOn : ACCOUNT_LINES_TEXT.remindersOff;
+/**
+ * A situação da linha "Lembretes": ligados quando os de contas a pagar ou algum do dia a dia está ligado. Ligados com os avisos
+ * desativados no aparelho (`blocked`), a linha diz isso em vez de "Ligados": nenhum aviso chega, e o caminho para as configurações
+ * fica dentro da linha.
+ */
+export function remindersLineStatus(state: { bills: boolean; routine: boolean; blocked?: boolean }): string {
+  if (!state.bills && !state.routine) return ACCOUNT_LINES_TEXT.remindersOff;
+  return state.blocked ? ACCOUNT_LINES_TEXT.remindersBlocked : ACCOUNT_LINES_TEXT.remindersOn;
+}
+
+/**
+ * A situação da linha "Tema": a escolha de agora e, enquanto ela não vale nesta abertura (`pending`), que vale na próxima, para a linha
+ * fechada não dizer "Escuro" com o app ainda claro.
+ */
+export function themeLineStatus(label: string, pending: boolean): string {
+  return pending ? ACCOUNT_LINES_TEXT.themePending(label) : label;
 }
 
 /** A situação da linha de um canal de mensagens: ligado, desligado ou nada enquanto a leitura não chegou (nunca inventada). */

@@ -129,7 +129,24 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 - **Tela estreita (320 px):** quando o nome e a situação não cabem lado a lado, a situação desce para a linha de baixo.
 - **Linha aberta por um atalho:** `?secao=contas` abre "Bancos e carteira" e rola até ela; `?secao=lembretes` abre "Lembretes" só no app de celular. Depois de cadastrar ou editar um banco, a volta para Conta mantém a linha aberta.
 
+**Ajustes da revisão independente (24/12/2026):**
+- **Lembretes bloqueados:** com um lembrete ligado e os avisos desativados nas configurações do aparelho, a linha fechada diz "Bloqueados no aparelho" em vez de "Ligados" (o aviso e "Abrir configurações" ficam dentro dela). Só no app de celular.
+- **Tema escolhido e ainda não aplicado:** a linha diz "Escuro, na próxima abertura", para não dizer "Escuro" com o app ainda claro.
+- **Aviso de queda de nível:** fica entre a linha do nível e o fio que a separa de "Sugestão ou problema" (antes, o fio passava entre a linha e o aviso).
+- **"Adicionado em Bancos e carteira." e "Alterações salvas.":** aparecem dentro da linha aberta, onde a pessoa está olhando, e não no alto da tela.
+- **Linha tocada perto do fim da tela:** a tela sobe só o que falta para o que abriu aparecer acima da barra de baixo.
+- **Linha aberta por um atalho:** a tela a acompanha só enquanto as linhas de cima chegam; quando a pessoa rola, ou quando o que muda está dentro ou abaixo da linha (um interruptor, uma explicação), a tela não volta sozinha para o alto dela.
+- **Avisos de dentro de uma linha** ("O Clarevo enviou um link...", "Resposta guardada."): saem quando a linha fecha, e não reaparecem na próxima vez.
+- **"Como você conheceu o Clarevo?":** a resposta aparece embaixo do nome da linha e na opção marcada; a frase "Sua resposta: ..." saiu, por repetir.
+- **Assinatura:** a linha não lê mais a assinatura no cartão da web (a situação não depende dela); quem lê é a tela Assinatura.
+- **Na versão web:** a busca descreve Conta como "Perfil, senha, privacidade, tema e sair", e o Calendário não fala mais do lembrete para guardar "em Conta" (lá não há lembretes).
+
+**Para conferir no aparelho** (`docs/47_TESTE_EM_APARELHO.md`, seção P): a linha "Lembretes", o widget e a rolagem medida no app de celular, que a versão web não mostra.
+
+**Ponto aberto, para o Enzo:** "Sair da conta" sai no toque, como o botão de antes, mas agora é uma linha igual às vizinhas (só sem a seta). Se preferir, ela pode pedir uma confirmação antes de sair.
+
 **O que saiu de Conta e onde está:**
-- As frases dos cards de Assinatura, Espaço Negócio, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.
+- As frases dos cards de Assinatura, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.
+- A frase do card do Espaço Negócio ("Só você vê e anota. O Pessoal continua separado."): está no formulário de criar o negócio e, para quem já tem negócio, em "Quem vê estes dados?", no fim da tela do negócio (um toque a mais do que antes). Com outras pessoas no negócio, a própria tela mostra quem são.
 - Na versão web, a frase "Na versão web, não há lembretes." com o caminho de "Adicionar ao calendário": o caminho continua em Contas a pagar e no guia ("Lembretes de vencimento").
 - A resposta do Telegram e do WhatsApp a quem escreve "negócio" sem ter negócio continua dizendo "abra Conta e toque em Criar o espaço Negócio". A frase não foi mudada de propósito: ela ainda leva ao lugar certo (a linha "Espaço Negócio" mostra "Criar" e abre o formulário com o botão "Criar o espaço Negócio"), e mudá-la exigiria publicar a função do Telegram de novo. Fica para a próxima vez que a função for publicada por outro motivo.

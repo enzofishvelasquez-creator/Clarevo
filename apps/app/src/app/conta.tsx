@@ -50,7 +50,7 @@ import { createRef, useCallback, useEffect, useRef, useState, type RefObject } f
 import { Platform, ScrollView, View } from 'react-native';
 
 import { AccessLine } from '@/components/access-parts';
-import { AccountLine, LineGroup, LineHint } from '@/components/account-line';
+import { AccountLine, LineGroup, LineHint, useLineClosed } from '@/components/account-line';
 import { AccountsLine } from '@/components/accounts-line';
 import { BenefitLine } from '@/components/benefit-line';
 import { ConfirmDialog } from '@/components/dialog';
@@ -67,6 +67,7 @@ import { TopicLink } from '@/components/topic-link';
 import { Banner, Button, Card, LinkButton, Screen, Txt } from '@/components/ui';
 import { useWideLayout } from '@/lib/layout';
 import { APP_INFO } from '@/lib/app-info';
+import { useBarInset } from '@/lib/bar-inset';
 import { AuthError, RESEND_INTERVAL_SECONDS } from '@/lib/auth';
 import { DEVICE_FEATURES } from '@/lib/device';
 import { signOutIntent } from '@/lib/nav';
@@ -116,14 +117,20 @@ function Message({ msg }: { msg: Msg }) {
   );
 }
 
-/** Onde um elemento está na tela (a distância do alto da janela), ou nulo se ele não está desenhado. */
-function pageY(ref: RefObject<View | ScrollView | null>): Promise<number | null> {
+/** Onde um elemento está na tela (a distância do alto da janela) e a altura dele, ou nulo se ele não está desenhado. */
+function pageBox(ref: RefObject<View | null>): Promise<{ y: number; height: number } | null> {
   return new Promise((resolve) => {
-    const node = ref.current as View | null;
+    const node = ref.current;
     if (!node || typeof node.measure !== 'function') return resolve(null);
-    node.measure((_x, _y, _w, _h, _px, py) => resolve(typeof py === 'number' && Number.isFinite(py) ? py : null));
+    node.measure((_x, _y, _w, h, _px, py) => resolve(typeof py === 'number' && Number.isFinite(py) && Number.isFinite(h) ? { y: py, height: h } : null));
   });
 }
+
+/** Dois quadros de espera: o tempo de a rolagem pedida valer antes de a tela ser medida de novo. */
+const settled = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+/** A linha que um atalho abriu, onde ela estava no conteúdo e quanto a tela tinha rolado, na última vez que a tela a levou para o alto. */
+type Follow = { line: AccountInlineLine; y: number | null; scrolled: number | null };
 
 /** Uma âncora por linha que abre ali mesmo: a tela mede onde a linha está para rolar até ela. */
 function makeAnchors(): Record<AccountInlineLine, RefObject<View | null>> {
@@ -190,34 +197,103 @@ export default function ContaScreen() {
   const viewport = useRef<View>(null);
   const content = useRef<View>(null);
   const [anchors] = useState(makeAnchors);
-  // A linha que um atalho abriu: a tela rola até ela e continua acompanhando enquanto as linhas de cima chegam (o nível, o benefício),
-  // até o primeiro toque numa linha.
-  const follow = useRef<AccountInlineLine | null>(fromLink);
-  /**
-   * Leva a linha para o alto da tela. `always`: sempre (um atalho); sem ele, só quando a linha ficou acima do que está à vista (a linha
-   * de cima fechou e a tocada subiu para fora da tela).
-   */
-  const reveal = useCallback(
-    async (line: AccountInlineLine, always: boolean) => {
-      const [top, first, at] = await Promise.all([pageY(viewport), pageY(content), pageY(anchors[line])]);
-      if (top === null || first === null || at === null) return;
+  // A barra flutuante de baixo cobre o fim da tela: o que abre precisa ficar acima dela.
+  const barInset = useBarInset();
+  /** Onde a linha está no conteúdo que rola, a altura dela (com o que abriu), quanto a tela já rolou e a altura do que está à vista. */
+  const measureLine = useCallback(
+    async (line: AccountInlineLine) => {
+      const [top, first, at] = await Promise.all([pageBox(viewport), pageBox(content), pageBox(anchors[line])]);
+      if (!top || !first || !at) return null;
       // `first` é o começo do conteúdo que rola: a distância até ele diz onde a linha está no conteúdo e quanto a tela já rolou.
-      const y = at - first + space[5];
-      const scrolled = top - first + space[5];
-      if (always || y < scrolled) scroll.current?.scrollTo({ y: Math.max(0, y - space[4]), animated: false });
+      return { y: at.y - first.y + space[5], height: at.height, scrolled: top.y - first.y + space[5], viewport: top.height };
     },
     [anchors],
   );
+  /**
+   * Depois de um toque numa linha: se ela ficou acima do que está à vista (a linha de cima fechou e a tocada subiu para fora da tela),
+   * volta para o alto; se o que abriu passou do fim da tela (uma linha tocada perto da borda de baixo), a tela sobe só o que falta para
+   * ele aparecer, sem esconder a linha. Com tudo à vista, nada rola.
+   */
+  const reveal = useCallback(
+    async (line: AccountInlineLine) => {
+      const m = await measureLine(line);
+      if (!m) return;
+      const lineTop = Math.max(0, m.y - space[4]);
+      const overflow = m.y + m.height + space[4] - (m.scrolled + m.viewport - barInset);
+      if (m.y < m.scrolled) scroll.current?.scrollTo({ y: lineTop, animated: false });
+      else if (overflow > 0) scroll.current?.scrollTo({ y: Math.min(lineTop, m.scrolled + overflow), animated: false });
+    },
+    [measureLine, barInset],
+  );
+  // A linha que um atalho abriu: a tela a leva para o alto e a acompanha enquanto as linhas de cima chegam (o nível, o benefício).
+  // Deixa de acompanhar no primeiro toque numa linha e quando a pessoa rola a tela; e só rola de novo se a linha saiu do lugar (algo
+  // chegou acima dela), nunca porque o que está dentro ou abaixo dela mudou de altura (um interruptor, uma explicação que abriu).
+  const follow = useRef<Follow | null>(fromLink ? { line: fromLink, y: null, scrolled: null } : null);
+  const following = useRef(false);
+  const followAgain = useRef(false);
+  const followLine = useCallback(async () => {
+    if (following.current) {
+      followAgain.current = true;
+      return;
+    }
+    following.current = true;
+    try {
+      do {
+        followAgain.current = false;
+        const f = follow.current;
+        if (!f) return;
+        const m = await measureLine(f.line);
+        if (!m || follow.current !== f) continue;
+        if (f.y !== null && f.scrolled !== null) {
+          const moved = m.y - f.y;
+          const rolled = m.scrolled - f.scrolled;
+          if (Math.abs(moved) <= 1) {
+            // A linha está onde estava no conteúdo (nada chegou acima dela). Se a tela não está mais onde foi deixada, a pessoa rolou,
+            // e a linha deixa de ser acompanhada; senão, nada a fazer.
+            if (Math.abs(rolled) > 2) follow.current = null;
+            continue;
+          }
+          if (Math.abs(rolled - moved) <= 2) {
+            // Algo chegou acima e o próprio navegador já rolou a mesma distância: a linha continua no mesmo lugar da tela.
+            f.y = m.y;
+            f.scrolled = m.scrolled;
+            continue;
+          }
+          if (Math.abs(rolled) > 2) {
+            follow.current = null;
+            continue;
+          }
+        }
+        // A primeira vez, ou algo chegou acima da linha sem a pessoa ter rolado: a linha vai para o alto.
+        scroll.current?.scrollTo({ y: Math.max(0, m.y - space[4]), animated: false });
+        await settled();
+        const after = await measureLine(f.line);
+        if (after && follow.current === f) {
+          f.y = after.y;
+          f.scrolled = after.scrolled;
+        }
+      } while (followAgain.current);
+    } finally {
+      following.current = false;
+    }
+  }, [measureLine]);
   useEffect(() => {
     if (!open) return;
-    const always = follow.current === open;
-    const frame = requestAnimationFrame(() => void reveal(open, always));
+    const linked = follow.current?.line === open;
+    const frame = requestAnimationFrame(() => void (linked ? followLine() : reveal(open)));
     return () => cancelAnimationFrame(frame);
-  }, [open, reveal]);
+  }, [open, reveal, followLine]);
   const toggle = (line: AccountInlineLine) => {
     follow.current = null;
     setOpen((o) => toggleAccountLine(o, line));
   };
+  // Os avisos de dentro de uma linha ("O Clarevo enviou um link...", "Não foi possível...") saem quando ela fecha.
+  useLineClosed(open === 'seguranca', () => setSecurityMsg(null));
+  useLineClosed(open === 'ajuda', () => setSupportFailed(false));
+  useLineClosed(open === 'termos', () => setSiteFailed(false));
+  // "Conta adicionada." e "Conta salva.": com "Bancos e carteira" aberta (é assim que a pessoa volta do formulário), o aviso fica dentro
+  // da linha, à vista; no alto da tela ele ficaria acima do que a pessoa está vendo.
+  const noticeInLine = open === 'bancos';
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -275,16 +351,16 @@ export default function ContaScreen() {
       <SubHeader title="Conta" />
       <View ref={viewport} collapsable={false} style={{ flex: 1 }}>
         <Screen scrollRef={scroll} contentStyle={{ padding: space[5] }}>
-          {/* O conteúdo num bloco só, para a tela medir onde cada linha está. Quando ele muda de altura (uma linha de cima chegou), a
-              linha que um atalho abriu volta para o alto. */}
+          {/* O conteúdo num bloco só, para a tela medir onde cada linha está. Quando ele muda de altura, a tela confere se a linha que
+              um atalho abriu saiu do lugar (uma linha de cima chegou) e, só nesse caso, a leva de volta para o alto. */}
           <View
             ref={content}
             collapsable={false}
             style={{ gap: space[4] }}
             onLayout={() => {
-              if (follow.current) void reveal(follow.current, true);
+              if (follow.current) void followLine();
             }}>
-            <FlashBanner message={notice} />
+            <FlashBanner message={noticeInLine ? null : notice} />
             {/* O perfil, com as iniciais no círculo e, no canto, o selo pequeno do nível da conta (D-095), como no gov.br. */}
             <Card style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[4] }}>
               <View style={{ width: 56, height: 56 }} aria-hidden>
@@ -406,6 +482,7 @@ export default function ContaScreen() {
                 open={open === 'bancos'}
                 onToggle={() => toggle('bancos')}
                 anchorRef={anchors.bancos}
+                notice={noticeInLine ? notice : null}
               />
               <AccountLine icon={FileDown} label={EXPORT_TEXT.entry} kind="tela" onPress={() => router.push('/conta/exportar')} />
               {/* "Como você conheceu o Clarevo?" (D-067): opcional, só em conta real; a pessoa vê e muda a resposta. */}

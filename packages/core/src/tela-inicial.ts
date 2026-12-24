@@ -1,7 +1,7 @@
 /**
  * Pôr o Clarevo na tela inicial do celular (D-136, 02/12/2026, "caminho A"): sem os apps das lojas (`STORE_APPS`, `apps-lojas.ts`), o
  * Clarevo no celular é a versão web, que pode ir para a tela inicial e abrir numa janela própria, como um app (o manifesto do app web tem
- * `display: standalone`, `apps/app/public/manifest.webmanifest`). Na versão web em tela estreita, Conta ganha o card "Pôr o Clarevo na tela
+ * `display: standalone`, `apps/app/public/manifest.webmanifest`). Na versão web em tela estreita, Conta ganha a linha "Pôr o Clarevo na tela
  * inicial", em "Este aparelho", que abre uma folha curta: no Android, com o Chrome oferecendo a instalação (`beforeinstallprompt`), o botão
  * que abre a pergunta do próprio navegador; no iPhone, ou sem essa oferta, os passos. Some quando o Clarevo já abre pela tela inicial (modo
  * instalado), no computador (lá vale "Instalar no computador", na barra lateral, D-110) e no app nativo.

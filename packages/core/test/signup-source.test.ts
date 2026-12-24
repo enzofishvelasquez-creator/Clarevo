@@ -226,7 +226,10 @@ describe('textos', () => {
     expect(SIGNUP_SOURCE_TEXT.title).toBe('Como você conheceu o Clarevo?');
     expect(SIGNUP_SOURCE_TEXT.note).toBe('Opcional. O Clarevo usa só para contar, sem identificar ninguém, de onde as pessoas chegam.');
     expect(SIGNUP_SOURCE_TEXT.notNow).toBe('Agora não');
-    expect(SIGNUP_SOURCE_TEXT.accountCurrent('instagram')).toBe('Sua resposta: Instagram.');
+    // D-141: em Conta, a resposta aparece embaixo do nome da linha e na opção marcada; a frase "Sua resposta: ..." saiu.
+    expect(SIGNUP_SOURCE_TEXT.accountChange).toBe('Você pode mudar a resposta quando quiser, inclusive para "Prefiro não dizer".');
+    expect(Object.keys(SIGNUP_SOURCE_TEXT)).not.toContain('accountCurrent');
+    expect(Object.keys(SIGNUP_SOURCE_TEXT)).not.toContain('accountNone');
   });
 
   it('o código desconhecido vira a falha genérica; os conhecidos têm texto próprio', () => {

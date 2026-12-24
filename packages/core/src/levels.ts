@@ -422,7 +422,7 @@ export const LEVEL_TEXT = {
   } as Readonly<Record<AccountLevel, string>>,
   celebrateDismiss: 'Fechar',
   /**
-   * O aviso a partir do 45º dia sem anotar (D-111), no card do nível em Conta, na tela do nível e na fila de avisos do Resumo. Em tom de
+   * O aviso a partir do 45º dia sem anotar (D-111), embaixo da linha do nível em Conta, na tela do nível e na fila de avisos do Resumo. Em tom de
    * fato, sem cor de alerta e sem pressão; é o único lugar em que aparece a contagem de dias sem anotar.
    */
   warningEyebrow: 'Nível da conta',

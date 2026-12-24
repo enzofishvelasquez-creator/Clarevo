@@ -40,7 +40,8 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const DIST = path.join(__dirname, '..', 'apps', 'app', 'dist');
+// E2E_DIST: outra pasta com o build de demonstração (para rodar duas conferências ao mesmo tempo, cada uma com o seu build e a sua porta).
+const DIST = process.env.E2E_DIST ? path.resolve(process.env.E2E_DIST) : path.join(__dirname, '..', 'apps', 'app', 'dist');
 const OUT = process.argv[2] || path.join(__dirname, '..', 'docs', 'telas');
 const PORT = Number(process.env.E2E_PORT || 8099);
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
@@ -8163,6 +8164,17 @@ setInterval(async () => {
   ok('G1 Nova conta salva: aviso "Adicionado em Bancos e carteira.", de volta a Conta com a linha ainda aberta ("3 cadastrados"), a terceira conta (Outra) e nenhuma principal nova',
     urlPath() === '/conta' && g1Added.length === 3 && g1Added[2] === 'Reserva da casa, Outro. Abrir para editar.' && (await contaLine('Bancos e carteira').getAttribute('aria-label')) === 'Bancos e carteira, 3 cadastrados' &&
     (await contaLine('Bancos e carteira').getAttribute('aria-expanded')) === 'true' && (await g1Accounts()) === 'Conta principal|banco|ativa|principal;Carteira|dinheiro|ativa|-;Reserva da casa|outra|ativa|-', JSON.stringify(g1Added));
+  // D-141 (revisão): o aviso fica dentro da linha aberta, à vista, e não no alto da tela (que está acima do que a pessoa vê).
+  const g1NoticeAt = await p.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const note = [...document.querySelectorAll('div')].filter((e) => vis(e) && e.textContent === 'Adicionado em Bancos e carteira.').pop();
+    const line = [...document.querySelectorAll('[role=button]')].find((e) => vis(e) && (e.getAttribute('aria-label') || '').startsWith('Bancos e carteira'));
+    if (!note || !line) return null;
+    const n = note.getBoundingClientRect(); const l = line.getBoundingClientRect();
+    return { top: Math.round(n.top), bottom: Math.round(n.bottom), line: Math.round(l.bottom), height: window.innerHeight };
+  });
+  ok('G1 Nova conta salva: o aviso aparece dentro da linha "Bancos e carteira" aberta e à vista, sem a pessoa rolar',
+    g1NoticeAt !== null && g1NoticeAt.top >= g1NoticeAt.line - 2 && g1NoticeAt.top >= 0 && g1NoticeAt.bottom <= g1NoticeAt.height, JSON.stringify(g1NoticeAt));
   await shot('242_conta_adicionada');
 
   // ---- 3. Editar: renomear, tornar principal, arquivar a principal escolhendo outra, reativar, excluir ----
@@ -22143,8 +22155,13 @@ setInterval(async () => {
     // 2. "Escuro": guardado na hora, mas as cores só mudam com "Aplicar agora".
     await radio('Escuro').click(); await p.waitForTimeout(400);
     tl = await tmLook(); t = await body(); screenTexts.push(t);
-    ok('Tema: escolher "Escuro" marca a opção e guarda só "dark" neste navegador, sem recarregar nem mudar as cores sozinho, e a linha passa a dizer "Escuro" à direita',
-      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && tl.stored === 'dark' && tmIs(tl, TM_LIGHT) && new URL(p.url()).pathname === '/conta' && (await lineLabel('Tema')) === 'Tema, Escuro', `${JSON.stringify(tl)} ${await lineLabel('Tema')}`);
+    ok('Tema: escolher "Escuro" marca a opção e guarda só "dark" neste navegador, sem recarregar nem mudar as cores sozinho, e a linha passa a dizer "Escuro, na próxima abertura" (o app continua claro)',
+      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && tl.stored === 'dark' && tmIs(tl, TM_LIGHT) && new URL(p.url()).pathname === '/conta' && (await lineLabel('Tema')) === 'Tema, Escuro, na próxima abertura', `${JSON.stringify(tl)} ${await lineLabel('Tema')}`);
+    // Fechada, a linha continua dizendo que a escolha vale na próxima abertura (o aviso e "Aplicar agora" ficam dentro dela).
+    await contaLine('Tema').click(); await p.waitForTimeout(300);
+    ok('Tema: com a linha fechada, a situação diz "Escuro, na próxima abertura", sem "Aplicar agora" à vista',
+      (await contaLine('Tema').getAttribute('aria-expanded')) === 'false' && (await lineLabel('Tema')) === 'Tema, Escuro, na próxima abertura' && (await visibleCount('button', 'Aplicar agora')) === 0, `${await lineLabel('Tema')}`);
+    await openLine('Tema'); t = await body();
     ok('Tema: com a escolha nova, a linha aberta diz que ela vale na próxima abertura e oferece "Aplicar agora", que recarrega a página (na demonstração, volta ao começo)',
       t.includes('O tema escolhido vale a partir da próxima vez que você abrir o Clarevo.') && (await visibleCount('button', 'Aplicar agora')) === 1 &&
         t.includes('Aplicar agora recarrega a página com o novo tema. Na demonstração, recarregar a página volta ao começo, com os dados fictícios de sempre.'),
@@ -22161,8 +22178,8 @@ setInterval(async () => {
     ok('Tema: "Aplicar agora" recarrega a página; num navegador claro, a entrada já vem escura (fundo da página e da tela no azul-marinho)', tl.tema === 'dark' && tmIs(tl, TM_DARK), JSON.stringify(tl));
     await tmBackToConta();
     tl = await tmLook();
-    ok('Tema: de volta a Conta, "Escuro" continua marcado, sem "Aplicar agora", e o app está escuro',
-      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && (await visibleCount('button', 'Aplicar agora')) === 0 && tmIs(tl, TM_DARK), JSON.stringify(tl));
+    ok('Tema: de volta a Conta, "Escuro" continua marcado, sem "Aplicar agora", o app está escuro e a linha diz só "Escuro"',
+      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && (await visibleCount('button', 'Aplicar agora')) === 0 && tmIs(tl, TM_DARK) && (await lineLabel('Tema')) === 'Tema, Escuro', `${JSON.stringify(tl)} ${await lineLabel('Tema')}`);
     await layoutChecks('Tema escuro aplicado 390px'); await shot('722_tema_escuro_aplicado');
     await p.reload(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(500);
     tl = await tmLook();

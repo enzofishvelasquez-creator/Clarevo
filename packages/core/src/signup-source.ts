@@ -81,9 +81,9 @@ export function shouldAskSignupSource(input: { answered: boolean; today: IsoDate
   return true;
 }
 
-/** Textos do cartão do Resumo, do card de Conta e dos anúncios. */
+/** Textos do cartão do Resumo, da linha de Conta e dos anúncios. */
 export const SIGNUP_SOURCE_TEXT = {
-  /** O título do cartão do Resumo e do card de Conta. */
+  /** O título do cartão do Resumo e o nome da linha de Conta. */
   title: 'Como você conheceu o Clarevo?',
   /** A linha curta ao lado: o que é, para que serve e que é opcional. */
   note: 'Opcional. O Clarevo usa só para contar, sem identificar ninguém, de onde as pessoas chegam.',
@@ -94,10 +94,8 @@ export const SIGNUP_SOURCE_TEXT = {
   notNowA11y: 'Agora não. A pergunta volta daqui a 30 dias.',
   /** Resumo, depois de responder (a faixa de confirmação) e o anúncio. */
   saved: 'Resposta guardada. Você pode mudar em Conta.',
-  /** Conta: a resposta de agora e a ausência dela. */
+  /** Conta: o nome da linha. A resposta de agora (ou "Não respondeu") fica embaixo dele e na opção marcada, sem frase repetida (D-141). */
   accountTitle: 'Como você conheceu o Clarevo?',
-  accountCurrent: (source: SignupSourceOption): string => `Sua resposta: ${SIGNUP_SOURCE_LABEL[source]}.`,
-  accountNone: 'Você ainda não respondeu.',
   accountChange: 'Você pode mudar a resposta quando quiser, inclusive para "Prefiro não dizer".',
   accountSaved: 'Resposta guardada.',
   /**
@@ -165,7 +163,6 @@ export function signupSourceTextSamples(): string[] {
     t.notNowA11y,
     t.saved,
     t.accountTitle,
-    t.accountNone,
     t.accountChange,
     t.accountSaved,
     t.saving,
@@ -174,6 +171,6 @@ export function signupSourceTextSamples(): string[] {
     t.uncertain,
     ...Object.values(t.errors),
     ...labels,
-    ...SIGNUP_SOURCES.flatMap((s) => [t.accountCurrent(s), t.optionA11y(s)]),
+    ...SIGNUP_SOURCES.map((s) => t.optionA11y(s)),
   ];
 }

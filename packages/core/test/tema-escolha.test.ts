@@ -323,7 +323,9 @@ describe('tema: as ligações no app', () => {
     expect(at('<PrivacyLine ')).toBeGreaterThan(0);
     expect(at('<ThemeLine ')).toBeGreaterThan(at('<PrivacyLine '));
     expect(at('<WidgetLine ')).toBeGreaterThan(at('<ThemeLine '));
-    expect(card).toContain('status={THEME_TEXT.labels[choice]}');
+    // A escolha de agora e, enquanto ela não vale nesta abertura, "na próxima abertura" (para a linha fechada não dizer "Escuro" com o app claro).
+    expect(card).toContain('status={themeLineStatus(THEME_TEXT.labels[choice], pending)}');
+    expect(card).toContain('const pending = themeChoicePending(choice, OPENING_THEME_CHOICE);');
     expect(card).toContain('accessibilityRole="radiogroup"');
     expect(card).toContain('THEME_TEXT.intro');
   });
