@@ -156,6 +156,8 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 
 **No teste completo de telas:** a conferência de palavras com gênero das telas de Empresas e do Relatório do RH apontou "cadastrados" na situação de "Bancos e carteira" ("2 cadastrados"). A palavra fala dos bancos, não de pessoas, e o app já usa a mesma forma em "Gastos fixos e parcelamentos, 7 cadastrados". O texto ficou, e a conferência passou a ignorar só essa situação. Se o Enzo preferir outra forma (por exemplo "2 na lista"), é uma troca de uma linha.
 
+**Conferências da versão final (24/12/2026):** o teste completo de telas passou em 13.201 de 13.201 conferências, sem erro de JavaScript; os testes do núcleo (4.127), o typecheck e o teste do site (316 de 316) também passaram. Em `docs/telas` entraram só as capturas que mostram Conta (39 achadas pelo cabeçalho da tela, mais as duas de letra grande) e a folha "Como usar" de "Bancos e carteira", nas duas larguras; o manual e a imagem do benefício no site foram gerados de novo a partir delas, e o vídeo do tema foi gravado de novo.
+
 **Para conferir no aparelho** (`docs/47_TESTE_EM_APARELHO.md`, seção P): a linha "Lembretes", o widget e a rolagem medida no app de celular, que a versão web não mostra.
 
 **Ponto aberto, para o Enzo:** "Sair da conta" sai no toque, como o botão de antes, mas agora é uma linha igual às vizinhas (só sem a seta). Se preferir, ela pode pedir uma confirmação antes de sair.
