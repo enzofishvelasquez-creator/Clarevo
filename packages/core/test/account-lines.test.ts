@@ -116,6 +116,8 @@ describe('avisos de Bancos e carteira em Conta (D-141)', () => {
   it('a tela Conta só põe dentro da linha o aviso de Bancos e carteira, e reage a cada chegada', () => {
     const conta = readFileSync(new URL('../../../apps/app/src/app/conta.tsx', import.meta.url), 'utf8');
     expect(conta).toContain("const noticeInLine = open === 'bancos' && isAccountsNotice(notice);");
-    expect(conta).toContain('}, [noticeArrivals, reveal]);');
+    expect(conta).toContain('}, [noticeArrivals, notice, reveal]);');
+    // Ao fechar a linha, só o aviso dela sai; o de outro assunto continua no alto da tela.
+    expect(conta).toContain("useLineClosed(open === 'bancos', () => {\n    if (isAccountsNotice(notice)) setNotice(null);\n  });");
   });
 });

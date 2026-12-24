@@ -291,15 +291,18 @@ export default function ContaScreen() {
   // vista se o nome dela tinha saído da tela (a pessoa rolou a lista antes de abrir o formulário); quando a linha fecha, o aviso sai com ela.
   // O aviso de outro assunto (o benefício ativado, o negócio que a pessoa deixou de acompanhar) fica sempre no alto da tela.
   const noticeInLine = open === 'bancos' && isAccountsNotice(notice);
-  useLineClosed(noticeInLine, () => setNotice(null));
-  // A cada aviso que chega (a contagem muda também com o mesmo texto duas vezes seguidas, "Alterações salvas.").
+  // Quando a linha fecha, o aviso dela sai junto; o de outro assunto, que está no alto da tela, fica.
+  useLineClosed(open === 'bancos', () => {
+    if (isAccountsNotice(notice)) setNotice(null);
+  });
+  // A cada aviso da linha que chega (a contagem muda também com o mesmo texto duas vezes seguidas, "Alterações salvas.").
   useEffect(() => {
-    if (!noticeArrivals) return;
+    if (!noticeArrivals || !isAccountsNotice(notice)) return;
     const frame = requestAnimationFrame(() => {
       if (openNow.current === 'bancos') void reveal('bancos', 'aviso');
     });
     return () => cancelAnimationFrame(frame);
-  }, [noticeArrivals, reveal]);
+  }, [noticeArrivals, notice, reveal]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
