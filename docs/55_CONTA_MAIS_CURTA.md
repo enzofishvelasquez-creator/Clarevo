@@ -75,7 +75,7 @@ A ordem das seções e dos itens continua a de hoje. Nenhuma tela nova é criada
 |---|---|
 | Ajuda e contato | abre ali mesmo, com "Escrever para o suporte" |
 | Privacidade e termos | abre ali mesmo, com os 4 links; só aparece com o site configurado, como hoje |
-| Sair da conta | sai, com a legenda "Você sai só neste aparelho. Seus registros continuam guardados." logo abaixo, como hoje |
+| Sair da conta | abre a pergunta "Sair da conta?", com a frase "Você sai só neste aparelho. Seus registros continuam guardados." (até 24/12/2026 a linha saía no toque, com a frase logo abaixo do nome) |
 | Excluir minha conta | abre a tela que explica o que é apagado, sem cor de alerta |
 
 No fim, a versão do app, como hoje.
@@ -123,7 +123,7 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 **Diferenças em relação à proposta:**
 - **Nível da conta:** à direita aparece "Ouro · 13 de 18", mais curto que "Nível Ouro · 13 de 18 marcos", para caber na linha; o leitor de tela diz "Nível da conta, Nível Ouro, 13 de 18 marcos". O aviso de queda (D-111) fica à vista logo abaixo da linha, com "Agora não". O que falta para o próximo nível e a frase do degrau abaixo ficam na tela do nível.
 - **Sugestão ou problema:** abre ali mesmo, com a frase "sem nenhum dado da sua conta" e o botão "Enviar sugestão ou problema", para a frase que protege continuar antes do toque que abre o e-mail.
-- **Excluir minha conta:** a linha tem uma legenda curta, "A próxima tela mostra o que é apagado e o que continua.", como a de "Sair da conta".
+- **Excluir minha conta:** a linha tem uma legenda curta, "A próxima tela mostra o que é apagado e o que continua.".
 - **Negócios que você acompanha:** à direita, só o número; o leitor de tela diz "1 negócio" ou "2 negócios".
 - **Benefício pela empresa:** à direita, "Ativo" ou "Encerrado"; sem benefício, nada.
 - **Tela estreita (320 px):** quando o nome e a situação não cabem lado a lado, a situação desce para a linha de baixo.
@@ -160,7 +160,10 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 
 **Para conferir no aparelho** (`docs/47_TESTE_EM_APARELHO.md`, seção P): a linha "Lembretes", o widget e a rolagem medida no app de celular, que a versão web não mostra.
 
-**Ponto aberto, para o Enzo:** "Sair da conta" sai no toque, como o botão de antes, mas agora é uma linha igual às vizinhas (só sem a seta). Se preferir, ela pode pedir uma confirmação antes de sair.
+**"Sair da conta" pede confirmação (decisão do Enzo, 24/12/2026, depois da entrega):** a linha era igual às vizinhas (só sem a seta) e saía no primeiro toque. Agora o toque abre a pergunta "Sair da conta?", com "Cancelar" e "Sair".
+- A frase "Você sai só neste aparelho. Seus registros continuam guardados." saiu de baixo do nome da linha e está na pergunta, para não aparecer duas vezes (D-139). A linha ficou só com o nome.
+- "Cancelar", a tecla Esc e o voltar do Android fecham a pergunta sem sair, e o foco volta para a linha. Tocar no fundo escuro não fecha nem sai.
+- As outras saídas não mudaram: a tela de trava, a tela do aceite dos termos, a de erro ao carregar e a da primeira conta continuam saindo no toque, porque ali sair é a porta de quem ficou preso.
 
 **O que saiu de Conta e onde está:**
 - As frases dos cards de Assinatura, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.
