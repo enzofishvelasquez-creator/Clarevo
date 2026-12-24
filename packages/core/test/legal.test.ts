@@ -107,10 +107,17 @@ describe('textos de privacidade e termos no app', () => {
     expect(LEGAL_TEXT.account.deletion).toBe('Excluir conta: como funciona');
     const conta = ler('apps/app/src/app/conta.tsx');
     expect(conta).toMatch(/\{SITE_URL \? \(/);
-    // A seção vem antes de "Sair da conta", e "Excluir minha conta" continua sendo o último item.
-    expect(conta.indexOf('LEGAL_TEXT.account.title')).toBeLessThan(conta.indexOf('label="Sair da conta"'));
-    expect(conta.indexOf('label="Sair da conta"')).toBeLessThan(conta.indexOf('DELETE_TEXT.entry}'));
-    expect(conta.lastIndexOf('<Card')).toBeGreaterThan(conta.indexOf('DELETE_TEXT.entry}') - 400);
+    // A linha vem antes de "Sair da conta", e "Excluir minha conta" continua sendo o último item (em linhas desde a D-141).
+    const sair = conta.indexOf('label={ACCOUNT_LINES_TEXT.signOut}');
+    expect(conta.indexOf('LEGAL_TEXT.account.title')).toBeGreaterThan(0);
+    expect(conta.indexOf('LEGAL_TEXT.account.title')).toBeLessThan(sair);
+    expect(sair).toBeLessThan(conta.indexOf('label={DELETE_TEXT.entry}'));
+    const ultima = conta.lastIndexOf('<AccountLine');
+    expect(conta.slice(ultima, ultima + 120)).toContain('label={DELETE_TEXT.entry}');
+    // As frases que protegem continuam na tela: sair vale só neste aparelho, e o toque em excluir só abre a tela que explica.
+    expect(conta).toContain('caption={ACCOUNT_LINES_TEXT.signOutCaption}');
+    expect(conta).toContain('caption={DELETE_TEXT.entryCaption}');
+    for (const link of ['privacy', 'terms', 'deletion']) expect(conta, link).toContain(`label={LEGAL_TEXT.account.${link}}`);
   });
 
   it('"Quem vê estes dados?": diz "pessoa do app" no Pessoal e que a equipe não olha os dados no dia a dia, sem absoluto', () => {

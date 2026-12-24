@@ -79,7 +79,7 @@ O primeiro investimento já é o marco "Registrar um investimento" do dia a dia.
   ações não contam como anotação.
 - **A volta.** Os marcos continuam guardados: assim que a pessoa volta a anotar, o nível volta ao que os marcos dão, sem refazer nada. A
   comemoração não se repete (ela é uma vez por nível em cada aparelho, e o aparelho guarda o maior nível já visto).
-- **O aviso antes.** A partir do 45º dia (e do 105º, do 165º...), um aviso no card do nível em Conta, na tela do nível e na fila de
+- **O aviso antes.** A partir do 45º dia (e do 105º, do 165º...), um aviso logo abaixo da linha do nível em Conta, na tela do nível e na fila de
   avisos do Resumo: "Faz 45 dias que nada é anotado. Em 15 dias, o nível passa de Ouro para Prata. Anotar um gasto ou recebimento mantém
   o nível." (com o nível já abaixo, "traz de volta o nível Ouro"), com "Agora não", que dispensa até o próximo marco de tempo (o mesmo nos
   três lugares). No Resumo, o aviso vem logo depois da faixa "Seus últimos meses" (que aparece no mesmo período e segura a fila): ao
@@ -103,9 +103,11 @@ Em tom discreto, como o nível da conta do gov.br (pedido do Enzo em 12/11/2026:
 TANTO destaque"): os cartões são os brancos de sempre, a cor do nível fica só num selo pequeno com a medalha, e a barra usa as cores da
 marca.
 
-- **Conta:** um selo pequeno do nível mostrado no canto das iniciais e o card "Nível da conta" (o selo, "Nível Ouro", "13 de 18 marcos",
-  a barra fina e "Falta 1 marco para o nível Diamante."; no Diamante, "Faltam 2 marcos de investimentos e reserva para o nível
-  Esmeralda."), o aviso de queda quando há, e o link "Ver meu nível".
+- **Conta:** um selo pequeno do nível mostrado no canto das iniciais e, desde a D-141 (24/12/2026), a linha "Nível da conta", com
+  "Ouro · 13 de 18" à direita (para o leitor de tela, "Nível da conta, Nível Ouro, 13 de 18 marcos"); o toque abre a tela do nível. O
+  aviso de queda, quando há, fica à vista logo abaixo da linha, com "Agora não". O que falta para o próximo nível ("Falta 1 marco para
+  o nível Diamante.") e a frase do degrau abaixo ficam na tela do nível. Até a D-141 era um card, com o selo, a barra fina e o link
+  "Ver meu nível".
 - **Conta > Nível da conta (`/conta/nivel`):** o resumo do nível com o que ele é e o aviso, "Os níveis" (os cinco, com o selo, o que
   cada um pede e "Seu nível" no de agora), "Para conhecer" (cada marco leva à tela dele), "Investimentos e reserva" (o que conta, que
   investir é só do Pessoal, quantos de 6 e cada marco) e "Já feitos".

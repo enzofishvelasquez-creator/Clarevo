@@ -337,7 +337,7 @@ describe('no app (lido como código-fonte)', () => {
       'app/gastos-fixos/assinaturas.tsx',
       'app/composicao.tsx',
       'app/seu-mes.tsx',
-      'components/accounts-card.tsx',
+      'components/accounts-line.tsx',
     ]) expect(app(f), f).toMatch(/<ContextPill label="Pessoal" switchable \/>/);
     for (const f of ['components/record-form.tsx', 'components/series-form.tsx', 'components/commitment-form.tsx', 'app/registro/[id]/index.tsx', 'app/a-pagar/[id]/index.tsx', 'app/cartoes/[id]/index.tsx', 'app/negocio/index.tsx', 'app/(tabs)/investimentos.tsx']) {
       expect(app(f), f).not.toContain('switchable');
@@ -432,18 +432,20 @@ describe('no app (lido como código-fonte)', () => {
 
   it('Conta: o Espaço Negócio e a Família logo depois da assinatura, na seção "Plano e espaços", antes do benefício e de "Este aparelho"', () => {
     const conta = app('app/conta.tsx');
-    const access = conta.indexOf('<AccessCard />');
+    const access = conta.indexOf('<AccessLine />');
     const business = conta.indexOf('BUSINESS_TEXT.accountTitle');
     const family = conta.indexOf('FAMILY_TEXT.accountTitle');
     expect(conta.indexOf('<SectionTitle>{ACCOUNT_SECTIONS.plan}</SectionTitle>')).toBeLessThan(access);
-    expect(access).toBeGreaterThan(conta.indexOf('<LevelCard />'));
+    expect(access).toBeGreaterThan(conta.indexOf('<LevelLine />'));
     expect(business).toBeGreaterThan(access);
     expect(family).toBeGreaterThan(business);
-    expect(family).toBeLessThan(conta.indexOf('<BenefitCard />'));
-    expect(conta.indexOf('<BenefitCard />')).toBeLessThan(conta.indexOf('<SectionTitle>{ACCOUNT_SECTIONS.device}</SectionTitle>'));
+    expect(family).toBeLessThan(conta.indexOf('<BenefitLine '));
+    expect(conta.indexOf('<BenefitLine ')).toBeLessThan(conta.indexOf('<SectionTitle>{ACCOUNT_SECTIONS.device}</SectionTitle>'));
     // Sem widget no navegador (auditoria de 18/11/2026).
     // O widget só no app do celular; na versão web, no lugar dele, "Pôr o Clarevo na tela inicial" (D-136).
-    expect(conta).toContain("{Platform.OS === 'web' ? <HomeScreenCard /> : <WidgetCard />}");
+    expect(conta).toContain("{Platform.OS === 'web' ? <HomeScreenLine /> : <WidgetLine ");
+    // Lembretes só no app de celular: na versão web, a linha não aparece (D-141).
+    expect(conta).toContain('{DEVICE_FEATURES ? <RemindersLine ');
   });
 
   it('Primeiros passos: "Tem um negócio?" só para quem não tem negócio, sem contar como passo', () => {

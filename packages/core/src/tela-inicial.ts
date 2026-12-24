@@ -1,7 +1,7 @@
 /**
  * Pôr o Clarevo na tela inicial do celular (D-136, 02/12/2026, "caminho A"): sem os apps das lojas (`STORE_APPS`, `apps-lojas.ts`), o
  * Clarevo no celular é a versão web, que pode ir para a tela inicial e abrir numa janela própria, como um app (o manifesto do app web tem
- * `display: standalone`, `apps/app/public/manifest.webmanifest`). Na versão web em tela estreita, Conta ganha o card "Pôr o Clarevo na tela
+ * `display: standalone`, `apps/app/public/manifest.webmanifest`). Na versão web em tela estreita, Conta ganha a linha "Pôr o Clarevo na tela
  * inicial", em "Este aparelho", que abre uma folha curta: no Android, com o Chrome oferecendo a instalação (`beforeinstallprompt`), o botão
  * que abre a pergunta do próprio navegador; no iPhone, ou sem essa oferta, os passos. Some quando o Clarevo já abre pela tela inicial (modo
  * instalado), no computador (lá vale "Instalar no computador", na barra lateral, D-110) e no app nativo.
@@ -78,12 +78,8 @@ export function homeScreenStepsOrder(platform: HomeScreenPlatform): readonly ('i
 }
 
 export const HOME_SCREEN_TEXT = {
-  /** O card de Conta, em "Este aparelho". */
+  /** A linha de Conta, em "Este aparelho" (D-141): o toque abre a folha. */
   cardTitle: 'Pôr o Clarevo na tela inicial',
-  cardHint: 'Abra o Clarevo pelo ícone, numa janela própria, como um app, com a mesma conta.',
-  cardOpen: 'Ver como fazer',
-  /** O nome do botão para o leitor de tela: começa pelo texto que aparece. */
-  cardOpenA11y: 'Ver como fazer: pôr o Clarevo na tela inicial',
   /** A folha. */
   sheetTitle: 'Pôr o Clarevo na tela inicial',
   sheetIntro: 'O Clarevo no celular é esta versão web. Na tela inicial, ele abre pelo ícone, numa janela própria, como um app.',

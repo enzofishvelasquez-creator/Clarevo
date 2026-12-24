@@ -40,7 +40,7 @@ export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['ativa', 'arquivada']
 // ---------------------------------------------------------------------------
 
 export const ACCOUNTS_TEXT = {
-  /** Card em Conta (decisão de 16/11/2026: "Bancos e carteira" no lugar de "Contas de origem"). */
+  /** A linha de Conta (card até a D-141; decisão de 16/11/2026: "Bancos e carteira" no lugar de "Contas de origem"). */
   title: 'Bancos e carteira',
   intro:
     'Cadastre de onde sai o dinheiro, como o banco ou a carteira, e escolha de onde saiu em cada gasto, pagamento e aporte. É só a origem informada: o Clarevo não guarda saldo nem movimenta dinheiro.',
@@ -49,7 +49,7 @@ export const ACCOUNTS_TEXT = {
   add: 'Adicionar banco ou carteira',
   manage: 'Gerenciar bancos e carteira',
   limitNote: 'Você tem 10 bancos e carteiras ativos. Arquive um para adicionar outro.',
-  /** No formulário de banco ou carteira. No card de Conta, a introdução já diz que não há saldo (auditoria de 18/11/2026: a frase se repetia). */
+  /** No formulário de banco ou carteira. Na linha de Conta, a introdução já diz que não há saldo (auditoria de 18/11/2026: a frase se repetia). */
   balanceNote: 'O Clarevo não calcula o saldo do banco nem da carteira.',
   /** Tela "Sua primeira conta": não há campo de saldo (o app não calcula saldo). */
   firstAccountNote: 'O Clarevo mostra o que entrou e o que saiu no mês. Ele não mostra o saldo do banco.',
@@ -108,6 +108,15 @@ export const ACCOUNTS_TEXT = {
   /** A nota fiscal escolheu a conta. */
   fromNote: (name: string): string => `Escolhido pela forma de pagamento da nota: ${name}. Mude se o dinheiro saiu de outro lugar.`,
 } as const;
+
+/**
+ * O aviso que o formulário de banco ou carteira deixa para Conta ("Adicionado em Bancos e carteira.", "Alterações salvas."...). Com a
+ * linha "Bancos e carteira" aberta, Conta mostra esses avisos dentro dela (D-141); os de outro assunto ficam no alto da tela.
+ */
+export function isAccountsNotice(text: string | null): boolean {
+  const T = ACCOUNTS_TEXT;
+  return text !== null && ([T.created, T.saved, T.defaultSet, T.archivedDone, T.reactivated, T.deleted] as string[]).includes(text);
+}
 
 /** Textos de erro das telas de contas (nomes e regras do banco). */
 export const ACCOUNT_ERROR_TEXT = {

@@ -54,9 +54,6 @@ export const TELEGRAM_DOWNLOAD_TEXT = {
 /** Textos da tela Conta > Telegram. */
 export const TELEGRAM_TEXT = {
   cardTitle: 'Telegram',
-  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para o Clarevo no Telegram, que é gratuito.',
-  cardOpen: 'Anotar pelo Telegram',
-  cardLinked: (space: string) => `Ligado ao espaço ${space}.`,
   title: 'Telegram',
   intro:
     'Mande uma mensagem como "mercado 52,30" para o Clarevo no Telegram e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',

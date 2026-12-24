@@ -13,7 +13,8 @@ import { Modal, Platform, ScrollView, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { dialogStyles, useDialogFrame } from '@/components/dialog';
-import { Banner, Button, Card, Txt } from '@/components/ui';
+import { AccountLine } from '@/components/account-line';
+import { Banner, Button, Txt } from '@/components/ui';
 import { promptInstall, useCanInstall, useStandalone } from '@/lib/install-prompt';
 import { useWideLayout } from '@/lib/layout';
 import { colors, fonts, space } from '@/theme/tokens';
@@ -111,25 +112,20 @@ function HomeScreenSheet({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * Conta › Este aparelho, só na versão web em tela estreita (D-136): "Pôr o Clarevo na tela inicial", com o botão que abre a folha. Some
- * no computador (lá vale "Instalar no computador", na barra lateral, D-110), quando o Clarevo já abre pela tela inicial e no app nativo.
+ * Conta › Este aparelho, só na versão web em tela estreita (D-136; em linha desde a D-141): "Pôr o Clarevo na tela inicial". O toque abre
+ * a folha com os passos, que começa pela frase do que muda. Some no computador (lá vale "Instalar no computador", na barra lateral,
+ * D-110), quando o Clarevo já abre pela tela inicial e no app nativo.
  */
-export function HomeScreenCard() {
+export function HomeScreenLine() {
   const wide = useWideLayout();
   const standalone = useStandalone();
   const [open, setOpen] = useState(false);
   const [platform] = useState(devicePlatform);
   if (!homeScreenCardShown({ web: Platform.OS === 'web', wide, standalone, platform })) return null;
   return (
-    <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {H.cardTitle}
-      </Txt>
-      <Txt variant="caption" color={colors.textSecondary}>
-        {H.cardHint}
-      </Txt>
-      <Button label={H.cardOpen} icon={Smartphone} tone="soft" accessibilityLabel={H.cardOpenA11y} onPress={() => setOpen(true)} />
+    <>
+      <AccountLine icon={Smartphone} label={H.cardTitle} kind="tela" onPress={() => setOpen(true)} />
       {open ? <HomeScreenSheet onClose={() => setOpen(false)} /> : null}
-    </Card>
+    </>
   );
 }

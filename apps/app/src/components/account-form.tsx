@@ -46,7 +46,8 @@ import { colors, space } from '@/theme/tokens';
 export type AccountFormMode = { type: 'novo' } | { type: 'editar'; account: FinancialAccount };
 
 const T = ACCOUNTS_TEXT;
-const BACK = '/conta';
+/** A volta sem histórico (a página foi aberta direto): Conta, já com a linha "Bancos e carteira" aberta (D-141). */
+const BACK = '/conta?secao=contas';
 
 /**
  * Nova conta e Editar conta (D-043): nome, tipo (conta bancária, dinheiro ou outra) e, ao editar, a situação: tornar principal,

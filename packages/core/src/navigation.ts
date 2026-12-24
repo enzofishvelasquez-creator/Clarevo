@@ -206,7 +206,7 @@ export function showsRemindersLink(state: { deviceFeatures: boolean; demo: boole
   return state.deviceFeatures && !state.demo && state.prefsLoaded && !state.remindersOn && !state.offerShown;
 }
 
-/** Endereço de Conta que rola até o card de lembretes. */
+/** Endereço de Conta que abre a linha "Lembretes" e rola até ela (D-141; só no app de celular, onde a linha existe). */
 export const REMINDERS_SETTINGS_HREF = '/conta?secao=lembretes';
 
 /** Mês vizinho no seletor local, ou null no limite (o botão fica desabilitado). */
@@ -479,7 +479,7 @@ export const APP_SCREENS: readonly AppScreen[] = [
   {
     id: 'conta',
     title: 'Conta',
-    caption: 'Perfil, senha, lembretes, privacidade e sair',
+    caption: 'Perfil, senha, privacidade, tema e sair',
     href: '/conta',
     keywords: ['conta', 'perfil', 'senha', 'alterar senha', 'sair', 'segurança', 'nome da conta', 'acesso ao plano'],
   },

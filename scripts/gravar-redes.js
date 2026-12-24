@@ -1226,6 +1226,8 @@ function auxiliaresDaFamilia(c) {
   const bt = (n) => p.getByRole('button', { name: n, exact: true }).filter({ visible: true }).first();
   const campoDe = (n) => p.getByLabel(n, { exact: true }).filter({ visible: true }).first();
   const corpo = () => p.locator('body').innerText();
+  // Uma linha de Conta (D-141): o nome lido é o nome e, depois de uma vírgula, a situação ou a legenda ("Família, Criar").
+  const linhaDeConta = (nome) => p.getByRole('button', { name: new RegExp(`^${nome}(, |$)`) }).filter({ visible: true }).first();
   const aConta = async () => {
     for (let i = 0; i < 6 && (await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).count()) === 0; i++) { await bt('Voltar').click(); await p.waitForTimeout(400); }
     await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click();
@@ -1235,7 +1237,7 @@ function auxiliaresDaFamilia(c) {
   };
   const aFamilia = async () => {
     await aConta();
-    await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click();
+    await linhaDeConta('Família').click();
     await p.waitForTimeout(600);
   };
   const criarConta = async (nome, email) => {
@@ -1250,7 +1252,7 @@ function auxiliaresDaFamilia(c) {
     await campoDe('E-mail').fill(email); await campoDe('Senha').fill(SENHA_FICTICIA);
     await bt('Entrar').click(); await esperar('Diferença do mês'); await p.waitForTimeout(500);
   };
-  const sair = async () => { await aConta(); await bt('Sair da conta').click(); await esperar('Cuidar da vida financeira'); };
+  const sair = async () => { await aConta(); await linhaDeConta('Sair da conta').click(); await esperar('Cuidar da vida financeira'); };
   /** A conta titular gera um convite com o papel dado e devolve o link (só para as outras contas aceitarem; o link nunca é mostrado legível no vídeo). */
   const convidar = async (papel) => {
     await bt('Convidar').click(); await esperar('O que a pessoa poderá fazer');
@@ -1359,7 +1361,7 @@ const CLIPES = [
       const bt = (n) => p.getByRole('button', { name: n, exact: true }).filter({ visible: true }).first();
       await f.criarConta('Vera Lima', 'vera.apresentacao@exemplo.com');
       await f.aConta();
-      await bt('Criar Família').click(); await esperar('Anotar a casa em conjunto');
+      await p.getByRole('button', { name: /^Família(, |$)/ }).filter({ visible: true }).first().click(); await esperar('Anotar a casa em conjunto'); // a linha "Família" de Conta (D-141)
       await bt('Criar Família').click(); await esperar('Nome da Família');
       await c.campo('Nome da Família').fill('Família Exemplo');
       await bt('Criar Família').click(); await esperar('Seu papel: Titular');
@@ -1385,7 +1387,7 @@ const CLIPES = [
       await pausa(900);
       await c.quadro('conferencia', 0); // a Conta, com o aviso de demonstração à vista
       await pausa(900);
-      await tocar(p.getByRole('button', { name: /^Abrir Família/ }).filter({ visible: true }).first(), { antes: 500 });
+      await tocar(p.getByRole('button', { name: /^Família(, |$)/ }).filter({ visible: true }).first(), { antes: 500 }); // a linha "Família" de Conta (D-141)
       await esperar('Seu papel: Titular');
       await pausa(3700); // Família Exemplo, "Seu papel: Titular" e as pessoas com o papel de cada uma
       await tocar(p.getByRole('button', { name: /^Gerenciar Mauro, Anota e vê/ }).filter({ visible: true }).first(), { antes: 500 });
@@ -1475,8 +1477,9 @@ const CLIPES = [
       const { p, botao, esperar } = c;
       // Na tela larga, a Conta é um link no menu ao lado (no celular, um botão no cabeçalho).
       await p.getByRole('button', { name: /^Conta: perfil, assinatura/ }).or(p.getByRole('link', { name: /^Conta: perfil, assinatura/ })).filter({ visible: true }).first().click();
-      await esperar('Abrir painel da empresa');
-      await botao('Abrir painel da empresa').click();
+      // D-141: em Conta, a linha "Painel da empresa" abre o painel no toque.
+      await p.getByRole('button', { name: /^Painel da empresa(, |$)/ }).filter({ visible: true }).first().waitFor({ timeout: 15000 });
+      await p.getByRole('button', { name: /^Painel da empresa(, |$)/ }).filter({ visible: true }).first().click();
       await esperar('Empresa Exemplo (demonstração)');
       await c.rolarPara(0, 0);
       await c.pausa(700);

@@ -21,6 +21,7 @@ import { MonthStepper } from '@/components/month-stepper';
 import { EmptyArt, ErrorState } from '@/components/states';
 import { Card, LinkButton, Money, Screen, Skeleton, Txt } from '@/components/ui';
 import { invoiceHref } from '@/lib/cards';
+import { DEVICE_FEATURES } from '@/lib/device';
 import { useDevicePrefs } from '@/lib/device-prefs';
 import { explanationHref } from '@/lib/learn';
 import { maskMoneyLabel, useValuesHidden } from '@/lib/privacy';
@@ -182,7 +183,8 @@ export default function CalendarioScreen() {
               <Txt variant="caption" color={colors.textSecondary}>
                 {T.readOnly}
               </Txt>
-              {hasPlanned ? (
+              {/* Só no app de celular: a versão web não tem lembretes, e lá Conta não tem a linha "Lembretes" (D-141). */}
+              {hasPlanned && DEVICE_FEATURES ? (
                 <Txt variant="caption" color={colors.textSecondary}>
                   {T.depositDayHint}
                 </Txt>

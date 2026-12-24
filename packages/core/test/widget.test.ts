@@ -351,11 +351,11 @@ describe('a preferência do widget no app (D-052)', () => {
     expect(prefs).not.toMatch(/fetch\(|supabase/i);
   });
 
-  it('Conta mostra o card "Widget na tela inicial" logo depois de "Privacidade neste aparelho", com o interruptor e como pôr na tela inicial', () => {
+  it('Conta mostra a linha "Widget na tela inicial" depois de "Privacidade neste aparelho", com o interruptor e como pôr na tela inicial', () => {
     const conta = read('app/conta.tsx');
-    expect(conta.indexOf('<PrivacyCard />')).toBeGreaterThan(0);
-    expect(conta.indexOf('<WidgetCard />')).toBeGreaterThan(conta.indexOf('<PrivacyCard />'));
-    const card = read('components/device-settings.tsx').match(/export function WidgetCard[\s\S]*$/)![0];
+    expect(conta.indexOf('<PrivacyLine ')).toBeGreaterThan(0);
+    expect(conta.indexOf('<WidgetLine ')).toBeGreaterThan(conta.indexOf('<PrivacyLine '));
+    const card = read('components/device-settings.tsx').match(/export function WidgetLine[\s\S]*$/)![0];
     expect(card).toContain('widgetAvailable()');
     for (const key of ['WIDGET_TEXT.section', 'WIDGET_TEXT.availabilityWeb', 'WIDGET_TEXT.howTo', 'WIDGET_TEXT.availabilityLater', 'WIDGET_TEXT.explain', 'WIDGET_TEXT.showValues', 'WIDGET_TEXT.showValuesCaption']) expect(card, key).toContain(key);
     expect(card).toContain('widgetShowValues: v');

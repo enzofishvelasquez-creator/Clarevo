@@ -508,10 +508,8 @@ export const COMPANY_PRIVACY =
 
 export const COMPANY_TEXT = {
   title: 'Painel da empresa',
-  /** Conta (só na web, só para quem administra). */
+  /** A linha de Conta (só na web, só para quem administra). */
   accountTitle: 'Painel da empresa',
-  accountHint: 'Convide pessoas para o benefício e acompanhe as vagas e as licenças.',
-  accountOpen: 'Abrir painel da empresa',
   webOnly: 'O painel da empresa está disponível só na web. Abra o app do Clarevo no navegador para usá-lo.',
   notAdmin: `Esta área é para quem administra o benefício de uma empresa. Se a sua empresa contratou o Clarevo e você administra o benefício, escreva para ${SUPPORT_EMAIL}.`,
   loading: 'Carregando o painel…',
@@ -686,7 +684,7 @@ export function promoTexts(today: IsoDate): PromoText[] {
   ];
 }
 
-/** Textos de quem recebe o benefício (rota /beneficio/[código] e o card de Conta). */
+/** Textos de quem recebe o benefício (rota /beneficio/[código] e a linha de Conta). */
 export const BENEFIT_TEXT = {
   title: 'Benefício da empresa',
   signedOut:
@@ -724,7 +722,7 @@ export const BENEFIT_TEXT = {
   active: 'Benefício ativo',
   endedLine: (day: IsoDate): string => `Benefício encerrado em ${formatDateBR(day)}`,
   fullAccessUntil: (day: IsoDate): string => `Acesso pleno até ${formatDateBR(day)}`,
-  freePlan: (day: IsoDate): string => `O acesso pleno terminou em ${formatDateBR(day)}. Agora vale o seu próprio acesso, que aparece no card Assinatura.`,
+  freePlan: (day: IsoDate): string => `O acesso pleno terminou em ${formatDateBR(day)}. Agora vale o seu próprio acesso, que aparece em Assinatura, logo acima.`,
   contractUntil: (day: IsoDate): string => `O benefício vale até ${formatDateBR(day)}.`,
   keepsData: 'Sua conta, seu histórico e a sua Família continuam com você.',
   planCardSituation: 'Benefício pela empresa',

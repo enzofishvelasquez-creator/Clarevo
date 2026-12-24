@@ -83,7 +83,7 @@ describe('cantos arredondados na versão para computador (D-110)', () => {
 
 describe('limites da web explicados, sem botão que não funciona (D-110)', () => {
   it('o widget na web: só o texto, sem o interruptor "Mostrar valores no widget"', () => {
-    const card = read('components/device-settings.tsx').match(/export function WidgetCard[\s\S]*$/)![0];
+    const card = read('components/device-settings.tsx').match(/export function WidgetLine[\s\S]*$/)![0];
     expect(card).toMatch(/\{Platform\.OS !== 'web' \? \(\s*<SettingSwitch\s+label=\{WIDGET_TEXT\.showValues\}/);
   });
 

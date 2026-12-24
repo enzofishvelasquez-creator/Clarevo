@@ -1,5 +1,6 @@
 import {
   ACCOUNT_LEVELS,
+  ACCOUNT_LINES_TEXT,
   LEVEL_NAME,
   LEVEL_TEXT,
   accountLevelProgress,
@@ -11,11 +12,12 @@ import {
   type ShownAccountLevel,
 } from '@clarevo/core';
 import { router, useFocusEffect } from 'expo-router';
-import { Award, ChevronRight } from 'lucide-react-native';
+import { Award } from 'lucide-react-native';
 import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
+import { AccountLine } from '@/components/account-line';
 import { useNotice } from '@/components/notice-queue';
 import { Button, Card, LinkButton, Txt } from '@/components/ui';
 import { useLevelSeen, useLevelWarningDismissed } from '@/lib/level-seen';
@@ -147,10 +149,13 @@ export function useLevelWarning(shown: ShownAccountLevel | null): { warning: Lev
   return { warning: w && d.loaded && d.dismissed !== w.key ? w : null, dismiss: onDismiss };
 }
 
-/** O aviso dentro de um cartão do nível (Conta e a tela do nível): o texto e "Agora não", separados do resto por uma linha fina. */
-export function LevelWarningNote({ warning, onDismiss }: { warning: LevelWarning; onDismiss: () => void }) {
+/**
+ * O aviso do nível (Conta e a tela do nível): o texto e "Agora não". Na tela do nível, separado do resto do cartão por uma linha fina; em
+ * Conta (`plain`), embaixo da linha do nível, sem a linha fina.
+ */
+export function LevelWarningNote({ warning, onDismiss, plain = false }: { warning: LevelWarning; onDismiss: () => void; plain?: boolean }) {
   return (
-    <View style={styles.note}>
+    <View style={plain ? { gap: space[1] } : styles.note}>
       <Txt>{T.warning(warning)}</Txt>
       <LinkButton label={T.warningDismiss} onPress={onDismiss} style={{ alignSelf: 'flex-start' }} />
     </View>
@@ -158,10 +163,11 @@ export function LevelWarningNote({ warning, onDismiss }: { warning: LevelWarning
 }
 
 /**
- * Card "Nível da conta" em Conta (D-095): um cartão como os outros de Conta, com o resumo do nível, o aviso de queda quando há (D-111) e
- * "Ver meu nível". Sem os marcos (carregando ou falha de leitura), nada aparece: o nível nunca é inventado.
+ * A linha "Nível da conta" em Conta (D-095; em linha desde a D-141): o nome do nível mostrado e os marcos ("Ouro · 13 de 18"); o toque
+ * abre a tela do nível. O aviso de queda (D-111), quando há, fica à vista logo abaixo da linha, com "Agora não". Sem os marcos (carregando
+ * ou falha de leitura), nada aparece: o nível nunca é inventado.
  */
-export function LevelCard() {
+export function LevelLine() {
   const query = useAccountLevelState();
   const shown = useShownLevel();
   const { warning, dismiss } = useLevelWarning(shown);
@@ -172,15 +178,17 @@ export function LevelCard() {
     }, [refetch]),
   );
   if (!query.data || !shown) return null;
+  const p = accountLevelProgress(query.data.marks);
   return (
-    <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {T.cardTitle}
-      </Txt>
-      <LevelSummary marks={query.data.marks} shown={shown} />
-      {warning ? <LevelWarningNote warning={warning} onDismiss={dismiss} /> : null}
-      <LinkButton label={T.open} trailing={ChevronRight} onPress={() => router.push('/conta/nivel')} style={{ alignSelf: 'flex-start' }} />
-    </Card>
+    <AccountLine
+      icon={Award}
+      label={T.cardTitle}
+      status={ACCOUNT_LINES_TEXT.level(LEVEL_NAME[shown.level], p.done, p.total)}
+      statusA11y={`${T.level(shown.level)}, ${T.progress(p.done, p.total)}`}
+      kind="tela"
+      onPress={() => router.push('/conta/nivel')}
+      note={warning ? <LevelWarningNote warning={warning} onDismiss={dismiss} plain /> : undefined}
+    />
   );
 }
 

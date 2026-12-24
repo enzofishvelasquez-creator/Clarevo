@@ -34,7 +34,7 @@ const CHOICE_ICON: Record<SpaceChoice['kind'], LucideIcon> = { pessoal: User, fa
 const CREATE_ICON: Record<CreatableSpace, LucideIcon> = { negocio: Store, familia: Users };
 
 /**
- * Criar o negócio abre o formulário do espaço Negócio; criar a Família abre a tela Família, a mesma do card de Conta. Da folha de um
+ * Criar o negócio abre o formulário do espaço Negócio; criar a Família abre a tela Família, a mesma da linha de Conta. Da folha de um
  * formulário (`fromForm`), criar o negócio volta para o formulário depois de salvar (`origem=formulario`), com o que já foi digitado.
  */
 function openCreate(kind: CreatableSpace, fromForm = false) {

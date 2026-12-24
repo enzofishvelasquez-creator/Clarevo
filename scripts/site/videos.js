@@ -68,7 +68,7 @@ const VIDEOS = [
   {
     id: 'tema-escuro-claro',
     titulo: 'Do tema escuro ao claro',
-    descricao: 'Com o aparelho no tema escuro, a tela Conta aparece escura. Mais abaixo, no card Tema, a pessoa escolhe Claro e toca em Aplicar agora. O app passa para o tema claro, com uma transição suave no lugar da recarga da página, e o Resumo aparece claro.',
+    descricao: 'Com o aparelho no tema escuro, a tela Conta aparece escura. Mais abaixo, a pessoa toca em Tema, escolhe Claro e toca em Aplicar agora. O app passa para o tema claro, com uma transição suave no lugar da recarga da página, e o Resumo aparece claro.',
   },
   // Os vídeos do computador (27/11/2026, pedido do Enzo para `web.html`: "focar em demonstração por vídeos do app"): a versão web numa janela
   // de 1280 x 800, com o menu ao lado, em 1600 x 1000 (`aparelho: 'computador'`, `telaLargaComVideo`).

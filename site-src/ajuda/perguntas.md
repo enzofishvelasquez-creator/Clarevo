@@ -28,7 +28,7 @@ Pode levar os seus gastos e recebimentos do Pessoal, e as compras no cartão à 
 - tema: conta
 - id: tema
 
-Por padrão, o Clarevo segue o tema do aparelho. Para escolher, abra Conta e, no card "Tema", toque em "Igual ao aparelho", "Claro" ou "Escuro". A escolha vale só para este aparelho e passa a valer na próxima vez que você abrir o Clarevo; para ver agora, toque em "Aplicar agora". Ao sair da conta, a escolha é esquecida e o app volta a seguir o tema do aparelho.
+Por padrão, o Clarevo segue o tema do aparelho. Para escolher, abra Conta, toque em "Tema" e escolha "Igual ao aparelho", "Claro" ou "Escuro". A escolha vale só para este aparelho e passa a valer na próxima vez que você abrir o Clarevo; para ver agora, toque em "Aplicar agora". Ao sair da conta, a escolha é esquecida e o app volta a seguir o tema do aparelho.
 
 ## Como funciona a Família?
 

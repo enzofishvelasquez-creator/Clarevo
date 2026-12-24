@@ -1,3 +1,4 @@
+import { ACCOUNT_SECTIONS } from '../account-lines';
 import { ACCOUNTS_TEXT } from '../accounts';
 import { ANALYSES_TABS, ANALYSES_TEXT } from '../analises';
 import { BUDGET_TEXT, LIMIT_TEXT } from '../budget';
@@ -88,8 +89,8 @@ const list = (labels: readonly string[], joiner: 'e' | 'ou'): string => {
 const TAB = { resumo: 'Resumo', movimentos: 'Movimentos', metas: 'Metas', investimentos: INVESTMENT_TEXT.tabLabel, aprender: LEARN_UI_TEXT.tabLabel } as const;
 const ACCOUNT_SCREEN = 'Conta';
 const PRIVACY_SECTION = 'Privacidade neste aparelho';
-/** A seção de Conta com os cards só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
-const DEVICE_SECTION = 'Este aparelho';
+/** A seção de Conta com as linhas só deste aparelho (lembretes, privacidade, tema e, na versão web do celular, a tela inicial). */
+const DEVICE_SECTION = ACCOUNT_SECTIONS.device;
 
 const calcTitle = (slug: string): string => CALCULATORS.find((c) => c.slug === slug)!.title;
 
@@ -374,7 +375,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
           'Um aviso antes do vencimento de cada conta a pagar, no dia, 1 dia antes ou 3 dias antes, e, se quiser, lembretes do dia a dia para manter o hábito de anotar. Funciona no app para celular.',
         where: [ACCOUNT_SCREEN, REMINDER_TEXT.section],
         steps: [
-          `No app para celular, abra Conta e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
+          `No app para celular, em Conta, abra ${q(REMINDER_TEXT.section)} e ligue ${q(REMINDER_TEXT.toggle)}; permita os avisos quando o aparelho pedir.`,
           `Escolha o ${q(REMINDER_TEXT.hourLabel)} e, em ${q(REMINDER_TEXT.offsetsLabel)}, uma ou mais opções: ${list(REMINDER_OFFSETS.map(reminderOffsetLabel), 'e')}. Sem mudar nada, o aviso chega 1 dia antes.`,
           `Em ${q(ROUTINE_REMINDER_TEXT.section)}, ligue só os que quiser: ${q(ROUTINE_REMINDER_TEXT.kinds.gastos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.recebimentos.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.mapa.toggle)}, ${q(ROUTINE_REMINDER_TEXT.kinds.ausencia.toggle)} e ${q(ROUTINE_REMINDER_TEXT.kinds.aporte.toggle)}, com o horário deles. O lembrete das metas e os dos investimentos abrem uma tela com ${q(INVESTMENT_REMINDER_TEXT.snooze)} e ${q(INVESTMENT_REMINDER_TEXT.pause)}.`,
           'Nenhum aviso mostra valores nem descrições na tela bloqueada, e todos ficam só neste aparelho. O app refaz os avisos a cada abertura; com mais opções de quando avisar, eles cobrem menos dias à frente. O que você anota pelo Telegram só conta na próxima abertura.',
@@ -544,7 +545,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     where: [ACCOUNT_SCREEN, ACCOUNTS_TEXT.title],
     steps: [
       'Toque no círculo com as suas iniciais, no canto do cabeçalho (no computador, embaixo na barra lateral), para abrir Conta.',
-      `Em ${q(ACCOUNTS_TEXT.title)}, toque em ${q(ACCOUNTS_TEXT.add)}, dê um nome e escolha o tipo: banco, dinheiro ou outro.`,
+      `Abra ${q(ACCOUNTS_TEXT.title)} e toque em ${q(ACCOUNTS_TEXT.add)}; dê um nome e escolha o tipo: banco, dinheiro ou outro.`,
       `Nos gastos, pagamentos e aportes, escolha de onde saiu em ${q(ACCOUNTS_TEXT.out)}, ${q(ACCOUNTS_TEXT.into)} ou ${q(ACCOUNTS_TEXT.to)}. A principal já vem marcada.`,
       `Toque em um banco ou carteira para renomear, usar ${q(ACCOUNTS_TEXT.makeDefault)}, arquivar ou excluir.`,
       `${ACCOUNTS_TEXT.balanceNote} Ele mostra só de onde o dinheiro saiu.`,
@@ -845,11 +846,11 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     alsoWhere: STORE_APPS ? [[ACCOUNT_SCREEN, WIDGET_TEXT.section]] : [],
     steps: [
       `Toque no olho, no cabeçalho, para ${q('Ocultar valores')} ou ${q('Mostrar valores')} na hora (no computador, o botão com o texto fica no bloco azul e na barra lateral). Os valores aparecem como R$ ••••.`,
-      `Em telas estreitas, o olho não aparece. Ligue ${q('Ocultar valores ao abrir')}, em Conta: os valores ficam ocultos agora e sempre que você abrir o app.`,
+      `Em telas estreitas, o olho não aparece. Em Conta, toque em ${q(PRIVACY_SECTION)} e ligue ${q('Ocultar valores ao abrir')}: os valores ficam ocultos agora e sempre que você abrir o app.`,
       `Ligue ${q('Pedir biometria ao abrir')}: ao abrir o app, o aparelho pede a digital, o rosto ou o bloqueio de tela. ${STORE_APPS ? 'Vale no app para celular e no navegador, no celular e no computador' : 'Vale no navegador, no celular e no computador'}, quando o aparelho tem como confirmar. Sair da conta nunca depende dessa confirmação.`,
       'No navegador, na primeira vez, o aparelho pode oferecer salvar uma chave de acesso para app.clarevo.app.br. Ela só serve para desbloquear o Clarevo neste aparelho e não substitui a senha da conta. Se ela for apagada, saia da conta e entre de novo.',
       `O arquivo de ${q(EXPORT_TEXT.entry)} mostra os valores, mesmo com a ocultação ligada.`,
-      ...(STORE_APPS ? [`Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; o card diz como pôr na tela inicial.`] : []),
+      ...(STORE_APPS ? [`Em Conta, ${q(WIDGET_TEXT.section)} guarda se o widget mostra valores: ${q(WIDGET_TEXT.showValues)} começa desligado e, desligado, o widget não mostra o nome da próxima conta, só o prazo. O widget existe só no app de celular; a linha aberta diz como pôr na tela inicial.`] : []),
     ],
     screenName: ACCOUNT_SCREEN,
     href: '/conta',
@@ -866,13 +867,13 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'No celular, o Clarevo é a versão web, no navegador. Na tela inicial, ele abre pelo ícone, numa janela própria, como um app, com a mesma conta.',
     where: [ACCOUNT_SCREEN, HOME_SCREEN_TEXT.cardTitle],
     steps: [
-      `No navegador do celular, abra Conta e, em ${q(DEVICE_SECTION)}, toque em ${q(HOME_SCREEN_TEXT.cardOpen)}.`,
+      `No navegador do celular, abra Conta e, em ${q(DEVICE_SECTION)}, toque em ${q(HOME_SCREEN_TEXT.cardTitle)}.`,
       // Os nomes dos menus são os de HOME_SCREEN_STEPS (a folha e o site); o teste confere.
       `No Android, quando o Chrome oferece, toque em ${q(HOME_SCREEN_TEXT.install)} e confirme. Sem esse botão, toque no menu do Chrome, os três pontos ao lado da barra de endereço, e escolha Instalar app ou Adicionar à tela inicial.`,
       'No iPhone, no Safari, toque em Compartilhar, o quadrado com a seta para cima (se ele não estiver à vista, toque antes nos três pontos), e escolha Adicionar à Tela de Início.',
       `No computador, quando o navegador oferece, use ${q('Instalar no computador')}, na barra lateral.`,
       HOME_SCREEN_TEXT.limits[0],
-      'Aberto pela tela inicial, o Clarevo não mostra mais o card.',
+      'Aberto pela tela inicial, o Clarevo não mostra mais essa linha.',
     ],
     screenName: ACCOUNT_SCREEN,
     href: '/conta',
@@ -887,7 +888,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Leva seus gastos e recebimentos para uma planilha (CSV) ou para um resumo em PDF, montado neste aparelho.',
     where: [ACCOUNT_SCREEN, EXPORT_TEXT.entry],
     steps: [
-      `Em Conta, no card ${q(EXPORT_TEXT.entry)}, toque em ${q(EXPORT_TEXT.entryButton)}.`,
+      `Em Conta, toque em ${q(EXPORT_TEXT.entry)}.`,
       `Escolha o ${q(EXPORT_TEXT.periodLabel)}, como ${list([EXPORT_TEXT.periods.mes, EXPORT_TEXT.periods['12m'], EXPORT_TEXT.periods.tudo], 'ou')}.`,
       `Escolha o ${q(EXPORT_TEXT.formatLabel)}: ${q(EXPORT_TEXT.formats.csv)} ou ${q(EXPORT_TEXT.formats.pdf)}.`,
       `Toque em ${q(EXPORT_TEXT.prepare)}. Com a biometria ligada, o aparelho pede a confirmação antes.`,
@@ -907,7 +908,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Anota gastos e recebimentos mandando uma mensagem escrita, como mercado 52,30, para o Clarevo no Telegram.',
     where: [ACCOUNT_SCREEN, TELEGRAM_TEXT.cardTitle],
     steps: [
-      `Em Conta, no card ${q(TELEGRAM_TEXT.cardTitle)}, toque em ${q(TELEGRAM_TEXT.cardOpen)}.`,
+      `Em Conta, toque em ${q(TELEGRAM_TEXT.cardTitle)}.`,
       `Se você ainda não tem o Telegram, toque em ${q(TELEGRAM_DOWNLOAD_TEXT.button)}: ele é gratuito. Crie a sua conta e volte para a mesma tela.`,
       `Se você anota também numa Família, escolha o espaço. Toque em ${q(TELEGRAM_TEXT.generate)}.`,
       `Toque em ${q(TELEGRAM_TEXT.openChat)} e, no Telegram, em Iniciar. O Clarevo responde com o nome da conta que foi ligada; confira se é a sua.`,
@@ -927,7 +928,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: `Mostra a situação do seu acesso (teste grátis, assinatura, benefício da empresa ou Plano Família) e os planos: Individual por ${planPrice('individual')} ou ${planPeriodPrice('individual', 'anual')} e Família por ${planPrice('familiar')} ou ${planPeriodPrice('familiar', 'anual')}.`,
     where: [ACCOUNT_SCREEN, ACCESS_TEXT.cardTitle],
     steps: [
-      `Em Conta, no card ${q(ACCESS_TEXT.cardTitle)}, toque em ${q(ACCESS_TEXT.cardOpen)}.`,
+      `Em Conta, toque em ${q(ACCESS_TEXT.cardTitle)}.`,
       `Em ${q(ACCESS_TEXT.situation)}, veja como está o seu acesso. Toda conta começa com ${TRIAL_DAYS} dias grátis, sem cartão; a tela diz quando o teste termina, e nos últimos ${TRIAL_WARNING_DAYS} dias dele o Resumo mostra um aviso com ${q(ACCESS_TEXT.bannerAction)}.`,
       'Sem assinatura depois do teste, a conta fica só para ver e exportar: os seus dados continuam guardados, você vê tudo, exporta e pode excluir a conta, mas não anota nem muda nada.',
       `Em ${q(ACCESS_TEXT.plansTitle)}, escolha ${q(PLAN_PERIOD_TEXT.option.mensal)} ou ${q(PLAN_PERIOD_TEXT.option.anual)} e compare o Individual e o Família. ${guideHowToPay()}`,
@@ -948,7 +949,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: `Mostra o nível da sua conta, de ${LEVEL_NAME.bronze} a ${LEVEL_NAME.esmeralda}, pelo quanto do Clarevo você já usa. Não tem a ver com quanto dinheiro você tem. O nível desce um degrau depois de ${LEVEL_IDLE_STEP_DAYS} dias sem anotar nada e volta assim que você voltar a anotar.`,
     where: [ACCOUNT_SCREEN, LEVEL_TEXT.cardTitle],
     steps: [
-      `Em Conta, no card ${q(LEVEL_TEXT.cardTitle)}, veja o seu nível e toque em ${q(LEVEL_TEXT.open)}.`,
+      `Em Conta, a linha ${q(LEVEL_TEXT.cardTitle)} mostra o seu nível. Toque nela para ver os marcos.`,
       `O nível sobe com os marcos, que são coisas que você já fez alguma vez, como anotar um gasto, criar uma meta ou cadastrar um banco ou carteira. Toda conta começa no ${LEVEL_NAME.bronze}; com ${LEVEL_THRESHOLD.prata} marcos, ${LEVEL_NAME.prata}; com ${LEVEL_THRESHOLD.ouro}, ${LEVEL_NAME.ouro}; com ${LEVEL_THRESHOLD.diamante}, ${LEVEL_NAME.diamante}.`,
       `O ${LEVEL_NAME.esmeralda} pede o ${LEVEL_NAME.diamante} e ${LEVEL_INVESTING_THRESHOLD.esmeralda} dos ${INVESTING_MARK_KEYS.length} marcos de ${q(LEVEL_TEXT.investingTitle)}, como atualizar o valor de um investimento ou criar o plano de aportes. Eles contam pelo uso, nunca pelo valor, e os de investimento só valem no Pessoal.`,
       `Em ${q(LEVEL_TEXT.todoTitle)}, toque num marco para ir à tela dele. Nada ali é obrigatório: use só o que ajudar no seu dia a dia.`,
@@ -968,7 +969,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Apaga a sua conta e o seu Pessoal de verdade, e não é possível desfazer. O e-mail fica livre para uma conta nova. Na Família, o que você anotou continua como histórico da casa.',
     where: [ACCOUNT_SCREEN, DELETE_TEXT.entry],
     steps: [
-      `Em Conta, no último card, ${q(DELETE_TEXT.entry)}, toque em ${q(DELETE_TEXT.entryButton)}.`,
+      `Em Conta, toque em ${q(DELETE_TEXT.entry)}, a última linha. O toque só abre a tela que explica: nada é apagado nele.`,
       `Leia ${q(DELETE_TEXT.erasedTitle)} e ${q(DELETE_TEXT.keptTitle)}. O Pessoal inteiro é apagado de verdade; na Família, quem é membro ou só vê sai, e o que anotou continua com a autoria ${q(FAMILY_DEPARTED_NAME)}.`,
       `Quem é titular com outras pessoas na Família passa a titularidade ou remove as pessoas antes: toque em ${q(DELETE_TEXT.familyOpen)}. Quem é titular sem mais ninguém tem a Família apagada junto.`,
       `Se quiser guardar uma cópia, toque em ${q(DELETE_TEXT.exportButton)}: depois de excluir, não há como recuperar.`,
@@ -988,7 +989,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Reúne até 6 pessoas para ver e anotar as contas da casa em conjunto. O Pessoal de cada pessoa continua só dela.',
     where: [ACCOUNT_SCREEN, FAMILY_TEXT.title],
     steps: [
-      `Em Conta, no card ${q(FAMILY_TEXT.title)}, toque em ${q(FAMILY_TEXT.create)}, dê um nome e confirme. Quem cria é titular. O + do seletor de espaço, no topo das abas, também tem ${q(SPACE_TEXT.familyOption)}.`,
+      `Em Conta, toque em ${q(FAMILY_TEXT.title)} e depois em ${q(FAMILY_TEXT.create)}, dê um nome e confirme. Quem cria é titular. O + do seletor de espaço, no topo das abas, também tem ${q(SPACE_TEXT.familyOption)}.`,
       `Toque em ${q(FAMILY_TEXT.invite)}, escolha ${q('Anota e vê')} ou ${q('Só vê')} e toque em ${q(FAMILY_TEXT.inviteGenerate)}. Envie o link com ${q(FAMILY_TEXT.share)}: ele vale por 7 dias e serve uma vez.`,
       `Quem recebe o link entra ou cria a conta, vê o nome da Família e quem convidou e toca em ${q(INVITE_TEXT.accept)}.`,
       `Com Família, o seletor do topo das abas mostra ${q('Pessoal')} e ${q(FAMILY_TEXT.context)}: cada tela usa o espaço escolhido, e os formulários dizem onde a anotação vai ficar. Nas telas de consulta, a pílula do espaço, no topo da tela, também troca.`,
@@ -1008,7 +1009,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Para quem tem CNPJ ou trabalha por conta: separa as contas do negócio das pessoais. Você anota o que entrou e o que saiu do negócio e vê quanto sobrou no mês, sem virar contabilidade.',
     where: [ACCOUNT_SCREEN, BUSINESS_TEXT.accountTitle],
     steps: [
-      `Em Conta, toque em ${q(BUSINESS_TEXT.accountCreate)}, ou, no Resumo de uma conta nova, em ${q(BUSINESS_TEXT.firstStepsTip)}. O + do seletor, no topo das abas, e a pílula "Salvando em" de um gasto novo também têm ${q(SPACE_TEXT.businessOption)}. Dê o nome do negócio e confirme. O plano inclui um negócio por pessoa.`,
+      `Em Conta, toque em ${q(BUSINESS_TEXT.accountTitle)}, ou, no Resumo de uma conta nova, em ${q(BUSINESS_TEXT.firstStepsTip)}. O + do seletor, no topo das abas, e a pílula "Salvando em" de um gasto novo também têm ${q(SPACE_TEXT.businessOption)}. Dê o nome do negócio e confirme. O plano inclui um negócio por pessoa.`,
       `O nome do negócio aparece no seletor do topo das abas, ao lado de ${q('Pessoal')}: com ele escolhido, os gastos, recebimentos, contas a pagar, cartões e bancos e carteira são do negócio, com as categorias do negócio. Nas telas de consulta, como Análises, a pílula do espaço, no topo da tela, troca o espaço.`,
       `Em ${q(BUSINESS_TEXT.overviewTitle)}, veja quanto entrou, saiu e sobrou na operação no mês e nos últimos meses, as maiores saídas e, à parte, o que ficou ${q(BUSINESS_TEXT.outsideTitle)} (empréstimo, equipamento, dinheiro trazido do Pessoal). Em ${q(BUSINESS_TEXT.yearTitle)}, o ano por categoria. Em ${q(BUSINESS_TEXT.profileTitle)}, quem escolhe ${q('MEI')} vê também o limite anual.`,
       `O cartão ${q(RECEIVABLE_TEXT.cardTitle)} junta o que o negócio ainda vai receber (fiado, venda que vai cair da maquininha ou outro valor). Quando o dinheiro entrar, toque em ${q(RECEIVABLE_TEXT.receive)}: vira uma entrada comum. Na entrada, ${q(RECORD_MARKS_TEXT.section)} tem ${q(RECORD_MARKS_TEXT.invoiceLabel)} e ${q(RECORD_MARKS_TEXT.payerLabel)}. Com o tipo ${q('MEI')}, ${q(MEI_REMINDER_TEXT.title)} tem dois avisos de data.`,
@@ -1066,7 +1067,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     purpose: 'Para quem administra o benefício de uma empresa: convida pessoas por link, acompanha as vagas e as licenças e baixa o relatório de adesão. Só na web, e a empresa nunca vê os registros de ninguém, nem quem usa o app.',
     where: [ACCOUNT_SCREEN, COMPANY_TEXT.accountTitle],
     steps: [
-      `Na web, em Conta, no card ${q(COMPANY_TEXT.accountTitle)}, toque em ${q(COMPANY_TEXT.accountOpen)}. O card só aparece para quem administra uma empresa.`,
+      `Na web, em Conta, toque em ${q(COMPANY_TEXT.accountTitle)}. A linha só aparece para quem administra uma empresa.`,
       `Em ${q(COMPANY_TEXT.contractTitle)}, confira o plano, as vagas e o fim. Cada convite pendente e cada licença ativa ocupa uma vaga.`,
       `Em ${q(COMPANY_TEXT.inviteTitle)}, cole os e-mails, um por linha ou separados por vírgula, confira a lista e confirme. Cada pessoa recebe um link de uso único.`,
       `Em ${q(COMPANY_TEXT.linksTitle)}, use ${q(COMPANY_TEXT.copyAll)} ou ${q(COMPANY_TEXT.download)} e envie cada link pelo canal interno da empresa. O Clarevo não envia e-mail, e os links aparecem só nessa hora.`,
@@ -1088,9 +1089,9 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     steps: [
       `Abra o link de convite que o RH enviou. Se ainda não entrou na conta, toque em ${q(BENEFIT_TEXT.enter)} ou ${q(BENEFIT_TEXT.createAccount)} com o e-mail do convite; depois você volta ao convite.`,
       `Confira o nome da empresa e o plano e toque em ${q(BENEFIT_TEXT.accept)}. O link serve uma vez e só com o e-mail do convite.`,
-      `Sem o link aberto, em Conta, no card ${q(BENEFIT_TEXT.accountTitle)}, toque em ${q(BENEFIT_TEXT.haveInvite)}, cole o link e toque em ${q(BENEFIT_TEXT.pasteSubmit)}. Antes de ter conta, a tela de entrada tem o mesmo ${q(ENTRY_INVITE_TEXT.open)}.`,
-      `Depois de aceitar, o card mostra a empresa, o plano e desde quando vale. No card ${q(ACCESS_TEXT.cardTitle)}, a situação aparece como ${q(BENEFIT_TEXT.planCardSituation)}, sem nada a pagar.`,
-      'Se a licença for encerrada, você fica com a conta, o histórico e a Família. O acesso pleno continua por 30 dias, e o card diz até quando.',
+      `Sem o link aberto, em Conta, toque em ${q(BENEFIT_TEXT.accountTitle)}, cole o link em ${q(BENEFIT_TEXT.haveInvite)} e toque em ${q(BENEFIT_TEXT.pasteSubmit)}. Antes de ter conta, a tela de entrada tem o mesmo ${q(ENTRY_INVITE_TEXT.open)}.`,
+      `Depois de aceitar, a linha aberta mostra a empresa, o plano e desde quando vale. Na linha ${q(ACCESS_TEXT.cardTitle)}, a situação aparece como ${q(BENEFIT_TEXT.planCardSituation)}, sem nada a pagar.`,
+      'Se a licença for encerrada, você fica com a conta, o histórico e a Família. O acesso pleno continua por 30 dias, e a linha aberta diz até quando.',
       `Para saber o que a empresa vê, toque em ${q('Quem vê estes dados?')}. Ela não vê seus registros, contas, metas, cartões nem a sua Família.`,
     ],
     screenName: ACCOUNT_SCREEN,

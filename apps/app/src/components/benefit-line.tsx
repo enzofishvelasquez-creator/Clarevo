@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_LINES_TEXT,
   BENEFIT_PLAN_LABEL,
   BENEFIT_TEXT,
   accessUntilDay,
@@ -9,11 +10,13 @@ import {
   type Benefit,
 } from '@clarevo/core';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { Gift } from 'lucide-react-native';
+import { useState, type Ref } from 'react';
 import { View } from 'react-native';
 
 import { useIsSeededDemo } from '@/components/family-parts';
-import { Button, Card, TextField, Txt } from '@/components/ui';
+import { AccountLine, LineHint } from '@/components/account-line';
+import { Button, TextField, Txt } from '@/components/ui';
 import { useMyBenefit } from '@/state/company';
 import { useSession } from '@/state/session';
 import { colors, fonts, space } from '@/theme/tokens';
@@ -34,11 +37,12 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * "Benefício pela empresa" em Conta (D-056): a organização, o plano, desde quando e, se encerrado, até quando vale o acesso pleno
- * (30 dias depois do fim, M-4). Sem benefício, "Tenho um convite da empresa" para colar o link, como "Tenho um convite" da Família.
- * A empresa não vê nada da pessoa além disso; a conta, o histórico e a Família continuam com ela quando o benefício acaba.
+ * "Benefício pela empresa" em Conta (D-056; em linha desde a D-141): a linha diz se o benefício está ativo ou encerrado e abre ali mesmo
+ * com a organização, o plano, desde quando e, se encerrado, até quando vale o acesso pleno (30 dias depois do fim, M-4). Sem benefício,
+ * "Tenho um convite da empresa" para colar o link, como "Tenho um convite" da Família. A empresa não vê nada da pessoa além disso; a
+ * conta, o histórico e a Família continuam com ela quando o benefício acaba.
  */
-export function BenefitCard() {
+export function BenefitLine({ open, onToggle, anchorRef }: { open: boolean; onToggle: () => void; anchorRef?: Ref<View> }) {
   const benefit = useMyBenefit();
   const { today } = useSession();
   const demo = useIsSeededDemo();
@@ -56,16 +60,20 @@ export function BenefitCard() {
     router.push({ pathname: '/beneficio/[codigo]', params: { codigo: code } });
   }
 
-  // Carregando ou com falha de leitura: o card não afirma nada (nem "sem benefício").
+  // Carregando ou com falha de leitura: a linha não aparece, para não afirmar nada (nem "sem benefício").
   if (!benefit.data && !benefit.isSuccess) return null;
   const data: Benefit | null = benefit.data ?? null;
   const tz = deviceTimeZone();
 
   return (
-    <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {T.accountTitle}
-      </Txt>
+    <AccountLine
+      icon={Gift}
+      label={T.accountTitle}
+      status={data ? (data.status === 'ativa' ? ACCOUNT_LINES_TEXT.benefitActive : ACCOUNT_LINES_TEXT.benefitEnded) : null}
+      kind="aqui"
+      open={open}
+      onPress={onToggle}
+      anchorRef={anchorRef}>
       {data ? (
         <>
           <Row label={T.organization} value={data.organizationName} />
@@ -88,9 +96,7 @@ export function BenefitCard() {
         </>
       ) : (
         <>
-          <Txt variant="caption" color={colors.textSecondary}>
-            {demo ? T.demoOnly : T.accountNone}
-          </Txt>
+          <LineHint>{demo ? T.demoOnly : T.accountNone}</LineHint>
           {demo ? null : (
             <>
               <Txt variant="label" style={{ fontFamily: fonts.bold }} accessibilityRole="header" aria-level={3}>
@@ -115,7 +121,7 @@ export function BenefitCard() {
           )}
         </>
       )}
-    </Card>
+    </AccountLine>
   );
 }
 

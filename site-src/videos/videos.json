@@ -99,15 +99,15 @@
     "tema-escuro-claro": {
       "largura": 720,
       "altura": 1560,
-      "duracao": 13.24,
+      "duracao": 14.32,
       "mp4": {
         "arquivo": "tema-escuro-claro.mp4",
-        "bytes": 829266,
+        "bytes": 597081,
         "crf": 26
       },
       "webm": {
         "arquivo": "tema-escuro-claro.webm",
-        "bytes": 859671,
+        "bytes": 719126,
         "crf": 36
       },
       "capa": "tema-escuro-claro-capa.png"

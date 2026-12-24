@@ -1,7 +1,7 @@
 /**
  * O aviso do início da cobrança no Resumo (A11, D-138). Quando a equipe marca o dia em que o Clarevo passa a ser pago
  * (`clarevo_staff_set_billing_start`), quem já tem conta ganha TRIAL_DAYS dias grátis a contar desse dia (migração 0047). Até aqui, isso só
- * aparecia na tela Assinatura e no card de Conta; no Resumo, nada até os últimos dias do teste. Agora um aviso calmo, uma vez por fase:
+ * aparecia na tela Assinatura e em Conta; no Resumo, nada até os últimos dias do teste. Agora um aviso calmo, uma vez por fase:
  * antes do dia (com a data marcada) e, depois dele, durante o teste que conta a partir do dia (`billingFrom`, migração 0053). Sem prazo em
  * cor de alerta e sem pressa: a data, os dias grátis e que nada é cobrado sem a pessoa assinar. "Entendi" esconde o aviso neste aparelho
  * (`billingNoticeKey`, nas preferências do aparelho); com outro dia marcado, ele volta.
@@ -24,7 +24,7 @@ export const BILLING_START_TEXT = {
     `A partir de ${formatDateBR(start)}, o Clarevo passa a ser pago. Como você já usa, ganha ${TRIAL_DAYS} dias grátis a contar dessa data, sem cartão. Nada é cobrado sem você assinar.`,
   trial: (start: IsoDate, end: IsoDate) =>
     `Desde ${formatDateBR(start)}, o Clarevo é pago. Como você já usava, ganhou ${TRIAL_DAYS} dias grátis a contar dessa data: o seu teste grátis termina em ${formatDateBR(end)}. Depois, sem assinatura, a conta fica só para ver e exportar, com os seus dados guardados. Nada é cobrado sem você assinar.`,
-  /** O atalho para a tela Assinatura (o mesmo nome do botão do card de Conta). */
+  /** O atalho para a tela Assinatura (o mesmo nome do botão que o card de Conta tinha até a D-141). */
   open: 'Ver a assinatura',
   dismiss: 'Entendi',
   dismissA11y: 'Entendi, ocultar este aviso',

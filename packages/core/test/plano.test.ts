@@ -322,12 +322,12 @@ describe('accessView: a tela Assinatura e o card de Conta', () => {
     expect(accessView(monthly, NOW, TZ)).toMatchObject({ situation: 'Plano Família mensal', body: expect.stringContaining('Assinatura mensal ativa, renova em 04/12/2026') });
     // O cartão anual na web, com a situação lida no Asaas.
     const card: Access = { ...annual, provider: 'web' };
-    // D-129: o caminho do cancelamento com o nome do botão. Na tela Assinatura, ele vem logo abaixo; no card de Conta, por "Ver a assinatura".
+    // D-129: o caminho do cancelamento com o nome do botão. Na tela Assinatura, ele vem logo abaixo; fora dela, pela linha "Assinatura" de Conta (D-141).
     expect(accessView(card, NOW, TZ, { web: true, webSubscription: { active: true, nextDueDate: '2027-11-23' }, cancelBelow: true }).body).toBe(
       'Assinatura anual ativa, renova em 23/11/2027. Para cancelar, toque em Cancelar assinatura, logo abaixo.',
     );
     expect(accessView(card, NOW, TZ, { web: true, webSubscription: { active: true, nextDueDate: '2027-11-23' } }).body).toBe(
-      'Assinatura anual ativa, renova em 23/11/2027. Para cancelar, toque em Ver a assinatura e depois em Cancelar assinatura.',
+      'Assinatura anual ativa, renova em 23/11/2027. Para cancelar, abra Conta, toque em Assinatura e depois em Cancelar assinatura.',
     );
   });
 

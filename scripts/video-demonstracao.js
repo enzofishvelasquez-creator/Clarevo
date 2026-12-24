@@ -642,9 +642,10 @@ function instantesDosSinais(nome, esperados, achados) {
         await esperar('Diferença do mês');
         await pausa(500);
         await tocar(botao('Conta: perfil, assinatura, privacidade e segurança'));
-        await esperar('Abrir painel da empresa');
+        // D-141: em Conta, a linha "Painel da empresa" abre o painel no toque.
+        await esperar('Painel da empresa');
         await pausa(900);
-        await tocar(botao('Abrir painel da empresa'));
+        await tocar(botao(/^Painel da empresa(, |$)/, false));
         await esperar('Empresa Exemplo (demonstração)');
         await pausa(1800);
         await rolarAte(texto('Uso do app', true), 2200, 110);

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_LINES_TEXT,
   SIGNUP_SOURCES,
   SIGNUP_SOURCE_LABEL,
   SIGNUP_SOURCE_TEXT,
@@ -13,10 +14,12 @@ import {
   type SignupSourceOption,
 } from '@clarevo/core';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
+import { Megaphone } from 'lucide-react-native';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 
+import { AccountLine, LineHint, useLineClosed } from '@/components/account-line';
 import { useNotice } from '@/components/notice-queue';
 import { codeOf, isUncertain } from '@/components/retorno-acoes';
 import { Card, Chip, LinkButton, Txt } from '@/components/ui';
@@ -173,16 +176,23 @@ export function SignupSourceCard({ eligible, blocked, onSaved }: { eligible: boo
 }
 
 /**
- * O card de Conta: a resposta de agora (ou "Você ainda não respondeu."), as seis opções com a escolhida marcada e a linha curta. Tocar
- * em outra opção muda a resposta (inclusive para "Prefiro não dizer"); tocar na que já vale não faz nada. Só em conta real; sem a
- * leitura (falha, ou o banco ainda sem a migração 0018), o card não aparece.
+ * A linha de Conta (D-067; em linha desde a D-141): embaixo do nome, a resposta de agora ou "Não respondeu" (a pergunta é longa demais
+ * para a resposta caber à direita). Aberta, mostra as seis opções com a escolhida marcada e a linha curta (a resposta de agora já
+ * está embaixo do nome, e não se repete numa frase). Tocar em outra opção muda a resposta (inclusive para "Prefiro não dizer"); tocar na que já vale não faz nada.
+ * Só em conta real; sem a leitura (falha, ou o banco ainda sem a migração 0018), a linha não aparece.
  */
-export function SignupSourceAccountCard() {
+export function SignupSourceAccountLine({ open, onToggle, anchorRef }: { open: boolean; onToggle: () => void; anchorRef?: Ref<View> }) {
   const { user, auth } = useSession();
   const real = auth.mode !== 'demo' && Boolean(user);
   const source = useSignupSource(real);
   const writer = useSignupSourceWriter(source.data ?? null);
   const [saved, setSaved] = useState(false);
+  useLineClosed(open, () => setSaved(false));
+  // Se a linha fechar enquanto a resposta é gravada, "Resposta guardada." não fica esperando a próxima vez que ela abrir.
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
   if (!real || !source.isSuccess) return null;
   const current = source.data;
 
@@ -190,22 +200,21 @@ export function SignupSourceAccountCard() {
     if (current?.source === s) return;
     setSaved(false);
     if (await writer.choose(s)) {
-      setSaved(true);
+      if (openNow.current) setSaved(true);
       announceOnIOS(SIGNUP_SOURCE_TEXT.accountSaved, { queue: true });
     }
   };
 
   return (
-    <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {SIGNUP_SOURCE_TEXT.accountTitle}
-      </Txt>
-      <Txt variant="caption" color={colors.textSecondary}>
-        {SIGNUP_SOURCE_TEXT.note}
-      </Txt>
-      <Txt variant="label" style={{ fontFamily: fonts.bold }}>
-        {current ? SIGNUP_SOURCE_TEXT.accountCurrent(current.source) : SIGNUP_SOURCE_TEXT.accountNone}
-      </Txt>
+    <AccountLine
+      icon={Megaphone}
+      label={SIGNUP_SOURCE_TEXT.accountTitle}
+      caption={current ? SIGNUP_SOURCE_LABEL[current.source] : ACCOUNT_LINES_TEXT.signupNone}
+      kind="aqui"
+      open={open}
+      onPress={onToggle}
+      anchorRef={anchorRef}>
+      <LineHint>{SIGNUP_SOURCE_TEXT.note}</LineHint>
       <SignupSourceChoices selected={current?.source ?? null} busy={writer.busy} onChoose={choose} />
       <ErrorLine text={writer.error} />
       {saved && !writer.error ? (
@@ -213,10 +222,8 @@ export function SignupSourceAccountCard() {
           {SIGNUP_SOURCE_TEXT.accountSaved}
         </Txt>
       ) : null}
-      <Txt variant="caption" color={colors.textSecondary}>
-        {SIGNUP_SOURCE_TEXT.accountChange}
-      </Txt>
-    </Card>
+      <LineHint>{SIGNUP_SOURCE_TEXT.accountChange}</LineHint>
+    </AccountLine>
   );
 }
 
