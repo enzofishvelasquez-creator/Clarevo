@@ -148,6 +148,12 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 - **Lembretes:** a situação só aparece depois que a permissão do aparelho é lida, para não dizer "Ligados" e trocar em seguida para "Bloqueados no aparelho".
 - **Avisos que chegam depois de a linha fechar** (o envio do link da senha, "Resposta guardada."): não ficam guardados para a próxima vez que a linha abrir.
 
+**Terceira conferência (24/12/2026), só da rolagem e dos avisos:** nada que impedisse a entrega; quatro pontos pequenos, três corrigidos.
+- **Leitor de tela e teclado:** quem ativa um controle sem gerar toque não soltava a linha do atalho, e a tela voltava para o alto dela. Agora, com a linha já no alto e no mesmo lugar, nada rola quando o que muda está dentro ou abaixo dela.
+- **O mesmo aviso duas vezes seguidas** ("Alterações salvas." ao editar dois bancos): a linha volta para a vista nas duas.
+- **Aviso de outro assunto** (o benefício ativado, o negócio que a pessoa deixou de acompanhar) com "Bancos e carteira" aberta: fica no alto da tela, e não dentro da linha dos bancos.
+- **Ficou para o teste em aparelho** (`docs/47`, seção P): no Android, com a linha do atalho perto do fim de uma tela alta, conferir se ela sobe para o alto quando a lista de bancos chega (a tela repete o pedido no quadro seguinte, mas isso só se vê em aparelho).
+
 **No teste completo de telas:** a conferência de palavras com gênero das telas de Empresas e do Relatório do RH apontou "cadastrados" na situação de "Bancos e carteira" ("2 cadastrados"). A palavra fala dos bancos, não de pessoas, e o app já usa a mesma forma em "Gastos fixos e parcelamentos, 7 cadastrados". O texto ficou, e a conferência passou a ignorar só essa situação. Se o Enzo preferir outra forma (por exemplo "2 na lista"), é uma troca de uma linha.
 
 **Para conferir no aparelho** (`docs/47_TESTE_EM_APARELHO.md`, seção P): a linha "Lembretes", o widget e a rolagem medida no app de celular, que a versão web não mostra.

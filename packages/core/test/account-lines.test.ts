@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNTS_TEXT,
   ACCOUNT_INLINE_LINES,
   ACCOUNT_LINES_TEXT,
   ACCOUNT_SECTIONS,
   accountLineForSection,
   accountLineLabel,
   channelLineStatus,
+  isAccountsNotice,
   remindersLineStatus,
   themeLineStatus,
   toggleAccountLine,
@@ -98,5 +101,21 @@ describe('Conta em linhas (D-141)', () => {
 
   it('a frase de sair continua dizendo que os registros ficam guardados', () => {
     expect(ACCOUNT_LINES_TEXT.signOutCaption).toBe('Você sai só neste aparelho. Seus registros continuam guardados.');
+  });
+});
+
+describe('avisos de Bancos e carteira em Conta (D-141)', () => {
+  it('reconhece os avisos do formulário de banco ou carteira, e só eles', () => {
+    for (const text of [ACCOUNTS_TEXT.created, ACCOUNTS_TEXT.saved, ACCOUNTS_TEXT.defaultSet, ACCOUNTS_TEXT.archivedDone, ACCOUNTS_TEXT.reactivated, ACCOUNTS_TEXT.deleted]) {
+      expect(isAccountsNotice(text)).toBe(true);
+    }
+    expect(isAccountsNotice(null)).toBe(false);
+    expect(isAccountsNotice('Benefício ativado: Empresa Alfa.')).toBe(false);
+  });
+
+  it('a tela Conta só põe dentro da linha o aviso de Bancos e carteira, e reage a cada chegada', () => {
+    const conta = readFileSync(new URL('../../../apps/app/src/app/conta.tsx', import.meta.url), 'utf8');
+    expect(conta).toContain("const noticeInLine = open === 'bancos' && isAccountsNotice(notice);");
+    expect(conta).toContain('}, [noticeArrivals, reveal]);');
   });
 });

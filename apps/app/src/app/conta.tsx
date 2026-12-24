@@ -20,6 +20,7 @@ import {
   accountLineForSection,
   appVersionLine,
   channelLineStatus,
+  isAccountsNotice,
   toggleAccountLine,
   type AccountInlineLine,
   type ChatChannel,
@@ -168,7 +169,7 @@ export default function ContaScreen() {
   const telegramLinked = useChannelLinked('telegram', telegramShown);
   const whatsappLinked = useChannelLinked('whatsapp', whatsappShown);
   // Avisos das telas de contas ("Conta adicionada.", "Conta salva."): lidos quando esta tela recebe o foco.
-  const [notice, setNotice] = useFlash();
+  const [notice, setNotice, noticeArrivals] = useFlash();
   const [securityMsg, setSecurityMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState<'senha' | 'sessoes' | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -212,25 +213,50 @@ export default function ContaScreen() {
   // A linha que um atalho abriu: a tela a leva para o alto e a mantém lá enquanto as linhas de cima chegam (o nível, o benefício, que
   // dependem de leituras), só até o primeiro gesto da pessoa (um toque, a roda do mouse, uma tecla). Daí em diante, nada rola sozinho.
   const follow = useRef<AccountInlineLine | null>(fromLink);
+  // Onde a linha do atalho estava no conteúdo na última vez que a tela a levou para o alto, e se ela chegou lá.
+  const lastFollow = useRef<{ y: number; reached: boolean } | null>(null);
   /**
    * Leva a linha até onde a pessoa a vê.
-   * - `atalho`: para o alto da tela, enquanto a linha ainda é acompanhada (se a pessoa já tocou na tela, nada acontece).
+   * - `atalho`: para o alto da tela, enquanto a linha ainda é acompanhada (se a pessoa já tocou na tela, nada acontece). Com a linha já
+   *   no alto e no mesmo lugar do conteúdo, nada rola: o que mudou de altura está dentro ou abaixo dela (um interruptor, uma
+   *   explicação, a lista que chegou). Vale para quem usa leitor de tela, que ativa e rola sem gerar toque.
    * - `toque`: depois de um toque. Se a linha ficou acima do que está à vista (a linha de cima fechou e a tocada subiu para fora da
    *   tela), volta para o alto; se o que abriu passou do fim da tela (uma linha tocada perto da borda de baixo), a tela sobe só o que
    *   falta para ele aparecer, sem esconder a linha. Com tudo à vista, nada rola.
+   * - `aviso`: chegou um aviso para dentro da linha. Só rola se o nome da linha está fora da vista, por cima ou por baixo.
    */
   const reveal = useCallback(
-    async (line: AccountInlineLine, how: 'atalho' | 'toque') => {
+    async (line: AccountInlineLine, how: 'atalho' | 'toque' | 'aviso') => {
       const m = await measureLine(line);
       if (!m) return;
       const lineTop = Math.max(0, m.y - space[4]);
+      const go = (y: number) => scroll.current?.scrollTo({ y, animated: false });
       if (how === 'atalho') {
-        if (follow.current === line) scroll.current?.scrollTo({ y: lineTop, animated: false });
+        if (follow.current !== line) return;
+        const last = lastFollow.current;
+        if (last && last.reached && Math.abs(last.y - m.y) <= 1) return;
+        const mark = { y: m.y, reached: false };
+        lastFollow.current = mark;
+        go(lineTop);
+        requestAnimationFrame(() => {
+          if (follow.current !== line || lastFollow.current !== mark) return;
+          // No Android, o pedido pode ser atendido antes de o conteúdo crescer e parar no fim antigo: repete no quadro seguinte.
+          go(lineTop);
+          // Chegou ao alto? Se o conteúdo ainda é curto demais para isso, a próxima mudança de altura tenta de novo.
+          void measureLine(line).then((after) => {
+            if (after && lastFollow.current === mark) mark.reached = Math.abs(after.y - m.y) <= 1 && Math.abs(after.scrolled - lineTop) <= 2;
+          });
+        });
         return;
       }
-      const overflow = m.y + m.height + space[4] - (m.scrolled + m.viewport - barInsetNow.current);
-      if (m.y < m.scrolled) scroll.current?.scrollTo({ y: lineTop, animated: false });
-      else if (overflow > 0) scroll.current?.scrollTo({ y: Math.min(lineTop, m.scrolled + overflow), animated: false });
+      const visibleBottom = m.scrolled + m.viewport - barInsetNow.current;
+      if (how === 'aviso') {
+        if (m.y < m.scrolled || m.y > visibleBottom) go(lineTop);
+        return;
+      }
+      const overflow = m.y + m.height + space[4] - visibleBottom;
+      if (m.y < m.scrolled) go(lineTop);
+      else if (overflow > 0) go(Math.min(lineTop, m.scrolled + overflow));
     },
     [measureLine],
   );
@@ -262,14 +288,18 @@ export default function ContaScreen() {
   useLineClosed(open === 'termos', () => setSiteFailed(false));
   // "Adicionado em Bancos e carteira." e "Alterações salvas.": com "Bancos e carteira" aberta (é assim que a pessoa volta do formulário), o
   // aviso fica dentro da linha; no alto da tela ele ficaria acima do que a pessoa está vendo. Quando ele chega, a linha volta para a
-  // vista se tinha saído por cima (a pessoa rolou a lista antes de abrir o formulário); quando a linha fecha, o aviso sai com ela.
-  const noticeInLine = open === 'bancos';
+  // vista se o nome dela tinha saído da tela (a pessoa rolou a lista antes de abrir o formulário); quando a linha fecha, o aviso sai com ela.
+  // O aviso de outro assunto (o benefício ativado, o negócio que a pessoa deixou de acompanhar) fica sempre no alto da tela.
+  const noticeInLine = open === 'bancos' && isAccountsNotice(notice);
   useLineClosed(noticeInLine, () => setNotice(null));
+  // A cada aviso que chega (a contagem muda também com o mesmo texto duas vezes seguidas, "Alterações salvas.").
   useEffect(() => {
-    if (!notice || openNow.current !== 'bancos') return;
-    const frame = requestAnimationFrame(() => void reveal('bancos', 'toque'));
+    if (!noticeArrivals) return;
+    const frame = requestAnimationFrame(() => {
+      if (openNow.current === 'bancos') void reveal('bancos', 'aviso');
+    });
     return () => cancelAnimationFrame(frame);
-  }, [notice, reveal]);
+  }, [noticeArrivals, reveal]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);

@@ -109,6 +109,15 @@ export const ACCOUNTS_TEXT = {
   fromNote: (name: string): string => `Escolhido pela forma de pagamento da nota: ${name}. Mude se o dinheiro saiu de outro lugar.`,
 } as const;
 
+/**
+ * O aviso que o formulário de banco ou carteira deixa para Conta ("Adicionado em Bancos e carteira.", "Alterações salvas."...). Com a
+ * linha "Bancos e carteira" aberta, Conta mostra esses avisos dentro dela (D-141); os de outro assunto ficam no alto da tela.
+ */
+export function isAccountsNotice(text: string | null): boolean {
+  const T = ACCOUNTS_TEXT;
+  return text !== null && ([T.created, T.saved, T.defaultSet, T.archivedDone, T.reactivated, T.deleted] as string[]).includes(text);
+}
+
 /** Textos de erro das telas de contas (nomes e regras do banco). */
 export const ACCOUNT_ERROR_TEXT = {
   nome_da_conta_invalido: 'Dê um nome de 1 a 40 caracteres.',

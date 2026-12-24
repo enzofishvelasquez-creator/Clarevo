@@ -8,16 +8,22 @@ import { flash } from '@/lib/flash';
 import { maskMoneyText, spokenText, useValuesHidden } from '@/lib/privacy';
 import { colors, fonts } from '@/theme/tokens';
 
-/** Mostra a mensagem deixada pela tela anterior (ex.: "Registro excluído") ao receber o foco. */
+/**
+ * Mostra a mensagem deixada pela tela anterior (ex.: "Registro excluído") ao receber o foco. O terceiro valor conta as mensagens que
+ * chegaram: muda a cada chegada, também quando o texto é igual ao anterior ("Alterações salvas." duas vezes seguidas).
+ */
 export function useFlash() {
   const [message, setMessage] = useState<string | null>(null);
+  const [arrivals, setArrivals] = useState(0);
   useFocusEffect(
     useCallback(() => {
       // A cada vez que a tela recebe o foco, mostra só a mensagem nova (ou nenhuma).
-      setMessage(flash.take());
+      const next = flash.take();
+      setMessage(next);
+      if (next !== null) setArrivals((n) => n + 1);
     }, []),
   );
-  return [message, setMessage] as const;
+  return [message, setMessage, arrivals] as const;
 }
 
 /** Espera para o anúncio no iOS: a tela que recebeu o foco (ou a folha que fechou) termina de assentar antes. */

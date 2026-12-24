@@ -247,6 +247,8 @@ A tela Conta passou de cards para linhas. A versão web foi conferida inteira pe
 | 123 | Conta > "Widget na tela inicial" | A linha abre ali mesmo com os passos e o interruptor "Mostrar valores no widget" |
 | 124 | Conta > "Bancos e carteira" > "Adicionar banco ou carteira" > salvar | De volta a Conta, a linha continua aberta e o aviso "Adicionado em Bancos e carteira." aparece dentro dela, à vista |
 | 125 | Com o TalkBack ligado, passar pelas linhas de Conta | Cada linha é lida com o nome e a situação ("Assinatura, Teste grátis"; "Nível da conta, Nível Ouro, 13 de 18 marcos"); as que abrem ali mesmo dizem "recolhido" ou "expandido" |
+| 126 | Com o TalkBack ligado, Contas a pagar > "Lembretes de vencimento"; em Conta, percorrer a linha "Lembretes" e ligar um interruptor | A tela não salta de volta para o alto da linha quando o interruptor muda |
+| 127 | Em tablet ou tela alta: Aprender > buscar "carteira" > "Bancos e carteira" | Conta abre com "Bancos e carteira" aberta; quando a lista de bancos aparece, a linha fica no alto da tela (ou à vista, se a tela não tem mais para onde rolar) |
 
 ## 2. Só no iPhone (quando houver TestFlight)
 
