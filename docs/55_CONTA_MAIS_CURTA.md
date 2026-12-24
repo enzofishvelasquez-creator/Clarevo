@@ -135,11 +135,20 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 - **Aviso de queda de nível:** fica entre a linha do nível e o fio que a separa de "Sugestão ou problema" (antes, o fio passava entre a linha e o aviso).
 - **"Adicionado em Bancos e carteira." e "Alterações salvas.":** aparecem dentro da linha aberta, onde a pessoa está olhando, e não no alto da tela.
 - **Linha tocada perto do fim da tela:** a tela sobe só o que falta para o que abriu aparecer acima da barra de baixo.
-- **Linha aberta por um atalho:** a tela a acompanha só enquanto as linhas de cima chegam; quando a pessoa rola, ou quando o que muda está dentro ou abaixo da linha (um interruptor, uma explicação), a tela não volta sozinha para o alto dela.
+- **Linha aberta por um atalho:** a tela a mantém no alto enquanto as linhas de cima chegam, só até o primeiro gesto da pessoa (um toque, a roda do mouse, uma tecla). Daí em diante, nada rola sozinho.
 - **Avisos de dentro de uma linha** ("O Clarevo enviou um link...", "Resposta guardada."): saem quando a linha fecha, e não reaparecem na próxima vez.
 - **"Como você conheceu o Clarevo?":** a resposta aparece embaixo do nome da linha e na opção marcada; a frase "Sua resposta: ..." saiu, por repetir.
 - **Assinatura:** a linha não lê mais a assinatura no cartão da web (a situação não depende dela); quem lê é a tela Assinatura.
 - **Na versão web:** a busca descreve Conta como "Perfil, senha, privacidade, tema e sair", e o Calendário não fala mais do lembrete para guardar "em Conta" (lá não há lembretes).
+
+**Ajustes da segunda revisão (24/12/2026), que conferiu as correções acima:**
+- **Rolagem mais simples:** a primeira correção deduzia pela posição da tela se a pessoa tinha rolado, e em iPhone e Safari podia errar (a linha do atalho ficava um pouco abaixo do alto, ou a tela pulava). Agora a regra é a de cima: o primeiro gesto solta.
+- **Barra de baixo:** a tela não rola mais sozinha quando a barra some ou volta (um formulário aberto por cima de Conta, o teclado). Antes, voltar do formulário de um banco, mesmo sem salvar, levava a tela para o alto da linha.
+- **Aviso de banco salvo:** sai junto quando a linha fecha (antes, pulava para o alto da tela e empurrava as linhas). Se a pessoa tinha rolado a lista antes de abrir o formulário, a linha volta para a vista quando o aviso chega.
+- **Lembretes:** a situação só aparece depois que a permissão do aparelho é lida, para não dizer "Ligados" e trocar em seguida para "Bloqueados no aparelho".
+- **Avisos que chegam depois de a linha fechar** (o envio do link da senha, "Resposta guardada."): não ficam guardados para a próxima vez que a linha abrir.
+
+**No teste completo de telas:** a conferência de palavras com gênero das telas de Empresas e do Relatório do RH apontou "cadastrados" na situação de "Bancos e carteira" ("2 cadastrados"). A palavra fala dos bancos, não de pessoas, e o app já usa a mesma forma em "Gastos fixos e parcelamentos, 7 cadastrados". O texto ficou, e a conferência passou a ignorar só essa situação. Se o Enzo preferir outra forma (por exemplo "2 na lista"), é uma troca de uma linha.
 
 **Para conferir no aparelho** (`docs/47_TESTE_EM_APARELHO.md`, seção P): a linha "Lembretes", o widget e a rolagem medida no app de celular, que a versão web não mostra.
 
