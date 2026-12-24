@@ -171,7 +171,7 @@ const MAIS = [
   { id: 'lembretes', titulo: 'Lembretes', lista: 'lembretes', guia: 'lembretes', imagem: null, texto: 'Um aviso no dia anterior ao vencimento de cada conta, no app para celular. Na tela bloqueada, o aviso não mostra valor nem descrição.', textoSemLojas: 'Na versão web, os lembretes não chegam. Em Contas a pagar, Adicionar ao calendário põe as contas em aberto no calendário do celular ou do computador, com um aviso no dia anterior e sem valor nem descrição.' },
   { id: 'quem-ve', titulo: 'Quem vê estes dados', lista: 'a tela Quem vê estes dados', guia: 'quem-ve', imagem: 'quem-ve', texto: 'Uma tela no próprio app mostra quem tem acesso aos registros: no Pessoal, só você, entre as pessoas do app.' },
   { id: 'beneficio', titulo: 'Benefício pela empresa', lista: 'benefício pela empresa', guia: 'beneficio-da-empresa', imagem: 'beneficio', texto: 'Quem recebe o convite da empresa aceita pelo link. O app mostra a empresa, o plano e desde quando vale.' },
-  { id: 'tema', titulo: 'Tema claro ou escuro', lista: 'tema claro ou escuro', ajuda: 'ajuda/conta.html#p-tema', video: 'tema-escuro-claro', texto: 'Por padrão, o Clarevo segue o tema do aparelho. Em Conta, no card Tema, dá para escolher Claro ou Escuro, e a escolha vale só para aquele aparelho.' },
+  { id: 'tema', titulo: 'Tema claro ou escuro', lista: 'tema claro ou escuro', ajuda: 'ajuda/conta.html#p-tema', video: 'tema-escuro-claro', texto: 'Por padrão, o Clarevo segue o tema do aparelho. Em Conta, em Tema, dá para escolher Claro ou Escuro, e a escolha vale só para aquele aparelho.' },
 ];
 
 /**
