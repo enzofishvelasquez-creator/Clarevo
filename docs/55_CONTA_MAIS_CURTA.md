@@ -164,6 +164,7 @@ O Enzo aprovou o item 1. O item 2 ficou no alto, que é o estado de antes; mudar
 - A frase "Você sai só neste aparelho. Seus registros continuam guardados." saiu de baixo do nome da linha e está na pergunta, para não aparecer duas vezes (D-139). A linha ficou só com o nome.
 - "Cancelar", a tecla Esc e o voltar do Android fecham a pergunta sem sair, e o foco volta para a linha. Tocar no fundo escuro não fecha nem sai.
 - As outras saídas não mudaram: a tela de trava, a tela do aceite dos termos, a de erro ao carregar e a da primeira conta continuam saindo no toque, porque ali sair é a porta de quem ficou sem saída.
+- Conferências (24/12/2026, na versão final): teste completo de telas com 13.205 de 13.205 verificações certas (as quatro novas são da pergunta), 4.127 testes do núcleo, typecheck, funções geradas em dia e teste do site com 316 de 316. A captura da pergunta é a `docs/telas/05d_conta_sair_pergunta.png`; a linha do roteiro que tira essa captura entrou depois da rodada completa e foi conferida numa rodada só até a saída (75 verificações, todas certas). O vídeo do tema no site foi regravado, porque mostrava a linha com a frase antiga. Falta o teste em aparelho (item 128 de `docs/47`).
 
 **O que saiu de Conta e onde está:**
 - As frases dos cards de Assinatura, Família, Negócios que você acompanha, Painel da empresa, Exportar e Excluir: cada uma está na tela que a linha abre.

@@ -696,6 +696,7 @@ setInterval(async () => {
   ok('Sair da conta: o toque abre a pergunta "Sair da conta?", com a frase "Você sai só neste aparelho. Seus registros continuam guardados.", "Cancelar" e "Sair", sem sair ainda',
     outAsk.includes('Sair da conta?') && outAsk.includes('Você sai só neste aparelho. Seus registros continuam guardados.') && (await visibleCount('button', 'Cancelar')) === 1 && (await visibleCount('button', 'Sair')) === 1 &&
     !outAsk.includes('Cuidar da vida financeira') && (await p.getByRole('alert').filter({ visible: true }).count()) === 1, outAsk.slice(-300));
+  await shot('05d_conta_sair_pergunta');
   await btn('Cancelar').click(); await waitGone('Sair da conta?');
   ok('Sair da conta: "Cancelar" fecha a pergunta, a pessoa continua em Conta e o foco volta para a linha',
     !(await body()).includes('Sair da conta?') && (await h1Name()) === 'Conta' && (await visibleCount('button', 'Sair')) === 0 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Sair da conta',
