@@ -283,6 +283,20 @@ setInterval(async () => {
   const openMore = async () => {
     if ((await moreToggle().count()) && (await moreToggle().first().getAttribute('aria-expanded')) === 'false') { await moreToggle().first().click(); await p.waitForTimeout(200); }
   };
+  // Conta em linhas (D-141, docs/55): cada assunto de Conta é uma linha; as pequenas abrem ali mesmo, uma de cada vez, e tudo começa
+  // fechado. `contaLine` acha a linha pelo nome (o nome acessível segue com a situação ou a legenda depois da vírgula, como
+  // "Bancos e carteira, 2 cadastrados"); `openLine` abre a que abre ali mesmo, se estiver fechada; `openLines` diz quais estão abertas.
+  const lineName = (name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, |$)`);
+  const contaLineIn = (pg, name) => pg.getByRole('button', { name: lineName(name) }).filter({ visible: true }).first();
+  const contaLine = (name) => contaLineIn(p, name);
+  // O nome lido de uma linha de Conta ("Família, Criar"), ou null quando a linha não aparece.
+  const lineLabelIn = async (pg, name) => ((await contaLineIn(pg, name).count()) > 0 ? contaLineIn(pg, name).getAttribute('aria-label') : null);
+  const lineLabel = (name) => lineLabelIn(p, name);
+  // Espera a linha dizer esta situação à direita (as leituras chegam um instante depois da tela) e responde se disse.
+  const lineSays = async (name, status, timeout = 6000) => { const want = status ? `${name}, ${status}` : name; await waitUntil(async () => (await lineLabel(name)) === want, timeout); return (await lineLabel(name)) === want; };
+  const openLineIn = async (pg, name) => { const l = contaLineIn(pg, name); await l.waitFor({ timeout: 8000 }); if ((await l.getAttribute('aria-expanded')) !== 'true') { await l.click(); await pg.waitForTimeout(250); } };
+  const openLine = (name) => openLineIn(p, name);
+  const openLines = () => p.locator('[role=button][aria-expanded=true]').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const sectionRows = async (title) => {
     if (title === 'Próximos meses') await openLater();
     if (title === 'Pagas') await openPaid();
@@ -640,22 +654,35 @@ setInterval(async () => {
   ok('demonstração (D-067): o Resumo, com os Primeiros passos fechados, não pergunta "Como você conheceu o Clarevo?" nem mostra as seis opções', await origemAusente());
 
   // Sair limpa a sessão
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   await shot('05_conta');
   await shot('05b_conta_seguranca', true);
-  // Ciclo A2 (D-025): na web não há lembretes nem biometria (só no app para celular); "Ocultar valores ao abrir" existe
-  // também na web e é só deste aparelho. É o único interruptor de Conta na web: "Mostrar valores no widget" (D-052) fica só no celular (D-110).
-  ok('demonstração (D-067): Conta não tem o card "Como você conheceu o Clarevo?", nem as opções', await origemAusente());
+  ok('demonstração (D-067): Conta não tem a linha "Como você conheceu o Clarevo?", nem as opções', await origemAusente());
+  // Conta em linhas (D-141, docs/55): tudo começa fechado, e o que o card mostrava fica dentro da linha. Na web não há lembretes (D-136):
+  // a linha "Lembretes" nem aparece (o caminho do calendário fica em Contas a pagar), e a biometria só existe com o autenticador do aparelho.
+  t = await body();
+  ok('Conta em linhas (D-141): tudo começa fechado, sem interruptor nem botão de dentro das linhas à vista ("Alterar senha", "Escrever para o suporte", "Adicionar banco ou carteira")',
+    (await openLines()).length === 0 && (await p.getByRole('switch').filter({ visible: true }).count()) === 0 && (await visibleCount('button', 'Alterar senha')) === 0 &&
+    (await visibleCount('button', 'Escrever para o suporte')) === 0 && (await visibleCount('button', 'Adicionar banco ou carteira')) === 0, JSON.stringify(await openLines()));
+  ok('Conta na web (D-141): sem a linha "Lembretes" nem o texto "Na versão web, não há lembretes." (a versão web não tem lembretes, D-136), e sem biometria no navegador do roteiro',
+    (await contaLine('Lembretes').count()) === 0 && !t.includes('Na versão web, não há lembretes.') && !t.includes('Pedir biometria ao abrir') && !t.includes('Avisar'));
+  // "Ocultar valores ao abrir" existe também na web e é só deste aparelho. É o único interruptor de Conta na web: "Mostrar valores no
+  // widget" (D-052) fica só no celular (D-110).
+  await openLine('Privacidade neste aparelho');
   t = await body();
   const contaSwitches = await p.getByRole('switch').filter({ visible: true }).evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-checked')]));
-  // D-136: sem os apps das lojas, a web não manda ao app para celular: diz que não há lembretes e leva a "Adicionar ao calendário".
-  ok('Conta na web: "Na versão web, não há lembretes." com "Adicionar ao calendário", sem interruptor de lembretes nem de biometria', t.includes('Lembretes') && t.includes('Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.') &&
-    !t.includes('Pedir biometria ao abrir') && !t.includes('Avisar') && JSON.stringify(contaSwitches) === JSON.stringify([['Ocultar valores ao abrir', 'false']]), JSON.stringify(contaSwitches));
-  ok('Conta: "Privacidade neste aparelho" com "Ocultar valores ao abrir" desligado por padrão e a legenda', t.includes('Privacidade neste aparelho') && t.includes('Ao abrir o app, os valores aparecem como R$ ••••. Vale só para este aparelho.'));
-  ok('Conta: "Ajuda e contato" com o e-mail do suporte por escrito (sem depender do site) e o botão "Escrever para o suporte"', t.includes('Ajuda e contato') &&
-    t.includes('Dúvidas sobre o app ou um problema: escreva para suporte@clarevo.app.br. Pedidos sobre os seus dados: privacidade@clarevo.app.br.') && (await visibleCount('button', 'Escrever para o suporte')) === 1);
+  ok('Conta: a linha "Privacidade neste aparelho" abre ali mesmo, com "Ocultar valores ao abrir" desligado por padrão e a legenda; é o único interruptor de Conta na web',
+    (await contaLine('Privacidade neste aparelho').getAttribute('aria-expanded')) === 'true' && t.includes('Ao abrir o app, os valores aparecem como R$ ••••. Vale só para este aparelho.') &&
+    JSON.stringify(contaSwitches) === JSON.stringify([['Ocultar valores ao abrir', 'false']]), JSON.stringify(contaSwitches));
+  await openLine('Ajuda e contato');
+  t = await body();
+  ok('Conta: "Ajuda e contato" aberta mostra o e-mail do suporte por escrito (sem depender do site) e o botão "Escrever para o suporte"; a linha de antes fecha (uma aberta de cada vez)',
+    t.includes('Dúvidas sobre o app ou um problema: escreva para suporte@clarevo.app.br. Pedidos sobre os seus dados: privacidade@clarevo.app.br.') && (await visibleCount('button', 'Escrever para o suporte')) === 1 &&
+    JSON.stringify(await openLines()) === JSON.stringify(['Ajuda e contato']) && (await p.getByRole('switch').filter({ visible: true }).count()) === 0, JSON.stringify(await openLines()));
   await keepText();
-  await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await contaLine('Ajuda e contato').click(); await p.waitForTimeout(250);
+  ok('Conta em linhas: tocar de novo na linha aberta fecha', (await openLines()).length === 0 && (await visibleCount('button', 'Escrever para o suporte')) === 0, JSON.stringify(await openLines()));
+  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   ok('sair volta para boas-vindas', (await body()).includes('Cuidar da vida financeira'));
   // D-078 E: "Tenho um convite da empresa" nas boas-vindas abre o campo; texto sem convite mostra o erro; o link leva ao convite.
   await btn('Tenho um convite da empresa').click(); await field('Link do convite').waitFor({ timeout: 6000 });
@@ -693,8 +720,8 @@ setInterval(async () => {
   await waitUntil(async () => (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()), 8000);
   ok('A9: depois de sair e entrar de novo, o "Agora não" foi apagado do aparelho e o card "Primeiros passos" volta, com os passos feitos marcados',
     (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()) && (await visibleCount('button', 'Anotar gasto')) === 1, JSON.stringify(await ppRows()));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
-  await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
 
   // Primeiros passos numa segunda conta nova: anotar um gasto marca o passo 3; com os três prontos, o card sai de vez.
   await btn('Criar conta').click(); await waitText('Nome de apresentação');
@@ -810,14 +837,14 @@ setInterval(async () => {
   await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).first().click(); await waitText('Diferença do mês');
   await waitUntil(async () => !(await headingShown('Primeiros passos')), 8000);
   ok('primeiros passos: com os quatro passos prontos ("Não consigo" conta como resposta), o card sai', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Anotar gasto')) === 1);
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
-  await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   await btn('Entrar').click(); await waitText('Esqueci minha senha');
   await field('E-mail').fill('bia@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(800);
   ok('primeiros passos concluídos: o card não volta depois de entrar de novo', !(await headingShown('Primeiros passos')));
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
-  await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
+  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   // Na demonstração, as contas criadas existem só na memória da página: recarregar volta às boas-vindas e nada de
   // "Primeiros passos" fica gravado no aparelho (uma conta nova nunca herda o "Agora não" de outra com o mesmo identificador).
   await p.reload(); await waitText('Cuidar da vida financeira');
@@ -2263,12 +2290,14 @@ setInterval(async () => {
 
   // Sair e entrar de novo na demonstração: as listas são lidas de novo e a geração do dia roda outra vez.
   // Nada do que foi tirado volta (Matrícula de 2026, parcelas do Seguro residencial e do Material escolar).
-  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Ver a assinatura');
+  await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
   // Ciclo A5: "O que é isso?" ao lado de "Saldo inicial" abre o resumo no lugar; a explicação completa abre por cima e
   // "Voltar para a tarefa" volta para a Conta.
   const saldoHint = p.getByRole('button', { name: 'O que é isso? Saldo inicial', exact: true }).filter({ visible: true }).first();
+  // D-141: o atalho fica dentro da linha "Bancos e carteira".
+  await openLine('Bancos e carteira');
   await saldoHint.waitFor({ timeout: 8000 }).catch(() => {});
-  // O card diz uma vez que não há saldo (na introdução); a segunda frase saiu (auditoria de 18/11/2026).
+  // A linha aberta diz uma vez que não há saldo (na introdução); a segunda frase saiu (auditoria de 18/11/2026).
   ok('/conta: "O que é isso?" de "Saldo inicial", fechado, com alvo de 44 px', (await saldoHint.getAttribute('aria-expanded')) === 'false' && ((await saldoHint.boundingBox())?.height ?? 0) >= 43.5 &&
     (await body()).includes('o Clarevo não guarda saldo nem movimenta dinheiro.') && !(await body()).includes('O Clarevo não calcula o saldo do banco nem da carteira.'));
   await saldoHint.click(); await waitText('Ler explicação completa');
@@ -2281,9 +2310,10 @@ setInterval(async () => {
   await btn('Ler explicação completa').click(); await waitText('Voltar para a tarefa');
   ok('"Ler explicação completa" abre "Diferença do mês e saldo da conta"', new URL(p.url()).pathname === '/explicacao/saldo' &&
     (await p.locator('h1').filter({ hasText: /^Diferença do mês e saldo da conta$/ }).count()) === 1, p.url());
-  await btn('Voltar para a tarefa').click(); await waitText('Ver a assinatura');
-  ok('"Voltar para a tarefa" volta para a Conta, com o resumo ainda aberto', new URL(p.url()).pathname === '/conta' && (await saldoHint.getAttribute('aria-expanded')) === 'true', p.url());
-  await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await btn('Voltar para a tarefa').click(); await waitText('Privacidade neste aparelho');
+  ok('"Voltar para a tarefa" volta para a Conta, com a linha "Bancos e carteira" e o resumo ainda abertos', new URL(p.url()).pathname === '/conta' && (await saldoHint.getAttribute('aria-expanded')) === 'true' &&
+    (await contaLine('Bancos e carteira').getAttribute('aria-expanded')) === 'true', p.url());
+  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
   await btn('Ver a demonstração').click(); await waitText('Diferença do mês');
   await expectTotals('depois de entrar de novo: outubro na base', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
   await openToPay(); await waitText('Próximos meses');
@@ -2841,7 +2871,7 @@ setInterval(async () => {
   const writesBeforeLinks = writes.length;
   // Sem Família (D-055) o link vive na tela Família, aberta por Conta (ou pelo "+" do seletor, D-113b).
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
+  await contaLine('Família').click(); await waitText('Anotar a casa em conjunto');
   await btn('Enquanto isso, dividir as contas da casa').click();
   await waitUntil(async () => (await h1Name()) === 'Dividir as contas da casa', 8000);
   ok('Família sem vínculo: "Enquanto isso, dividir as contas da casa" abre "Dividir as contas da casa"', (await h1Name()) === 'Dividir as contas da casa' && (await field('Total das contas').count()) === 1);
@@ -3048,7 +3078,7 @@ setInterval(async () => {
   ok('demonstração (D-133): só com o Pessoal, o Resumo mostra o seletor com "Pessoal" e o "+"', (await p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count()) === 1 &&
     (await visibleCount('tab', 'Ver dados de Pessoal')) === 1 && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto');
+  await contaLine('Família').click(); await waitText('Anotar a casa em conjunto');
   t = await body();
   ok('família sem membros simulados nem botão de anotar', t.includes('Anotar a casa em conjunto') && t.includes('Na demonstração não há Família de exemplo.') && !t.includes('Anotar gasto') && !t.includes('Anotar conta a pagar') && !t.includes('Titular'));
   await shot('15_familia');
@@ -3839,13 +3869,14 @@ setInterval(async () => {
     ok(`A2 valores ocultos, ${name}: nenhum valor em reais à vista (texto e nomes acessíveis)`, leaks.length === 0, leaks.slice(0, 4).join(' | '));
     ok(`A2 valores ocultos, ${name}: "R$ ••••" na tela e "valor oculto" nos nomes acessíveis`, text.includes('R$ ••••') && (await spokenHidden()) > 0, `${text.includes('R$ ••••')} ${await spokenHidden()}`);
   };
-  const openConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
+  // D-141: com o nome de uma linha, abre a Conta e a linha (o interruptor de ocultar valores fica dentro de "Privacidade neste aparelho").
+  const openConta = async (line) => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); if (line) await openLine(line); };
   const hideSwitch = () => p.getByRole('switch', { name: 'Ocultar valores ao abrir' }).filter({ visible: true }).first();
 
   await freshDemo();
   t = await body();
   ok('A2 antes de ocultar: o Resumo mostra os valores (R$ 6.000,00, R$ 3.900,00, R$ 2.100,00)', t.includes('R$ 6.000,00') && t.includes('R$ 3.900,00') && t.includes('R$ 2.100,00') && !t.includes('R$ ••••'));
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   ok('A2 Conta: "Ocultar valores ao abrir" desligado, sem autenticador no navegador do roteiro', (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await visibleCount('switch', 'Pedir biometria ao abrir')) === 0);
   await hideSwitch().click(); await p.waitForTimeout(300);
   ok('A2 Conta: ligar "Ocultar valores ao abrir" marca o interruptor', (await hideSwitch().getAttribute('aria-checked')) === 'true');
@@ -3891,7 +3922,7 @@ setInterval(async () => {
   await btn('Mostrar valores').click(); await p.waitForTimeout(300);
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
   // De volta: o interruptor de Conta continua ligado (a preferência) e desligar mostra os valores.
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   await hideSwitch().click(); await p.waitForTimeout(300);
   ok('A2 Conta: desligar "Ocultar valores ao abrir" mostra os valores de novo', (await hideSwitch().getAttribute('aria-checked')) === 'false');
   await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(300);
@@ -3914,7 +3945,8 @@ setInterval(async () => {
     const wlSwitch = () => p.getByRole('switch', { name: 'Pedir biometria ao abrir' }).filter({ visible: true }).first();
     const wlLock = () => p.getByRole('dialog').filter({ hasText: 'Desbloquear o app do Clarevo' });
     const wlLocked = async () => (await wlLock().count()) > 0 && (await p.evaluate(() => document.getElementById('root')?.hasAttribute('inert') === true));
-    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300); };
+    // D-141: os interruptores ficam dentro da linha "Privacidade neste aparelho".
+    const wlConta = async () => { await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await openLine('Privacidade neste aparelho'); await p.waitForTimeout(300); };
     // A sessão sai e volta sem entrar de novo (a sessão que o navegador já guardava ao abrir): a sessão e o acesso simulado, achados na árvore do React.
     const wlReopen = () => p.evaluate(async () => {
       const root = document.getElementById('root');
@@ -3998,7 +4030,7 @@ setInterval(async () => {
       ok('D-136 W1 página escondida por mais de 1 minuto: ao voltar, a trava (a mesma regra do celular)', await wlLocked());
       await wlLock().getByRole('button', { name: 'Desbloquear' }).click(); await waitGone('Desbloquear o app do Clarevo', 6000); await waitText('Diferença do mês');
       // 7b. Com a trava ligada, Exportar meus dados também pede a confirmação do aparelho antes de gerar (como no celular).
-      await wlConta(); await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('Preparar arquivo');
+      await wlConta(); await contaLine('Exportar meus dados').click(); await waitText('Preparar arquivo');
       await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: false });
       await btn('Preparar arquivo').click(); await waitText('Exportação cancelada. Nada foi gerado.');
       await wlCdp.send('WebAuthn.setUserVerified', { authenticatorId: wlAuth, isUserVerified: true });
@@ -4107,7 +4139,7 @@ setInterval(async () => {
   ok('C valorização registrada: guardado R$ 3.737,20 e "Rendimentos e valorizações: R$ 137,20", aportes e resgates intactos', t.includes('R$ 3.737,20') && t.includes('Rendimentos e valorizações: R$ 137,20') && t.includes('Aportes: R$ 700,00') && t.includes('Resgates: R$ 100,00'));
   // Valores ocultos: o botão de "Atualizar valor guardado" não mostra a diferença e o leitor de tela diz "valor oculto".
   await goBackToMetas();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Seu plano de guardar'); await p.waitForTimeout(300);
   await btn('Ver detalhes').click(); await waitText('Registrar resgate'); await p.waitForTimeout(400);
   await btn('Atualizar valor guardado').click(); await waitText('Quanto há guardado hoje'); await p.waitForTimeout(300);
@@ -4117,7 +4149,7 @@ setInterval(async () => {
   await btn('Cancelar').click(); await p.waitForTimeout(400); if (await visibleCount('button', 'Descartar alterações')) await btn('Descartar alterações').click();
   await p.waitForTimeout(300);
   await goBackToMetas();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   ok('C valores ocultos desligados de novo em Conta', (await hideSwitch().getAttribute('aria-checked')) === 'false');
   await btn('Voltar').click(); await waitText('Seu plano de guardar'); await p.waitForTimeout(300);
   await goBackToMetas();
@@ -4941,7 +4973,7 @@ setInterval(async () => {
 
   // Valores ocultos ("Ocultar valores"): nenhum valor das telas novas fica à vista, nem nos nomes acessíveis.
   await freshDemo();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
   await goTab('Movimentos'); await waitText('Registrar recebimento'); await p.waitForTimeout(400);
   await hiddenShows('Movimentos com Cartões');
   ok('E valores ocultos: a linha "Cartões" diz "R$ ••••" na tela e "valor oculto" no nome acessível', (await visibleCount('button', 'Cartões, Cartão Exemplo, fatura de novembro valor oculto')) === 1 && (await body()).includes('Cartão Exemplo · fatura de novembro R$ ••••'), (await sectionRows('Organizar') ?? []).join(' | '));
@@ -4972,7 +5004,7 @@ setInterval(async () => {
   ok('E valores ocultos no aviso da compra parcelada: "3 parcelas, a primeira de R$ ••••"', (await body()).includes('3 parcelas, a primeira de R$ ••••.'));
   await btn('Cancelar').click(); await p.waitForTimeout(300); if (await visibleCount('button', 'Descartar alterações')) await btn('Descartar alterações').click();
   await waitText('Diferença do mês');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // Conta nova: nenhum cartão de exemplo. "Cadastrar cartão" pelo Anotar gasto, a validação do formulário, editar, arquivar e excluir.
   await newAcct('Eva Teste', 'eva@exemplo.com');
@@ -6279,7 +6311,8 @@ setInterval(async () => {
     await layoutChecks(`nav lembretes ${w}px`);
   });
   await goResumo(); await openConta();
-  ok('nav lembretes: em Conta ficam os lembretes (na web, o texto de que a versão web não tem lembretes, D-136)', urlPath() === '/conta' && (await body()).includes('Na versão web, não há lembretes.'), p.url());
+  ok('nav lembretes (D-141): na web, Conta não tem a linha "Lembretes" (a versão web não tem lembretes, D-136; o caminho do calendário fica em Contas a pagar)', urlPath() === '/conta' && (await contaLine('Lembretes').count()) === 0 &&
+    !(await body()).includes('Na versão web, não há lembretes.'), p.url());
   await keepText();
   // Telas fora das abas (D-125, sinal 21): a Conta fica sem aba marcada, por qualquer caminho (antes: Resumo, Aprender ou Investir, conforme
   // de onde a pessoa vinha). O que se abre da Conta (Família, exportar) também.
@@ -6292,7 +6325,7 @@ setInterval(async () => {
     contaTabs.push([tab, (await barState()).selected]);
   }
   ok('nav barra (D-125): a Conta não marca aba nenhuma, aberta do Resumo, de Investir, de Aprender ou de Metas', contaTabs.every(([, sel]) => sel.length === 0), JSON.stringify(contaTabs));
-  await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(400);
+  await contaLine('Exportar meus dados').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(400);
   ok('nav barra (D-125): uma tela aberta da Conta (Exportar meus dados) também fica sem aba marcada', urlPath() === '/conta/exportar' && (await barState()).selected.length === 0, `${p.url()} ${JSON.stringify(await barState())}`);
   await navBackTo('Resumo');
 
@@ -6838,7 +6871,7 @@ setInterval(async () => {
 
   // ---- 7. Valores ocultos (D-025): a parcela que veio preenchida e os valores do resultado ficam mascarados ----
   await demoHome();
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await f1Open();
@@ -6866,7 +6899,7 @@ setInterval(async () => {
     (await field(`Valor da parcela, ${F1_NAME}`).inputValue()) === '850,00' && (await field(`Valor da parcela, ${F1_NAME}`).isEditable()) && (await visibleCount('button', /^Mostrar valores para editar/)) === 0 &&
     (await body()).includes('Total pago: R$ ') && !(await body()).includes('R$ ••••'));
   await goResumo();
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   ok('F1 "Mostrar valores" vale só nesta sessão: a preferência "Ocultar valores ao abrir" de Conta continua ligada, e os valores seguem à mostra',
     (await hideSwitch().getAttribute('aria-checked')) === 'true');
   await hideSwitch().click(); await p.waitForTimeout(300);
@@ -7115,13 +7148,13 @@ setInterval(async () => {
   await d42Leave();
 
   // ---- G2.7 · Valores ocultos: o valor da linha "Nota lida" também vira "R$ ••••" ----
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await d42AnnotarGasto();
   await d42OpenPaste(); await field('Colar o link ou a chave da nota').fill(d42QrCont(d42Key(7012), '06', '45.90')); await btn('Ler a nota').click(); await waitText('Nota lida:'); await p.waitForTimeout(600); t = await body();
   ok('D42 valores ocultos: "Nota lida: CNPJ 12.345.678/0001-95 · RJ · R$ •••• · 06/10/2026" e nenhum valor em reais à vista', t.includes('Nota lida: CNPJ 12.345.678/0001-95 · RJ · R$ •••• · 06/10/2026') && (await moneyLeaks()).length === 0, (await moneyLeaks()).slice(0, 3).join(' | '));
   await d42Leave();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- G3 · Cartões: faturas do mês e quanto isso é da renda de referência ----
@@ -7179,7 +7212,7 @@ setInterval(async () => {
 
   // Valores ocultos: o total e as próximas faturas viram "R$ ••••"; o percentual continua à vista (como na renda comprometida).
   await d42GoTab('Resumo'); await waitText('Diferença do mês');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await d42OpenCards(); await waitText('Faturas de outubro'); await p.waitForTimeout(500); t = await body();
   const d42Leaks = await moneyLeaks();
@@ -7189,7 +7222,7 @@ setInterval(async () => {
     !/R\$ \d/.test(t.split('Cartão Exemplo')[0]) && d42Leaks.length === 0, d42Leaks.slice(0, 3).join(' | ') + ' ' + t.slice(0, 300));
   await shot('217_cartoes_faturas_do_mes_valores_ocultos');
   await d42GoTab('Resumo'); await waitText('Diferença do mês');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- G2.8 e G3.2 · Conta nova: crédito sem cartão (aviso e "Cadastrar cartão") e cartão sem renda de referência ----
@@ -7583,7 +7616,7 @@ setInterval(async () => {
 
   // ---- 8. Valores ocultos (D-025): a renda que veio da referência e os valores do resultado ficam mascarados ----
   await demoHome();
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await d44Open();
@@ -7610,7 +7643,7 @@ setInterval(async () => {
   ok('D44 "Mostrar valores" na própria tela: a renda volta a R$ 6.000,00, pode ser editada e o link some; os valores do resultado voltam',
     (await field('Sua renda líquida por mês').inputValue()) === '6.000,00' && (await field('Sua renda líquida por mês').isEditable()) && (await visibleCount('button', 'Mostrar valores para editar a renda')) === 0 && (await body()).includes('são 48 parcelas de R$ 1.041,14.'));
   await goResumo();
-  await openConta();
+  await openConta('Privacidade neste aparelho');
   ok('D44 "Mostrar valores" vale só nesta sessão: a preferência "Ocultar valores ao abrir" continua ligada', (await hideSwitch().getAttribute('aria-checked')) === 'true');
   await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
@@ -7896,7 +7929,7 @@ setInterval(async () => {
   await f2Open();
   await btn('Definir orçamento de Saúde').click(); await waitText('Valor por mês'); await field('Valor por mês').fill('100'); await btn('Salvar orçamento').click();
   await waitText('Orçamento de Saúde salvo. Vale a partir de outubro.'); await p.waitForTimeout(500);
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
   await f2Open();
   await p.waitForTimeout(300);
   const f2Leaks = await moneyLeaks();
@@ -7910,7 +7943,7 @@ setInterval(async () => {
   t = await f2Expense('Remédio', '150', 'Saúde');
   ok('F2 valores ocultos: o aviso de 100% sai sem o valor ("Saúde passou do orçamento de outubro.") e nenhum R$ à vista', t.includes('Saúde passou do orçamento de outubro.') && !t.includes('passou do orçamento de outubro em') && (await moneyLeaks()).length === 0, t.slice(0, 300));
   await shot('210_aviso_valores_ocultos');
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- 8. Limite pessoal de comprometimento ----
   await demoHome();
@@ -8069,8 +8102,10 @@ setInterval(async () => {
   const g1OpenConta = async () => {
     await goResumo();
     await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
+    // D-141: a lista fica dentro da linha "Bancos e carteira".
+    await openLine('Bancos e carteira');
   };
-  const g1Rows = async () => ((await sectionRows('Bancos e carteira')) ?? []).filter((x) => / Abrir para editar\.$/.test(x));
+  const g1Rows = async () => p.getByRole('button', { name: / Abrir para editar\.$/ }).filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const g1Row = (name) => p.getByRole('button', { name: new RegExp(`^${name}, .*Abrir para editar\\.$`) }).filter({ visible: true }).first();
   const g1Group = (name) => p.getByRole('radiogroup', { name, exact: true }).filter({ visible: true });
   const g1Checked = async (name) => (await radio(name).count()) === 1 && (await radio(name).getAttribute('aria-checked')) === 'true';
@@ -8102,9 +8137,10 @@ setInterval(async () => {
   await g1OpenConta();
   t = await g1Keep();
   const g1Initial = await g1Rows();
-  ok('G1 Conta: "Bancos e carteira" lista a Conta principal (Banco, Principal) e a Carteira (Dinheiro), nessa ordem',
-    JSON.stringify(g1Initial) === JSON.stringify(['Conta principal, Banco · Principal. Abrir para editar.', 'Carteira, Dinheiro. Abrir para editar.']), JSON.stringify(g1Initial));
-  ok('G1 Conta: o card diz uma vez que é só a origem (sem saldo; a frase repetida saiu, auditoria de 18/11/2026); o antigo "Nome da conta" saiu',
+  ok('G1 Conta: a linha "Bancos e carteira" diz quantos há ("2 cadastrados") e, aberta, lista a Conta principal (Banco, Principal) e a Carteira (Dinheiro), nessa ordem',
+    JSON.stringify(g1Initial) === JSON.stringify(['Conta principal, Banco · Principal. Abrir para editar.', 'Carteira, Dinheiro. Abrir para editar.']) &&
+    (await contaLine('Bancos e carteira').getAttribute('aria-label')) === 'Bancos e carteira, 2 cadastrados', `${JSON.stringify(g1Initial)} ${await contaLine('Bancos e carteira').getAttribute('aria-label')}`);
+  ok('G1 Conta: a linha aberta diz uma vez que é só a origem (sem saldo; a frase repetida saiu, auditoria de 18/11/2026); o antigo "Nome da conta" saiu',
     t.includes('É só a origem informada: o Clarevo não guarda saldo nem movimenta dinheiro.') && !t.includes('O Clarevo não calcula o saldo do banco nem da carteira.') &&
     (await visibleCount('textbox', 'Nome da conta')) === 0 && (await visibleCount('button', 'Salvar nome')) === 0 && (await visibleCount('button', 'Adicionar banco ou carteira')) === 1);
   ok('G1 Conta: a demonstração guarda a Carteira como dinheiro e o mercado pago nela (Mercado de setembro e de outubro)',
@@ -8124,8 +8160,9 @@ setInterval(async () => {
   ok('G1 Nova conta com o nome de outra (sem diferenciar maiúsculas): "Você já tem um banco ou carteira com este nome. Use outro nome."', (await body()).includes('Você já tem um banco ou carteira com este nome. Use outro nome.') && urlPath() === '/contas/nova');
   await field('Nome').fill('Reserva da casa'); await radio('Outro').click(); await g1Save('Adicionar'); await waitText('Adicionado em Bancos e carteira.'); await p.waitForTimeout(500);
   const g1Added = await g1Rows();
-  ok('G1 Nova conta salva: aviso "Adicionado em Bancos e carteira.", de volta a Conta com a terceira conta (Outra) e nenhuma principal nova',
-    urlPath() === '/conta' && g1Added.length === 3 && g1Added[2] === 'Reserva da casa, Outro. Abrir para editar.' && (await g1Accounts()) === 'Conta principal|banco|ativa|principal;Carteira|dinheiro|ativa|-;Reserva da casa|outra|ativa|-', JSON.stringify(g1Added));
+  ok('G1 Nova conta salva: aviso "Adicionado em Bancos e carteira.", de volta a Conta com a linha ainda aberta ("3 cadastrados"), a terceira conta (Outra) e nenhuma principal nova',
+    urlPath() === '/conta' && g1Added.length === 3 && g1Added[2] === 'Reserva da casa, Outro. Abrir para editar.' && (await contaLine('Bancos e carteira').getAttribute('aria-label')) === 'Bancos e carteira, 3 cadastrados' &&
+    (await contaLine('Bancos e carteira').getAttribute('aria-expanded')) === 'true' && (await g1Accounts()) === 'Conta principal|banco|ativa|principal;Carteira|dinheiro|ativa|-;Reserva da casa|outra|ativa|-', JSON.stringify(g1Added));
   await shot('242_conta_adicionada');
 
   // ---- 3. Editar: renomear, tornar principal, arquivar a principal escolhendo outra, reativar, excluir ----
@@ -8136,7 +8173,9 @@ setInterval(async () => {
     (await visibleCount('button', 'Tornar principal')) === 1 && (await visibleCount('button', 'Arquivar')) === 1 && (await visibleCount('button', 'Excluir')) === 1 && (await visibleCount('button', 'Reativar')) === 0, t.slice(0, 300));
   await atWidths(async (w) => { await innerChecks(`G1 Editar conta ${w}px`); if (w === 390) await shot('243_editar_conta'); });
   await field('Nome').fill('Cofre'); await g1Save('Salvar alterações'); await waitText('Alterações salvas.'); await p.waitForTimeout(400);
-  ok('G1 Editar: renomear para "Cofre" salva e volta a Conta com o aviso', urlPath() === '/conta' && (await g1Rows())[2] === 'Cofre, Outro. Abrir para editar.' && (await g1Accounts()).includes('Cofre|outra|ativa|-'));
+  const g1StillOpen = urlPath() === '/conta' && (await contaLine('Bancos e carteira').getAttribute('aria-expanded')) === 'true';
+  await openLine('Bancos e carteira');
+  ok('G1 Editar: renomear para "Cofre" salva e volta a Conta com o aviso e a linha "Bancos e carteira" ainda aberta', g1StillOpen && urlPath() === '/conta' && (await g1Rows())[2] === 'Cofre, Outro. Abrir para editar.' && (await g1Accounts()).includes('Cofre|outra|ativa|-'));
   await g1Row('Cofre').click(); await waitText('Situação'); await btn('Tornar principal').click(); await waitText('Marcado como principal.'); await p.waitForTimeout(500);
   ok('G1 Tornar principal: aviso na própria tela, o botão some e a principal anterior deixa de ser principal',
     (await visibleCount('button', 'Tornar principal')) === 0 && (await g1Accounts()) === 'Cofre|outra|ativa|principal;Conta principal|banco|ativa|-;Carteira|dinheiro|ativa|-'.replace('Cofre|outra|ativa|principal;Conta principal|banco|ativa|-;Carteira|dinheiro|ativa|-', (await g1Accounts())) && (await g1Accounts()).split(';').filter((x) => x.endsWith('|principal')).length === 1 && (await g1Accounts()).includes('Cofre|outra|ativa|principal'));
@@ -8154,6 +8193,7 @@ setInterval(async () => {
   await btn('Excluir').click(); await waitText('Excluir de Bancos e carteira?'); await p.waitForTimeout(300);
   ok('G1 Excluir: o diálogo explica que só se exclui conta sem lançamentos', (await dialogText()).includes('Só é possível excluir o que ainda não tem lançamentos. Se já tem gastos ou aportes, arquive: o histórico continua.'));
   await confirmIn('Excluir'); await waitText('Excluído de Bancos e carteira.'); await p.waitForTimeout(500);
+  await openLine('Bancos e carteira');
   ok('G1 Excluir conta sem lançamentos: aviso, de volta a Conta e só a Conta principal e a Carteira na lista',
     urlPath() === '/conta' && JSON.stringify(await g1Rows()) === JSON.stringify(g1Initial) && (await g1Accounts()) === 'Conta principal|banco|ativa|principal;Carteira|dinheiro|ativa|-', JSON.stringify(await g1Rows()));
   // A Carteira tem o mercado pago nela: excluir é recusado ("arquive"); a principal nunca se exclui nem se arquiva sozinha.
@@ -8162,6 +8202,7 @@ setInterval(async () => {
   ok('G1 Excluir a Carteira (com gastos): "Já há lançamentos aqui. Arquive em vez de excluir: o histórico continua." e nada muda',
     t.includes('Já há lançamentos aqui. Arquive em vez de excluir: o histórico continua.') && (await g1Accounts()).includes('Carteira|dinheiro|ativa|-'));
   await btn('Voltar').click(); await waitText('Bancos e carteira'); await p.waitForTimeout(400);
+  await openLine('Bancos e carteira');
   await g1Row('Conta principal').click(); await waitText('Situação'); await p.waitForTimeout(300);
   t = await body();
   ok('G1 Conta principal: sem "Excluir conta" (a principal nunca se exclui), com a explicação, e "Tornar principal" não aparece',
@@ -8529,7 +8570,7 @@ setInterval(async () => {
 
   // ---- 9. Valores ocultos ----
   await h1Type('luz');
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(300);
   await p.getByRole('button', { name: /^Buscar\./ }).filter({ visible: true }).first().click(); await waitText('O que você procura'); await p.waitForTimeout(400);
@@ -8540,7 +8581,7 @@ setInterval(async () => {
     t.includes('7 gastos · R$ •••• no período') && t.includes('média de R$ •••• por mês com gasto') && t.includes('1 compra · R$ •••• no total das compras') && (await h1Rows()).length === 8 && (await h1Rows())[0] === luzRows[0] &&
     (await h1Labels(/, Pago · 05\/10\/2026 · Conta principal, valor oculto/)).length === 1 && (await h1Labels(/, Compra · 20\/09\/2026 · Cartão Exemplo · à vista, valor oculto\. Abre a fatura\./)).length === 1, t.slice(0, 400));
   await atWidths(async (w) => { await layoutChecks(`H1 Buscar com valores ocultos ${w}px`); if (w === 390) await shot('265_buscar_valores_ocultos'); });
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- 10. Passou de 1.000: as mais recentes, o aviso e "Mostrar mais" ----
@@ -8870,7 +8911,7 @@ setInterval(async () => {
   ok('H2 depois de "Revisei": o aviso continua fora ao sair e voltar', !(await body()).includes('Que tal revisar suas assinaturas?'));
 
   // ---- 11. Valores ocultos ----
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await h2OpenFixos();
   t = await body();
@@ -8884,7 +8925,7 @@ setInterval(async () => {
   ok('H2 valores ocultos em Revisar assinaturas: o total e as linhas sem valor; a contagem, os nomes e a data da revisão à vista',
     (await body()).includes('2 assinaturas: R$ •••• por mês · R$ •••• por ano') && (await body()).includes('Última revisão: 07/10/2026.'));
   await btn('Voltar').click(); await waitText('Por mês, se os valores não mudarem');
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- 12. A busca "No app" de Aprender ----
@@ -8937,7 +8978,7 @@ setInterval(async () => {
   const h3Storage = () => p.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
   const h3OpenExport = async () => {
     await goResumo(); await openConta();
-    await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click();
+    await contaLine('Exportar meus dados').click();
     await waitText('O que vai no arquivo'); await p.waitForTimeout(400);
   };
   const h3Checked = async () => p.evaluate(() => [...document.querySelectorAll('[role=radio]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getAttribute('aria-checked') === 'true').map((e) => e.textContent));
@@ -8954,14 +8995,15 @@ setInterval(async () => {
   h3Storage0 = await h3Storage();
   await openConta();
   t = await h3Keep();
-  ok('H3 Conta: o bloco "Exportar meus dados" (nível 2) com a legenda e o botão "Escolher período e formato", depois da assinatura e de Privacidade neste aparelho (D-091)',
-    (await headingShown('Exportar meus dados')) && t.includes('Planilha (CSV) ou resumo em PDF dos seus gastos e recebimentos') && (await visibleCount('button', 'Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF')) === 1 &&
-    t.indexOf('Ver a assinatura') < t.indexOf('Privacidade neste aparelho') && t.indexOf('Privacidade neste aparelho') < t.indexOf('Exportar meus dados'), t.slice(0, 900));
-  // D-064: a seção "Privacidade e termos" só existe com o endereço do site (EXPO_PUBLIC_SITE_URL); a demonstração sobe sem ele e não a mostra.
-  ok('H3 Conta (D-064): sem EXPO_PUBLIC_SITE_URL (a demonstração), a seção "Privacidade e termos" e os botões de política, termos e "Excluir conta: como funciona" não aparecem, e "Excluir minha conta" continua',
-    !(await headingShown('Privacidade e termos')) && !t.includes('Excluir conta: como funciona') && (await visibleCount('button', 'Política de privacidade')) === 0 && (await visibleCount('button', 'Termos de uso')) === 0 && t.includes('Excluir minha conta'));
+  ok('H3 Conta (D-141): a linha "Exportar meus dados", em "Dados e segurança", depois da assinatura e de "Privacidade neste aparelho" (D-091), abre a tela no toque, sem botão no meio',
+    (await contaLine('Exportar meus dados').count()) === 1 && (await contaLine('Exportar meus dados').getAttribute('aria-expanded')) === null && (await visibleCount('button', /^Escolher período e formato/)) === 0 &&
+    t.indexOf('Assinatura') < t.indexOf('Privacidade neste aparelho') && t.indexOf('Dados e segurança') < t.indexOf('Exportar meus dados') && t.indexOf('Privacidade neste aparelho') < t.indexOf('Exportar meus dados'), t.slice(0, 900));
+  // D-064: a linha "Privacidade e termos" só existe com o endereço do site (EXPO_PUBLIC_SITE_URL); a demonstração sobe sem ele e não a mostra.
+  ok('H3 Conta (D-064): sem EXPO_PUBLIC_SITE_URL (a demonstração), a linha "Privacidade e termos" e os botões de política, termos e "Excluir conta: como funciona" não aparecem, e "Excluir minha conta" continua',
+    (await contaLine('Privacidade e termos').count()) === 0 && !t.includes('Excluir conta: como funciona') && (await visibleCount('button', 'Política de privacidade')) === 0 && (await visibleCount('button', 'Termos de uso')) === 0 &&
+    (await contaLine('Excluir minha conta').count()) === 1);
   await atWidths(async (w) => { await layoutChecks(`H3 Conta com Exportar ${w}px`); if (w === 390) await shot('290_conta_exportar'); });
-  await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(500);
+  await contaLine('Exportar meus dados').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(500);
 
   // ---- 2. A tela: consulta com barra, período (12 meses) e formato (planilha) marcados, avisos à vista ----
   t = await h3Keep();
@@ -9096,8 +9138,8 @@ setInterval(async () => {
   ok('H3 janela de impressão bloqueada: "O navegador bloqueou a janela de impressão. Permita janelas para este site e tente de novo."', (await body()).includes('O navegador bloqueou a janela de impressão. Permita janelas para este site e tente de novo.'));
 
   // ---- 7. Valores ocultos: o arquivo mostra os valores, com o aviso em destaque ----
-  await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
-  await btn('Escolher período e formato para exportar meus dados, em planilha ou resumo em PDF').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(400);
+  await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
+  await contaLine('Exportar meus dados').click(); await waitText('O que vai no arquivo'); await p.waitForTimeout(400);
   t = await h3Keep();
   ok('H3 valores ocultos: o aviso "O arquivo mostra os valores, mesmo com Ocultar valores ligado." aparece em destaque e a tela não mostra nenhum valor em reais',
     t.includes('O arquivo mostra os valores, mesmo com Ocultar valores ligado.') && (await moneyLeaks()).length === 0, (await moneyLeaks()).join(' | '));
@@ -9227,7 +9269,7 @@ setInterval(async () => {
   await p.getByRole('button', { name: /^Importar extrato ou fatura\. / }).filter({ visible: true }).first().click(); await waitText('Escolha o arquivo'); await p.waitForTimeout(300);
   ok('I1 tocar na busca "No app" abre a importação', urlPath() === '/importar' && (await h1Name()) === 'Importar extrato ou fatura');
   await btn('Voltar').click(); await waitText('No app');
-  await openConta(); await waitText('Bancos e carteira'); await p.waitForTimeout(300);
+  await openConta('Bancos e carteira'); await p.waitForTimeout(300);
   ok('I1 Conta › Bancos e carteira tem o atalho "Importar extrato"', (await visibleCount('button', 'Importar extrato')) === 1);
   await btn('Importar extrato').click(); await waitText('Escolha o arquivo'); await p.waitForTimeout(300);
   ok('I1 o atalho de Conta abre a importação', urlPath() === '/importar');
@@ -9313,14 +9355,14 @@ setInterval(async () => {
   ok('I1 o mesmo arquivo de novo: nenhum registro a mais foi criado', (await i1Records()).length === i1After.length);
   // Valores ocultos: o valor de cada linha vira "R$ ••••" e o nome da caixa diz "valor oculto".
   await i1Leave();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
   await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await i1Pick(i1Ofx); await waitText('Arquivo lido: extrato.ofx', 12000); await i1Review();
   await hiddenShows('Importar › A revisar');
   boxes = await i1Boxes();
   ok('I1 valores ocultos: o nome de cada caixa diz "valor oculto" e a descrição e a data seguem à vista', boxes[0][0] === 'Incluir: COMPRA PADARIA SÃO JOÃO, valor oculto, 02/10/2026' && (await body()).includes('COMPRA PADARIA SÃO JOÃO') && (await body()).includes('R$ ••••'), String(boxes[0][0]));
   await atWidths(async (w) => { await layoutChecks(`I1 revisar com valores ocultos ${w}px`); if (w === 390) await shot('307_importar_valores_ocultos'); });
   await i1Leave();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
 
   // ---- 4. Planilha CSV do extrato: ponto e vírgula, decimal vírgula, cabeçalho depois de título, linha de saldo, memória do aparelho ----
   await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await i1Pick(i1Csv); await waitText('Arquivo lido: extrato.csv', 12000); await p.waitForTimeout(300);
@@ -9458,13 +9500,13 @@ setInterval(async () => {
   ok('I1 planilha sem sinal, depois de confirmar: a descrição decide, a padaria é saída e o salário é entrada', t1.includes('01/10/2026 · Saída') && t1.includes('02/10/2026 · Entrada'), t1.slice(0, 300));
   await i1Leave();
   // Valores ocultos: a prévia e as opções de coluna não mostram os valores da planilha.
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
   await btn(SC.importar).click(); await waitText('Escolha o arquivo'); await i1Pick(i1NoHeader); await waitText('Quais colunas são quais?', 12000); await p.waitForTimeout(300);
   t1 = await body();
   ok('I1 valores ocultos nas colunas: a prévia e as opções de coluna não mostram "-45,90" nem "5000,00"', !t1.includes('45,90') && !t1.includes('5000,00') && t1.includes('R$ ••••') && t1.includes('PADARIA') &&
     (await p.getByRole('radio', { name: /45,90|5000,00/ }).filter({ visible: true }).count()) === 0 && (await p.getByRole('radio', { name: /^Valor, Coluna 3: R\$ ••••/ }).filter({ visible: true }).count()) === 1, t1.slice(0, 400));
   await btn('Voltar').click(); await waitText('Organizar');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Organizar');
   await btn(SC.importar).click(); await waitText('Escolha o arquivo');
 
   // ---- 7. Arquivos que não servem ----
@@ -9923,7 +9965,9 @@ setInterval(async () => {
   await btn('Voltar').click(); await waitText('Diferença do mês');
   // Bancos e carteira: Conta › Adicionar banco ou carteira
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await j1Keep(); await scrollTo('Lembretes'); await shot('329_conta_privacidade');
+  // D-141: a captura mostra "Privacidade neste aparelho" aberta; "Adicionar banco ou carteira" fica dentro de "Bancos e carteira".
+  await j1Keep(); await openLine('Privacidade neste aparelho'); await scrollTo('Este aparelho'); await shot('329_conta_privacidade');
+  await openLine('Bancos e carteira');
   await btn('Adicionar banco ou carteira').click(); await waitText('Por exemplo: Carteira ou o nome do banco.');
   await j1Help('Bancos e carteira', 'Bancos e carteira', 'Toque no círculo com as suas iniciais', '327_ajuda_contas_de_origem');
   await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await btn('Voltar').click(); await waitText('Diferença do mês');
@@ -10514,7 +10558,7 @@ setInterval(async () => {
   await i2Leave();
 
   // ---- 12. Valores ocultos: o valor do bloco e o do aviso "Parece já anotado" aparecem como "R$ ••••" ----
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await btn('Anotar gasto').click(); await waitRecord(); await p.waitForTimeout(500);
   await i2ReadExpense(i2Sent);
@@ -10523,7 +10567,7 @@ setInterval(async () => {
     i2t.includes('Comprovante lido: Pix enviado · Maria Souza Exemplo · R$ •••• · 05/10/2026 às 14:32') && i2t.includes('Parece já anotado em 05/10/2026: Almoço de domingo, R$ ••••.') && !i2t.includes('R$ 85,00'), i2t.slice(0, 500));
   ok('I2 valores ocultos: o nome acessível diz "valor oculto" no lugar do valor', (await p.getByRole('heading', { name: /valor oculto/ }).filter({ visible: true }).count()) >= 1);
   await i2Leave();
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Diferença do mês');
 
   // ---- 13. Conta nova: nada de exemplo; o comprovante vira o primeiro registro ----
@@ -10745,7 +10789,7 @@ setInterval(async () => {
   // ---- 7. Valores ocultos: R$ •••• e "valor oculto"; os percentuais e as datas seguem à vista ----
   await demoHome();
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await btn('Voltar').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(300);
   await k1Analyses(); await k1Row().click(); await waitText('Entrou e saiu'); await p.waitForTimeout(500);
   await hiddenShows('Seu mês, cartão 1');
@@ -10840,15 +10884,16 @@ setInterval(async () => {
   // ---- 12. Conta › "Widget na tela inicial": só no app para celular. Na web, o card sai de Conta (auditoria visual de 18/11/2026: ele
   // aparecia só para dizer que é do celular); D-110: o interruptor "Mostrar valores no widget" vale só no celular. ----
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
+  const k1StoreW0 = await k1Store();
+  await openLine('Privacidade neste aparelho');
   await scrollTo('Privacidade neste aparelho');
   t = await k1Keep();
-  const k1StoreW0 = await k1Store();
-  ok('K1 Conta na web: sem o card "Widget na tela inicial" (só no app para celular; auditoria de 18/11/2026), com "Privacidade neste aparelho" e o tema',
-    !(await headingShown('Widget na tela inicial')) && !t.includes('Disponível no app do Clarevo para celular.') && (await hideSwitch().getAttribute('aria-checked')) === 'false' && t.includes('Tema'));
+  ok('K1 Conta na web: sem a linha "Widget na tela inicial" (só no app para celular; auditoria de 18/11/2026), com "Privacidade neste aparelho" e o tema',
+    (await contaLine('Widget na tela inicial').count()) === 0 && !t.includes('Disponível no app do Clarevo para celular.') && (await hideSwitch().getAttribute('aria-checked')) === 'false' && (await contaLine('Tema').count()) === 1);
   ok('K1 Conta na web: sem o interruptor "Mostrar valores no widget" (sem widget no navegador, ele não teria efeito; D-110), como os lembretes',
     (await visibleCount('switch', 'Mostrar valores no widget')) === 0 && !t.includes('Desligado, o widget mostra R$ ••••'));
   await k1Shots('369_conta_widget', false, false);
-  ok('K1 Conta: abrir Conta não grava nada no armazenamento do navegador', (await k1Store()) === k1StoreW0, await k1Store());
+  ok('K1 Conta: abrir Conta e abrir uma linha não grava nada no armazenamento do navegador', (await k1Store()) === k1StoreW0, await k1Store());
   await btn('Voltar').click(); await waitText('Registrar recebimento');
   // Na demonstração, o mesmo (os passos seguintes continuam nela, como antes).
   await demoHome();
@@ -11347,7 +11392,7 @@ setInterval(async () => {
   await d54Shots('396_orcamento_estorno', null, () => scrollTo('Lazer'));
   // Valores ocultos: a nota do estorno também sai sem o valor.
   await d54Tab('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
   await d54OpenBudget(); await d54Step(/^Próximo mês: novembro de 2026$/, 'Novembro de 2026');
   t = await d54Keep();
   ok('D54 /orcamento com valores ocultos: a nota do estorno vira "Inclui estorno de R$ ••••." (a regra segue à vista) e nenhum valor em reais aparece', t.includes(`Inclui estorno de R$ ••••. ${d54Rule}`) && !/R\$ \d/.test(t), t.slice(0, 500));
@@ -11382,7 +11427,7 @@ setInterval(async () => {
 
   // ---- 6. Widget com valores ocultos (P-027): o card em Conta (a legenda do interruptor só no celular, D-110) ----
   await j1Demo();
-  await openConta(); await scrollTo('Privacidade neste aparelho'); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await scrollTo('Privacidade neste aparelho'); await p.waitForTimeout(300);
   t = await d54Keep();
   // O card do widget (e a legenda do interruptor, WIDGET_TEXT.showValuesCaption) só existe no celular: na web, nem o card (auditoria de
   // 18/11/2026) nem o interruptor (D-110).
@@ -11493,9 +11538,9 @@ setInterval(async () => {
     await tab().first().click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
   };
   const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
-  const famSignOut = async () => { await famConta(); await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira'); };
+  const famSignOut = async () => { await famConta(); await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); };
   const famTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
-  const famGoFamilia = async () => { await famConta(); await p.getByRole('button', { name: /^(Criar Família|Abrir Família)/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(500); };
+  const famGoFamilia = async () => { await famConta(); await contaLine('Família').click(); await p.waitForTimeout(500); };
   const famSelectorCount = () => p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count();
   // Só com o Pessoal (D-133, 30/11/2026; de 25/11 a 30/11, D-125, sinal 22, o seletor sumia): o seletor com a pílula "Pessoal" (marcada).
   const famOnlyPessoal = async () => (await famSelectorCount()) === 1 && (await famTab('Ver dados de Pessoal').getAttribute('aria-selected')) === 'true' && (await visibleCount('tab', 'Ver dados de Família')) === 0;
@@ -11516,9 +11561,12 @@ setInterval(async () => {
   ok('Família (D-133): sem Família nem negócio, o Resumo mostra o seletor só com "Pessoal" e o "+" (Negócio ou Família)', (await famOnlyPessoal()) &&
     (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1);
   await famConta();
+  // D-141: a linha "Família" diz "Criar" à direita e abre a tela da Família, que explica; a frase do card saiu de Conta.
+  await waitUntil(async () => (await contaLine('Família').getAttribute('aria-label')) === 'Família, Criar', 6000);
   t = await body();
-  ok('Família: Conta tem o card "Família" com a explicação e "Criar Família"', t.includes('Crie uma Família para ver e anotar as contas da casa em conjunto, com até 6 pessoas.') && (await visibleCount('button', 'Criar Família')) === 1, t.slice(0, 200));
-  await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto'); await p.waitForTimeout(400);
+  ok('Família (D-141): Conta tem a linha "Família" com "Criar" à direita, em "Plano e espaços", sem a frase de explicação (ela fica na tela da Família)',
+    (await contaLine('Família').getAttribute('aria-label')) === 'Família, Criar' && !t.includes('Crie uma Família para ver e anotar as contas da casa em conjunto') && t.indexOf('Plano e espaços') < t.indexOf('Família'), t.slice(0, 400));
+  await contaLine('Família').click(); await waitText('Anotar a casa em conjunto'); await p.waitForTimeout(400);
   t = await body();
   ok('Família sem Família: explica (até 6 pessoas, titular, link), diz que o Pessoal é de cada pessoa e que é uma Família por vez', (await famH1()) === 'Família' && t.includes('Uma Família reúne até 6 pessoas') &&
     t.includes('O Pessoal de cada pessoa continua só dela: ninguém da Família vê o seu, e você não vê o de ninguém.') && t.includes('Cada pessoa participa de uma Família por vez.'), t.slice(0, 300));
@@ -11713,7 +11761,7 @@ setInterval(async () => {
   ok('Membro: o seletor aparece (Pessoal marcado) e, na Família, "Anotar gasto" está disponível', (await famSelectorCount()) === 2 && (await famTab('Ver dados de Pessoal').getAttribute('aria-selected')) === 'true');
   await famTab('Ver dados de Família').click(); await p.waitForTimeout(500);
   ok('Membro na Família: pode anotar (o papel "Anota e vê")', (await visibleCount('button', 'Anotar gasto')) === 1);
-  await famConta();
+  await famConta(); await openLine('Bancos e carteira');
   t = await body();
   ok('Membro na Família: Conta mostra "Bancos e carteira" da Família (pílula "Demonstração · Família", "Conta principal", "Adicionar banco ou carteira" disponível)', t.includes('Bancos e carteira') && t.includes('Demonstração · Família') && t.includes('Conta principal') && (await visibleCount('button', 'Adicionar banco ou carteira')) === 1, t.slice(0, 300));
   await famGoResumo();
@@ -11766,7 +11814,7 @@ setInterval(async () => {
   await famShots('411_resumo_leitor');
   await famTab('Movimentos do mês').click(); await p.waitForTimeout(600);
   ok('Leitora na Família: Movimentos também sem botões de anotar', (await visibleCount('button', /^Anotar/)) === 0 && (await visibleCount('button', 'Registrar recebimento')) === 0, (await body()).slice(0, 200));
-  await famConta();
+  await famConta(); await openLine('Bancos e carteira');
   t = await body();
   ok('Leitora na Família: Conta mostra "Bancos e carteira" da Família (pílula "Demonstração · Família"), sem "Adicionar banco ou carteira" nem importar', t.includes('Bancos e carteira') && t.includes('Demonstração · Família') && (await visibleCount('button', 'Adicionar banco ou carteira')) === 0 && !t.includes('Importar extrato'), t.slice(0, 300));
   await famGoResumo();
@@ -11864,7 +11912,7 @@ setInterval(async () => {
   await waitText('Ainda a pagar neste mês', 12000).catch(() => {}); await p.waitForTimeout(500);
   ok('Demonstração (D-133): sem Família de exemplo, o seletor só com "Pessoal", e os totais seguem 6.000 / 3.900 / 2.100', (await famOnlyPessoal()) && (await body()).includes('R$ 6.000,00') && (await body()).includes('R$ 3.900,00') && (await body()).includes('R$ 2.100,00'));
   await famConta();
-  await p.getByRole('button', { name: 'Criar Família', exact: true }).filter({ visible: true }).first().click(); await waitText('Anotar a casa em conjunto'); await p.waitForTimeout(400);
+  await contaLine('Família').click(); await waitText('Anotar a casa em conjunto'); await p.waitForTimeout(400);
   t = await body();
   ok('Demonstração: a tela Família explica e diz que não há Família de exemplo (sem membros simulados, sem "Criar Família" e sem "Tenho um convite")', t.includes('Na demonstração não há Família de exemplo. Para criar uma Família, entre com uma conta sua.') &&
     (await visibleCount('button', 'Criar Família')) === 0 && !t.includes('Tenho um convite') && !t.includes('Titular') && (await visibleCount('button', 'Enquanto isso, dividir as contas da casa')) === 1, t.slice(0, 400));
@@ -11900,9 +11948,13 @@ setInterval(async () => {
     }
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   };
-  // Rola até o título (nível 2) de um card, para a captura mostrar o card.
+  // Rola até o título (nível 2) de um card ou até a linha de Conta com este nome (D-141), para a captura mostrar o que interessa.
   const empScroll = (title) => async () => {
-    await p.evaluate((title) => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && e.getBoundingClientRect().width > 0); if (h) h.scrollIntoView({ block: 'start' }); }, title);
+    await p.evaluate((title) => {
+      const shown = (e) => e.getBoundingClientRect().width > 0;
+      const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && shown(e)) ?? [...document.querySelectorAll('[role=button]')].find((e) => (e.getAttribute('aria-label') ?? '').split(', ')[0] === title && shown(e));
+      if (h) h.scrollIntoView({ block: 'start' });
+    }, title);
     await p.waitForTimeout(250);
   };
   const empTexts = [];
@@ -11915,12 +11967,17 @@ setInterval(async () => {
   // O link (do painel) de um e-mail, e só o código dele.
   const empLinkOf = (email) => p.evaluate((email) => { const e = [...document.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label').startsWith(`Link de ${email}: `) && x.getBoundingClientRect().width > 0); return e ? e.getAttribute('aria-label').slice(`Link de ${email}: `.length) : null; }, email);
   const empStubClipboard = () => p.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__copied.push(x); } }, configurable: true }); });
-  const empGoPanel = async () => { await famConta(); await btn('Abrir painel da empresa').click(); await waitText('Contrato'); await p.waitForTimeout(500); };
+  const empGoPanel = async () => { await famConta(); await contaLine('Painel da empresa').click(); await waitText('Contrato'); await p.waitForTimeout(500); };
+  // D-141: o benefício (a situação, o campo do convite) fica dentro da linha "Benefício pela empresa" de Conta.
+  const empConta = async () => { await famConta(); await openLine('Benefício pela empresa'); };
+  // O nome da linha "Assinatura" de Conta, com a situação à direita (D-141: o texto do card ficou na tela da assinatura).
+  const empAccessLine = () => contaLine('Assinatura').getAttribute('aria-label');
   const empChip = (name) => radio(name);
   // O texto do card cujo título (nível 2) é este.
   const empCardText = (title) => p.evaluate((title) => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && e.getBoundingClientRect().width > 0); return h?.parentElement?.textContent ?? ''; }, title);
-  // Uma linha do card "Benefício pela empresa" de Conta: o card "Assinatura" vem antes e também tem a linha "Situação" (D-091, docs/10 A23).
-  const empBenefitRow = (label) => p.evaluate((label) => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Benefício pela empresa' && e.getBoundingClientRect().width > 0); const e = h ? [...h.parentElement.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label').startsWith(`${label}: `)) : null; return e ? e.getAttribute('aria-label').slice(label.length + 2) : null; }, label);
+  // Uma linha "rótulo: valor" do benefício, dentro da linha "Benefício pela empresa" aberta em Conta (D-141: a linha "Assinatura" mostra só
+  // a situação à direita, sem "Situação: ..." por escrito, e não se confunde com esta).
+  const empBenefitRow = (label) => empRow(label);
   const empPush = (pathname) => p.evaluate((path) => { history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, pathname);
 
   // ---- 1. Demonstração (investidor): Conta, o painel da "Empresa Exemplo (demonstração)", fictícia e identificada ----
@@ -11928,15 +11985,17 @@ setInterval(async () => {
   await btn('Ver a demonstração').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês', 12000).catch(() => {}); await p.waitForTimeout(500);
   await empStubClipboard();
-  await famConta(); await waitText('Abrir painel da empresa'); await waitText('Na demonstração não há benefício de exemplo.');
+  await famConta(); await contaLine('Painel da empresa').waitFor({ timeout: 8000 });
+  ok('Empresas, demonstração (D-141): Conta tem a linha "Painel da empresa" (só na web), em "Plano e espaços", que abre o painel no toque, sem a frase do card nem botão no meio',
+    (await contaLine('Painel da empresa').count()) === 1 && (await contaLine('Painel da empresa').getAttribute('aria-expanded')) === null && (await visibleCount('button', 'Abrir painel da empresa')) === 0 &&
+    !(await body()).includes('Convide pessoas para o benefício e acompanhe as vagas e as licenças.'), (await body()).slice(0, 300));
+  await openLine('Benefício pela empresa'); await waitText('Na demonstração não há benefício de exemplo.');
   t = await body();
-  ok('Empresas, demonstração: Conta tem o card "Painel da empresa" (só na web) com a explicação e o botão "Abrir painel da empresa"', (await headingShown('Painel da empresa')) &&
-    t.includes('Convide pessoas para o benefício e acompanhe as vagas e as licenças.') && (await visibleCount('button', 'Abrir painel da empresa')) === 1, t.slice(0, 300));
-  ok('Empresas, demonstração: "Benefício pela empresa" diz que não há benefício de exemplo e não oferece colar convite', (await headingShown('Benefício pela empresa')) &&
+  ok('Empresas, demonstração: a linha "Benefício pela empresa", aberta, diz que não há benefício de exemplo e não oferece colar convite', (await contaLine('Benefício pela empresa').getAttribute('aria-expanded')) === 'true' &&
     t.includes('Na demonstração não há benefício de exemplo. Para receber o convite de uma empresa, entre com uma conta sua.') && !t.includes('Tenho um convite da empresa'));
   await empKeep();
   await empShots('420_conta_painel_empresa', { scroll: empScroll('Painel da empresa') });
-  await btn('Abrir painel da empresa').click(); await waitText('Empresa Exemplo (demonstração)'); await p.waitForTimeout(600);
+  await contaLine('Painel da empresa').click(); await waitText('Empresa Exemplo (demonstração)'); await p.waitForTimeout(600);
   t = await body();
   ok('Painel da demonstração: título, aviso de dados fictícios e o nome "Empresa Exemplo (demonstração)", com a barra de abas (tela de consulta)', (await famH1()) === 'Painel da empresa' &&
     t.includes('Demonstração: empresa e pessoas fictícias. Nada é gravado fora deste aparelho.') && (await headingShown('Empresa Exemplo (demonstração)')) && (await p.getByRole('tab', { name: 'Resumo' }).filter({ visible: true }).count()) === 1, t.slice(0, 300));
@@ -12058,10 +12117,13 @@ setInterval(async () => {
   await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
   await empStubClipboard();
   await famCreateAccount('Rita Prado', 'rita.empresa@exemplo.com');
-  await famConta(); await waitText('Tenho um convite da empresa'); await p.waitForTimeout(300);
+  await famConta(); await contaLine('Benefício pela empresa').waitFor({ timeout: 8000 });
+  ok('Conta nova (D-141): a linha "Benefício pela empresa" começa fechada e sem situação à direita (ninguém ofereceu o benefício), sem o campo do convite à vista',
+    (await contaLine('Benefício pela empresa').getAttribute('aria-label')) === 'Benefício pela empresa' && (await contaLine('Benefício pela empresa').getAttribute('aria-expanded')) === 'false' && !(await body()).includes('Tenho um convite da empresa'));
+  await openLine('Benefício pela empresa'); await waitText('Tenho um convite da empresa'); await p.waitForTimeout(300);
   t = await body();
-  ok('Conta nova: sem empresa, não há "Painel da empresa"; "Benefício pela empresa" oferece "Tenho um convite da empresa" (nada de exemplo)', (await visibleCount('button', 'Abrir painel da empresa')) === 0 && !(await headingShown('Painel da empresa')) &&
-    (await headingShown('Benefício pela empresa')) && t.includes('Se a sua empresa oferece o Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.') && t.includes('Tenho um convite da empresa') && !t.includes('Empresa Exemplo'), t.slice(0, 400));
+  ok('Conta nova: sem empresa, não há "Painel da empresa"; "Benefício pela empresa", aberta, oferece "Tenho um convite da empresa" (nada de exemplo)', (await contaLine('Painel da empresa').count()) === 0 &&
+    t.includes('Se a sua empresa oferece o Clarevo como benefício, cole aqui o link do convite para ver os detalhes e aceitar.') && t.includes('Tenho um convite da empresa') && !t.includes('Empresa Exemplo'), t.slice(0, 400));
   await empKeep();
   await empShots('429_conta_convite_empresa', { scroll: empScroll('Benefício pela empresa') });
   // A equipe Clarevo cadastra a empresa (no banco de verdade, pelo SQL Editor; aqui, no hub da memória).
@@ -12092,8 +12154,8 @@ setInterval(async () => {
   await famSignOut();
   await famCreateAccount('Bia Souza', 'bia.empresa@exemplo.com');
   await otherDevice(async (repo, ctx) => { const sp = await repo.getSpace(); await repo.createRecord('empresa-bia-0001', ctx, 'despesa', { accountId: sp.accounts[0].id, amountCents: 25000, occurredOn: '2026-10-05', description: 'Mercado da Bia', category: null }); });
-  await famConta(); await waitText('Tenho um convite da empresa'); await p.waitForTimeout(300);
-  ok('Bia (sem ser RH): Conta não mostra "Painel da empresa"', (await visibleCount('button', 'Abrir painel da empresa')) === 0 && !(await headingShown('Painel da empresa')));
+  await empConta(); await waitText('Tenho um convite da empresa'); await p.waitForTimeout(300);
+  ok('Bia (sem ser RH): Conta não mostra "Painel da empresa"', (await contaLine('Painel da empresa').count()) === 0 && (await visibleCount('button', 'Abrir painel da empresa')) === 0);
   await field('Link do convite da empresa').fill('isto não é um convite');
   await btn('Ver convite').click(); await waitText('Não há um convite da empresa neste texto.');
   ok('Tenho um convite da empresa: um texto sem link é recusado junto ao campo, sem sair de Conta', (await body()).includes('Não há um convite da empresa neste texto. Confira o link que você recebeu.') && (await famH1()) === 'Conta');
@@ -12105,7 +12167,7 @@ setInterval(async () => {
   await empKeep();
   await empShots('431_beneficio_indisponivel');
   await btn('Ir para o início').click(); await waitText('Diferença do mês');
-  await famConta(); await waitText('Tenho um convite da empresa');
+  await empConta(); await waitText('Tenho um convite da empresa');
   await field('Link do convite da empresa').fill(`Oi! Aqui está o seu benefício: ${empBia}`);
   await btn('Ver convite').click(); await waitText('Aceitar benefício'); await p.waitForTimeout(500);
   t = await body();
@@ -12116,14 +12178,24 @@ setInterval(async () => {
   await empKeep();
   await empShots('430_beneficio_previa');
   await btn('Agora não').click(); await waitText('Diferença do mês');
-  await famConta(); await waitText('Tenho um convite da empresa');
+  await empConta(); await waitText('Tenho um convite da empresa');
   ok('"Agora não" volta ao início e não aceita nada (Conta segue sem benefício)', (await body()).includes('Tenho um convite da empresa') && !(await body()).includes('Benefício ativo'));
   await field('Link do convite da empresa').fill(empBia); await btn('Ver convite').click(); await waitText('Aceitar benefício');
   await btn('Aceitar benefício').click(); await waitText('Benefício ativado: Empresa Alfa.'); await p.waitForTimeout(600);
+  await waitUntil(async () => (await contaLine('Benefício pela empresa').getAttribute('aria-label')) === 'Benefício pela empresa, Ativo', 6000);
   t = await body();
-  ok('Aceitar: abre Conta com o aviso "Benefício ativado: Empresa Alfa." e o card (empresa, plano, desde quando, "Benefício ativo")', famPath() === '/conta' && t.includes('Benefício ativado: Empresa Alfa.') && (await empBenefitRow('Empresa')) === 'Empresa Alfa' && (await empBenefitRow('Plano')) === 'Individual' &&
-    (await empBenefitRow('Desde')) === '07/10/2026' && (await empBenefitRow('Situação')) === 'Benefício ativo', `${famPath()} ${t.slice(0, 300)}`);
-  ok('Aceitar: o card "Assinatura" passa a dizer "Benefício pela empresa", sem nada a pagar, e "Tenho um convite da empresa" some', (await empCardText('Assinatura')).includes('Situação') && (await empCardText('Assinatura')).includes('Benefício pela empresa') && (await empCardText('Assinatura')).includes('nada a pagar') && !t.includes('Tenho um convite da empresa'));
+  ok('Aceitar (D-141): abre Conta com o aviso "Benefício ativado: Empresa Alfa.", a linha "Benefício pela empresa" com "Ativo" à direita e a linha "Assinatura" com "Benefício pela empresa"',
+    famPath() === '/conta' && t.includes('Benefício ativado: Empresa Alfa.') && (await contaLine('Benefício pela empresa').getAttribute('aria-label')) === 'Benefício pela empresa, Ativo' &&
+    (await empAccessLine()) === 'Assinatura, Benefício pela empresa', `${famPath()} ${await contaLine('Benefício pela empresa').getAttribute('aria-label')} ${await empAccessLine()} ${t.slice(0, 300)}`);
+  await openLine('Benefício pela empresa');
+  t = await body();
+  ok('Aceitar: a linha aberta mostra a empresa, o plano, desde quando e "Benefício ativo", e "Tenho um convite da empresa" some', (await empBenefitRow('Empresa')) === 'Empresa Alfa' && (await empBenefitRow('Plano')) === 'Individual' &&
+    (await empBenefitRow('Desde')) === '07/10/2026' && (await empBenefitRow('Situação')) === 'Benefício ativo' && !t.includes('Tenho um convite da empresa'), t.slice(0, 500));
+  // O texto do card "Assinatura" ("nada a pagar") ficou na tela da assinatura, que a linha abre.
+  await contaLine('Assinatura').click(); await waitUntil(async () => famPath() === '/conta/assinatura' && (await body()).includes('nada a pagar'), 8000);
+  ok('Aceitar: a tela da assinatura diz que a empresa oferece o Clarevo, sem nada a pagar', famPath() === '/conta/assinatura' && (await body()).includes('A sua empresa oferece o Clarevo') && (await body()).includes('nada a pagar'), (await body()).slice(0, 400));
+  await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300);
+  await openLine('Benefício pela empresa');
   await empKeep();
   await empShots('433_conta_beneficio_ativo', { scroll: empScroll('Benefício pela empresa') });
   // O link usado não vale de novo.
@@ -12200,11 +12272,14 @@ setInterval(async () => {
   // ---- 8. Bia depois do fim do benefício: conta, histórico e acesso pleno por 30 dias ----
   await famSignOut();
   await famSignIn('bia.empresa@exemplo.com');
-  await famConta(); await waitText('Benefício encerrado em'); await p.waitForTimeout(300);
+  await famConta(); await contaLine('Benefício pela empresa').waitFor({ timeout: 8000 });
+  await waitUntil(async () => (await contaLine('Benefício pela empresa').getAttribute('aria-label')) === 'Benefício pela empresa, Encerrado', 6000);
+  ok('Bia com a licença encerrada (D-141): a linha "Benefício pela empresa" diz "Encerrado" à direita', (await contaLine('Benefício pela empresa').getAttribute('aria-label')) === 'Benefício pela empresa, Encerrado', await contaLine('Benefício pela empresa').getAttribute('aria-label'));
+  await openLine('Benefício pela empresa'); await waitText('Benefício encerrado em'); await p.waitForTimeout(300);
   t = await body();
-  ok('Bia com a licença encerrada: o card diz "Benefício encerrado em 07/10/2026", o acesso pleno até 06/11/2026 e que a conta, o histórico e a Família continuam com ela', (await empBenefitRow('Situação')) === 'Benefício encerrado em 07/10/2026' && t.includes('Acesso pleno até 06/11/2026') &&
+  ok('Bia com a licença encerrada: a linha aberta diz "Benefício encerrado em 07/10/2026", o acesso pleno até 06/11/2026 e que a conta, o histórico e a Família continuam com ela', (await empBenefitRow('Situação')) === 'Benefício encerrado em 07/10/2026' && t.includes('Acesso pleno até 06/11/2026') &&
     t.includes('Sua conta, seu histórico e a sua Família continuam com você.') && (await empBenefitRow('Empresa')) === 'Empresa Alfa', t.slice(0, 500));
-  ok('Bia com a licença encerrada: o card "Assinatura" continua "Benefício pela empresa" até 06/11/2026, o fim do acesso pleno (D-083, como o direito ao plano no banco)', (await empCardText('Assinatura')).includes('Benefício pela empresa') && (await empCardText('Assinatura')).includes('até 06/11/2026'));
+  ok('Bia com a licença encerrada: a linha "Assinatura" continua "Benefício pela empresa" (até 06/11/2026, o fim do acesso pleno; D-083, como o direito ao plano no banco)', (await empAccessLine()) === 'Assinatura, Benefício pela empresa', await empAccessLine());
   await empKeep();
   await empShots('434_conta_beneficio_encerrado', { scroll: empScroll('Benefício pela empresa') });
   await famGoResumo();
@@ -12871,7 +12946,7 @@ setInterval(async () => {
 
   // ---- 17. Valores ocultos: pontos sem valor no leitor de tela, eixo sem números, tabela e cartões em R$ •••• ----
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await evBack(); await p.waitForTimeout(300);
   await evRow().click(); await waitText('Valores registrados, pela data do pagamento'); await p.waitForTimeout(900); await evSix();
   await radio('12 meses').click(); await p.waitForTimeout(500);
@@ -13392,7 +13467,7 @@ setInterval(async () => {
 
   // ---- 9. Valores ocultos: bolhas e barras sem valores em reais, percentuais à vista, "valor oculto" ao leitor de tela ----
   await evBack(); await p.waitForTimeout(300);
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await evBack(); await p.waitForTimeout(300);
   await anRow().click(); await waitText('Consulte o mês escolhido'); await p.waitForTimeout(900);
   await radio('Barras').click(); await p.waitForTimeout(500);
@@ -13418,7 +13493,7 @@ setInterval(async () => {
   // As outras duas abas, na demonstração padrão (o cenário "evolucao" não tem contas previstas nem orçamento).
   await evEnter();
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(300);
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await evBack(); await p.waitForTimeout(300);
   await anRow().click(); await waitText('Consulte o mês escolhido'); await p.waitForTimeout(900);
   await anTab('Próximos meses').click(); await waitText('Abrir Renda comprometida'); await p.waitForTimeout(700);
@@ -13591,9 +13666,13 @@ setInterval(async () => {
   const delTexts = [];
   const delKeep = async () => { delTexts.push(await body()); await keepText(); };
   const delWrites0 = writes.length;
-  // Rola até o título (nível 2) de um card, para a captura mostrar o card.
+  // Rola até o título (nível 2) de um card ou até a linha de Conta com este nome (D-141), para a captura mostrar o que interessa.
   const delScroll = (title) => async () => {
-    await p.evaluate((title) => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && e.getBoundingClientRect().width > 0); if (h) h.scrollIntoView({ block: 'start' }); }, title);
+    await p.evaluate((title) => {
+      const shown = (e) => e.getBoundingClientRect().width > 0;
+      const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === title && shown(e)) ?? [...document.querySelectorAll('[role=button]')].find((e) => (e.getAttribute('aria-label') ?? '').split(', ')[0] === title && shown(e));
+      if (h) h.scrollIntoView({ block: 'center' });
+    }, title);
     await p.waitForTimeout(250);
   };
   const delTop = async () => { await p.evaluate(() => window.scrollTo(0, 0)); await p.evaluate(() => document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; })); await p.waitForTimeout(250); };
@@ -13601,34 +13680,36 @@ setInterval(async () => {
   // Os títulos de card (nível 2) da tela, na ordem.
   const delCards = () => p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
   // De Conta para a tela de exclusão.
-  const delOpen = async () => { await famConta(); await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(500); };
+  const delOpen = async () => { await famConta(); await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(500); };
   const delType = async (text) => { await field('Digite EXCLUIR para confirmar').fill(text); await p.waitForTimeout(250); };
-  // "Excluir minha conta" é também o nome do cabeçalho e do título do card de Conta; o botão final é o único botão com este nome na tela.
+  // "Excluir minha conta" é também o nome do cabeçalho; o botão final é o único botão com exatamente este nome na tela (a linha de Conta
+  // tem a legenda depois da vírgula, D-141).
   const delFinalEnabled = async () => (await visibleCount('button', 'Excluir minha conta')) === 1 && !(await delFinal().isDisabled());
 
   await p.goto(`http://localhost:${PORT}/`); await waitText('Cuidar da vida financeira');
 
-  // ---- 1. Iris, conta nova sem Família: o card em Conta é o último item, sem destaque de alerta ----
+  // ---- 1. Iris, conta nova sem Família: a linha de Conta é a última, sem destaque de alerta ----
   await famCreateAccount('Iris Neves', 'iris.exclusao@exemplo.com');
   await famConta();
-  const delContaCards = await delCards();
-  ok('Conta: "Excluir minha conta" é o último card, depois de "Sair da conta"', delContaCards[delContaCards.length - 1] === 'Excluir minha conta' && (await visibleCount('button', 'Sair da conta')) === 1, delContaCards.join(' | '));
+  // As linhas de Conta (D-141), na ordem, só com o nome (sem a situação nem a legenda depois da vírgula).
+  const delContaLines = await p.locator('[data-card] [role=button]').filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').split(', ')[0]));
+  ok('Conta (D-141): "Excluir minha conta" é a última linha, logo depois de "Sair da conta"', delContaLines[delContaLines.length - 1] === 'Excluir minha conta' && delContaLines[delContaLines.length - 2] === 'Sair da conta', delContaLines.join(' | '));
   t = await body();
-  ok('Conta: o card explica e leva à tela ("Ver o que é apagado"), sem apagar nada ali', t.includes('Apaga a sua conta e os seus dados. Antes de confirmar, a próxima tela mostra o que é apagado e o que continua.') &&
-    (await visibleCount('button', 'Ver o que é apagado ao excluir minha conta e o que continua')) === 1 && t.indexOf('Você sai só neste aparelho.') < t.indexOf('Apaga a sua conta e os seus dados.'), t.slice(-700));
-  // Sem destaque de alerta vermelho: nem o botão, nem o título, nem o card usam a cor de erro (#B42318) nem o fundo de erro.
-  const delRed = await p.evaluate(() => {
-    const card = [...document.querySelectorAll('[role=heading][aria-level="2"]')].find((e) => e.textContent === 'Excluir minha conta' && e.getBoundingClientRect().width > 0)?.parentElement;
-    if (!card) return ['sem card'];
+  ok('Conta (D-141): a linha diz que a próxima tela mostra o que é apagado e o que continua, e leva à tela no toque, sem apagar nada ali',
+    (await contaLine('Excluir minha conta').getAttribute('aria-label')) === 'Excluir minha conta, A próxima tela mostra o que é apagado e o que continua.' && (await contaLine('Excluir minha conta').getAttribute('aria-expanded')) === null &&
+    (await contaLine('Sair da conta').getAttribute('aria-label')) === 'Sair da conta, Você sai só neste aparelho. Seus registros continuam guardados.' &&
+    t.indexOf('Você sai só neste aparelho.') < t.indexOf('A próxima tela mostra o que é apagado e o que continua.') && (await visibleCount('button', /^Ver o que é apagado/)) === 0, t.slice(-700));
+  // Sem destaque de alerta vermelho: nem a linha, nem o nome, nem o ícone usam a cor de erro (#B42318) nem o fundo de erro.
+  const delRed = await contaLine('Excluir minha conta').evaluate((line) => {
     const bad = /rgb\(180, 35, 24\)|rgb\(253, 236, 234\)/; // #B42318 e o fundo de erro (#FDECEA)
-    return [card, ...card.querySelectorAll('*')].flatMap((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor].filter((v) => bad.test(v)); });
+    return [line, ...line.querySelectorAll('*')].flatMap((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor, c.stroke].filter((v) => bad.test(v)); });
   });
-  ok('Conta: o card "Excluir minha conta" não usa a cor nem o fundo de alerta vermelho', delRed.length === 0, delRed.join(' | '));
+  ok('Conta: a linha "Excluir minha conta" não usa a cor nem o fundo de alerta vermelho', delRed.length === 0, delRed.join(' | '));
   await delKeep();
   await delShots('461_conta_excluir_item', delScroll('Excluir minha conta'));
 
   // ---- 2. A tela: o que é apagado, o que continua, exportar antes e a confirmação digitada ----
-  await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(500);
+  await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(500);
   t = await body();
   ok('Excluir: título, introdução (perde o acesso na hora, não é possível desfazer, e-mail livre, conta nova vazia) e as duas listas', (await famH1()) === 'Excluir minha conta' &&
     t.includes('Ao excluir, você perde o acesso na hora e não é possível desfazer. O seu e-mail fica livre para uma conta nova, que começa vazia.') && t.includes('O que é apagado') && t.includes('O que continua') &&
@@ -14515,7 +14596,7 @@ setInterval(async () => {
 
   // ---- 5. Valores ocultos: o link e o painel seguem, sem valor nenhum no resumo; o exemplo do tema (fictício) segue à vista ----
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await evBack(); await p.waitForTimeout(300);
   await evRow().click(); await waitText('Valores registrados, pela data do pagamento'); await p.waitForTimeout(900); await evSix();
   await radio('12 meses').click(); await p.waitForTimeout(500);
@@ -14924,8 +15005,8 @@ setInterval(async () => {
   // ---- 9. Quem não administra uma empresa não tem o painel, e portanto não tem o relatório ----
   await famSignOut();
   await famCreateAccount('Noa Relatório', 'noa.relatorio@exemplo.com');
-  await famConta(); await waitText('Tenho um convite da empresa');
-  ok('Relatório do RH, conta sem empresa: Conta não oferece o painel', (await visibleCount('button', 'Abrir painel da empresa')) === 0 && !(await headingShown('Painel da empresa')));
+  await empConta(); await waitText('Tenho um convite da empresa');
+  ok('Relatório do RH, conta sem empresa: Conta não oferece o painel', (await contaLine('Painel da empresa').count()) === 0 && (await visibleCount('button', 'Abrir painel da empresa')) === 0);
   t = await rhKeep();
   ok('Relatório do RH, conta sem empresa: nada de "Relatório de adesão", de botão de download nem da caixa da lista em Conta (a tela da empresa só mostra o aviso de acesso a quem não administra)', !(await headingShown('Relatório de adesão')) && (await visibleCount('button', /^Baixar relatório/)) === 0 && (await visibleCount('checkbox', /^Incluir a lista/)) === 0, t.slice(0, 300));
   // /empresa não abre por pushState (as rotas protegidas voltam ao Resumo) nem por page.goto (recarregar perde a conta simulada e a rota
@@ -15248,7 +15329,7 @@ setInterval(async () => {
   // ---- 5. Valores ocultos: em reais (Guardado em metas) viram R$ ••••; os percentuais seguem à vista ----
   await f3SeedCommitted();
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento');
-  await openConta(); await hideSwitch().click(); await p.waitForTimeout(300);
+  await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300);
   await evBack(); await p.waitForTimeout(300);
   await evRow().click(); await waitText('Valores registrados, pela data do pagamento'); await p.waitForTimeout(900); await evSix();
   await f3Pick('Guardado em metas');
@@ -15891,7 +15972,7 @@ setInterval(async () => {
     const waWrites0 = writes.length;
     await demoHome(); await openConta();
     t = await body();
-    ok('WhatsApp: sem card em Conta na demonstração', !(await headingShown('WhatsApp')) && (await visibleCount('button', 'Anotar pelo WhatsApp')) === 0 && !t.includes('WhatsApp'), t.slice(0, 300));
+    ok('WhatsApp: sem a linha em Conta na demonstração', (await contaLine('WhatsApp').count()) === 0 && (await visibleCount('button', 'Anotar pelo WhatsApp')) === 0 && !t.includes('WhatsApp'), t.slice(0, 300));
     await p.goto(`http://localhost:${PORT}/conta/whatsapp`); await waitText('Cuidar da vida financeira');
     await btn('Ver a demonstração').click(); await waitText('Na demonstração, o WhatsApp não é ligado.', 12000); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
@@ -15912,7 +15993,7 @@ setInterval(async () => {
     const tgWrites0 = writes.length;
     await demoHome(); await openConta();
     t = await body();
-    ok('Telegram: sem card em Conta na demonstração', !(await headingShown('Telegram')) && (await visibleCount('button', 'Anotar pelo Telegram')) === 0 && !t.includes('Telegram'), t.slice(0, 300));
+    ok('Telegram: sem a linha em Conta na demonstração', (await contaLine('Telegram').count()) === 0 && (await visibleCount('button', 'Anotar pelo Telegram')) === 0 && !t.includes('Telegram'), t.slice(0, 300));
     await p.goto(`http://localhost:${PORT}/conta/telegram`); await waitText('Cuidar da vida financeira');
     await btn('Ver a demonstração').click(); await waitText('Na demonstração, o Telegram não é ligado.', 12000); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
@@ -15987,10 +16068,12 @@ setInterval(async () => {
     t = await body();
     ok('Assinatura: sem aviso do teste no Resumo enquanto faltam mais de 3 dias', !t.includes('teste grátis termina') && (await visibleCount('button', 'Ver os planos')) === 0);
     await openConta();
-    const card = await p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Assinatura' && e.getBoundingClientRect().width > 0); return h?.parentElement?.textContent ?? ''; });
-    ok('Assinatura: o card em Conta com "Situação: Teste grátis", os 14 dias e "Ver a assinatura"',
-      card.includes('Situação') && card.includes('Teste grátis') && card.includes('termina em 14 dias') && (await visibleCount('button', 'Ver a assinatura')) === 1, card.slice(0, 400));
-    await btn('Ver a assinatura').click(); await waitText('Planos'); await p.waitForTimeout(400);
+    // D-141: a linha "Assinatura" mostra só a situação, no selo, e abre a tela, onde ficam os 14 dias e os planos.
+    await waitUntil(async () => (await contaLine('Assinatura').getAttribute('aria-label')) === 'Assinatura, Teste grátis', 6000);
+    const card = (await contaLine('Assinatura').getAttribute('aria-label')) ?? '';
+    ok('Assinatura (D-141): a linha em Conta com a situação "Teste grátis" à direita, sem o texto do card nem o botão "Ver a assinatura"',
+      card === 'Assinatura, Teste grátis' && (await contaLine('Assinatura').getAttribute('aria-expanded')) === null && (await visibleCount('button', 'Ver a assinatura')) === 0 && !(await body()).includes('termina em 14 dias'), card);
+    await contaLine('Assinatura').click(); await waitText('Planos'); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
     ok('Assinatura: a tela /conta/assinatura com título, situação, os dois planos e os preços',
       new URL(p.url()).pathname === '/conta/assinatura' && (await h1Name()) === 'Assinatura' && t.includes('Teste grátis') &&
@@ -16933,14 +17016,18 @@ setInterval(async () => {
     t = await body();
     ok('Níveis: sem troca de nível, o Resumo não mostra comemoração', !t.includes('Sua conta chegou ao nível'));
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(400);
-    const lvCardText = () => p.evaluate(() => { const h = [...document.querySelectorAll('[role=heading]')].find((e) => e.textContent === 'Nível da conta' && e.getBoundingClientRect().width > 0); return h?.parentElement?.textContent ?? ''; });
+    // D-141: a linha "Nível da conta" (o nome lido diz o nível e os marcos; à vista, "Ouro · 13 de 18") e, logo abaixo dela, o aviso de
+    // queda quando há. O texto reúne o nome lido e o que o grupo de cima de Conta mostra.
+    const lvLine = async () => (await contaLine('Nível da conta').getAttribute('aria-label')) ?? '';
+    const lvCardText = async () => `${await lvLine()} ${await contaLine('Nível da conta').evaluate((e) => e.closest('[data-card]')?.textContent ?? '')}`;
+    const lvOpen = () => contaLine('Nível da conta').click();
     const lvCard = await lvCardText();
-    ok('Níveis: o card em Conta com "Nível Ouro", "13 de 18 marcos", o que falta para o Diamante e "Ver meu nível"',
-      lvCard.includes('Nível Ouro') && lvCard.includes('13 de 18 marcos') && lvCard.includes('Falta 1 marco para o nível Diamante.') && (await visibleCount('button', 'Ver meu nível')) === 1, lvCard.slice(0, 300));
-    await btn('Ver meu nível').click(); await waitText('Para conhecer'); await p.waitForTimeout(500);
+    ok('Níveis (D-141): a linha em Conta com "Nível Ouro" e "13 de 18 marcos" no nome lido e "Ouro · 13 de 18" à vista, sem o botão "Ver meu nível" (a linha inteira abre a tela)',
+      (await lvLine()) === 'Nível da conta, Nível Ouro, 13 de 18 marcos' && lvCard.includes('Ouro · 13 de 18') && !lvCard.includes('Falta 1 marco') && (await visibleCount('button', 'Ver meu nível')) === 0, lvCard.slice(0, 300));
+    await lvOpen(); await waitText('Para conhecer'); await p.waitForTimeout(500);
     t = await body(); screenTexts.push(t);
-    ok('Níveis: a tela /conta/nivel com o nível, o caminho, o que é o nível (desce depois de 60 dias sem anotar e volta), os cinco níveis, "Para conhecer" e "Já feitos"',
-      new URL(p.url()).pathname === '/conta/nivel' && (await h1Name()) === 'Nível da conta' && t.includes('Nível Ouro') && t.includes('13 de 18 marcos') &&
+    ok('Níveis: a tela /conta/nivel com o nível, o caminho (o que falta para o Diamante), o que é o nível (desce depois de 60 dias sem anotar e volta), os cinco níveis, "Para conhecer" e "Já feitos"',
+      new URL(p.url()).pathname === '/conta/nivel' && (await h1Name()) === 'Nível da conta' && t.includes('Nível Ouro') && t.includes('13 de 18 marcos') && t.includes('Falta 1 marco para o nível Diamante.') &&
       t.includes('O nível desce um degrau depois de 60 dias sem anotar nada e volta assim que você voltar a anotar.') && !t.includes('nunca desce') &&
       ['Bronze', 'Prata', 'Ouro', 'Diamante', 'Esmeralda'].every((x) => t.includes(x)) &&
       t.includes('Para conhecer') && t.includes('Nada aqui é obrigatório') && t.includes('Já feitos') && t.includes('Escolher a imagem de uma meta') && t.includes('Anotar um gasto'), t.slice(0, 900));
@@ -16966,7 +17053,7 @@ setInterval(async () => {
     // ---- D-111: o grupo "Investimentos e reserva" e a Esmeralda ----
     await p.evaluate(async () => { const repo = await window.__e2e.repo(); delete repo.getAccountMarks; await window.__e2e.refresh(); });
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(300);
-    await btn('Ver meu nível').click(); await waitText('Investimentos e reserva'); await p.waitForTimeout(500);
+    await lvOpen(); await waitText('Investimentos e reserva'); await p.waitForTimeout(500);
     t = await body(); screenTexts.push(t);
     ok('Níveis (D-111): a Esmeralda na lista, com o que ela pede ("A partir do Diamante e de 4 dos 6 marcos de investimentos e reserva")',
       t.includes('A partir do Diamante e de 4 dos 6 marcos de investimentos e reserva') &&
@@ -16993,8 +17080,11 @@ setInterval(async () => {
     await atWidths(async (w) => { await layoutChecks(`Níveis, Esmeralda ${w}px`); if (w === 390) await shot('623_nivel_esmeralda'); });
     await btn('Fechar').click(); await p.waitForTimeout(400);
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(400);
-    ok('Níveis (D-111): o card em Conta com "Nível Esmeralda" e "Você chegou ao nível mais alto do Clarevo."',
-      (await lvCardText()).includes('Nível Esmeralda') && (await lvCardText()).includes('Você chegou ao nível mais alto do Clarevo.'));
+    ok('Níveis (D-111): a linha em Conta com "Nível Esmeralda", e a tela do nível diz "Você chegou ao nível mais alto do Clarevo."',
+      (await lvLine()).startsWith('Nível da conta, Nível Esmeralda, ') && (await lvCardText()).includes('Esmeralda · '), await lvCardText());
+    await lvOpen(); await waitText('Investimentos e reserva'); await p.waitForTimeout(400);
+    ok('Níveis (D-111): a tela do nível diz "Você chegou ao nível mais alto do Clarevo."', (await body()).includes('Você chegou ao nível mais alto do Clarevo.'), (await body()).slice(0, 400));
+    await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300);
 
     // ---- D-111: o aviso de queda. A memória passa a dizer que nada é anotado desde 23/08/2026 (45 dias antes de 07/10/2026). ----
     const setIdle = (since) => p.evaluate(async (since) => {
@@ -17018,9 +17108,10 @@ setInterval(async () => {
     ok('Níveis (D-111): o aviso usa a cor de texto de sempre (nenhuma cor de alerta)', warnColor !== null && warnColor.text === warnColor.heading, JSON.stringify(warnColor));
     await atWidths(async (w) => { await layoutChecks(`Níveis, aviso no Resumo ${w}px`); if (w === 390) await shot('624_nivel_aviso'); });
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(400);
-    ok('Níveis (D-111): o mesmo aviso no card de Conta, com "Agora não", e o nível ainda Esmeralda',
-      (await lvCardText()).includes(WARN) && (await lvCardText()).includes('Nível Esmeralda') && (await visibleCount('button', 'Agora não')) === 1);
-    await btn('Ver meu nível').click(); await waitText('Investimentos e reserva'); await p.waitForTimeout(400);
+    ok('Níveis (D-111, D-141): o mesmo aviso em Conta, à vista logo abaixo da linha do nível, com "Agora não", e o nível ainda Esmeralda',
+      (await lvCardText()).includes(WARN) && (await lvCardText()).includes('Nível Esmeralda') && (await visibleCount('button', 'Agora não')) === 1, (await lvCardText()).slice(0, 400));
+    await atWidths(async (w) => { await layoutChecks(`Níveis, aviso em Conta ${w}px`); });
+    await lvOpen(); await waitText('Investimentos e reserva'); await p.waitForTimeout(400);
     ok('Níveis (D-111): e na tela do nível', (await body()).includes(WARN) && (await visibleCount('button', 'Agora não')) === 1);
     await atWidths(async (w) => { await layoutChecks(`Níveis, aviso na tela do nível ${w}px`); });
     // "Agora não" no Resumo: o aviso some ali, em Conta e na tela do nível, até o próximo marco de tempo.
@@ -17035,11 +17126,17 @@ setInterval(async () => {
     // ---- D-111: 67 dias sem anotar (desde 01/08/2026): o nível mostrado desce um degrau, sem contar dias, e volta ao anotar ----
     await setIdle('2026-08-01');
     await p.waitForTimeout(600);
+    await waitUntil(async () => (await lvLine()).includes('Nível Diamante'), 6000);
     t = await lvCardText();
-    ok('Níveis (D-111): depois de 60 dias sem anotar, o card mostra "Nível Diamante" e que o nível volta para Esmeralda ao anotar, sem contar dias',
+    ok('Níveis (D-111): depois de 60 dias sem anotar, a linha de Conta mostra "Nível Diamante", sem contar dias', t.includes('Nível Diamante') && !/\d+ dias/.test(t) && !t.includes('que nada é anotado'), t.slice(0, 400));
+    // A explicação do degrau abaixo fica na tela do nível, que a linha abre (D-141).
+    await lvOpen(); await waitText('Investimentos e reserva'); await p.waitForTimeout(400);
+    t = await body();
+    ok('Níveis (D-111): a tela do nível diz que o nível volta para Esmeralda ao anotar, sem contar dias',
       t.includes('Nível Diamante') && t.includes('Como nada foi anotado por um tempo, o nível está um degrau abaixo do que os seus marcos dão. Anotar um gasto ou recebimento traz de volta o nível Esmeralda.') &&
-      !/\d+ dias/.test(t) && !t.includes('que nada é anotado'), t.slice(0, 400));
+      !t.includes('que nada é anotado'), t.slice(0, 500));
     await atWidths(async (w) => { await layoutChecks(`Níveis, um degrau abaixo ${w}px`); if (w === 390) await shot('625_nivel_abaixo'); });
+    await btn('Voltar').click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(300);
     await tabByName('Resumo').click(); await waitText('Diferença do mês'); await p.waitForTimeout(800);
     t = await body();
     ok('Níveis (D-111): com o nível abaixo, o Resumo não comemora nem avisa (o próximo aviso é no 105º dia)', !t.includes('Sua conta chegou ao nível') && !t.includes('que nada é anotado'));
@@ -17048,7 +17145,7 @@ setInterval(async () => {
     t = await body();
     ok('Níveis (D-111): ao voltar a anotar, o nível volta para Esmeralda sem nova comemoração', !t.includes('Sua conta chegou ao nível') && !t.includes('que nada é anotado'));
     await openConta(); await waitText('Nível da conta'); await p.waitForTimeout(400);
-    ok('Níveis (D-111): e o card de Conta volta a "Nível Esmeralda"', (await lvCardText()).includes('Nível Esmeralda') && !(await lvCardText()).includes('abaixo do que os seus marcos'));
+    ok('Níveis (D-111): e a linha de Conta volta a "Nível Esmeralda"', (await lvLine()).startsWith('Nível da conta, Nível Esmeralda, '), await lvLine());
 
     // ---- D-111: o cenário FICTÍCIO ?cenario=nivel: nada anotado desde 20/05/2026, a regra contando desde 23/08/2026 (Prata pelos marcos) ----
     await p.goto(`http://localhost:${PORT}/?cenario=nivel`); await waitText('Cuidar da vida financeira');
@@ -17426,7 +17523,8 @@ setInterval(async () => {
   // assinatura é feita na versão web, por cartão ou Pix, sem App Store nem Google Play. Contextos próprios, sem rede.
   {
     const TI_TITLE = 'Pôr o Clarevo na tela inicial';
-    const TI_OPEN = 'Ver como fazer: pôr o Clarevo na tela inicial';
+    // D-141: a linha de Conta tem o nome da folha e abre a folha no toque (antes, o botão "Ver como fazer").
+    const TI_OPEN = TI_TITLE;
     const TI_IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
     const TI_ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
     const TI_IPHONE_STEPS = ['1. Abra a versão web do Clarevo no Safari.', '2. Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver à vista, toque antes nos três pontos.', '3. Escolha Adicionar à Tela de Início e confirme.'];
@@ -17472,12 +17570,15 @@ setInterval(async () => {
       await tiWait(pg, 'Privacidade neste aparelho');
       await pg.waitForTimeout(400);
     };
+    // A linha "Pôr o Clarevo na tela inicial" de Conta (D-141), fora da folha: a linha que vem antes dela no mesmo grupo e o título de seção.
     const tiCard = (pg) => pg.evaluate((title) => {
       const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-      const h = [...document.querySelectorAll('[role=heading]')].filter(shown).find((e) => e.textContent === title && !e.closest('[role=dialog],[aria-modal="true"]'));
+      const name = (e) => (e.getAttribute('aria-label') ?? '').split(', ')[0];
+      const h = [...document.querySelectorAll('[data-card] [role=button]')].filter(shown).find((e) => name(e) === title && !e.closest('[role=dialog],[aria-modal="true"]'));
       if (!h) return null;
-      const all = [...document.querySelectorAll('[role=heading]')].filter(shown).map((e) => e.textContent);
-      return { level: h.getAttribute('aria-level'), after: all[all.indexOf(title) - 1] ?? null, sectionBefore: document.body.innerText.indexOf('Este aparelho') < document.body.innerText.indexOf(title) };
+      const all = [...h.closest('[data-card]').querySelectorAll('[role=button]')].filter(shown).map(name);
+      const heads = [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => shown(e) && !e.closest('[role=dialog],[aria-modal="true"]') && (e.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)).map((e) => e.textContent);
+      return { expanded: h.getAttribute('aria-expanded'), after: all[all.indexOf(title) - 1] ?? null, section: heads[heads.length - 1] ?? null };
     }, TI_TITLE);
     const tiOpenBtn = (pg) => pg.getByRole('button', { name: TI_OPEN, exact: true }).filter({ visible: true });
     const tiSheet = async (pg) => {
@@ -17503,10 +17604,11 @@ setInterval(async () => {
         await tiConta(pg);
         const card = await tiCard(pg);
         const t = await tiText(pg);
-        ok('D-136 W2 iPhone 390 px: Conta, em "Este aparelho", tem o card "Pôr o Clarevo na tela inicial" (título de nível 2, depois do Tema), com "Ver como fazer"',
-          card !== null && card.level === '2' && card.sectionBefore && card.after === 'Tema' && t.includes('Abra o Clarevo pelo ícone, numa janela própria, como um app, com a mesma conta.') && (await tiOpenBtn(pg).count()) === 1, JSON.stringify(card));
-        ok('D-136 W2 Conta na web: os lembretes dizem que a versão web não tem lembretes e levam a "Adicionar ao calendário", sem mandar ao app das lojas',
-          t.includes('Na versão web, não há lembretes. Para ter os vencimentos no calendário do celular ou do computador, use "Adicionar ao calendário", em Contas a pagar.') && !t.includes('Lembretes estão disponíveis no app para celular.') && !/App Store|Google Play/.test(t));
+        ok('D-136 W2 iPhone 390 px (D-141): Conta, em "Este aparelho", tem a linha "Pôr o Clarevo na tela inicial", depois do Tema, que abre a folha no toque (sem a frase do card nem "Ver como fazer")',
+          card !== null && card.section === 'Este aparelho' && card.after === 'Tema' && card.expanded === null && !t.includes('Abra o Clarevo pelo ícone, numa janela própria, como um app, com a mesma conta.') && (await tiOpenBtn(pg).count()) === 1 &&
+          (await pg.getByRole('button', { name: /^Ver como fazer/ }).filter({ visible: true }).count()) === 0, JSON.stringify(card));
+        ok('D-136 W2 Conta na web (D-141): sem a linha "Lembretes" (a versão web não tem lembretes) e sem mandar ao app das lojas',
+          (await contaLineIn(pg, 'Lembretes').count()) === 0 && !t.includes('Na versão web, não há lembretes.') && !t.includes('Lembretes estão disponíveis no app para celular.') && !/App Store|Google Play/.test(t));
         const s = await tiSheet(pg);
         ok('D-136 W2 iPhone: a folha "Pôr o Clarevo na tela inicial" mostra os três passos do Safari, o aviso dos menus e o que a versão web não faz, sem os passos do Android nem o botão de instalar',
           s.heads[0] === `2:${TI_TITLE}` && s.heads.includes('3:No iPhone, pelo Safari') && !s.heads.includes('3:No Android, pelo Chrome') && TI_IPHONE_STEPS.every((x) => s.txt.includes(x)) &&
@@ -17520,9 +17622,9 @@ setInterval(async () => {
         ok('D-136 W2 iPhone: "Fechar" fecha a folha e volta a Conta', (await pg.getByRole('dialog').filter({ visible: true }).count()) === 0 && (await tiCard(pg)) !== null);
         // No computador (1280 px), o card some: lá fica "Instalar no computador", na barra lateral.
         await pg.setViewportSize({ width: 1280, height: 800 }); await pg.waitForTimeout(600);
-        ok('D-136 W2 computador (1280 px): Conta sem o card "Pôr o Clarevo na tela inicial"', (await tiCard(pg)) === null && (await tiOpenBtn(pg).count()) === 0);
+        ok('D-136 W2 computador (1280 px): Conta sem a linha "Pôr o Clarevo na tela inicial"', (await tiCard(pg)) === null && (await tiOpenBtn(pg).count()) === 0);
         await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(600);
-        ok('D-136 W2 de volta a 390 px, o card volta', (await tiCard(pg)) !== null);
+        ok('D-136 W2 de volta a 390 px, a linha volta', (await tiCard(pg)) !== null);
         ok('D-136 W2 iPhone: sem erro na página', errs.length === 0, errs.join(' | '));
         await ctx.close();
       }
@@ -18367,7 +18469,7 @@ setInterval(async () => {
     ok('D-104 Lembrete: o atalho abre o aporte da aplicação', (await body()).includes('Aplicação do banco') && (await visibleCount('button', 'Registrar aporte')) >= 1);
     // Ocultar valores: nenhum valor em reais à vista no detalhe, no rendimento, no fundo (a cota tem mais de duas casas) e na declaração.
     await demoHome();
-    await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
     const fhHidden = async (name, masked = true) => {
       await p.waitForTimeout(300);
       const leaks = await moneyLeaks();
@@ -18943,13 +19045,13 @@ setInterval(async () => {
     await btn('Voltar').click(); await waitText('Previsto em contas e faturas'); await p.waitForTimeout(300);
     await btn('Voltar para outubro de 2026').click(); await waitText('Pessoal · Outubro de 2026');
     // ---- 5. Ocultar valores: o calendário e a linha de Investir sem nenhum valor em reais ----
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(300);
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês'); await p.waitForTimeout(300);
     t = await body();
     ok('D-105 Resumo com valores ocultos: a linha de Investir diz "R$ ••••" na tela e "valor oculto" no nome acessível', (await visibleCount('button', 'Investir, valor oculto, valores de 06/10/2026')) === 1 && t.includes('R$ •••• · valores de 06/10/2026'));
     await btn(d5Cal).click(); await waitText('Previsto em contas e faturas'); await p.waitForTimeout(500);
     t = await body();
     ok('D-105 Calendário com valores ocultos: nenhum valor em reais à vista e "valor oculto" no nome dos itens', !/R\$ \d/.test(t) && (await visibleCount('button', 'Internet, valor oculto. Conta a pagar · em aberto. 15 de outubro.')) === 1, t.slice(0, 600));
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
     // ---- 6. Movimentos: a pílula "Análises" no alto (retorno do teste de 17/11/2026) e Organizar › Calendário do mês ----
     await tabByName('Movimentos').click(); await waitText('Organizar'); await p.waitForTimeout(400);
     const d5AnTop = 'Análises do mês. Categorias, evolução, orçamento e o mês em 30 segundos.';
@@ -19151,8 +19253,8 @@ setInterval(async () => {
     // ---- 3. Na web, os lembretes continuam como antes: só o texto, sem "Quando avisar" ----
     await goResumo(); await openConta(); await p.waitForTimeout(300);
     t = await c5Keep();
-    ok('D-135 C Conta na web: "Na versão web, não há lembretes." (D-136), sem "Quando avisar" nem as opções de quando avisar',
-      t.includes('Na versão web, não há lembretes.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
+    ok('D-135 C Conta na web (D-141): sem a linha "Lembretes" (a versão web não tem lembretes, D-136), sem "Quando avisar" nem as opções de quando avisar',
+      (await contaLine('Lembretes').count()) === 0 && !t.includes('Na versão web, não há lembretes.') && !t.includes('Quando avisar') && (await visibleCount('checkbox', '3 dias antes')) === 0 && (await visibleCount('checkbox', 'No dia')) === 0);
     await btn('Voltar').click(); await waitText('Diferença do mês');
     // ---- 4. A tela do lembrete das metas, como o toque no aviso do celular a abre (na web, pelo endereço) ----
     await p.goto(`http://localhost:${PORT}/meta/lembrete`); await waitText('Cuidar da vida financeira');
@@ -19383,12 +19485,12 @@ setInterval(async () => {
     t = await body();
     ok('D-135 B fatura sem compra (só a anuidade, setembro de 2027): sem "Por categoria", com "Como o total é formado" de sempre', !t.includes('Por categoria') && (await nbCategories()) === null && t.includes('Como o total é formado') && /Encargos\s+R\$ 20,00/.test(t), t.slice(0, 300));
     // Valores ocultos: "R$ ••••" na linha e "valor oculto" no nome acessível; o percentual continua à vista.
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
     await openCardPage(); await openInvoice('novembro');
     const nbCatsHidden = await nbCategories();
     ok('D-135 B fatura com valores ocultos: "Por categoria" diz "R$ •••• · 72,7%" e "Lazer, valor oculto, 72,7% da fatura", e nenhum valor em reais fica legível',
       nbCatsHidden?.[0]?.label === 'Lazer, valor oculto, 72,7% da fatura' && nbCatsHidden?.[0]?.texts[1] === 'R$ •••• · 72,7%' && (await moneyLeaks()).length === 0, JSON.stringify([nbCatsHidden, (await moneyLeaks()).slice(0, 3)]));
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
 
     // ---- 2. Cartões: as barras abrem a fatura do mês ou a lista das faturas ----
     await freshDemo();
@@ -19433,14 +19535,14 @@ setInterval(async () => {
     await btn('Fechar').click(); await p.waitForTimeout(400);
     ok('D-135 B Cartões: a folha fecha com Esc e com "Fechar", sem sair de Cartões', nbEsc && (await nbSheet()) === null && (await h1Name()) === 'Cartões');
     // Com valores ocultos, a folha diz "R$ ••••" e "valor oculto".
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
     await openCardsList();
     await btn('Novembro: valor oculto, previsto').click(); await p.waitForTimeout(500);
     nbS = await nbSheet();
     ok('D-135 B Cartões com valores ocultos: a barra se chama "Novembro: valor oculto, previsto" e a folha mostra "Total previsto: R$ ••••", com "valor oculto" no nome de cada fatura',
       nbS !== null && nbS.text.includes('Total previsto: R$ ••••') && nbS.buttons[0] === 'Cartão Exemplo: valor oculto. Fatura de novembro, aberta, valor estimado. Vence em 10/11.' && (await moneyLeaks()).length === 0, JSON.stringify([nbS, (await moneyLeaks()).slice(0, 3)]));
     await btn('Fechar').click(); await p.waitForTimeout(300);
-    await goResumo(); await openConta(); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
+    await goResumo(); await openConta('Privacidade neste aparelho'); await hideSwitch().click(); await p.waitForTimeout(300); await btn('Voltar').click(); await waitText('Diferença do mês');
     // Letra grande (2,0 vezes, 359 px): a folha e as barras inteiras, sem nada cortado nem por cima de outro texto.
     await openCardsList();
     await p.setViewportSize({ width: 359, height: 800 }); await p.waitForTimeout(400);
@@ -19688,14 +19790,14 @@ setInterval(async () => {
     await btn('Fechar').click(); await p.waitForTimeout(400);
     await expectTotals('Negócio, demonstração padrão: outubro segue 6.000 / 3.900 / 2.100 e 650', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
     await openConta();
-    await p.getByRole('heading', { name: 'Espaço Negócio', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    const ngLineCreate = await lineSays('Espaço Negócio', 'Criar');
+    await scrollTo('Plano e espaços');
     t = await ngKeep();
-    ok('Negócio: em Conta, o card "Espaço Negócio" (título de nível 2) diz para quem serve (CNPJ ou trabalho por conta), que está no plano, e oferece "Criar o espaço Negócio"',
-      (await p.getByRole('heading', { name: 'Espaço Negócio', level: 2 }).filter({ visible: true }).count()) === 1 &&
-        t.includes('Para quem tem CNPJ ou trabalha por conta: anote o que entra e o que sai do negócio num espaço separado do Pessoal e veja quanto sobrou no mês. Incluído no plano, um negócio por pessoa.') &&
-        (await visibleCount('button', 'Criar o espaço Negócio')) === 1, t.slice(t.indexOf('Espaço Negócio'), t.indexOf('Espaço Negócio') + 300));
-    await atWidths(async (w) => { await p.getByRole('heading', { name: 'Espaço Negócio', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await layoutChecks(`Negócio, card em Conta ${w}px`); if (w === 390) await shot('736_negocio_card_conta'); });
-    await btn('Criar o espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
+    ok('Negócio (D-141): em Conta, a linha "Espaço Negócio", em "Plano e espaços", diz "Criar" à direita e abre o formulário no toque (a frase de para quem serve fica no formulário)',
+      ngLineCreate && t.indexOf('Plano e espaços') < t.indexOf('Espaço Negócio') && (await contaLine('Espaço Negócio').getAttribute('aria-expanded')) === null &&
+        !t.includes('Para quem tem CNPJ ou trabalha por conta: anote o que entra e o que sai do negócio') && (await visibleCount('button', 'Criar o espaço Negócio')) === 0, `${await lineLabel('Espaço Negócio')} ${t.slice(t.indexOf('Plano e espaços'), t.indexOf('Plano e espaços') + 300)}`);
+    await atWidths(async (w) => { await scrollTo('Plano e espaços'); await layoutChecks(`Negócio, linha em Conta ${w}px`); if (w === 390) await shot('736_negocio_card_conta'); });
+    await contaLine('Espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
     t = await ngKeep();
     ok('Negócio: "Criar o espaço Negócio" abre o formulário com a frase de para quem serve, o exemplo "Sacolé da Mãe" e o aviso de que na demonstração ele fica só nesta visita',
       (await h1Name()) === 'Espaço Negócio' && t.includes('Para quem tem CNPJ ou trabalha por conta, como uma loja de conserto ou quem vende sacolé.') && t.includes('Por exemplo: Sacolé da Mãe.') &&
@@ -20116,7 +20218,7 @@ setInterval(async () => {
     ok('Negócio, encerrar: a confirmação diz o que acontece (sai do app, fica guardado sem leitura por 6 meses, as retiradas continuam no Pessoal)',
       t.includes('Encerrar o espaço Negócio?') && t.includes('O espaço sai do app. Os lançamentos dele ficam guardados, sem leitura, e são apagados de vez depois de 6 meses.'), t.slice(0, 500));
     await confirmIn('Encerrar'); await waitText('Espaço Negócio encerrado.', 8000); await p.waitForTimeout(500);
-    ok('Negócio encerrado: Conta volta a oferecer "Criar o espaço Negócio"', (await visibleCount('button', 'Criar o espaço Negócio')) === 1);
+    ok('Negócio encerrado: Conta volta a oferecer criar o espaço Negócio (a linha diz "Criar")', await lineSays('Espaço Negócio', 'Criar'), `${p.url()} ${await lineLabel('Espaço Negócio')}`);
     await btn('Voltar').click().catch(() => {}); await p.waitForTimeout(400);
     await ngToResumo().catch(() => {});
     ok('Negócio encerrado (D-133): o negócio sai do seletor; só com o Pessoal, ficam a pílula "Pessoal" e o "+" (Negócio ou Família), e "Anotar no negócio" some',
@@ -21142,7 +21244,7 @@ setInterval(async () => {
     // 1. Plus fechado: a demonstração padrão (negócio criado na memória) e o cenário "negocio" ficam como antes.
     await demoHome();
     // Só com o Pessoal não há seletor nem "+" (D-125): o espaço Negócio se cria em Conta.
-    await openConta(); await btn('Criar o espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
+    await openConta(); await contaLine('Espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
     t = await body();
     ok('Negócio compartilhado (D-120), Plus fechado: criar o espaço Negócio não oferece "Tenho um convite para um negócio"', !NP_PLUS.test(t), t.match(NP_PLUS)?.[0] ?? '');
     await field('Nome do negócio').fill('Conserto do bairro');
@@ -21290,7 +21392,7 @@ setInterval(async () => {
     // Sem sessão: a entrada, e de volta ao convite depois de criar a conta.
     await btn('Ir para o início').click(); await p.waitForTimeout(500);
     await npConta();
-    await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
+    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
     await npGo(`/convite/negocio/${npCode2}`); await waitText('Você recebeu um convite para um negócio'); await p.waitForTimeout(400);
     t = await npKeep();
     ok('Convite para um negócio, sem sessão: explica e oferece "Criar conta" e "Entrar", sem mostrar o negócio',
@@ -21322,8 +21424,8 @@ setInterval(async () => {
       t.includes('Sair do negócio?') && t.includes('Você deixa de ver o negócio na hora.') && t.includes('As retiradas que você levou para o Pessoal continuam no seu Pessoal'), t);
     await confirmIn('Sair do negócio'); await waitText('Você saiu do negócio.'); await p.waitForTimeout(500);
     t = await body();
-    ok('Sair do negócio: Conta avisa "Você saiu do negócio." e volta a oferecer "Criar o espaço Negócio"', t.includes('Você saiu do negócio.') && (await visibleCount('button', 'Criar o espaço Negócio')) === 1, t.slice(0, 400));
-    await btn('Criar o espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
+    ok('Sair do negócio: Conta avisa "Você saiu do negócio." e volta a oferecer criar o espaço Negócio (a linha diz "Criar")', t.includes('Você saiu do negócio.') && (await lineSays('Espaço Negócio', 'Criar')), `${await lineLabel('Espaço Negócio')} ${t.slice(0, 400)}`);
+    await contaLine('Espaço Negócio').click(); await waitText('Nome do negócio'); await p.waitForTimeout(400);
     t = await body();
     ok('Sem negócio, criar o espaço Negócio fica como antes (nenhum campo de convite: quem não tem negócio não lê a chave do Plus)', !NP_PLUS.test(t) && (await h1Name()) === 'Espaço Negócio', t.match(NP_PLUS)?.[0] ?? '');
     await btn('Voltar').click(); await p.waitForTimeout(400);
@@ -21362,7 +21464,7 @@ setInterval(async () => {
     await npConta();
     ok('Plus fechado depois: o card de Conta segue "Sacolé da Maria · Administra"', (await body()).includes(`${NP} · Administra`));
     // Excluir a conta: quem administra um negócio com outras pessoas remove as pessoas antes; a tela trava antes de qualquer cancelamento.
-    await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
+    await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await npKeep();
     ok('Excluir a conta (D-120): quem administra um negócio com outras pessoas lê que precisa remover as pessoas antes, com "Ver seu negócio"',
       t.includes('Espaço Negócio\nVocê administra o negócio Sacolé da Maria e há outras pessoas nele. Antes de excluir a conta, remova as outras pessoas do negócio.') &&
@@ -21377,7 +21479,7 @@ setInterval(async () => {
     // A exclusão da conta fica como antes para quem administra sozinha (o cenário "negocio"): nada do negócio em "O que continua".
     await npEnter('negocio');
     await npConta();
-    await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
+    await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await body();
     ok('Excluir a conta, negócio sem outras pessoas: a tela de antes (o negócio entre o que é apagado, nenhuma seção "Espaço Negócio")',
       t.includes('Tudo o que você anotou no seu Pessoal e no seu espaço Negócio, se tiver um,') && !t.includes('\nEspaço Negócio\n') && !t.includes('Você administra o negócio'), t.slice(0, 1200));
@@ -21411,7 +21513,7 @@ setInterval(async () => {
     await npConta();
     ok('Negócio de outra pessoa: o card de Conta diz "Marmitas da Bia · Anota e vê"', (await body()).includes(`${NM} · Anota e vê`));
     // Excluir a conta: quem participa do negócio de outra pessoa sai dele, e o que anotou fica lá.
-    await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
+    await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await npKeep();
     ok('Excluir a conta (D-120): quem participa do negócio de outra pessoa lê que sai dele e que o que anotou fica, e o Pessoal é o que se apaga',
       t.includes('Espaço Negócio\nVocê sai do negócio Marmitas da Bia. O que você anotou continua lá, como histórico, com a autoria "Pessoa que saiu".') &&
@@ -21558,7 +21660,7 @@ setInterval(async () => {
     await demoHome();
     await eqConta();
     t = await body();
-    ok('Negócio com equipe (D-123), Plus fechado: Conta da demonstração padrão sem "Negócios que você acompanha"', !EQ_NEW.test(t) && (await visibleCount('button', 'Ver os negócios que você acompanha')) === 0, t.match(EQ_NEW)?.[0] ?? '');
+    ok('Negócio com equipe (D-123), Plus fechado: Conta da demonstração padrão sem "Negócios que você acompanha"', !EQ_NEW.test(t) && (await contaLine('Negócios que você acompanha').count()) === 0, t.match(EQ_NEW)?.[0] ?? '');
     await eqEnter('negocio');
     await eqOpen();
     t = await eqKeep();
@@ -21661,7 +21763,7 @@ setInterval(async () => {
     t = await dialogText();
     ok('Depois de passar a administração, "Sair do negócio" é a saída de quem anota e vê (com a confirmação)', t.includes('Sair do negócio?') && t.includes('Você deixa de ver o negócio na hora.'), t);
     await confirmIn('Sair do negócio'); await waitText('Você saiu do negócio.'); await p.waitForTimeout(500);
-    ok('Depois de passar a administração: Maria sai, e Conta volta a oferecer "Criar o espaço Negócio"', (await body()).includes('Você saiu do negócio.') && (await visibleCount('button', 'Criar o espaço Negócio')) === 1);
+    ok('Depois de passar a administração: Maria sai, e Conta volta a oferecer criar o espaço Negócio (a linha diz "Criar")', (await body()).includes('Você saiu do negócio.') && (await lineSays('Espaço Negócio', 'Criar')), `${await lineLabel('Espaço Negócio')}`);
 
     // 3. Convidar a Contabilidade: a opção, os 3 acessos, o convite e outra conta que aceita.
     await eqEnter('negocio-plus');
@@ -21714,7 +21816,7 @@ setInterval(async () => {
     // Outra conta aceita como Contabilidade e cai em "Negócios que você acompanha", fora do seletor.
     await btn('Agora não').click(); await p.waitForTimeout(500);
     await eqConta();
-    await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
+    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
     await eqGo(new URL(eqLink1).pathname); await waitText('Você recebeu um convite para um negócio'); await p.waitForTimeout(400);
     await btn('Criar conta').click(); await waitText('Nome de apresentação');
     await field('Nome de apresentação').fill('Olga Prates'); await field('E-mail').fill('olga.contabilidade@exemplo.com'); await field('Senha').fill('senha1234');
@@ -21734,20 +21836,20 @@ setInterval(async () => {
       JSON.stringify(await eqSpaces()) === JSON.stringify(['Ver dados de Pessoal']) && (await visibleCount('button', 'Criar um espaço: Negócio ou Família')) === 1 &&
         (await visibleCount('button', 'Anotar no negócio')) === 0, JSON.stringify(await eqSpaces()));
     await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); await p.waitForTimeout(400);
-    await p.getByRole('heading', { name: 'Negócios que você acompanha', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(300);
+    const eqFollowLine = await lineSays('Negócios que você acompanha', '1 negócio');
+    await scrollTo('Plano e espaços');
     t = await eqKeep();
-    ok('Conta de quem acompanha: o cartão "Negócios que você acompanha" (1 negócio) e o Espaço Negócio continua oferecendo "Criar o espaço Negócio"',
-      t.includes('Negócios que você acompanha') && t.includes('Você acompanha 1 negócio como Contabilidade: vê o resumo do ano e exporta os lançamentos.') &&
-        (await visibleCount('button', 'Ver os negócios que você acompanha')) === 1 && (await visibleCount('button', 'Criar o espaço Negócio')) === 1, t.slice(0, 900));
-    await atWidths(async (w) => { await p.getByRole('heading', { name: 'Negócios que você acompanha', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await layoutChecks(`Negócio com equipe, Conta com o cartão da Contabilidade ${w}px`); if (w === 390) await shot('870_conta_negocios_que_acompanha'); });
-    await btn('Ver os negócios que você acompanha').click(); await waitText('Você acompanha estes negócios como Contabilidade'); await p.waitForTimeout(400);
+    ok('Conta de quem acompanha (D-141): a linha "Negócios que você acompanha" diz quantos são (1 negócio) e o Espaço Negócio continua oferecendo criar (a linha diz "Criar")',
+      eqFollowLine && (await lineSays('Espaço Negócio', 'Criar')) && !t.includes('Você acompanha 1 negócio como Contabilidade'), `${await lineLabel('Negócios que você acompanha')} ${await lineLabel('Espaço Negócio')} ${t.slice(0, 600)}`);
+    await atWidths(async (w) => { await scrollTo('Plano e espaços'); await layoutChecks(`Negócio com equipe, Conta com a linha da Contabilidade ${w}px`); if (w === 390) await shot('870_conta_negocios_que_acompanha'); });
+    await contaLine('Negócios que você acompanha').click(); await waitText('Você acompanha estes negócios como Contabilidade'); await p.waitForTimeout(400);
     await p.getByRole('button', { name: new RegExp(`^${EQ}\\. Quem administra: Maria`) }).filter({ visible: true }).first().click(); await waitText('Deixar de acompanhar'); await p.waitForTimeout(400);
     await btn('Deixar de acompanhar').click(); await p.waitForTimeout(400);
     t = await dialogText();
     ok('"Deixar de acompanhar": a confirmação diz que a pessoa deixa de ver na hora e que nada muda no negócio', t.includes(`Deixar de acompanhar ${EQ}?`) && t.includes('Você deixa de ver este negócio na hora. Nada muda nos lançamentos do negócio'), t);
     await confirmIn('Deixar de acompanhar'); await waitText(`Você deixou de acompanhar ${EQ}.`); await p.waitForTimeout(500);
     t = await body();
-    ok('"Deixar de acompanhar" o último negócio: Conta com o aviso, sem o cartão da Contabilidade', t.includes(`Você deixou de acompanhar ${EQ}.`) && (await visibleCount('button', 'Ver os negócios que você acompanha')) === 0, t.slice(0, 500));
+    ok('"Deixar de acompanhar" o último negócio: Conta com o aviso, sem a linha da Contabilidade', t.includes(`Você deixou de acompanhar ${EQ}.`) && (await contaLine('Negócios que você acompanha').count()) === 0, t.slice(0, 500));
 
     // 4. Cenário "negocio-plus-contabilidade": Maria acompanha dois negócios, fora do seletor.
     await eqEnter('negocio-plus-contabilidade');
@@ -21755,10 +21857,12 @@ setInterval(async () => {
     ok('Negócio com equipe, cenário "negocio-plus-contabilidade": o seletor só tem o Pessoal e o negócio próprio (os acompanhados ficam fora)',
       JSON.stringify(await eqSpaces()) === JSON.stringify(['Ver dados de Pessoal', EQ_TAB]), JSON.stringify(await eqSpaces()));
     await eqConta();
-    await p.getByRole('heading', { name: 'Negócios que você acompanha', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    const eqTwoLine = await lineSays('Negócios que você acompanha', '2 negócios');
+    await scrollTo('Plano e espaços');
     t = await body();
-    ok('Conta: "Você acompanha 2 negócios como Contabilidade", e o Espaço Negócio segue com o negócio próprio', t.includes('Você acompanha 2 negócios como Contabilidade') && t.includes(`${EQ}.`) && (await visibleCount('button', `Ver seu negócio, ${EQ}`)) === 1, t.slice(0, 900));
-    await btn('Ver os negócios que você acompanha').click(); await waitText('Você acompanha estes negócios como Contabilidade'); await p.waitForTimeout(500);
+    ok('Conta (D-141): a linha "Negócios que você acompanha" diz "2 negócios" (à vista, só o número), e a linha do Espaço Negócio segue com o nome do negócio próprio',
+      eqTwoLine && (await lineSays('Espaço Negócio', EQ)) && t.includes(EQ), `${await lineLabel('Negócios que você acompanha')} ${await lineLabel('Espaço Negócio')} ${t.slice(0, 600)}`);
+    await contaLine('Negócios que você acompanha').click(); await waitText('Você acompanha estes negócios como Contabilidade'); await p.waitForTimeout(500);
     t = await eqKeep();
     const eqRows = await p.getByRole('button', { name: /\. Quem administra: / }).filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
     ok('"Negócios que você acompanha": a lista por nome, com quem administra (primeiro nome), o tipo e desde quando, e a frase de privacidade',
@@ -21800,7 +21904,7 @@ setInterval(async () => {
     // 5. Excluir a conta com o Plus aberto: passar a administração também resolve.
     await eqEnter('negocio-plus');
     await eqConta();
-    await btn('Ver o que é apagado ao excluir minha conta e o que continua').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
+    await contaLine('Excluir minha conta').click(); await waitText('O que é apagado'); await p.waitForTimeout(800);
     t = await eqKeep();
     ok('Excluir a conta (D-123), Plus aberto: quem administra com outras pessoas lê que pode passar a administração ou remover as pessoas, com o caminho em "Gerenciar"',
       t.includes('Você administra o negócio Sacolé da Maria e há outras pessoas nele. Antes de excluir a conta, passe a administração para outra pessoa ou remova as outras pessoas do negócio.') &&
@@ -21816,7 +21920,7 @@ setInterval(async () => {
       await dp.goto(`http://localhost:${PORT}/?cenario=negocio-plus-contabilidade`); await dp.getByText('Cuidar da vida financeira').first().waitFor({ timeout: 10000 });
       await dp.getByRole('button', { name: 'Ver a demonstração', exact: true }).first().click(); await dp.getByText('Diferença do mês', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 12000 });
       await dp.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await dp.getByText('Privacidade neste aparelho').filter({ visible: true }).first().waitFor({ timeout: 10000 });
-      await dp.getByRole('button', { name: 'Ver os negócios que você acompanha', exact: true }).filter({ visible: true }).first().click(); await dp.getByText('Você acompanha estes negócios como Contabilidade').filter({ visible: true }).first().waitFor({ timeout: 10000 }); await dp.waitForTimeout(700);
+      await contaLineIn(dp, 'Negócios que você acompanha').click(); await dp.getByText('Você acompanha estes negócios como Contabilidade').filter({ visible: true }).first().waitFor({ timeout: 10000 }); await dp.waitForTimeout(700);
       await dp.evaluate(AC_SRC);
       const dc = await dp.evaluate(() => ({ c: window.__acc.contrast(), o: window.__acc.overflow(), bg: getComputedStyle(document.body).backgroundColor }));
       ok(`Negócio com equipe, modo escuro: "Negócios que você acompanha" no fundo azul-marinho, com contraste de 4,5:1 (${dc.c.n} textos) e nada fora da tela`,
@@ -21861,7 +21965,7 @@ setInterval(async () => {
     await p.waitForTimeout(800);
     await eqConta();
     t = await body();
-    ok('Plus fechado depois (D-123): Conta sem "Negócios que você acompanha"', !t.includes('Negócios que você acompanha') && (await visibleCount('button', 'Ver os negócios que você acompanha')) === 0, t.match(EQ_NEW)?.[0] ?? '');
+    ok('Plus fechado depois (D-123): Conta sem "Negócios que você acompanha"', !t.includes('Negócios que você acompanha') && (await contaLine('Negócios que você acompanha').count()) === 0, t.match(EQ_NEW)?.[0] ?? '');
     await p.evaluate(() => window.__e2e.forget(['accounting']));
     const eqLateSeen = await eqEarly(() => eqNav('contabilidade/[id]', { id: 'neg-demo-pessoa-teo' }));
     const eqLateBad = eqLateSeen.map((x) => x.match(EQ_NEW)?.[0] ?? x.match(/Espaço: [^|\n]*Contabilidade|Oficina do Téo/)?.[0]).filter(Boolean);
@@ -21897,12 +22001,24 @@ setInterval(async () => {
     // 1. Conta.
     await openConta(); await p.waitForTimeout(400);
     t = await body();
-    const auHeads = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
+    // D-141: cada card virou uma linha. Os nomes das linhas de Conta, na ordem (sem a situação nem a legenda depois da vírgula).
+    await lineSays('Família', 'Criar');
+    const auHeads = (await p.locator('[data-card] [role=button]').filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').split(', ')[0])));
+    const auTitles = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
     const auSections = ['Plano e espaços', 'Este aparelho', 'Dados e segurança', 'Ajuda e conta'].map((x) => t.indexOf(x));
     ok('Auditoria, Conta: em seções ("Plano e espaços", "Este aparelho", "Dados e segurança", "Ajuda e conta"), com o Espaço Negócio e a Família logo depois da assinatura e antes do benefício',
       auSections.every((x, k) => x > 0 && (k === 0 || x > auSections[k - 1])) && auHeads.indexOf('Espaço Negócio') === auHeads.indexOf('Assinatura') + 1 && auHeads.indexOf('Família') === auHeads.indexOf('Espaço Negócio') + 1 &&
         auHeads.indexOf('Benefício pela empresa') > auHeads.indexOf('Família') && t.indexOf('Espaço Negócio') > t.indexOf('Plano e espaços') && t.indexOf('Espaço Negócio') < t.indexOf('Este aparelho'), `${JSON.stringify(auHeads)} ${JSON.stringify(auSections)}`);
-    ok('Auditoria, Conta na web: sem o card do widget (só no app para celular)', !auHeads.includes('Widget na tela inicial'));
+    ok('Auditoria, Conta na web: sem a linha do widget (só no app para celular)', !auHeads.includes('Widget na tela inicial'));
+    const AU_LINES = ['Nível da conta', 'Sugestão ou problema', 'Assinatura', 'Espaço Negócio', 'Família', 'Benefício pela empresa', 'Painel da empresa', 'Privacidade neste aparelho', 'Tema', 'Segurança', 'Bancos e carteira', 'Exportar meus dados', 'Ajuda e contato', 'Sair da conta', 'Excluir minha conta'];
+    ok('Conta em linhas (D-141), demonstração na web: as 15 linhas, nesta ordem, depois do cartão do perfil; os títulos de nível 2 são só os das quatro seções',
+      JSON.stringify(auHeads.slice(auHeads.indexOf('Nível da conta'))) === JSON.stringify(AU_LINES) && JSON.stringify(auTitles) === JSON.stringify(['Plano e espaços', 'Este aparelho', 'Dados e segurança', 'Ajuda e conta']), `${JSON.stringify(auHeads)} ${JSON.stringify(auTitles)}`);
+    // A tela ficou curta: fechada, a rolagem de Conta em 390 px é menos da metade da de antes (4.291 px).
+    const auScroll = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 50 && getComputedStyle(d).overflowY !== 'visible' && d.getBoundingClientRect().width > 0).map((d) => d.scrollHeight)));
+    ok('Conta em linhas (D-141): com tudo fechado, a tela em 390 px rola menos de 2.000 px (antes, 4.291 px)', auScroll > 844 && auScroll < 2000 && (await openLines()).length === 0, `${auScroll} ${JSON.stringify(await openLines())}`);
+    const auSmall = await p.locator('[data-card] [role=button]').filter({ visible: true }).evaluateAll((els, names) => els.filter((e) => names.includes((e.getAttribute('aria-label') ?? e.textContent ?? '').split(', ')[0]) && e.getBoundingClientRect().height < 44).map((e) => e.getAttribute("aria-label")), AU_LINES).catch(() => ['erro']);
+    ok('Conta em linhas (D-141): toda linha tem 44 px de altura ou mais', auSmall.length === 0, JSON.stringify(auSmall));
+    await openLine('Tema');
     await scrollTo('Tema'); await p.waitForTimeout(300);
     const auTheme = await p.evaluate(() => [...document.querySelectorAll('[role=radiogroup][aria-label="Tema"] [role=radio]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => Math.round(e.getBoundingClientRect().top)));
     ok('Auditoria, Conta (390 px): as três escolhas do tema uma embaixo da outra (nunca 2 + 1)', auTheme.length === 3 && new Set(auTheme).size === 3, JSON.stringify(auTheme));
@@ -21998,7 +22114,8 @@ setInterval(async () => {
     const tmIs = (l, [bg, surface]) => l.body === bg && (l.tela === bg || l.tela === surface);
     const tmRadios = () => p.getByRole('radiogroup', { name: 'Tema', exact: true }).filter({ visible: true }).first().getByRole('radio')
       .evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label') || e.textContent}:${e.getAttribute('aria-checked')}`));
-    const tmToCard = async () => { await p.getByRole('heading', { name: 'Tema', exact: true }).filter({ visible: true }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(250); };
+    // D-141: as escolhas ficam dentro da linha "Tema", que abre ali mesmo (e começa fechada a cada visita a Conta).
+    const tmToCard = async () => { await openLine('Tema'); await contaLine('Tema').scrollIntoViewIfNeeded(); await p.waitForTimeout(250); };
     // Recarregar a demonstração volta às boas-vindas; ao entrar de novo, o app retoma Conta (o endereço da página).
     const tmBackToConta = async () => {
       await btn('Ver a demonstração').click(); await p.waitForTimeout(1500);
@@ -22009,13 +22126,15 @@ setInterval(async () => {
     const tmPicked = (choice) => JSON.stringify(['Igual ao aparelho', 'Claro', 'Escuro'].map((n) => `${n}:${n === choice}`));
 
     // 1. Navegador claro, sem escolha: o card, o padrão e nada guardado.
-    await demoHome(); await openConta(); await tmToCard();
+    await demoHome(); await openConta();
+    const tmClosed = `${await lineLabel('Tema')} ${await contaLine('Tema').getAttribute('aria-expanded')} ${(await body()).includes('Por padrão, o Clarevo segue o tema do aparelho.')}`;
+    await tmToCard();
     let tl = await tmLook();
     t = await body(); screenTexts.push(t);
-    const tmCards = await p.evaluate(() => [...document.querySelectorAll('[role=heading][aria-level="2"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent));
-    ok('Tema (D-112): o card "Tema" (título de nível 2) logo depois de "Privacidade neste aparelho" (o widget só aparece no celular), com "Por padrão, o Clarevo segue o tema do aparelho."',
-      tmCards.indexOf('Tema') > 0 && tmCards.indexOf('Tema') === tmCards.indexOf('Privacidade neste aparelho') + 1 && tmCards.indexOf('Widget na tela inicial') === -1 &&
-        t.includes('Por padrão, o Clarevo segue o tema do aparelho. A escolha vale só para este aparelho.'), tmCards.join(' | '));
+    const tmCards = await p.locator('[data-card] [role=button]').filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').split(', ')[0]));
+    ok('Tema (D-112, D-141): a linha "Tema" logo depois de "Privacidade neste aparelho" (o widget só aparece no celular), fechada com a escolha à direita ("Igual ao aparelho") e, aberta, com "Por padrão, o Clarevo segue o tema do aparelho."',
+      tmCards.indexOf('Tema') > 0 && tmCards.indexOf('Tema') === tmCards.indexOf('Privacidade neste aparelho') + 1 && tmCards.indexOf('Widget na tela inicial') === -1 && tmClosed === 'Tema, Igual ao aparelho false false' &&
+        (await contaLine('Tema').getAttribute('aria-expanded')) === 'true' && t.includes('Por padrão, o Clarevo segue o tema do aparelho. A escolha vale só para este aparelho.'), `${tmClosed} | ${tmCards.join(' | ')}`);
     ok('Tema: "Igual ao aparelho" marcado de início, depois "Claro" e "Escuro", sem "Aplicar agora", nada guardado e o app claro (navegador claro)',
       JSON.stringify(await tmRadios()) === tmPicked('Igual ao aparelho') && (await visibleCount('button', 'Aplicar agora')) === 0 && tl.stored === null && tl.tema === null && tmIs(tl, TM_LIGHT),
       `${JSON.stringify(await tmRadios())} ${JSON.stringify(tl)}`);
@@ -22024,9 +22143,9 @@ setInterval(async () => {
     // 2. "Escuro": guardado na hora, mas as cores só mudam com "Aplicar agora".
     await radio('Escuro').click(); await p.waitForTimeout(400);
     tl = await tmLook(); t = await body(); screenTexts.push(t);
-    ok('Tema: escolher "Escuro" marca a opção e guarda só "dark" neste navegador, sem recarregar nem mudar as cores sozinho',
-      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && tl.stored === 'dark' && tmIs(tl, TM_LIGHT) && new URL(p.url()).pathname === '/conta', JSON.stringify(tl));
-    ok('Tema: com a escolha nova, o card diz que ela vale na próxima abertura e oferece "Aplicar agora", que recarrega a página (na demonstração, volta ao começo)',
+    ok('Tema: escolher "Escuro" marca a opção e guarda só "dark" neste navegador, sem recarregar nem mudar as cores sozinho, e a linha passa a dizer "Escuro" à direita',
+      JSON.stringify(await tmRadios()) === tmPicked('Escuro') && tl.stored === 'dark' && tmIs(tl, TM_LIGHT) && new URL(p.url()).pathname === '/conta' && (await lineLabel('Tema')) === 'Tema, Escuro', `${JSON.stringify(tl)} ${await lineLabel('Tema')}`);
+    ok('Tema: com a escolha nova, a linha aberta diz que ela vale na próxima abertura e oferece "Aplicar agora", que recarrega a página (na demonstração, volta ao começo)',
       t.includes('O tema escolhido vale a partir da próxima vez que você abrir o Clarevo.') && (await visibleCount('button', 'Aplicar agora')) === 1 &&
         t.includes('Aplicar agora recarrega a página com o novo tema. Na demonstração, recarregar a página volta ao começo, com os dados fictícios de sempre.'),
       t.slice(t.indexOf('Por padrão'), t.indexOf('Por padrão') + 500));
@@ -22075,7 +22194,7 @@ setInterval(async () => {
     await tmBackToConta();
     await radio('Escuro').click(); await p.waitForTimeout(300);
     ok('Tema: antes de sair, "Escuro" guardado', (await tmLook()).stored === 'dark');
-    await btn('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
     const tmLeft = await p.evaluate(() => { try { return Object.keys(localStorage).filter((k) => /tema/.test(k)); } catch { return ['erro']; } });
     ok('Tema: sair da conta (esquecer este aparelho) apaga a escolha: nenhuma chave de tema fica no navegador', tmLeft.length === 0, tmLeft.join(' | '));
     await p.reload(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(500);
