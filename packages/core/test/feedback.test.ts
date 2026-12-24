@@ -196,15 +196,21 @@ describe('telas de erro', () => {
 describe('no app', () => {
   const app = (f: string) => readFileSync(fileURLToPath(new URL(`../../../apps/app/src/${f}`, import.meta.url)), 'utf8');
 
-  it('Conta: "Enviar sugestão ou problema" logo abaixo do perfil, a versão na última linha e "Escrever para o suporte" continua', () => {
+  it('Conta: "Sugestão ou problema" no alto, logo abaixo do perfil e do nível, a versão na última linha e "Escrever para o suporte" continua', () => {
     const conta = app('app/conta.tsx');
     const perfil = conta.indexOf('<ProfilePhotoActions />');
-    const sugestao = conta.indexOf('FEEDBACK_TEXT.title');
+    const sugestao = conta.indexOf('label={FEEDBACK_TEXT.title}');
     expect(perfil).toBeGreaterThan(0);
-    expect(sugestao).toBeGreaterThan(perfil);
-    expect(sugestao).toBeLessThan(conta.indexOf('<LevelCard />'));
+    // Em linhas desde a D-141: o nível e, logo depois, a sugestão, antes da primeira seção.
+    expect(conta.indexOf('<LevelLine />')).toBeGreaterThan(perfil);
+    expect(sugestao).toBeGreaterThan(conta.indexOf('<LevelLine />'));
+    expect(sugestao).toBeLessThan(conta.indexOf('<SectionTitle>{ACCOUNT_SECTIONS.plan}</SectionTitle>'));
+    // A linha aberta continua dizendo que o e-mail vai sem nenhum dado da conta, com o botão de enviar.
+    expect(FEEDBACK_TEXT.hint).toContain('sem nenhum dado da sua conta');
+    expect(conta).toContain('<LineHint>{FEEDBACK_TEXT.hint}</LineHint>');
+    expect(conta).toContain('<FeedbackButton label={FEEDBACK_TEXT.button} screen="/conta" />');
     expect(conta).toContain('SUPPORT_TEXT.write');
-    expect(conta.indexOf('appVersionLine(')).toBeGreaterThan(conta.indexOf('DELETE_TEXT.entryButton'));
+    expect(conta.indexOf('appVersionLine(')).toBeGreaterThan(conta.indexOf('label={DELETE_TEXT.entry}'));
   });
 
   it('a rede de segurança do app inteiro: ErrorBoundary exportado por _layout.tsx, que relata a falha e oferece enviar o problema', () => {

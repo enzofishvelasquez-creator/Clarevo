@@ -55,6 +55,7 @@ import { AlertCircle, CalendarDays, Check, CheckCircle2, CreditCard, ExternalLin
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { AccountLine } from '@/components/account-line';
 import { ConfirmDialog } from '@/components/dialog';
 import { Banner, Button, Card, LinkButton, Txt, spaceKeyPress, styles as ui } from '@/components/ui';
 import { PURCHASE_PREVIEW, PURCHASE_PREVIEW_SITE } from '@/lib/capture';
@@ -86,7 +87,7 @@ export function useAccessNow(): Date {
   return auth.mode === 'demo' ? demoInstant(today) : new Date();
 }
 
-/** Linha "Situação: Teste grátis", lida inteira pelo leitor de tela. */
+/** Linha "Situação: Teste grátis", lida inteira pelo leitor de tela (a tela Assinatura). */
 export function AccessSituation({ situation }: { situation: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] }} accessible accessibilityLabel={`${T.situation}: ${situation}`}>
@@ -172,8 +173,11 @@ export function useWebSubscriptionState(access: Access | undefined, now: Date) {
   return { entitlements, live, reads, status, firstCharge, firstChargePlan };
 }
 
-/** Card "Assinatura" em Conta: a situação, a explicação curta e o botão da tela Assinatura. */
-export function AccessCard() {
+/**
+ * A linha "Assinatura" em Conta (D-083; em linha desde a D-141): a situação no selo lima, a mesma do alto da tela Assinatura, que o toque
+ * abre (lá fica a explicação). Sem a leitura (carregando ou com falha), a linha não diz a situação: ela nunca é inventada.
+ */
+export function AccessLine() {
   const access = useAccess();
   const timeZone = useAccessTimeZone();
   const now = useAccessNow();
@@ -181,26 +185,7 @@ export function AccessCard() {
   const view = access.data
     ? accessView(access.data, now, timeZone, { web: Platform.OS === 'web', webSubscription: web.reads ? web.status.data : null, firstCharge: web.firstCharge })
     : null;
-  return (
-    <Card style={{ gap: space[3] }}>
-      <Txt variant="title" accessibilityRole="header" aria-level={2}>
-        {T.cardTitle}
-      </Txt>
-      {view ? (
-        <>
-          <AccessSituation situation={view.situation} />
-          <Txt variant="caption" color={colors.textSecondary}>
-            {view.body}
-          </Txt>
-        </>
-      ) : access.isError ? (
-        <Txt variant="caption" color={colors.textSecondary}>
-          {T.loadFailed}
-        </Txt>
-      ) : null}
-      <Button label={T.cardOpen} icon={CreditCard} tone="soft" onPress={() => router.push('/conta/assinatura')} />
-    </Card>
-  );
+  return <AccountLine icon={CreditCard} label={T.cardTitle} status={view?.situation} pill kind="tela" onPress={() => router.push('/conta/assinatura')} />;
 }
 
 /**

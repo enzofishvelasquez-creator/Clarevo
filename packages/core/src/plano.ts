@@ -463,9 +463,9 @@ export const FAMILY_PLAN_NEXT_TEXT = {
   inviteAction: 'Convidar para a Família',
 } as const;
 
-/** Como cancelar a assinatura no cartão da web (D-129): na tela Assinatura, o botão vem logo abaixo; no card de Conta, por "Ver a assinatura". */
+/** Como cancelar a assinatura no cartão da web (D-129): na tela Assinatura, o botão vem logo abaixo; fora dela, o caminho passa pela linha "Assinatura" de Conta (D-141). */
 const WEB_CANCEL_BELOW = 'Para cancelar, toque em Cancelar assinatura, logo abaixo.';
-const WEB_CANCEL_FROM_ACCOUNT = `Para cancelar, toque em ${ACCESS_TEXT.cardOpen} e depois em Cancelar assinatura.`;
+const WEB_CANCEL_FROM_ACCOUNT = `Para cancelar, abra Conta, toque em ${ACCESS_TEXT.cardTitle} e depois em Cancelar assinatura.`;
 
 export interface AccessView {
   /** "Teste grátis", "Só ver e exportar", "Plano Individual"... */
@@ -479,12 +479,12 @@ export interface AccessView {
 }
 
 /**
- * O que a tela Assinatura e o card de Conta mostram para a situação. `now` e o fuso da pessoa dão as datas. `web`: a tela está na web
+ * O que a tela Assinatura mostra para a situação; a linha de Conta usa só a situação (D-141). `now` e o fuso da pessoa dão as datas. `web`: a tela está na web
  * (só lá se fala em pagar com Pix; no app das lojas, nada aponta para pagamento fora da loja). `webSubscription`: a assinatura no cartão
  * da web, lida no Asaas. `firstCharge`: o dia da primeira cobrança ainda não paga de quem assinou no cartão durante o teste grátis (D-129,
  * `pendingFirstCharge`, pelo próprio direito da pessoa no banco): antes dele, a situação continua "Teste grátis", sem os planos; no dia, o
- * banco já diz "assinatura", mas nada foi pago ainda. `cancelBelow`: o botão "Cancelar assinatura" vem logo abaixo (a tela Assinatura); no
- * card de Conta, o caminho passa por "Ver a assinatura".
+ * banco já diz "assinatura", mas nada foi pago ainda. `cancelBelow`: o botão "Cancelar assinatura" vem logo abaixo (a tela Assinatura); sem
+ * ele, o texto diz o caminho por Conta.
  */
 export function accessView(
   access: Access,

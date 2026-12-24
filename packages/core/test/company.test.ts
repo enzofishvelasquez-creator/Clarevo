@@ -410,15 +410,16 @@ const APP_SRC = fileURLToPath(new URL('../../../apps/app/src/', import.meta.url)
 const appFile = (rel: string): string => readFileSync(`${APP_SRC}${rel}`, 'utf8');
 
 describe('Empresas: telas do app (lidas como código-fonte)', () => {
-  it('o painel só existe na web: a tela mostra o aviso no celular, e o card de Conta só aparece na web, para quem administra', () => {
+  it('o painel só existe na web: a tela mostra o aviso no celular, e a linha de Conta só aparece na web, para quem administra', () => {
     const screen = appFile('app/empresa/index.tsx');
     expect(screen).toContain("Platform.OS === 'web' ? <Panel /> : <Message text={T.webOnly} />");
     // Quem não administra nenhuma organização lê a mensagem de acesso, não um painel vazio.
     expect(screen).toContain('if (!company) return <Message text={T.notAdmin} />');
     const conta = appFile('app/conta.tsx');
     expect(conta).toContain("Platform.OS === 'web' && (companies.data?.length ?? 0) > 0");
-    expect(conta).toContain('COMPANY_TEXT.accountOpen');
-    // No celular, o card nem pergunta ao banco quais empresas a pessoa administra.
+    // Em linhas desde a D-141: a linha "Painel da empresa" abre a tela.
+    expect(conta).toMatch(/label=\{COMPANY_TEXT\.accountTitle\} kind="tela" onPress=\{\(\) => router\.push\('\/empresa'\)\}/);
+    // No celular, a tela nem pergunta ao banco quais empresas a pessoa administra.
     const hooks = appFile('state/company.ts');
     expect(hooks).toMatch(/Platform\.OS === 'web'/);
     expect(COMPANY_TEXT.webOnly).toContain('só na web');
@@ -466,7 +467,7 @@ describe('Empresas: telas do app (lidas como código-fonte)', () => {
   });
 
   it('o painel não lê nenhuma tabela de finanças: só os hooks da empresa', () => {
-    for (const rel of ['app/empresa/index.tsx', 'components/company-panel.tsx', 'components/benefit-card.tsx', 'app/beneficio/[codigo].tsx']) {
+    for (const rel of ['app/empresa/index.tsx', 'components/company-panel.tsx', 'components/benefit-line.tsx', 'app/beneficio/[codigo].tsx']) {
       const text = appFile(rel);
       expect(text, rel).not.toMatch(/\buseWork\b|\buseFamily\b|listRecords|listCommitments|listGoals|listCards|financial_records|getSpace/);
     }

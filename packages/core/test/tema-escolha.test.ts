@@ -288,7 +288,7 @@ describe('tema: as ligações no app', () => {
   const tokens = read('theme/tokens.ts');
   const web = read('lib/theme-choice.web.ts');
   const native = read('lib/theme-choice.ts');
-  const card = read('components/theme-card.tsx');
+  const card = read('components/theme-line.tsx');
   const conta = read('app/conta.tsx');
   const html = readFileSync(path.join(APP_DIR, 'public', 'index.html'), 'utf8');
 
@@ -318,11 +318,12 @@ describe('tema: as ligações no app', () => {
     expect(card).toContain('onPress={apply}');
   });
 
-  it('Conta: o card "Tema" logo depois de "Privacidade neste aparelho" e antes do widget', () => {
+  it('Conta: a linha "Tema" logo depois de "Privacidade neste aparelho" e antes do widget, com a escolha de agora à direita', () => {
     const at = (s: string) => conta.indexOf(s);
-    expect(at('<PrivacyCard />')).toBeGreaterThan(0);
-    expect(at('<ThemeCard />')).toBeGreaterThan(at('<PrivacyCard />'));
-    expect(at('<WidgetCard />')).toBeGreaterThan(at('<ThemeCard />'));
+    expect(at('<PrivacyLine ')).toBeGreaterThan(0);
+    expect(at('<ThemeLine ')).toBeGreaterThan(at('<PrivacyLine '));
+    expect(at('<WidgetLine ')).toBeGreaterThan(at('<ThemeLine '));
+    expect(card).toContain('status={THEME_TEXT.labels[choice]}');
     expect(card).toContain('accessibilityRole="radiogroup"');
     expect(card).toContain('THEME_TEXT.intro');
   });

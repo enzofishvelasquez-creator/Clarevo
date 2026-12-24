@@ -72,7 +72,7 @@ describe('auditoria visual de 18/11/2026', () => {
     expect(app('components/calc/parts.tsx')).not.toContain('styles.disclaimer');
     expect(INVESTMENT_TEXT.closingNote.split(/(?<=\.)\s/).length).toBe(1);
     expect(INVESTMENT_TEXT.disclaimer.split(/(?<=\.)\s/).length).toBe(1);
-    expect(app('components/accounts-card.tsx')).not.toContain('ACCOUNTS_TEXT.balanceNote');
+    expect(app('components/accounts-line.tsx')).not.toContain('ACCOUNTS_TEXT.balanceNote');
     expect(ACCOUNTS_TEXT.intro).toContain('não guarda saldo');
     expect(EXPORT_TEXT.portability).not.toMatch(/parecer/);
     for (const t of [CALC_NOTICE, INVESTMENT_TEXT.closingNote, INVESTMENT_TEXT.disclaimer, EXPORT_TEXT.portability]) expect(t).not.toMatch(FORBIDDEN);
@@ -142,7 +142,7 @@ describe('auditoria visual de 18/11/2026', () => {
   });
 
   it('11. Conta: o tema numa coluna em telas estreitas (nunca 2 + 1)', () => {
-    expect(app('components/theme-card.tsx')).toContain("flexDirection: stacked ? 'column' : 'row'");
+    expect(app('components/theme-line.tsx')).toContain("flexDirection: stacked ? 'column' : 'row'");
   });
 
   it('12. Evolução: abre em 3 meses quando o histórico é curto e recente; senão, em 6', () => {

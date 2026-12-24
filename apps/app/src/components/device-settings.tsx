@@ -20,18 +20,20 @@ import {
   reminderHourA11y,
   reminderHourLabel,
   reminderOffsetLabel,
+  remindersLineStatus,
   resumeHold,
   resumeReminder,
   toggleReminderOffset,
   type ReminderOffset,
 } from '@clarevo/core';
-import { BellOff, Settings } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { AppWindow, Bell, BellOff, EyeOff, Settings } from 'lucide-react-native';
+import { useEffect, useState, type Ref } from 'react';
 import { AppState, Platform, View } from 'react-native';
 
+import { AccountLine } from '@/components/account-line';
 import { CheckOption, ChoiceGroup } from '@/components/series-parts';
 import { SettingSwitch } from '@/components/setting-switch';
-import { Banner, Button, Card, Chip, Txt } from '@/components/ui';
+import { Banner, Button, Chip, Txt } from '@/components/ui';
 import { announceOnIOS } from '@/lib/a11y';
 import { authenticate, biometricsAvailable, DEVICE_FEATURES, openDeviceSettings, type NotificationPermission } from '@/lib/device';
 import { loadPrefs, updatePrefs, useDevicePrefs } from '@/lib/device-prefs';
@@ -53,20 +55,16 @@ function useDeviceSettings() {
   return { userId, persist, prefs, demo: auth.mode === 'demo' };
 }
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <Txt variant="title" accessibilityRole="header" aria-level={2}>
-      {children}
-    </Txt>
-  );
-}
+/** O que uma linha de Conta que abre ali mesmo recebe da tela: se está aberta e o toque que abre e fecha (D-141). */
+type LineProps = { open: boolean; onToggle: () => void; anchorRef?: Ref<View> };
 
 /**
- * Conta › Lembretes: os lembretes de contas a pagar (D-025: interruptor e horário do aviso) e os do dia a dia (D-087: um interruptor
- * por aviso e o horário deles), com o caminho para as configurações quando o aparelho bloqueia os avisos. A permissão do sistema só
- * é pedida depois do toque. Na web, só o texto "Lembretes estão disponíveis no app para celular."
+ * Conta › Lembretes (em linha desde a D-141): a linha diz "Ligados" ou "Desligados" e abre ali mesmo com os lembretes de contas a pagar
+ * (D-025: interruptor e horário do aviso) e os do dia a dia (D-087: um interruptor por aviso e o horário deles), com o caminho para as
+ * configurações quando o aparelho bloqueia os avisos. A permissão do sistema só é pedida depois do toque. Só no app de celular: a versão
+ * web não tem lembretes, e lá a linha não aparece (Conta nem a desenha).
  */
-export function RemindersCard() {
+export function RemindersLine({ open, onToggle, anchorRef }: LineProps) {
   const { userId, persist, prefs, demo } = useDeviceSettings();
   const { today } = useSession();
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
@@ -236,21 +234,23 @@ export function RemindersCard() {
     </>
   );
 
+  // A situação só com as preferências lidas, fora da demonstração (lá nenhum aviso é agendado).
+  const status = DEVICE_FEATURES && !demo && prefs ? remindersLineStatus({ bills: prefs.reminders, routine: routineOn }) : null;
   return (
-    <Card style={{ gap: space[3] }}>
-      <SectionTitle>{REMINDER_TEXT.section}</SectionTitle>
+    <AccountLine icon={Bell} label={REMINDER_TEXT.section} status={status} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
       {body}
-    </Card>
+    </AccountLine>
   );
 }
 
 /**
- * Conta › Privacidade neste aparelho: "Ocultar valores ao abrir" e "Pedir biometria ao abrir" (desligado por padrão). No celular, a
+ * Conta › Privacidade neste aparelho (em linha desde a D-141; abre ali mesmo): "Ocultar valores ao abrir" e "Pedir biometria ao abrir"
+ * (desligado por padrão). No celular, a
  * biometria aparece com biometria cadastrada e ligar pede uma confirmação antes. Na web (D-136), aparece quando o navegador tem um
  * autenticador do próprio aparelho (digital, rosto ou bloqueio de tela), e ligar cria a chave de acesso (lib/web-lock.web.ts); nunca na
  * demonstração com dados fictícios. Desligar nunca pede confirmação, nem quando a chave de acesso já não existe.
  */
-export function PrivacyCard() {
+export function PrivacyLine({ open, onToggle, anchorRef }: LineProps) {
   const { userId, persist, prefs, demo } = useDeviceSettings();
   const { user } = useSession();
   const seededDemo = demo && user?.email === DEMO_EMAIL;
@@ -303,8 +303,7 @@ export function PrivacyCard() {
   const lockShown = DEVICE_FEATURES ? biometrics || prefs.biometricLock : WEB_LOCK && lockSwitchShown({ available: biometrics, on: lockOn, seededDemo });
 
   return (
-    <Card style={{ gap: space[3] }}>
-      <SectionTitle>{PRIVACY_TEXT.section}</SectionTitle>
+    <AccountLine icon={EyeOff} label={PRIVACY_TEXT.section} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
       <SettingSwitch
         label={PRIVACY_TEXT.hideToggle}
         caption={PRIVACY_TEXT.hideCaption}
@@ -333,7 +332,7 @@ export function PrivacyCard() {
           <Txt variant="label">{msg}</Txt>
         </Banner>
       ) : null}
-    </Card>
+    </AccountLine>
   );
 }
 
@@ -343,12 +342,11 @@ export function PrivacyCard() {
  * valores fica só neste aparelho. Desligada de início: o widget mostra
  * R$ •••• no lugar dos valores. Não depende de "Ocultar valores ao abrir" e não muda nada no app.
  */
-export function WidgetCard() {
+export function WidgetLine({ open, onToggle, anchorRef }: LineProps) {
   const { userId, persist, prefs } = useDeviceSettings();
   if (!prefs || !userId) return null;
   return (
-    <Card style={{ gap: space[3] }}>
-      <SectionTitle>{WIDGET_TEXT.section}</SectionTitle>
+    <AccountLine icon={AppWindow} label={WIDGET_TEXT.section} kind="aqui" open={open} onPress={onToggle} anchorRef={anchorRef}>
       <Txt style={{ fontFamily: fonts.bold }}>
         {Platform.OS === 'web' ? WIDGET_TEXT.availabilityWeb : widgetAvailable() ? WIDGET_TEXT.howTo[Platform.OS === 'ios' ? 'ios' : 'android'] : WIDGET_TEXT.availabilityLater}
       </Txt>
@@ -362,6 +360,6 @@ export function WidgetCard() {
           onChange={(v) => updatePrefs(userId, { widgetShowValues: v }, persist)}
         />
       ) : null}
-    </Card>
+    </AccountLine>
   );
 }

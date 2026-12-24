@@ -33,7 +33,7 @@ export default function EditarContaScreen() {
         ) : accounts.isSuccess ? (
           <Card style={{ gap: space[3] }}>
             <Txt>{ACCOUNT_ERROR_TEXT.nao_encontrado}</Txt>
-            <Button label="Ir para Conta" onPress={() => router.replace('/conta')} />
+            <Button label="Ir para Conta" onPress={() => router.replace('/conta?secao=contas')} />
           </Card>
         ) : (
           <LoadingState />
