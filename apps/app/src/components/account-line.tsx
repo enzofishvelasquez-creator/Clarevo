@@ -80,27 +80,31 @@ export function AccountLine({
         <View style={styles.icon}>
           <Icon size={20} color={colors.brandText} strokeWidth={2} aria-hidden />
         </View>
-        <View style={styles.name}>
-          <Txt style={styles.label}>{label}</Txt>
-          {caption ? (
-            <Txt variant="caption" color={colors.textSecondary}>
-              {caption}
-            </Txt>
-          ) : null}
-        </View>
-        {status ? (
-          pill ? (
-            <View style={styles.pill}>
-              <Txt variant="caption" color={colors.textOnAccent} style={styles.pillText} numberOfLines={clampLines(2)}>
+        {/* O nome e a situação lado a lado; quando não cabem (tela estreita, letra grande, nome comprido), a situação desce para
+            a linha de baixo, inteira, em vez de quebrar o nome no meio da palavra. */}
+        <View style={styles.body}>
+          <View style={styles.name}>
+            <Txt style={styles.label}>{label}</Txt>
+            {caption ? (
+              <Txt variant="caption" color={colors.textSecondary}>
+                {caption}
+              </Txt>
+            ) : null}
+          </View>
+          {status ? (
+            pill ? (
+              <View style={styles.pill}>
+                <Txt variant="caption" color={colors.textOnAccent} style={styles.pillText} numberOfLines={clampLines(2)}>
+                  {status}
+                </Txt>
+              </View>
+            ) : (
+              <Txt variant="label" color={colors.textSecondary} style={styles.status} numberOfLines={clampLines(2)}>
                 {status}
               </Txt>
-            </View>
-          ) : (
-            <Txt variant="label" color={colors.textSecondary} style={styles.status} numberOfLines={clampLines(2)}>
-              {status}
-            </Txt>
-          )
-        ) : null}
+            )
+          ) : null}
+        </View>
         {kind === 'acao' ? null : <Chevron size={20} color={colors.borderStrong} strokeWidth={2} style={{ flexShrink: 0 }} aria-hidden />}
       </Pressable>
       {kind === 'aqui' && open ? <View style={styles.panel}>{children}</View> : null}
@@ -137,10 +141,11 @@ const styles = StyleSheet.create({
   lines: { marginBottom: -1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56, paddingHorizontal: space[4], paddingVertical: space[2] },
   icon: { width: 20, alignItems: 'center', flexShrink: 0 },
-  name: { flex: 1, minWidth: 0, gap: 2 },
+  body: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[3], rowGap: 2 },
+  name: { flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%', gap: 2 },
   label: { fontFamily: fonts.semibold },
-  status: { fontFamily: fonts.medium, flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
-  pill: { flexShrink: 1, maxWidth: '55%', backgroundColor: colors.accent, borderRadius: 13, paddingHorizontal: 10, paddingVertical: space[1] },
+  status: { fontFamily: fonts.medium, flexShrink: 1, maxWidth: '100%' },
+  pill: { flexShrink: 1, maxWidth: '100%', backgroundColor: colors.accent, borderRadius: 13, paddingHorizontal: 10, paddingVertical: space[1] },
   pillText: { fontFamily: fonts.bold, textAlign: 'center' },
   // O que abre dentro da linha: até 560 px de texto no computador (as notas pequenas não passam de 110 letras por linha).
   panel: { paddingLeft: INDENT, paddingRight: space[4], paddingTop: space[1], paddingBottom: space[4], gap: space[3], maxWidth: INDENT + 560 + space[4] },
