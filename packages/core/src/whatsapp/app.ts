@@ -63,9 +63,6 @@ export function formatWhatsAppNumber(number: string): string {
 /** Textos da tela de um canal de mensagens (Conta > WhatsApp, Conta > Telegram): as mesmas partes, com o nome do canal. */
 export interface ChatScreenText {
   cardTitle: string;
-  cardBody: string;
-  cardOpen: string;
-  cardLinked: (space: string) => string;
   title: string;
   intro: string;
   textOnly: string;
@@ -110,9 +107,6 @@ export interface ChatScreenText {
 /** Textos da tela Conta > WhatsApp. */
 export const WHATSAPP_TEXT = {
   cardTitle: 'WhatsApp',
-  cardBody: 'Anote gastos e recebimentos mandando uma mensagem para o Clarevo.',
-  cardOpen: 'Anotar pelo WhatsApp',
-  cardLinked: (space: string) => `Ligado ao espaço ${space}.`,
   title: 'WhatsApp',
   intro:
     'Mande uma mensagem como "mercado 52,30" para o Clarevo e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',

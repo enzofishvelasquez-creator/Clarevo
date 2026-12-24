@@ -366,7 +366,6 @@ export const FAMILY_TEXT = {
   /** Entrada em Conta. */
   accountTitle: 'Família',
   accountHintNone: 'Crie uma Família para ver e anotar as contas da casa em conjunto, com até 6 pessoas.',
-  accountHintIn: (name: string, role: FamilyRole): string => `${name} · ${FAMILY_ROLE_LABEL[role]}`,
   accountOpen: 'Abrir Família',
   accountCreate: 'Criar Família',
   /** A linha da Família na folha "Criar um espaço" (D-113b). */

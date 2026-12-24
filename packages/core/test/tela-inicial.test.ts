@@ -92,8 +92,6 @@ describe('D-136: pôr o Clarevo na tela inicial', () => {
       expect(t, t).not.toMatch(/fa(z|ç)er? sentido|faz sentido/i);
       expect(t, t).not.toMatch(/App Store|Google Play|em breve|ainda não|por enquanto|usuári[oa]|\bbem-vind[oa]\b/i);
     }
-    // O nome do botão para o leitor de tela começa pelo texto que aparece.
-    expect(HOME_SCREEN_TEXT.cardOpenA11y.startsWith(HOME_SCREEN_TEXT.cardOpen)).toBe(true);
   });
 
   it('o guia de uso tem a entrada, com os mesmos nomes dos menus da folha e o computador ("Instalar no computador")', () => {
@@ -102,7 +100,7 @@ describe('D-136: pôr o Clarevo na tela inicial', () => {
     expect(e.title).toBe(HOME_SCREEN_TEXT.cardTitle);
     expect(e.where).toEqual(['Conta', HOME_SCREEN_TEXT.cardTitle]);
     const steps = e.steps.join(' ');
-    for (const nome of ['Compartilhar', 'Adicionar à Tela de Início', 'Instalar app', 'Adicionar à tela inicial', HOME_SCREEN_TEXT.install, HOME_SCREEN_TEXT.cardOpen, 'Instalar no computador']) expect(steps, nome).toContain(nome);
+    for (const nome of ['Compartilhar', 'Adicionar à Tela de Início', 'Instalar app', 'Adicionar à tela inicial', HOME_SCREEN_TEXT.install, HOME_SCREEN_TEXT.cardTitle, 'Instalar no computador']) expect(steps, nome).toContain(nome);
     expect(e.steps).toContain(HOME_SCREEN_TEXT.limits[0]);
     expect(steps).not.toMatch(/App Store|Google Play/);
   });

@@ -676,11 +676,10 @@ export const BUSINESS_CATEGORY_HINTS: Readonly<Record<string, string>> = {
 export const BUSINESS_TEXT = {
   /** Nome genérico do espaço (quando o nome do negócio ainda não carregou). */
   context: 'Negócio',
-  /** Card em Conta. */
+  /** A linha de Conta (D-141): à direita, o nome do negócio ou "Criar". */
   accountTitle: 'Espaço Negócio',
   accountHintNone:
     'Para quem tem CNPJ ou trabalha por conta: anote o que entra e o que sai do negócio num espaço separado do Pessoal e veja quanto sobrou no mês. Incluído no plano, um negócio por pessoa.',
-  accountHintIn: (name: string): string => `${name}. Só você vê e anota. O Pessoal continua separado.`,
   accountCreate: 'Criar o espaço Negócio',
   accountOpen: 'Ver seu negócio',
   /** A linha do espaço Negócio na folha "Criar um espaço" (D-113b): para quem é, numa frase. */

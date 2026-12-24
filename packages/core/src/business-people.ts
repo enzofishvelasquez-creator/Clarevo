@@ -396,8 +396,6 @@ export const BUSINESS_PEOPLE_TEXT = {
   whoSeesOthers: 'Quem não está no negócio não vê o negócio. Ninguém do negócio vê o seu Pessoal.',
   /** Quem anotou, nos detalhes. */
   notedBy: (label: string): string => `Anotado por ${label}`,
-  /** O card de Conta com o negócio compartilhado: "Marmitas da Bia · Anota e vê". */
-  accountHintShared: (name: string, role: BusinessRole): string => `${name} · ${BUSINESS_ROLE_LABEL[role]}`,
 } as const;
 
 /**
@@ -564,11 +562,6 @@ export const ACCOUNTING_TEXT = {
   accountTitle: 'Negócios que você acompanha',
   /** A pílula do cabeçalho das telas da Contabilidade: a área, que não é um espaço da pessoa. */
   context: 'Contabilidade',
-  accountHint: (count: number): string =>
-    count === 1
-      ? 'Você acompanha 1 negócio como Contabilidade: vê o resumo do ano e exporta os lançamentos.'
-      : `Você acompanha ${count} negócios como Contabilidade: vê o resumo do ano e exporta os lançamentos.`,
-  accountOpen: 'Ver os negócios que você acompanha',
   title: 'Negócios que você acompanha',
   intro:
     'Você acompanha estes negócios como Contabilidade: vê o resumo do ano e exporta os lançamentos, sem anotar nem mudar nada. Eles ficam fora dos seus espaços.',

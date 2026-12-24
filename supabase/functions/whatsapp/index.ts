@@ -1663,9 +1663,6 @@ const __mods = [
     }
     exports.WHATSAPP_TEXT = {
         cardTitle: 'WhatsApp',
-        cardBody: 'Anote gastos e recebimentos mandando uma mensagem para o Clarevo.',
-        cardOpen: 'Anotar pelo WhatsApp',
-        cardLinked: (space) => `Ligado ao espaço ${space}.`,
         title: 'WhatsApp',
         intro: 'Mande uma mensagem como "mercado 52,30" para o Clarevo e o gasto entra no app na hora. Para um recebimento: "recebi 1500 salário".',
         textOnly: 'Por enquanto, só mensagens escritas. O microfone do teclado do celular transforma a sua fala em texto antes de enviar.',

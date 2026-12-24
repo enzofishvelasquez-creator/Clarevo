@@ -84,10 +84,6 @@ export const DELETE_TEXT = {
   entry: 'Excluir minha conta',
   /** Embaixo do nome, na linha de Conta (D-141): o toque só abre a tela que explica; nada é apagado nele. */
   entryCaption: 'A próxima tela mostra o que é apagado e o que continua.',
-  entryHint: 'Apaga a sua conta e os seus dados. Antes de confirmar, a próxima tela mostra o que é apagado e o que continua.',
-  entryButton: 'Ver o que é apagado',
-  /** O nome acessível começa pelo texto visível do botão (WCAG 2.5.3). */
-  entryA11y: 'Ver o que é apagado ao excluir minha conta e o que continua',
   /** A tela. */
   title: 'Excluir minha conta',
   intro: 'Ao excluir, você perde o acesso na hora e não é possível desfazer. O seu e-mail fica livre para uma conta nova, que começa vazia.',

@@ -78,12 +78,8 @@ export function homeScreenStepsOrder(platform: HomeScreenPlatform): readonly ('i
 }
 
 export const HOME_SCREEN_TEXT = {
-  /** O card de Conta, em "Este aparelho". */
+  /** A linha de Conta, em "Este aparelho" (D-141): o toque abre a folha. */
   cardTitle: 'Pôr o Clarevo na tela inicial',
-  cardHint: 'Abra o Clarevo pelo ícone, numa janela própria, como um app, com a mesma conta.',
-  cardOpen: 'Ver como fazer',
-  /** O nome do botão para o leitor de tela: começa pelo texto que aparece. */
-  cardOpenA11y: 'Ver como fazer: pôr o Clarevo na tela inicial',
   /** A folha. */
   sheetTitle: 'Pôr o Clarevo na tela inicial',
   sheetIntro: 'O Clarevo no celular é esta versão web. Na tela inicial, ele abre pelo ícone, numa janela própria, como um app.',

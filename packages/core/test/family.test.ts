@@ -261,7 +261,7 @@ describe('Família: textos', () => {
     const day = '2026-10-14';
     const link = 'https://clarevo.pages.dev/convite/0123456789abcdef0123456789abcdef';
     for (const role of ['titular', 'membro', 'leitor'] as const) {
-      out.push(FAMILY_TEXT.yourRole(role), FAMILY_TEXT.memberA11y('Mauro', role, false), FAMILY_TEXT.memberA11y('Vera', role, true), FAMILY_TEXT.accountHintIn('Casa', role));
+      out.push(FAMILY_TEXT.yourRole(role), FAMILY_TEXT.memberA11y('Mauro', role, false), FAMILY_TEXT.memberA11y('Vera', role, true));
     }
     for (const role of ['membro', 'leitor'] as const) {
       out.push(FAMILY_TEXT.inviteRow(role, day), FAMILY_TEXT.inviteRowA11y(role, day), FAMILY_TEXT.cancelInviteA11y(role, day), INVITE_TEXT.roleLine(role));

@@ -299,8 +299,8 @@ describe('negócio com equipe: os textos (D-123)', () => {
     expect(businessPartnershipErrorText('assinatura_necessaria')).toBe(ERROR_TEXT.assinatura_necessaria);
     expect(businessPartnershipErrorText('sem_permissao')).toBe(businessPeopleErrorText('sem_permissao'));
     expect(ACCOUNTING_TEXT.accountTitle).toBe('Negócios que você acompanha');
-    expect(ACCOUNTING_TEXT.accountHint(2)).toMatch(/^Você acompanha 2 negócios como Contabilidade/);
-    expect(ACCOUNTING_TEXT.accountHint(1)).toMatch(/^Você acompanha 1 negócio como Contabilidade/);
+    // Em Conta, a linha diz só quantos (D-141); a explicação fica na tela que ela abre.
+    expect(ACCOUNTING_TEXT.intro).toMatch(/^Você acompanha estes negócios como Contabilidade/);
     expect(ACCOUNTING_TEXT.rowSince('2026-03-02')).toBe('Você acompanha desde 02/03/2026');
     expect(ACCOUNTING_TEXT.leaveTitle('Oficina do Téo')).toBe('Deixar de acompanhar Oficina do Téo?');
   });

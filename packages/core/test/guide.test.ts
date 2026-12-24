@@ -210,7 +210,8 @@ describe('catálogo do guia (D-049)', () => {
     expect(buscar.steps.join(' ')).toContain('"Período"');
     const exportar = guideEntry('exportar')!;
     expect(exportar.href).toBe('/conta/exportar');
-    expect(exportar.steps.join(' ')).toContain('"Escolher período e formato"');
+    // Em linhas desde a D-141: a linha de Conta abre a tela, sem botão no meio.
+    expect(exportar.steps[0]).toBe('Em Conta, toque em "Exportar meus dados".');
     expect(exportar.steps.join(' ')).toContain('"Preparar arquivo"');
     const importar = guideEntry('importar-extrato')!;
     expect(importar.href).toBe('/importar');
@@ -295,7 +296,7 @@ describe('catálogo do guia (D-049)', () => {
     expect(guideWhere(painel.where)).toBe('Conta › Painel da empresa');
     expect(painel.purpose).toContain('Só na web');
     const passos = painel.steps.join(' ');
-    for (const name of ['"Abrir painel da empresa"', '"Contrato"', '"Convidar pessoas"', '"Links para enviar"', '"Copiar todos"', '"Baixar lista"', '"Licenças"', '"Reenviar convite"', '"Cancelar convite"', '"Encerrar licença"', '"Uso do app"', '"Relatório de adesão"', '"Textos para divulgar"']) {
+    for (const name of ['"Painel da empresa"', '"Contrato"', '"Convidar pessoas"', '"Links para enviar"', '"Copiar todos"', '"Baixar lista"', '"Licenças"', '"Reenviar convite"', '"Cancelar convite"', '"Encerrar licença"', '"Uso do app"', '"Relatório de adesão"', '"Textos para divulgar"']) {
       expect(passos, name).toContain(name);
     }
     expect(passos).toContain('30 dias');
