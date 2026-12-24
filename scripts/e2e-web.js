@@ -284,6 +284,9 @@ setInterval(async () => {
   const openMore = async () => {
     if ((await moreToggle().count()) && (await moreToggle().first().getAttribute('aria-expanded')) === 'false') { await moreToggle().first().click(); await p.waitForTimeout(200); }
   };
+  // Nas conferências de palavras com gênero (telas de Empresas e do Relatório do RH, que falam de pessoas), a situação da linha "Bancos e
+  // carteira" de Conta ("1 cadastrado", "2 cadastrados", D-141) fala dos bancos e sai do texto antes; o resto da tela continua conferido.
+  const semSituacaoDosBancos = (text) => text.replace(/(Bancos e carteira\s+)\d+ cadastrados?\b/g, '$1');
   // Conta em linhas (D-141, docs/55): cada assunto de Conta é uma linha; as pequenas abrem ali mesmo, uma de cada vez, e tudo começa
   // fechado. `contaLine` acha a linha pelo nome (o nome acessível segue com a situação ou a legenda depois da vírgula, como
   // "Bancos e carteira, 2 cadastrados"); `openLine` abre a que abre ali mesmo, se estiver fechada; `openLines` diz quais estão abertas.
@@ -12238,6 +12241,9 @@ setInterval(async () => {
   await btn('Começar meu mês').click(); await waitText('Aceitar benefício'); await p.waitForTimeout(500);
   ok('Convite da empresa sem conta: depois de criar a conta, volta ao convite e mostra a prévia da Empresa Alfa', famPath() === new URL(empCaio).pathname && (await body()).includes('Convite de Empresa Alfa'), `${famPath()}`);
   await btn('Aceitar benefício').click(); await waitText('Benefício ativado: Empresa Alfa.'); await p.waitForTimeout(500);
+  // D-141: a Conta chega com o aviso no alto e a linha do benefício fechada, com a situação à direita; os dados ficam dentro dela.
+  ok('Caio: aceitou e a linha fechada de Conta diz "Benefício pela empresa, Ativo"', (await lineLabel('Benefício pela empresa')) === 'Benefício pela empresa, Ativo' && (await contaLine('Benefício pela empresa').getAttribute('aria-expanded')) === 'false', `${await lineLabel('Benefício pela empresa')}`);
+  await openLine('Benefício pela empresa');
   ok('Caio: aceitou e a Conta mostra o benefício ativo', (await empBenefitRow('Empresa')) === 'Empresa Alfa' && (await empBenefitRow('Situação')) === 'Benefício ativo');
 
   // ---- 7. Rita de volta: duas ativas, uma cancelada; as contagens seguem as licenças, sem indicador de uso ----
@@ -12299,7 +12305,7 @@ setInterval(async () => {
   await famSignOut();
 
   // ---- 9. Textos e escritas ----
-  const empBad = empTexts.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(bem-vind[oa]|cadastrad[oa]s?|usuári[oa]s?|colaborador(a|es|as)?|funcionári[oa]s?|administrador(a|es|as)?)\b/i)?.[0]).filter(Boolean);
+  const empBad = empTexts.map(semSituacaoDosBancos).map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(bem-vind[oa]|cadastrad[oa]s?|usuári[oa]s?|colaborador(a|es|as)?|funcionári[oa]s?|administrador(a|es|as)?)\b/i)?.[0]).filter(Boolean);
   ok('Empresas: nenhum termo proibido, travessão longo, expressão vetada nem palavra com gênero nas telas novas', empTexts.length >= 12 && empBad.length === 0, `${empTexts.length} telas ${empBad.join(' | ')}`);
   ok('Empresas: nenhuma escrita direta na rede (as empresas do roteiro são simuladas na memória)', writes.length === empWrites0, writes.slice(empWrites0).join(' | '));
 
@@ -15049,7 +15055,7 @@ setInterval(async () => {
   ok('Relatório do RH, demonstração: o Resumo não menciona empresa, relatório nem licença', !/Empresa Exemplo|Relatório de adesão|licen/i.test(await body()));
 
   // ---- 11. Textos e escritas ----
-  const rhBad = rhTexts.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(bem-vind[oa]|cadastrad[oa]s?|usuári[oa]s?|colaborador(a|es|as)?|funcionári[oa]s?|administrador(a|es|as)?)\b/i)?.[0]).filter(Boolean);
+  const rhBad = rhTexts.map(semSituacaoDosBancos).map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(bem-vind[oa]|cadastrad[oa]s?|usuári[oa]s?|colaborador(a|es|as)?|funcionári[oa]s?|administrador(a|es|as)?)\b/i)?.[0]).filter(Boolean);
   ok('Relatório do RH: nenhum termo proibido, travessão longo, expressão vetada nem palavra com gênero nas telas novas', rhTexts.length >= 6 && rhBad.length === 0, `${rhTexts.length} telas ${rhBad.join(' | ')}`);
   const rhFileBad = rhFiles.map((x) => x.match(FORBIDDEN)?.[0] ?? x.match(/\b(bem-vind[oa]|usuári[oa]s?|colaborador(a|es|as)?|funcionári[oa]s?|administrador(a|es|as)?|demais|estour\w*|cuidado)\b/i)?.[0] ?? x.match(/R\$|\bsaldo\b|último acesso|entrou no app/i)?.[0]).filter(Boolean);
   ok('Relatório do RH: nenhum arquivo (planilhas e páginas de impressão) tem termo proibido, travessão, palavra com gênero, julgamento, valor financeiro nem uso do app', rhFiles.length === 8 && rhFileBad.length === 0, `${rhFiles.length} arquivos ${rhFileBad.join(' | ')}`);
