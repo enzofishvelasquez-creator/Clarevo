@@ -64,7 +64,11 @@ export const ACCOUNT_LINES_TEXT = {
   signupNone: 'Não respondeu',
   security: 'Segurança',
   signOut: 'Sair da conta',
-  signOutCaption: 'Você sai só neste aparelho. Seus registros continuam guardados.',
+  /** A pergunta antes de sair (24/12/2026): a frase que ficava embaixo do nome da linha passou para ela. */
+  signOutConfirmTitle: 'Sair da conta?',
+  signOutConfirmBody: 'Você sai só neste aparelho. Seus registros continuam guardados.',
+  signOutConfirm: 'Sair',
+  signOutCancel: 'Cancelar',
   /** Bancos e carteira: quantos aparecem na lista. */
   accounts: (count: number): string => (count <= 0 ? 'Nenhum' : count === 1 ? '1 cadastrado' : `${count} cadastrados`),
   /** Negócios que você acompanha: na linha, só o número; o leitor de tela lê a frase. */

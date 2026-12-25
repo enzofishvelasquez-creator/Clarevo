@@ -249,6 +249,7 @@ A tela Conta passou de cards para linhas. A versão web foi conferida inteira pe
 | 125 | Com o TalkBack ligado, passar pelas linhas de Conta | Cada linha é lida com o nome e a situação ("Assinatura, Teste grátis"; "Nível da conta, Nível Ouro, 13 de 18 marcos"); as que abrem ali mesmo dizem "recolhido" ou "expandido" |
 | 126 | Com o TalkBack ligado, Contas a pagar > "Lembretes de vencimento"; em Conta, percorrer a linha "Lembretes" e ligar um interruptor | A tela não salta de volta para o alto da linha quando o interruptor muda |
 | 127 | Em tablet ou tela alta: Aprender > buscar "carteira" > "Bancos e carteira" | Conta abre com "Bancos e carteira" aberta; quando a lista de bancos aparece, a linha fica no alto da tela (ou à vista, se a tela não tem mais para onde rolar) |
+| 128 | Conta > "Sair da conta" | Abre a pergunta "Sair da conta?"; "Cancelar" e o voltar do Android fecham sem sair; "Sair" leva à tela de entrada, sem a pergunta por cima |
 
 ## 2. Só no iPhone (quando houver TestFlight)
 

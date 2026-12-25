@@ -293,6 +293,8 @@ setInterval(async () => {
   const lineName = (name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, |$)`);
   const contaLineIn = (pg, name) => pg.getByRole('button', { name: lineName(name) }).filter({ visible: true }).first();
   const contaLine = (name) => contaLineIn(p, name);
+  // "Sair da conta" pergunta antes de sair (24/12/2026): o toque na linha abre a pergunta, e "Sair" confirma.
+  const contaSignOut = async () => { await contaLine('Sair da conta').click(); await waitText('Sair da conta?'); await btn('Sair').click(); await waitText('Cuidar da vida financeira'); };
   // O nome lido de uma linha de Conta ("Família, Criar"), ou null quando a linha não aparece.
   const lineLabelIn = async (pg, name) => ((await contaLineIn(pg, name).count()) > 0 ? contaLineIn(pg, name).getAttribute('aria-label') : null);
   const lineLabel = (name) => lineLabelIn(p, name);
@@ -686,7 +688,24 @@ setInterval(async () => {
   await keepText();
   await contaLine('Ajuda e contato').click(); await p.waitForTimeout(250);
   ok('Conta em linhas: tocar de novo na linha aberta fecha', (await openLines()).length === 0 && (await visibleCount('button', 'Escrever para o suporte')) === 0, JSON.stringify(await openLines()));
-  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  // "Sair da conta" pergunta antes de sair (24/12/2026): a frase que ficava embaixo do nome da linha está na pergunta; "Cancelar" e a
+  // tecla Esc fecham sem sair, o foco volta para a linha, e só "Sair" sai.
+  ok('Conta: a linha "Sair da conta" não traz mais a frase embaixo do nome', (await lineLabel('Sair da conta')) === 'Sair da conta' && !(await body()).includes('Você sai só neste aparelho.'), String(await lineLabel('Sair da conta')));
+  await contaLine('Sair da conta').click(); await waitText('Sair da conta?');
+  const outAsk = await body();
+  ok('Sair da conta: o toque abre a pergunta "Sair da conta?", com a frase "Você sai só neste aparelho. Seus registros continuam guardados.", "Cancelar" e "Sair", sem sair ainda',
+    outAsk.includes('Sair da conta?') && outAsk.includes('Você sai só neste aparelho. Seus registros continuam guardados.') && (await visibleCount('button', 'Cancelar')) === 1 && (await visibleCount('button', 'Sair')) === 1 &&
+    !outAsk.includes('Cuidar da vida financeira') && (await p.getByRole('alert').filter({ visible: true }).count()) === 1, outAsk.slice(-300));
+  await shot('05d_conta_sair_pergunta');
+  await btn('Cancelar').click(); await waitGone('Sair da conta?');
+  ok('Sair da conta: "Cancelar" fecha a pergunta, a pessoa continua em Conta e o foco volta para a linha',
+    !(await body()).includes('Sair da conta?') && (await h1Name()) === 'Conta' && (await visibleCount('button', 'Sair')) === 0 && (await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Sair da conta',
+    `${await h1Name()} · foco: ${await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))}`);
+  await contaLine('Sair da conta').click(); await waitText('Sair da conta?');
+  // O diálogo só ouve a tecla depois de terminar de abrir, e é aí que ele passa a ser lido como diálogo.
+  await p.getByRole('dialog').filter({ visible: true }).first().waitFor({ timeout: 4000 }); await p.keyboard.press('Escape'); await waitGone('Sair da conta?');
+  ok('Sair da conta: a tecla Esc também fecha a pergunta sem sair', !(await body()).includes('Sair da conta?') && (await h1Name()) === 'Conta' && !(await body()).includes('Cuidar da vida financeira'), await h1Name());
+  await contaSignOut();
   ok('sair volta para boas-vindas', (await body()).includes('Cuidar da vida financeira'));
   // D-078 E: "Tenho um convite da empresa" nas boas-vindas abre o campo; texto sem convite mostra o erro; o link leva ao convite.
   await btn('Tenho um convite da empresa').click(); await field('Link do convite').waitFor({ timeout: 6000 });
@@ -725,7 +744,7 @@ setInterval(async () => {
   ok('A9: depois de sair e entrar de novo, o "Agora não" foi apagado do aparelho e o card "Primeiros passos" volta, com os passos feitos marcados',
     (await headingShown('Primeiros passos')) && (await ppIs([ppDone('fixos'), ppDone('recebido'), PP.pago, PP.guardar])()) && (await visibleCount('button', 'Anotar gasto')) === 1, JSON.stringify(await ppRows()));
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await contaSignOut();
 
   // Primeiros passos numa segunda conta nova: anotar um gasto marca o passo 3; com os três prontos, o card sai de vez.
   await btn('Criar conta').click(); await waitText('Nome de apresentação');
@@ -842,13 +861,13 @@ setInterval(async () => {
   await waitUntil(async () => !(await headingShown('Primeiros passos')), 8000);
   ok('primeiros passos: com os quatro passos prontos ("Não consigo" conta como resposta), o card sai', !(await headingShown('Primeiros passos')) && (await visibleCount('button', 'Anotar gasto')) === 1);
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await contaSignOut();
   await btn('Entrar').click(); await waitText('Esqueci minha senha');
   await field('E-mail').fill('bia@exemplo.com'); await field('Senha').fill('senha1234'); await btn('Entrar').click(); await waitText('Diferença do mês');
   await waitText('Ainda a pagar neste mês'); await p.waitForTimeout(800);
   ok('primeiros passos concluídos: o card não volta depois de entrar de novo', !(await headingShown('Primeiros passos')));
   await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho');
-  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await contaSignOut();
   // Na demonstração, as contas criadas existem só na memória da página: recarregar volta às boas-vindas e nada de
   // "Primeiros passos" fica gravado no aparelho (uma conta nova nunca herda o "Agora não" de outra com o mesmo identificador).
   await p.reload(); await waitText('Cuidar da vida financeira');
@@ -2317,7 +2336,7 @@ setInterval(async () => {
   await btn('Voltar para a tarefa').click(); await waitText('Privacidade neste aparelho');
   ok('"Voltar para a tarefa" volta para a Conta, com a linha "Bancos e carteira" e o resumo ainda abertos', new URL(p.url()).pathname === '/conta' && (await saldoHint.getAttribute('aria-expanded')) === 'true' &&
     (await contaLine('Bancos e carteira').getAttribute('aria-expanded')) === 'true', p.url());
-  await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+  await contaSignOut();
   await btn('Ver a demonstração').click(); await waitText('Diferença do mês');
   await expectTotals('depois de entrar de novo: outubro na base', 'R$ 6.000,00', 'R$ 3.900,00', 'R$ 2.100,00', 'R$ 650,00');
   await openToPay(); await waitText('Próximos meses');
@@ -11553,7 +11572,7 @@ setInterval(async () => {
     await tab().first().click(); await waitText('Diferença do mês'); await p.waitForTimeout(400);
   };
   const famConta = async () => { await famGoResumo(); await p.getByRole('button', { name: 'Conta: perfil, assinatura, privacidade e segurança' }).filter({ visible: true }).first().click(); await waitText('Privacidade neste aparelho'); };
-  const famSignOut = async () => { await famConta(); await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); };
+  const famSignOut = async () => { await famConta(); await contaSignOut(); };
   const famTab = (name) => p.getByRole('tab', { name, exact: true }).filter({ visible: true }).first();
   const famGoFamilia = async () => { await famConta(); await contaLine('Família').click(); await p.waitForTimeout(500); };
   const famSelectorCount = () => p.getByRole('tab', { name: /^Ver dados de / }).filter({ visible: true }).count();
@@ -13715,8 +13734,8 @@ setInterval(async () => {
   t = await body();
   ok('Conta (D-141): a linha diz que a próxima tela mostra o que é apagado e o que continua, e leva à tela no toque, sem apagar nada ali',
     (await contaLine('Excluir minha conta').getAttribute('aria-label')) === 'Excluir minha conta, A próxima tela mostra o que é apagado e o que continua.' && (await contaLine('Excluir minha conta').getAttribute('aria-expanded')) === null &&
-    (await contaLine('Sair da conta').getAttribute('aria-label')) === 'Sair da conta, Você sai só neste aparelho. Seus registros continuam guardados.' &&
-    t.indexOf('Você sai só neste aparelho.') < t.indexOf('A próxima tela mostra o que é apagado e o que continua.') && (await visibleCount('button', /^Ver o que é apagado/)) === 0, t.slice(-700));
+    (await contaLine('Sair da conta').getAttribute('aria-label')) === 'Sair da conta' &&
+    !t.includes('Você sai só neste aparelho.') && t.includes('A próxima tela mostra o que é apagado e o que continua.') && (await visibleCount('button', /^Ver o que é apagado/)) === 0, t.slice(-700));
   // Sem destaque de alerta vermelho: nem a linha, nem o nome, nem o ícone usam a cor de erro (#B42318) nem o fundo de erro.
   const delRed = await contaLine('Excluir minha conta').evaluate((line) => {
     const bad = /rgb\(180, 35, 24\)|rgb\(253, 236, 234\)/; // #B42318 e o fundo de erro (#FDECEA)
@@ -21411,7 +21430,7 @@ setInterval(async () => {
     // Sem sessão: a entrada, e de volta ao convite depois de criar a conta.
     await btn('Ir para o início').click(); await p.waitForTimeout(500);
     await npConta();
-    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
+    await contaSignOut(); await p.waitForTimeout(400);
     await npGo(`/convite/negocio/${npCode2}`); await waitText('Você recebeu um convite para um negócio'); await p.waitForTimeout(400);
     t = await npKeep();
     ok('Convite para um negócio, sem sessão: explica e oferece "Criar conta" e "Entrar", sem mostrar o negócio',
@@ -21835,7 +21854,7 @@ setInterval(async () => {
     // Outra conta aceita como Contabilidade e cai em "Negócios que você acompanha", fora do seletor.
     await btn('Agora não').click(); await p.waitForTimeout(500);
     await eqConta();
-    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(400);
+    await contaSignOut(); await p.waitForTimeout(400);
     await eqGo(new URL(eqLink1).pathname); await waitText('Você recebeu um convite para um negócio'); await p.waitForTimeout(400);
     await btn('Criar conta').click(); await waitText('Nome de apresentação');
     await field('Nome de apresentação').fill('Olga Prates'); await field('E-mail').fill('olga.contabilidade@exemplo.com'); await field('Senha').fill('senha1234');
@@ -22218,7 +22237,7 @@ setInterval(async () => {
     await tmBackToConta();
     await radio('Escuro').click(); await p.waitForTimeout(300);
     ok('Tema: antes de sair, "Escuro" guardado', (await tmLook()).stored === 'dark');
-    await contaLine('Sair da conta').click(); await waitText('Cuidar da vida financeira');
+    await contaSignOut();
     const tmLeft = await p.evaluate(() => { try { return Object.keys(localStorage).filter((k) => /tema/.test(k)); } catch { return ['erro']; } });
     ok('Tema: sair da conta (esquecer este aparelho) apaga a escolha: nenhuma chave de tema fica no navegador', tmLeft.length === 0, tmLeft.join(' | '));
     await p.reload(); await waitText('Cuidar da vida financeira'); await p.waitForTimeout(500);
