@@ -42,3 +42,16 @@ As frases ficam em `packages/core/src/goals.ts` (`reachedBadge`), `packages/core
 3. Tire o que a tela já mostra.
 4. Leia em voz alta com a pessoa de qualquer região em mente. Se a palavra só funciona num lugar, troque.
 5. Passe pelas regras de `CLAUDE.md` e pelo teste `packages/core/test/copy.test.ts`.
+
+## 5. Conferências da primeira leva (26/12/2026)
+
+Rodadas na versão final do ramo, com as frases, as palavras e as cinco fotos do Brasil nas metas (`docs/33_METAS_COM_IMAGEM.md`):
+
+- `npm test`: 180 arquivos, 4.140 testes.
+- `npm run typecheck` e `node scripts/gerar-funcoes.js --conferir` (as 7 funções em dia).
+- Roteiro de telas completo (`scripts/e2e-web.js`) na versão de demonstração: 13.206 de 13.206 verificações, entre elas "Meta batida", "Junho ficou em branco.", "Outubro ainda está em branco", "Tudo pago por aqui em setembro de 2026." e o texto alternativo da foto nova da viagem.
+- `npm run test:site`: 316 de 316, depois de regravar a tela da aba Metas e o vídeo de metas do site.
+- Ensaios na versão de demonstração: as quatro frases nas telas, o Espaço Negócio em mês fechado ("Nada anotado em agosto." no cabeçalho e "Nada anotado neste mês." no cartão) e as cinco fotos na meta e na escolha da imagem, sem imagem quebrada.
+- Conferência independente do código antes das fotos: quatro pontos corrigidos (tipo da mensagem no WhatsApp e no Telegram, "van" e "balsa", palavras da viagem só como contexto e o cabeçalho do Espaço Negócio).
+- Capturas trocadas em `docs/telas`: só as nove telas que mudaram (selo da meta, mês em branco no Resumo e em Seu mês, e as telas com as fotos novas), mais a tela crua da aba Metas nos dois tamanhos da Apple em `docs/lojas/capturas`.
+- Sem mudança no banco: `npm run test:db` não se aplica. Não testado em aparelho: chega pelo ar e vale conferir no app de teste depois de unir.
