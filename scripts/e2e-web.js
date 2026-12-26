@@ -17947,8 +17947,8 @@ setInterval(async () => {
     await demoHome();
     await tabByName('Metas').click(); await waitText('Viagem de férias'); await p.waitForTimeout(400);
     await p.getByRole('button', { name: /^Viagem de férias/ }).filter({ visible: true }).first().click(); await waitText('Mais ações'); await p.waitForTimeout(400);
-    ok('Metas com imagem: a tela da meta mostra a sugestão automática pelo nome (viagem), com texto alternativo',
-      (await p.getByRole('img', { name: 'Casas brancas e cúpulas azuis diante do mar' }).filter({ visible: true }).count()) === 1);
+    ok('Metas com imagem: a tela da meta mostra a sugestão automática pelo nome (viagem), com o texto alternativo da foto de Maragogi (D-142, 26/12/2026)',
+      (await p.getByRole('img', { name: 'Barco em mar raso e claro, com recifes ao fundo' }).filter({ visible: true }).count()) === 1);
     await btn('Mais ações').click(); await p.getByRole('alert').getByRole('button', { name: 'Trocar imagem' }).last().click();
     await waitText('Sugeridas'); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
@@ -17963,12 +17963,12 @@ setInterval(async () => {
     r = await radios();
     ok('Metas com imagem: escolher "Casa" salva e marca a escolha', JSON.stringify(r.find((x) => x[0] === 'Casa')) === JSON.stringify(['Casa', 'true']) &&
       (r.find((x) => x[0] === 'Automática (agora: Viagem)') || [])[1] === 'false' &&
-      (await p.getByRole('img', { name: 'Fachada de uma casa com jardim' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
+      (await p.getByRole('img', { name: 'Varanda de uma casa laranja, com mesa de madeira e muro baixo' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
     await p.getByRole('radio', { name: 'Automática (agora: Viagem)' }).filter({ visible: true }).first().click();
     await p.waitForFunction(() => [...document.querySelectorAll('[role=radio]')].some((e) => (e.getAttribute('aria-label') || '').startsWith('Automática') &&
       e.getBoundingClientRect().width > 0 && e.getAttribute('aria-checked') === 'true'), null, { timeout: 8000 }).catch(() => {});
     r = await radios();
-    ok('Metas com imagem: voltar à automática', (r[0] || [])[1] === 'true' && (await p.getByRole('img', { name: 'Casas brancas e cúpulas azuis diante do mar' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
+    ok('Metas com imagem: voltar à automática', (r[0] || [])[1] === 'true' && (await p.getByRole('img', { name: 'Barco em mar raso e claro, com recifes ao fundo' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
     ok('Metas com imagem: nada vai à rede na demonstração', writes.length === giWrites0, writes.slice(giWrites0).join(' | '));
   }
 

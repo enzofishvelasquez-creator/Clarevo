@@ -1,4 +1,6 @@
 /// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   GOAL_IMAGES,
@@ -133,6 +135,35 @@ describe('metas com imagem (D-077): sugestão pelo nome e pelo tipo', () => {
     ];
     for (const [name, key] of cases) expect(suggestGoalImage(name, 'objetivo'), name).toBe(key);
     expect(suggestGoalImage('Celular novo', 'oportunidade')).toBe('tecnologia');
+  });
+
+  it('as cinco fotos do Brasil (D-142, 26/12/2026): texto alternativo do que a foto mostra e o crédito em docs/33', () => {
+    const alt = (key: string) => GOAL_IMAGES.find((g) => g.key === key)?.alt;
+    expect(alt('viagem')).toBe('Barco em mar raso e claro, com recifes ao fundo');
+    expect(alt('casa')).toBe('Varanda de uma casa laranja, com mesa de madeira e muro baixo');
+    expect(alt('objetivo')).toBe('Caminho de terra entre morros, com um vale ao fundo');
+    // Não dá para afirmar se é nascer ou pôr do sol: o texto diz só o que se vê.
+    expect(alt('aposentadoria')).toBe('Sol baixo sobre os morros, refletido na água');
+    expect(alt('negocio')).toBe('Banca de feira com cebolas, tomates e pimentões');
+    const doc = readFileSync(join(__dirname, '..', '..', '..', 'docs', '33_METAS_COM_IMAGEM.md'), 'utf8');
+    for (const [place, link] of [
+      ['Maragogi, AL', 'unsplash.com/photos/rhV28yBkzcY'],
+      ['Porto Seguro, BA', 'unsplash.com/photos/C6ikMoTpBc4'],
+      ['Gonçalves, MG', 'unsplash.com/photos/hcmdtrkhXl8'],
+      ['Florianópolis, SC', 'unsplash.com/photos/c2QPjWR4teA'],
+      ['Paraipaba, CE', 'unsplash.com/photos/5k2VCE77Td0'],
+    ]) {
+      expect(doc, place).toContain(place);
+      expect(doc, link).toContain(link);
+    }
+    // As de antes saíram da tabela de crédito.
+    for (const old of ['64nCpuzkgVY', 'RykkS_DVhPQ', '-IMlv9Jlb24', '9hhhZaj1CxA', 'F6-U5fGAOik']) expect(doc, old).not.toContain(old);
+    // Os arquivos continuam no formato das metas: JPEG de 1080 x 608, até 160 KB.
+    for (const key of ['viagem', 'casa', 'objetivo', 'aposentadoria', 'negocio']) {
+      const file = readFileSync(join(__dirname, '..', '..', '..', 'apps', 'app', 'assets', 'metas', `${key}.jpg`));
+      expect(file.length, key).toBeLessThan(160 * 1024);
+      expect(file.subarray(0, 3).toString('hex'), key).toBe('ffd8ff');
+    }
   });
 
   it('palavras daqui na viagem (docs/56, A): nordeste, serra, chapada e rodoviária dão contexto; "interior" ficou de fora', () => {

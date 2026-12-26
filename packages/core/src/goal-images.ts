@@ -48,7 +48,7 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
   {
     key: 'viagem',
     label: 'Viagem',
-    alt: 'Casas brancas e cúpulas azuis diante do mar',
+    alt: 'Barco em mar raso e claro, com recifes ao fundo',
     words: ['viagem', 'viagens', 'viajar', 'ferias', 'praia', 'grecia', 'europa', 'turismo', 'lua de mel', 'mochilao', 'cruzeiro', 'disney', 'reveillon', 'trip'],
     // 25/12/2026 (D-142, docs/56, A): "nordeste", "serra", "chapada" e "rodoviária" só dão contexto, porque também são o lugar de uma
     // mudança, de uma festa ou de uma loja: "Mudança para o Nordeste" é a casa, "Loja na rodoviária" é o negócio. "Interior" ficou de
@@ -73,7 +73,7 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
   {
     key: 'casa',
     label: 'Casa',
-    alt: 'Fachada de uma casa com jardim',
+    alt: 'Varanda de uma casa laranja, com mesa de madeira e muro baixo',
     words: ['casa', 'casinha', 'imovel', 'apartamento', 'apto', 'ape', 'ap', 'terreno', 'lote', 'moveis', 'casa propria'],
     contextWords: ['entrada', 'mudanca', 'aluguel'],
   },
@@ -108,7 +108,7 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
     // "Cirurgia do cachorro" é o pet, como "Tratamento do cachorro".
     contextWords: ['cirurgia', 'tratamento'],
   },
-  { key: 'aposentadoria', label: 'Futuro', alt: 'Nascer do sol sobre o mar', words: ['aposentadoria', 'aposentar', 'previdencia', 'velhice', 'renda passiva'], contextWords: ['futuro', 'independencia', 'liberdade'] },
+  { key: 'aposentadoria', label: 'Futuro', alt: 'Sol baixo sobre os morros, refletido na água', words: ['aposentadoria', 'aposentar', 'previdencia', 'velhice', 'renda passiva'], contextWords: ['futuro', 'independencia', 'liberdade'] },
   { key: 'pet', label: 'Pet', alt: 'Cachorro olhando para a câmera', words: ['pet', 'cachorro', 'cachorra', 'gato', 'gata', 'veterinario'] },
   {
     key: 'dividas',
@@ -120,7 +120,7 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
   {
     key: 'negocio',
     label: 'Negócio',
-    alt: 'Vitrine de uma pequena loja',
+    alt: 'Banca de feira com cebolas, tomates e pimentões',
     words: ['negocio', 'empresa', 'empreender', 'mei', 'cnpj', 'loja', 'lojinha', 'food truck', 'capital de giro'],
     contextWords: ['salao'],
   },
@@ -132,7 +132,7 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
     // "Festa de casamento" é o casamento; "Festa" sozinha é a festa.
     contextWords: ['festa'],
   },
-  { key: 'objetivo', label: 'Objetivo', alt: 'Trilha subindo uma montanha', words: [] },
+  { key: 'objetivo', label: 'Objetivo', alt: 'Caminho de terra entre morros, com um vale ao fundo', words: [] },
 ];
 
 export const GOAL_IMAGE_KEYS: readonly GoalImageKey[] = GOAL_IMAGES.map((g) => g.key);
