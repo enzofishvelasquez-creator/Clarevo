@@ -78,6 +78,16 @@ function lerOrcamentoDaDemo(fonte) {
   return Object.keys(orcado).map((categoria) => ({ categoria, orcadoCents: orcado[categoria], usadoCents: usado[categoria] }));
 }
 
+/**
+ * Os valores do exemplo de "imposto-de-renda": "Com imposto a pagar de R$ 1.200,00, a quota única é de R$ 1.200,00. Em 8 quotas, cada
+ * uma é de R$ 150,00, acima do mínimo de R$ 50,00, sem contar os juros das quotas depois da primeira."
+ */
+function lerExemploImposto(exemplo) {
+  const m = /imposto a pagar de (R\$ [\d.]+,\d{2}), a quota única é de (R\$ [\d.]+,\d{2})\. Em (\d+) quotas, cada uma é de (R\$ [\d.]+,\d{2}), acima do mínimo de (R\$ [\d.]+,\d{2})/.exec(exemplo);
+  if (!m) throw new Error(`o exemplo do tema "imposto-de-renda" mudou e o vídeo Y05 precisa ser revisto: ${exemplo}`);
+  return { imposto: m[1], unica: m[2], quotas: Number(m[3]), quota: m[4], minimo: m[5] };
+}
+
 /** Converte "R$ 1.800,00" em centavos. */
 const centavos = (reais) => Number(reais.replace(/[^\d]/g, ''));
 
@@ -159,6 +169,14 @@ function videos(cat) {
   // "a 1ª parcela no mês da compra, a 2ª no mês seguinte, e assim por diante, mesmo antes de a fatura ser paga."
   const parcelas = /: (a 1ª parcela[^.]+\.)/.exec(orc.BUDGET_TEXT.cardRule)?.[1];
   if (!parcelas) throw new Error('a regra do cartão no orçamento mudou e o vídeo Y06 precisa ser revisto');
+  // Y05: o exemplo de "imposto-de-renda", com as contas conferidas aqui.
+  const ir = tema('imposto-de-renda');
+  const ei = lerExemploImposto(ir.example);
+  if (centavos(ei.unica) !== centavos(ei.imposto) || centavos(ei.quota) * ei.quotas !== centavos(ei.imposto) || centavos(ei.quota) < centavos(ei.minimo)) {
+    throw new Error('Y05: as quotas do exemplo não fecham');
+  }
+  const prazo = /em (\d{4}), o prazo foi de ([^.]+)\./.exec(ir.paragraphs[0]);
+  if (!prazo) throw new Error('o tema "imposto-de-renda" não traz mais o prazo do ano e o vídeo Y05 precisa ser revisto');
   const somaGrupo = (g) => g.itens.map((i) => `${i.nome} ${i.valor.replace('R$ ', 'R$\u00a0')}`).join(' + ');
 
   return [
@@ -566,6 +584,100 @@ function videos(cat) {
       fontes: fv.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
     },
     {
+      id: 'y05',
+      slug: 'y05-declaracao-do-imposto-de-renda',
+      titulo: 'Declaração do Imposto de Renda: prazo, multa e quotas',
+      temas: [ir.slug],
+      capa: { titulo: 'Imposto de Renda: prazo, multa e quotas', tamanho: 120, chips: ['Informes', 'Prazo', 'Quotas'] },
+      cenas: [
+        {
+          tipo: 'abertura',
+          rotulo: ir.title,
+          titulo: 'A declaração tem data marcada.',
+          sub: 'Com as regras da declaração de 2026: confira as do ano no site da Receita.',
+          narracao: 'A declaração do Imposto de Renda tem data marcada. E dá para se preparar antes. Este vídeo usa as regras da declaração de 2026: confira as do ano no site da Receita.',
+          min: 5,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Uma vez por ano',
+          titulo: 'Com os rendimentos e as despesas do ano anterior.',
+          itens: ['Informes de rendimentos', 'Comprovantes de despesas', 'O prazo da Receita'],
+          narracao: ir.paragraphs[0],
+          min: 10,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Para preencher',
+          titulo: 'Os informes chegam até o último dia útil de fevereiro.',
+          texto: 'As fontes pagadoras fornecem o informe de rendimentos até o último dia útil de fevereiro.',
+          fonte: 'Fonte: Receita Federal',
+          narracao: ir.paragraphs[1],
+          min: 10,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Depois do prazo',
+          titulo: 'Entregar depois do prazo tem multa.',
+          texto: 'De 1% ao mês ou fração de atraso sobre o imposto devido, mesmo que já pago, com mínimo de R$ 165,74 e máximo de 20% do imposto.',
+          fonte: 'Fonte: Receita Federal',
+          narracao: `${ir.paragraphs[2]} Cada parte de um mês de atraso já conta como um mês inteiro.`,
+          min: 10,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'As quotas',
+          titulo: 'Até 8 quotas, nenhuma menor que R$ 50,00.',
+          texto: 'Imposto menor que R$ 100,00 é pago de uma vez. A primeira quota, paga no prazo, não tem juros; as demais recebem juros pela taxa Selic.',
+          fonte: 'Fonte: Receita Federal, Perguntas e Respostas IRPF 2026',
+          narracao: ir.paragraphs[3].replace(/ \(veja "[^"]+"\)/, ''),
+          min: 12,
+        },
+        {
+          tipo: 'compara',
+          rotulo: 'Exemplo fictício',
+          titulo: `Imposto a pagar de ${ei.imposto}`,
+          esquerda: { nome: 'Quota única', valor: ei.unica, total: 'Paga de uma vez' },
+          direita: { nome: `Em ${ei.quotas} quotas`, valor: `${ei.quotas} × ${ei.quota}`, total: 'Mais os juros das quotas depois da primeira' },
+          diferenca: `Cada quota tem pelo menos ${ei.minimo}`,
+          rodape: `Exemplo fictício: imposto a pagar de ${ei.imposto}, sem multa e sem os juros das quotas.`,
+          narracao: `Num exemplo fictício, ${ir.example.charAt(0).toLowerCase()}${ir.example.slice(1)}`,
+          min: 12,
+        },
+        {
+          tipo: 'tela',
+          rotulo: 'No Clarevo',
+          titulo: 'Cada quota pode virar uma conta a pagar.',
+          texto: 'O Clarevo não calcula nem entrega a declaração. Em Contas a pagar, toque em "Anotar conta a pagar" e anote cada quota com o vencimento do mês.',
+          imagem: 'docs/telas/175_contas_a_pagar_outubro.png',
+          destaque: { topo: 480, altura: 860 },
+          nota: 'Tela da demonstração, com outras contas fictícias',
+          narracao: ir.paragraphs[4],
+          min: 10,
+        },
+        {
+          tipo: 'fechamento',
+          titulo: 'Cuidar da vida financeira faz parte de cuidar de você.',
+          convite: 'Conheça o Clarevo pelo link na descrição.',
+          narracao: 'Cuidar da vida financeira faz parte de cuidar de você. Conheça o Clarevo pelo link na descrição.',
+          min: 7,
+        },
+      ],
+      descricao: [
+        'A declaração do Imposto de Renda tem data marcada. Neste vídeo: o que entra na declaração, quando chegam os informes de rendimentos, a multa por atraso, como funcionam as quotas, com um exemplo fictício, e como anotar cada quota no Clarevo.',
+        '',
+        `As datas mudam a cada ano: o vídeo cita o prazo de ${prazo[1]} só como referência. Confira o prazo do ano e quem precisa declarar no site da Receita Federal.`,
+        '',
+        'Valores do exemplo são fictícios. A tela é da demonstração do Clarevo. Este vídeo não é recomendação financeira nem orientação tributária. O Clarevo não calcula nem entrega a declaração.',
+        '',
+        'Para ler com calma, com as fontes:',
+        `${ir.title}: https://clarevo.app.br/aprender/${ir.slug}`,
+        '',
+        'Conheça o Clarevo: https://clarevo.app.br/comece',
+      ],
+      fontes: ir.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
+    },
+    {
       id: 'y06',
       slug: 'y06-orcamento-por-categoria',
       titulo: 'Orçamento por categoria: quanto ainda cabe no mês?',
@@ -682,4 +794,4 @@ function videos(cat) {
   ];
 }
 
-module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, centavos };
+module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, lerExemploImposto, centavos };

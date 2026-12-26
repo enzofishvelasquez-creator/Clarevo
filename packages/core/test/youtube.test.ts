@@ -16,16 +16,18 @@ const require = createRequire(import.meta.url);
 type Cena = { tipo: string; narracao: string; ini: number; dur: number; imagem?: string; nota?: string; rotulo?: string; rodape?: string; convite?: string };
 type Video = { id: string; slug: string; titulo: string; cenas: Cena[]; descricao: string[]; fontes: string[] };
 const { catalogo } = require(join(ROOT, 'scripts', 'site', 'catalogo.js')) as { catalogo: () => unknown };
-const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
+const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, lerExemploImposto, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
   videos: (c: unknown) => Video[];
   lerExemploDoAno: (e: string) => { itens: { nome: string; valor: string }[]; ano: string; mes: string };
   lerExemploParcelado: (e: string) => Record<string, string | number>;
   lerExemploReserva: (e: string) => unknown;
   lerExemploFixoVariavel: (e: string) => unknown;
   lerOrcamentoDaDemo: (e: string) => unknown;
+  lerExemploImposto: (e: string) => unknown;
   centavos: (r: string) => number;
 };
-const { tempos, legendas, conferir, capitulos, PROIBIDO } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
+const { tempos, legendas, conferir, capitulos, PROIBIDO, esc } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
+  esc: (s: string) => string;
   tempos: (v: Video) => Cena[];
   capitulos: (c: Cena[], duracao: number) => { ini: number; nome: string }[];
   legendas: (c: Cena[]) => string;
@@ -85,6 +87,16 @@ describe('vídeos do YouTube', () => {
     expect(() => lerOrcamentoDaDemo('const x = 1;')).toThrow(/precisa ser revisto/);
   });
 
+  it('o Y05 usa o exemplo de "imposto-de-renda", trata o prazo como referência e manda conferir na Receita', () => {
+    const y05 = lista.find((v) => v.id === 'y05')!;
+    const narracao = y05.cenas.map((c) => c.narracao).join(' ');
+    for (const t of ['R$ 1.200,00', '8 quotas', 'R$ 150,00', 'R$ 50,00', 'R$ 165,74', '20%', 'não calcula nem entrega a declaração']) expect(narracao).toContain(t);
+    expect(narracao).toMatch(/Confira a data oficial do ano no site da Receita/);
+    expect(y05.descricao.join(' ')).toMatch(/As datas mudam a cada ano/);
+    for (const c of y05.cenas.filter((x) => x.tipo === 'compara')) expect(`${c.rotulo} ${c.rodape}`).toMatch(/fictíci/i);
+    expect(() => lerExemploImposto('Imposto de R$ 1.200,00.')).toThrow(/precisa ser revisto/);
+  });
+
   it('recusa um exemplo que mudou de forma', () => {
     expect(() => lerExemploDoAno('IPVA de R$ 1.800,00 e IPTU de R$ 1.200,00.')).toThrow(/precisa ser revisto/);
   });
@@ -126,6 +138,10 @@ describe('vídeos do YouTube', () => {
       expect(caps.length).toBeGreaterThanOrEqual(3);
       caps.forEach((c, i) => expect((i + 1 < caps.length ? caps[i + 1]!.ini : duracao) - c.ini).toBeGreaterThanOrEqual(10));
     }
+  });
+
+  it('o texto da tela deixa "R$" grudado no valor, sem quebrar o HTML', () => {
+    expect(esc('menor que R$ 50,00 & <b>')).toBe('menor que R$&nbsp;50,00 &amp; &lt;b&gt;');
   });
 
   it('a legenda não parte um valor em reais entre duas linhas', () => {
