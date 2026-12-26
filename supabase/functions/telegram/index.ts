@@ -1565,10 +1565,11 @@ const __mods = [
         },
         { category: 'Saúde', words: ['farmacia', 'drogaria', 'clinica', 'consulta', 'laboratorio', 'exame', 'hospital', 'dentista', 'odontologia', 'medico', 'plano de saude', 'otica', 'psicologo', 'fisioterapia'] },
         { category: 'Educação', words: ['escola', 'faculdade', 'universidade', 'colegio', 'curso', 'matricula', 'livraria', 'papelaria', 'creche', 'mensalidade escolar'] },
-        { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria'] },
-        { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem'] },
-        { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio'] },
-        { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche'] },
+        { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria', 'botijao', 'diarista', 'faxina'] },
+        { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem', 'busao', 'lotacao', 'mototaxi', 'brt'] },
+        { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio', 'compras do mes'] },
+        { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche', 'pastel', 'acai', 'boteco', 'buteco'] },
+        { category: 'Transporte', words: ['van', 'barca', 'balsa'] },
     ];
     const INCOME_RULES = [
         { category: 'Salário', words: ['salario', 'folha de pagamento', 'proventos', 'decimo terceiro', '13 salario', 'ferias'] },

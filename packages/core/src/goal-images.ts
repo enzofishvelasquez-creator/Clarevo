@@ -49,8 +49,9 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
     key: 'viagem',
     label: 'Viagem',
     alt: 'Casas brancas e cúpulas azuis diante do mar',
-    words: ['viagem', 'viagens', 'viajar', 'ferias', 'praia', 'grecia', 'europa', 'turismo', 'lua de mel', 'mochilao', 'cruzeiro', 'disney', 'reveillon', 'trip'],
-    contextWords: ['passeio', 'exterior', 'passagem', 'passagens'],
+    // 25/12/2026 (docs/56, A): "nordeste", "serra", "chapada" e "rodoviária". "Interior" só dá contexto: "Mudança para o interior" é a casa.
+    words: ['viagem', 'viagens', 'viajar', 'ferias', 'praia', 'grecia', 'europa', 'turismo', 'lua de mel', 'mochilao', 'cruzeiro', 'disney', 'reveillon', 'trip', 'nordeste', 'serra', 'chapada', 'rodoviaria'],
+    contextWords: ['passeio', 'exterior', 'passagem', 'passagens', 'interior'],
   },
   {
     key: 'reserva',

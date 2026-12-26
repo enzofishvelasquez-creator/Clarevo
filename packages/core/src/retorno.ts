@@ -13,6 +13,7 @@ import {
   monthOf,
   monthsBetween,
 } from './dates';
+import { BLANK_MONTH_TEXT } from './mes-em-branco';
 import type { Cents } from './money';
 import { formatBRL } from './money';
 import type {
@@ -566,7 +567,7 @@ export function dayErrorText(code: DayError, month: IsoMonth): string {
 }
 
 /**
- * Linha a mais no cabeçalho do Resumo, só para meses fechados: "Nada anotado em junho.", "Nenhum recebimento anotado
+ * Linha a mais no cabeçalho do Resumo, só para meses fechados: "Junho ficou em branco.", "Nenhum recebimento anotado
  * em agosto." ou "Nenhum gasto anotado em agosto."; null no mês atual, nos seguintes e quando há os dois.
  */
 export function emptyMonthCaption(summary: Pick<MonthSummary, 'composition'>, month: IsoMonth, currentMonth: IsoMonth): string | null {
@@ -950,7 +951,7 @@ export const RETURN_TEXT = {
   privacy: 'A data da sua última anotação e suas escolhas na revisão dos últimos meses não aparecem para a empresa nem para outras pessoas da Família.',
 
   // Resumo de meses fechados (emptyMonthCaption).
-  nothingNoted: (month: IsoMonth) => `Nada anotado em ${formatMonthName(month)}.`,
+  nothingNoted: (month: IsoMonth) => `${BLANK_MONTH_TEXT.past(month)}.`,
   noReceiptsNoted: (month: IsoMonth) => `Nenhum recebimento anotado em ${formatMonthName(month)}.`,
   noExpensesNoted: (month: IsoMonth) => `Nenhum gasto anotado em ${formatMonthName(month)}.`,
 

@@ -67,7 +67,7 @@ export default function ResumoScreen() {
   const records = useMonthRecords(contextId, month);
   const s = records.summary;
   const monthName = formatMonthBR(month);
-  // "Nada anotado em junho." (e variações): só em meses fechados, como uma linha a mais no cabeçalho (D-030(6)).
+  // "Junho ficou em branco." (e variações): só em meses fechados, como uma linha a mais no cabeçalho (D-030(6)).
   const emptyCaption = s ? emptyMonthCaption(s, month, currentMonth) : null;
   // Faixa "Seus últimos meses" (D-030): só no Pessoal e no mês atual, no lugar dos avisos temporários.
   const band = useReturnBand(kind === 'pessoal' && month === currentMonth ? contextId : undefined);
@@ -395,8 +395,8 @@ function ToPayCard({ contextId, canWrite }: { contextId: string | undefined; can
       ? 'Nenhuma conta a pagar em aberto.'
       : s.paidInMonth.some((c) => monthOf(c.dueOn) <= month)
         ? isCurrent
-          ? 'Todas as contas a pagar deste mês foram pagas.'
-          : `Todas as contas a pagar de ${monthName} foram pagas.`
+          ? 'Tudo pago por aqui neste mês.'
+          : `Tudo pago por aqui em ${monthName}.`
         : isCurrent
           ? 'Nenhuma conta a pagar vence neste mês.'
           : `Nenhuma conta a pagar em aberto com vencimento em ${monthName}.`;

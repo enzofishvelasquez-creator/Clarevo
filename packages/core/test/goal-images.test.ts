@@ -135,6 +135,30 @@ describe('metas com imagem (D-077): sugestão pelo nome e pelo tipo', () => {
     expect(suggestGoalImage('Celular novo', 'oportunidade')).toBe('tecnologia');
   });
 
+  it('palavras daqui na viagem (docs/56, A): nordeste, serra, chapada e rodoviária; "interior" só como contexto', () => {
+    const cases: [string, string][] = [
+      ['Nordeste em janeiro', 'viagem'],
+      ['Fim de semana na serra', 'viagem'],
+      ['Chapada com a turma', 'viagem'],
+      ['Passagens da rodoviária', 'viagem'],
+      ['Rodoviária', 'viagem'],
+      ['Uns dias no interior', 'viagem'],
+      // "Interior" só dá contexto: com outra pista antes ou mais forte, vale a outra.
+      ['Mudança para o interior', 'casa'],
+      ['Casa no interior', 'casa'],
+      ['Loja no interior', 'negocio'],
+      // Vale a pista que aparece primeiro no nome.
+      ['Casa na serra', 'casa'],
+      ['Moto para subir a serra', 'moto'],
+      // "Interiores" não é "interior" (o plural simples é só com "s").
+      ['Projeto de interiores', 'objetivo'],
+      // As palavras de antes continuam: nenhuma saiu.
+      ['Grécia', 'viagem'],
+      ['Mochilão pela Europa', 'viagem'],
+    ];
+    for (const [name, key] of cases) expect(suggestGoalImage(name, 'objetivo'), name).toBe(key);
+  });
+
   it('a reserva para imprevistos é sempre o porquinho', () => {
     expect(suggestGoalImage('Reserva para imprevistos', 'emergencia')).toBe('reserva');
     expect(suggestGoalImage('Viagem', 'emergencia')).toBe('reserva');

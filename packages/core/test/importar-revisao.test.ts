@@ -245,6 +245,45 @@ describe('importar: categorias sugeridas', () => {
     }
   });
 
+  it('palavras daqui (docs/56, C): cada uma sugere a categoria, sem acento e em maiúsculas também', () => {
+    const cases: [string, string][] = [
+      ['Busão', 'Transporte'],
+      ['LOTACAO CENTRO', 'Transporte'],
+      ['Lotação para o trabalho', 'Transporte'],
+      ['Van escolar', 'Transporte'],
+      ['Mototáxi', 'Transporte'],
+      ['Barca', 'Transporte'],
+      ['Travessia de balsa', 'Transporte'],
+      ['BRT', 'Transporte'],
+      ['Botijão', 'Moradia'],
+      ['BOTIJAO 13KG', 'Moradia'],
+      ['Diarista', 'Moradia'],
+      ['Faxina de sábado', 'Moradia'],
+      ['Compras do mês', 'Mercado'],
+      ['COMPRAS DO MES', 'Mercado'],
+      ['Pastel', 'Lazer'],
+      ['Açaí', 'Lazer'],
+      ['ACAI DA PRACA', 'Lazer'],
+      ['Boteco', 'Lazer'],
+      ['Buteco do bairro', 'Lazer'],
+    ];
+    for (const [text, expected] of cases) expect(categoryByRules(text, 'despesa'), text).toBe(expected);
+    // Nenhuma vale para recebimento.
+    for (const [text] of cases) expect(categoryByRules(text, 'receita'), text).toBeNull();
+    // "Balsa", "barca" e "van" também são nome de cidade, de prato e de gente: só valem quando nenhuma outra regra combina.
+    expect(categoryByRules('SUPERMERCADO EXEMPLO BALSAS MA', 'despesa')).toBe('Mercado');
+    expect(categoryByRules('Restaurante em Balsa Nova', 'despesa')).toBe('Lazer');
+    expect(categoryByRules('Barca de açaí', 'despesa')).toBe('Lazer');
+    expect(categoryByRules('Bar Van Exemplo', 'despesa')).toBe('Lazer');
+    // A feira continua vencendo, como em "lanche na feira".
+    expect(categoryByRules('Pastel na feira', 'despesa')).toBe('Mercado');
+    // Palavra inteira: "pastel" não está em "pastelão" nem "van" em "vantagem".
+    expect(categoryByRules('Pastelão', 'despesa')).toBeNull();
+    expect(categoryByRules('Clube de vantagem', 'despesa')).toBeNull();
+    // Avaliadas e deixadas de fora, porque errariam a categoria: continuam sem sugestão.
+    for (const text of ['Rancho', 'Trem', 'Salgado', 'Marmita', 'Quentinha']) expect(categoryByRules(text, 'despesa'), text).toBeNull();
+  });
+
   it('a memória do aparelho vem antes das regras, e só vale se a categoria ainda serve ao tipo', () => {
     expect(memoryKey('COMPRA NO DEBITO PADARIA SAO JOAO 1234')).toBe('padaria sao joao');
     expect(memoryKey('Pix 12')).toBeNull();

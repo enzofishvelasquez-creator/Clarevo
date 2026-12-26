@@ -29,7 +29,10 @@ interface Rule {
   words: readonly string[];
 }
 
-/** Gastos: a primeira regra que combina vence. Palavras sem acento, minúsculas; "x" também combina com "xs" (plural simples). */
+/**
+ * Gastos: a primeira regra que combina vence. Palavras sem acento, minúsculas; "x" também combina com "xs" (plural simples).
+ * As palavras regionais só reconhecem o que a pessoa digita; nenhuma aparece na tela.
+ */
 const EXPENSE_RULES: readonly Rule[] = [
   // D-086: antes das outras, porque "parcela do carro" e "consórcio do imóvel" são dívida, não transporte nem moradia. "Prestação" e
   // "consórcio" só em frase: "prestação de serviços" (nota de serviço, pagamento a autônomo) e o consórcio de uma empresa de ônibus não são dívida.
@@ -45,10 +48,13 @@ const EXPENSE_RULES: readonly Rule[] = [
   },
   { category: 'Saúde', words: ['farmacia', 'drogaria', 'clinica', 'consulta', 'laboratorio', 'exame', 'hospital', 'dentista', 'odontologia', 'medico', 'plano de saude', 'otica', 'psicologo', 'fisioterapia'] },
   { category: 'Educação', words: ['escola', 'faculdade', 'universidade', 'colegio', 'curso', 'matricula', 'livraria', 'papelaria', 'creche', 'mensalidade escolar'] },
-  { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria'] },
-  { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem'] },
-  { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio'] },
-  { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche'] },
+  { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria', 'botijao', 'diarista', 'faxina'] },
+  { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem', 'busao', 'lotacao', 'mototaxi', 'brt'] },
+  { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio', 'compras do mes'] },
+  { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche', 'pastel', 'acai', 'boteco', 'buteco'] },
+  // Palavras daqui que também são nome de lugar ou de prato (25/12/2026, docs/56, C): só valem quando nenhuma regra acima combina.
+  // "Supermercado em Balsas" é mercado e "barca de açaí" é lazer; "balsa" e "barca" sozinhas são a travessia.
+  { category: 'Transporte', words: ['van', 'barca', 'balsa'] },
 ];
 
 const INCOME_RULES: readonly Rule[] = [
