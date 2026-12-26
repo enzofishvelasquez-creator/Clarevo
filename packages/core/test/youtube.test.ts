@@ -16,12 +16,13 @@ const require = createRequire(import.meta.url);
 type Cena = { tipo: string; narracao: string; ini: number; dur: number; imagem?: string; nota?: string; rotulo?: string; rodape?: string; convite?: string };
 type Video = { id: string; slug: string; titulo: string; cenas: Cena[]; descricao: string[]; fontes: string[] };
 const { catalogo } = require(join(ROOT, 'scripts', 'site', 'catalogo.js')) as { catalogo: () => unknown };
-const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
+const { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, centavos } = require(join(ROOT, 'scripts', 'youtube', 'videos.js')) as {
   videos: (c: unknown) => Video[];
   lerExemploDoAno: (e: string) => { itens: { nome: string; valor: string }[]; ano: string; mes: string };
   lerExemploParcelado: (e: string) => Record<string, string | number>;
   lerExemploReserva: (e: string) => unknown;
   lerExemploFixoVariavel: (e: string) => unknown;
+  lerOrcamentoDaDemo: (e: string) => unknown;
   centavos: (r: string) => number;
 };
 const { tempos, legendas, conferir, capitulos, PROIBIDO } = require(join(ROOT, 'scripts', 'gerar-youtube.js')) as {
@@ -72,6 +73,16 @@ describe('vídeos do YouTube', () => {
     expect(comp.diferenca).toContain('R$ 3.892,40');
     expect(`${comp.rotulo} ${comp.rodape}`).toMatch(/fictíci/i);
     expect(() => lerExemploFixoVariavel('Aluguel de R$ 2.500,00 por mês.')).toThrow(/precisa ser revisto/);
+  });
+
+  it('o Y06 usa o orçamento da demonstração, com os textos da função do app, e a mesma tela', () => {
+    const y06 = lista.find((v) => v.id === 'y06')!;
+    const narracao = y06.cenas.map((c) => c.narracao).join(' ');
+    // Os mesmos números da captura docs/telas/200_orcamento.png (Mercado 77,8% e Lazer 133,3%, R$ 100,00 acima).
+    for (const t of ['R$ 1.800,00', 'R$ 1.400,00', 'faltam R$ 400,00', '77,8%', 'R$ 300,00', 'R$ 400,00', 'R$ 100,00 acima', '133,3%']) expect(narracao).toContain(t);
+    for (const c of y06.cenas.filter((x) => x.tipo === 'exemplo' || x.tipo === 'taxa')) expect(`${c.rotulo} ${c.rodape}`).toMatch(/fictíci/i);
+    expect(y06.cenas.find((c) => c.tipo === 'tela')!.imagem).toBe('docs/telas/200_orcamento.png');
+    expect(() => lerOrcamentoDaDemo('const x = 1;')).toThrow(/precisa ser revisto/);
   });
 
   it('recusa um exemplo que mudou de forma', () => {

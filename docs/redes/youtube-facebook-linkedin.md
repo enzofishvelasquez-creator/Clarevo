@@ -55,7 +55,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/gerar-youtube.js --saida <p
 | **Y03 Reserva para imprevistos: quanto guardar e para quê** | `reserva-imprevistos` e a calculadora | Pronto (30/11/2026). O exemplo do tema (gastos essenciais de R$ 3.750,00; 1, 3, 6 e 12 meses; R$ 500,00 por mês completam o primeiro mês no 8º mês) é conferido pela calculadora "Quanto guardar para imprevistos?". A tela é a da reserva em Metas na demonstração, com a mesma base de R$ 3.750,00 e a referência da CVM. Não fala de onde guardar o dinheiro (Investir só depois de no ar) |
 | **Y04 Gasto fixo e gasto variável** | `gasto-fixo-variavel` | Pronto (30/11/2026). O exemplo do tema (aluguel e internet, R$ 2.620,00 de gastos fixos; mercado e luz, R$ 1.272,40 de variáveis; o mês em R$ 3.892,40) tem as somas conferidas pelo gerador. Tela de Gastos fixos e parcelamentos da demonstração |
 | Y05 Declaração do Imposto de Renda: prazo e quotas | `imposto-de-renda` | Para fevereiro, com as datas de 2027 conferidas |
-| Y06 Orçamento por categoria, com o exemplo do mercado | o card de Mercado da demonstração | Pauta |
+| **Y06 Orçamento por categoria: quanto ainda cabe no mês?** | o orçamento da demonstração e o guia do app (passo "orcamento") | Pronto (25/12/2026). Os números vêm do orçamento da demonstração (Mercado R$ 1.400,00 de R$ 1.800,00, 77,8%; Lazer R$ 400,00 de R$ 300,00, R$ 100,00 acima), e os textos do card saem da mesma função do app; a tela é `docs/telas/200_orcamento.png`, com os mesmos números. Não usa a palavra "saldo" (regra do gerador) |
 
 ## 3. Facebook
 

@@ -64,6 +64,20 @@ function lerExemploFixoVariavel(exemplo) {
   return { fixos: { itens: itens(f), total: f[5] }, variaveis: { itens: itens(g), total: g[5] }, mes: mes[1] };
 }
 
+/**
+ * O orçamento da demonstração (D-041), lido do código de `packages/core/src/demo.ts`: cada `setCategoryBudget` dá o orçado, e o
+ * comentário "Usado em outubro (competência): ..." dá o usado (o mesmo da captura `docs/telas/200_orcamento.png`). Os textos do card
+ * (percentual, quanto falta, quanto passou) saem da própria função do app, `budgetRow`.
+ */
+function lerOrcamentoDaDemo(fonte) {
+  const orcado = {};
+  for (const m of fonte.matchAll(/setCategoryBudget\(newOperationKey\(\), ctx, '([^']+)', '2026-10', 0, ([\d_]+)\)/g)) orcado[m[1]] = Number(m[2].replace(/_/g, ''));
+  const linha = /Usado em outubro \(competência\): Moradia (R\$ [\d.]+,\d{2})[^,]*, Mercado (R\$ [\d.]+,\d{2}) e Lazer (R\$ [\d.]+,\d{2})/.exec(fonte);
+  if (!linha || Object.keys(orcado).join(',') !== 'Moradia,Mercado,Lazer') throw new Error('o orçamento da demonstração mudou e o vídeo Y06 precisa ser revisto');
+  const usado = { Moradia: centavos(linha[1]), Mercado: centavos(linha[2]), Lazer: centavos(linha[3]) };
+  return Object.keys(orcado).map((categoria) => ({ categoria, orcadoCents: orcado[categoria], usadoCents: usado[categoria] }));
+}
+
 /** Converte "R$ 1.800,00" em centavos. */
 const centavos = (reais) => Number(reais.replace(/[^\d]/g, ''));
 
@@ -125,6 +139,26 @@ function videos(cat) {
   const fonteCvmFv = fv.sources.find((s) => /CVM/.test(s.publisher || ''));
   if (!fonteBc || !fonteCvmFv) throw new Error('o tema "gasto-fixo-variavel" não traz mais as fontes que o vídeo Y04 cita');
   // Espaço que não quebra depois de "R$", para o valor não ficar partido entre duas linhas do cartão.
+  // Y06: o orçamento da demonstração, com os textos do card calculados pela função do app.
+  const { carregarTs, carregarTypescript } = require('../site/catalogo');
+  const [orc] = carregarTs(carregarTypescript(), ['budget.ts']);
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const linhasOrc = lerOrcamentoDaDemo(fs.readFileSync(path.join(__dirname, '..', '..', 'packages', 'core', 'src', 'demo.ts'), 'utf8'));
+  const card = (cat_) => {
+    const l = linhasOrc.find((x) => x.categoria === cat_);
+    return { ...l, ...orc.budgetRow({ category: cat_, budgetCents: l.orcadoCents, usedCents: l.usadoCents, budgetId: 'y06', budgetVersion: 1, budgetFrom: '2026-10' }) };
+  };
+  const mercadoOrc = card('Mercado');
+  const lazerOrc = card('Lazer');
+  if (mercadoOrc.level !== 0 || lazerOrc.level !== 2) throw new Error('Y06: o exemplo do orçamento não tem mais Mercado abaixo de 80% e Lazer acima de 100%');
+  const guiaOrc = cat.GUIA.find((g) => g.id === 'orcamento');
+  if (!guiaOrc) throw new Error('o passo "orcamento" do guia sumiu e o vídeo Y06 precisa ser revisto');
+  const fonteBcbOrc = fv.sources.find((s_) => /Banco Central/.test(s_.publisher || ''));
+  const R = (c) => reais(c);
+  // "a 1ª parcela no mês da compra, a 2ª no mês seguinte, e assim por diante, mesmo antes de a fatura ser paga."
+  const parcelas = /: (a 1ª parcela[^.]+\.)/.exec(orc.BUDGET_TEXT.cardRule)?.[1];
+  if (!parcelas) throw new Error('a regra do cartão no orçamento mudou e o vídeo Y06 precisa ser revisto');
   const somaGrupo = (g) => g.itens.map((i) => `${i.nome} ${i.valor.replace('R$ ', 'R$\u00a0')}`).join(' + ');
 
   return [
@@ -531,7 +565,121 @@ function videos(cat) {
       ],
       fontes: fv.sources.filter((s) => s.url).map((s) => `${s.publisher}, ${s.title}: ${s.url}`),
     },
+    {
+      id: 'y06',
+      slug: 'y06-orcamento-por-categoria',
+      titulo: 'Orçamento por categoria: quanto ainda cabe no mês?',
+      temas: [fv.slug],
+      capa: { titulo: 'Quanto ainda cabe no mês?', chips: linhasOrc.map((l) => l.categoria) },
+      cenas: [
+        {
+          tipo: 'abertura',
+          rotulo: orc.BUDGET_TEXT.title,
+          titulo: 'Quanto ainda cabe no mês?',
+          sub: 'Um valor por categoria, e o Clarevo conta o que já foi usado.',
+          narracao: 'Quanto ainda cabe no mês? Com um orçamento por categoria, dá para saber.',
+          min: 5,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Como começa',
+          titulo: orc.BUDGET_TEXT.intro,
+          itens: linhasOrc.map((l) => l.categoria),
+          narracao: `${orc.BUDGET_TEXT.intro} O Clarevo mostra quanto já foi usado. Dá para começar com uma categoria só.`,
+          min: 8,
+        },
+        {
+          tipo: 'exemplo',
+          rotulo: 'Exemplo fictício',
+          titulo: 'Mercado em outubro',
+          itens: [{ nome: 'Orçado no mês', valor: R(mercadoOrc.orcadoCents) }, { nome: 'Usado até agora', valor: R(mercadoOrc.usadoCents) }],
+          totalNome: 'Faltam',
+          ano: R(mercadoOrc.leftCents),
+          pilula: `Usado: ${mercadoOrc.percentText} do orçamento`,
+          rodape: 'Exemplo fictício, da demonstração do Clarevo, em outubro de 2026.',
+          narracao: `Num exemplo fictício, o orçamento de Mercado é de ${R(mercadoOrc.orcadoCents)} por mês. Em outubro, já foram usados ${R(mercadoOrc.usadoCents)}, ou ${mercadoOrc.percentText} do orçamento: faltam ${R(mercadoOrc.leftCents)}.`,
+          min: 12,
+        },
+        {
+          tipo: 'lista',
+          rotulo: 'Perto do limite',
+          titulo: `A partir de ${orc.BUDGET_WARN_PERCENT}%, o card avisa.`,
+          itens: [`Abaixo de ${orc.BUDGET_WARN_PERCENT}%: só a barra`, `A partir de ${orc.BUDGET_WARN_PERCENT}%: um aviso`, 'Acima de 100%: quanto passou'],
+          narracao: `A partir de ${orc.BUDGET_WARN_PERCENT}% do orçamento, o card mostra um aviso, que pode ser dispensado no mês. Acima de 100%, ele diz quanto passou.`,
+          min: 9,
+        },
+        {
+          tipo: 'taxa',
+          rotulo: 'Exemplo fictício',
+          titulo: 'Lazer passou do orçamento em',
+          valor: R(lazerOrc.overCents),
+          extra: `${lazerOrc.amountLine} · ${lazerOrc.percentText}`,
+          texto: 'A barra fica cheia e termina num trecho listrado, com o texto de quanto passou.',
+          rodape: 'Exemplo fictício, da demonstração do Clarevo, em outubro de 2026.',
+          narracao: `No mesmo exemplo, Lazer tem orçamento de ${R(lazerOrc.orcadoCents)} e chegou a ${R(lazerOrc.usadoCents)}: ${R(lazerOrc.overCents)} acima, ou ${lazerOrc.percentText}. A barra fica cheia, com um trecho listrado.`,
+          min: 10,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Compra no cartão',
+          titulo: 'A compra no cartão conta a partir do mês da compra, uma parcela por mês.',
+          // Sem a frase de Pago, que a cena seguinte explica.
+          texto: `${parcelas.charAt(0).toUpperCase()}${parcelas.slice(1)} ${orc.BUDGET_TEXT.paidRule}`,
+          fonte: 'Como o Clarevo conta, em Orçamento por categoria',
+          narracao: `No orçamento, cada compra no cartão conta a partir do mês da compra: ${parcelas} ${orc.BUDGET_TEXT.paidRule}`,
+          min: 12,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Orçamento e Pago',
+          titulo: 'O orçamento conta o usado no mês.',
+          texto: 'Pago é o total do que foi pago no mês. A compra no cartão só entra em Pago quando a fatura é paga.',
+          fonte: 'Como o Clarevo conta, em Orçamento por categoria',
+          narracao: 'O orçamento conta o usado no mês. Pago, no Resumo, é o total do que foi pago no mês, e a compra no cartão só entra em Pago quando a fatura é paga.',
+          min: 9,
+        },
+        {
+          tipo: 'citacao',
+          rotulo: 'Para ir além',
+          titulo: 'Orçamento pessoal ou familiar',
+          texto: 'O Caderno de Educação Financeira do Banco Central dedica um módulo ao orçamento pessoal ou familiar.',
+          fonte: `Fonte: ${fonteBcbOrc.publisher}, Caderno de Educação Financeira`,
+          narracao: 'Para ir além, o Caderno de Educação Financeira do Banco Central dedica um módulo ao orçamento pessoal ou familiar.',
+          min: 10,
+        },
+        {
+          tipo: 'tela',
+          rotulo: 'No Clarevo',
+          titulo: 'Movimentos, Organizar, Orçamento por categoria',
+          texto: 'Escolha uma categoria, informe o valor por mês e a partir de qual mês ele vale. Os meses anteriores não mudam.',
+          imagem: 'docs/telas/200_orcamento.png',
+          destaque: { topo: 925, altura: 625 },
+          nota: 'Tela da demonstração, com o mesmo exemplo fictício',
+          narracao: 'No Clarevo, o orçamento fica em Movimentos, no card Organizar. Escolha uma categoria, informe o valor por mês e a partir de qual mês ele vale. Os meses anteriores não mudam.',
+          min: 11,
+        },
+        {
+          tipo: 'fechamento',
+          titulo: 'Cuidar da vida financeira faz parte de cuidar de você.',
+          convite: 'Conheça o Clarevo pelo link na descrição.',
+          narracao: 'Cuidar da vida financeira faz parte de cuidar de você. Conheça o Clarevo pelo link na descrição.',
+          min: 7,
+        },
+      ],
+      descricao: [
+        'Quanto ainda cabe no mês? Neste vídeo: como funciona um orçamento por categoria, um exemplo fictício com Mercado e Lazer, o que acontece a partir de 80% e acima de 100%, e como a compra no cartão conta no orçamento do Clarevo.',
+        '',
+        'Valores do exemplo são fictícios, da demonstração do Clarevo. A tela é da demonstração. Este vídeo não é recomendação financeira.',
+        '',
+        'Para ler com calma:',
+        'Como usar o orçamento por categoria: https://clarevo.app.br/ajuda/organizar',
+        `${fv.title}: https://clarevo.app.br/aprender/${fv.slug}`,
+        '',
+        'Conheça o Clarevo: https://clarevo.app.br/comece',
+      ],
+      fontes: [guiaOrc.title ? `Clarevo, guia do app: ${guiaOrc.title}` : null, `${fonteBcbOrc.publisher}, ${fonteBcbOrc.title}: ${fonteBcbOrc.url}`].filter(Boolean),
+    },
   ];
 }
 
-module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, centavos };
+module.exports = { videos, lerExemploDoAno, lerExemploParcelado, lerExemploReserva, lerExemploFixoVariavel, lerOrcamentoDaDemo, centavos };

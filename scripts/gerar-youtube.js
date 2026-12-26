@@ -243,7 +243,12 @@ function legendas(cenas) {
   const cues = [];
   for (const c of cenas) {
     // "R$" fica grudado no valor (espaço inseparável), para a legenda nunca partir o número em duas linhas.
-    const palavras = c.narracao.replace(/R\$ /g, 'R$\u00a0').split(/ +/);
+    // "R$" e as palavras curtas (artigos e preposições) ficam grudados na palavra seguinte (espaço inseparável), para a legenda nunca
+    // partir o número nem deixar "o" numa linha e "Clarevo" na outra.
+    const palavras = c.narracao
+      .replace(/R\$ /g, 'R$\u00a0')
+      .replace(/(?<=^|[\s(])(o|a|os|as|do|da|dos|das|no|na|nos|nas|de|ao|à|um|uma|e|em) +/giu, '$1\u00a0')
+      .split(/ +/);
     // Partes de tamanho parecido (até 84 caracteres), para não sobrar um pedaço curto, como "lazer.", que some da tela em meio segundo.
     const partes = partirLegenda(palavras, 84);
     const total = partes.reduce((s, x) => s + x.length, 0);
