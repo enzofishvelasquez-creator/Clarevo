@@ -27,9 +27,23 @@ export function memoryKey(description: string, kind?: RecordKind): string | null
 interface Rule {
   category: string;
   words: readonly string[];
+  /**
+   * Palavras daqui (D-142, 25/12/2026, `docs/56`, C): coisas que a pessoa tanto compra quanto vende ou presta ("venda de pastel",
+   * "freelance de faxina"). Sugerem a categoria de um gasto, mas não decidem que uma mensagem sem verbo do WhatsApp ou do Telegram é
+   * gasto (`categoryByRules` com `forKind`).
+   */
+  local?: true;
+  /**
+   * Palavra que também é nome de gente, de marca e de cidade ("Vans", "Balsas"): só vale do jeito que a pessoa escreve uma anotação,
+   * no começo da descrição ou depois de "de", "da", "na", "pra" ou "para", e sem o plural simples.
+   */
+  typed?: true;
 }
 
-/** Gastos: a primeira regra que combina vence. Palavras sem acento, minúsculas; "x" também combina com "xs" (plural simples). */
+/**
+ * Gastos: a primeira regra que combina vence. Palavras sem acento, minúsculas; "x" também combina com "xs" (plural simples).
+ * As palavras regionais só reconhecem o que a pessoa digita; nenhuma aparece na tela.
+ */
 const EXPENSE_RULES: readonly Rule[] = [
   // D-086: antes das outras, porque "parcela do carro" e "consórcio do imóvel" são dívida, não transporte nem moradia. "Prestação" e
   // "consórcio" só em frase: "prestação de serviços" (nota de serviço, pagamento a autônomo) e o consórcio de uma empresa de ônibus não são dívida.
@@ -37,18 +51,25 @@ const EXPENSE_RULES: readonly Rule[] = [
     category: 'Crédito e parcelas',
     words: [
       'emprestimo', 'financiamento', 'refinanciamento', 'consignado', 'crediario', 'cdc', 'credito pessoal', 'cheque especial',
-      'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'parcela do consorcio',
-      'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao do emprestimo', 'prestacao do financiamento',
-      'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela do emprestimo', 'parcela do financiamento',
+      'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'consorcio da van', 'parcela do consorcio',
+      'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao da van', 'prestacao do emprestimo', 'prestacao do financiamento',
+      'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela da van', 'parcela do emprestimo', 'parcela do financiamento',
       'quitacao', 'amortizacao', 'juros do emprestimo',
     ],
   },
   { category: 'Saúde', words: ['farmacia', 'drogaria', 'clinica', 'consulta', 'laboratorio', 'exame', 'hospital', 'dentista', 'odontologia', 'medico', 'plano de saude', 'otica', 'psicologo', 'fisioterapia'] },
   { category: 'Educação', words: ['escola', 'faculdade', 'universidade', 'colegio', 'curso', 'matricula', 'livraria', 'papelaria', 'creche', 'mensalidade escolar'] },
   { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria'] },
+  { category: 'Moradia', local: true, words: ['botijao', 'botijoes', 'diarista', 'faxina'] },
   { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem'] },
+  { category: 'Transporte', local: true, words: ['busao', 'lotacao', 'mototaxi', 'brt'] },
   { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio'] },
+  { category: 'Mercado', local: true, words: ['compras do mes', 'compra do mes'] },
   { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche'] },
+  { category: 'Lazer', local: true, words: ['pastel', 'pasteis', 'pastelaria', 'acai', 'boteco', 'buteco'] },
+  // Por último, e só do jeito de uma anotação: "Van escolar", "Ida de van" e "Travessia de balsa" são transporte; "Tênis Vans",
+  // "Supermercado em Balsas" e "Exposição Van Gogh" não. "Barca" ficou de fora: no dia a dia também é a barca de sushi e a de açaí.
+  { category: 'Transporte', local: true, typed: true, words: ['van', 'balsa'] },
 ];
 
 const INCOME_RULES: readonly Rule[] = [
@@ -61,12 +82,24 @@ function ruleMatches(padded: string, word: string): boolean {
   return padded.includes(` ${word} `) || padded.includes(` ${word}s `);
 }
 
-/** Categoria pelas regras de palavras; null quando nenhuma combina. */
-export function categoryByRules(description: string, kind: RecordKind): string | null {
+const TYPED_BEFORE = ['de', 'da', 'na', 'pra', 'para'] as const;
+
+/** A palavra no começo da descrição ou logo depois de "de", "da", "na", "pra" ou "para", sem o plural simples (regras `typed`). */
+function typedMatches(padded: string, word: string): boolean {
+  return padded.startsWith(` ${word} `) || TYPED_BEFORE.some((before) => padded.includes(` ${before} ${word} `));
+}
+
+/**
+ * Categoria pelas regras de palavras; null quando nenhuma combina. Com `forKind`, só as regras que decidem o tipo de uma mensagem sem
+ * verbo do WhatsApp ou do Telegram: as palavras daqui (`local`) ficam de fora, para "venda de pastel 50" e "reembolso da van 120"
+ * continuarem recebimentos.
+ */
+export function categoryByRules(description: string, kind: RecordKind, forKind = false): string | null {
   const padded = ` ${normalizeDescription(description)} `;
   if (padded.trim() === '') return null;
   for (const rule of kind === 'despesa' ? EXPENSE_RULES : INCOME_RULES) {
-    if (rule.words.some((w) => ruleMatches(padded, w))) return rule.category;
+    if (forKind && rule.local) continue;
+    if (rule.words.some((w) => (rule.typed ? typedMatches(padded, w) : ruleMatches(padded, w)))) return rule.category;
   }
   return null;
 }

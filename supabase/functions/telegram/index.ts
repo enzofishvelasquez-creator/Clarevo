@@ -1293,14 +1293,14 @@ const __mods = [
         despesa: BUSINESS_EXPENSE_RULES,
         receita: BUSINESS_INCOME_RULES,
     };
-    function whatsappCategory(description, kind, space = 'ligado') {
+    function whatsappCategory(description, kind, space = 'ligado', forKind = false) {
         const padded = ` ${(0, dedupe_1.normalizeDescription)(description)} `;
         for (const category of space === 'negocio' ? business_categories_1.BUSINESS_CATEGORIES[kind] : records_1.CATEGORIES[kind]) {
             if (padded.includes(` ${(0, dedupe_1.normalizeDescription)(category)} `))
                 return category;
         }
         if (space === 'ligado')
-            return (0, categorias_1.categoryByRules)(description, kind);
+            return (0, categorias_1.categoryByRules)(description, kind, forKind);
         if (padded.trim() === '')
             return null;
         const words = padded.trim().split(' ');
@@ -1477,7 +1477,7 @@ const __mods = [
                 tokens = hasDescription ? rest : [...tokens.slice(0, prep ? i - 1 : i), ...tokens.slice(j)];
             }
         }
-        const incomeByWords = (d) => whatsappCategory(d, 'receita', space) !== null && whatsappCategory(d, 'despesa', space) === null;
+        const incomeByWords = (d) => whatsappCategory(d, 'receita', space) !== null && whatsappCategory(d, 'despesa', space, true) === null;
         let description = describe(tokens, space);
         if (card !== null && business && (kind === 'receita' || (kind === null && description !== '' && incomeByWords(description)))) {
             if (cardOnly)
@@ -1557,18 +1557,23 @@ const __mods = [
             category: 'Crédito e parcelas',
             words: [
                 'emprestimo', 'financiamento', 'refinanciamento', 'consignado', 'crediario', 'cdc', 'credito pessoal', 'cheque especial',
-                'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'parcela do consorcio',
-                'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao do emprestimo', 'prestacao do financiamento',
-                'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela do emprestimo', 'parcela do financiamento',
+                'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'consorcio da van', 'parcela do consorcio',
+                'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao da van', 'prestacao do emprestimo', 'prestacao do financiamento',
+                'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela da van', 'parcela do emprestimo', 'parcela do financiamento',
                 'quitacao', 'amortizacao', 'juros do emprestimo',
             ],
         },
         { category: 'Saúde', words: ['farmacia', 'drogaria', 'clinica', 'consulta', 'laboratorio', 'exame', 'hospital', 'dentista', 'odontologia', 'medico', 'plano de saude', 'otica', 'psicologo', 'fisioterapia'] },
         { category: 'Educação', words: ['escola', 'faculdade', 'universidade', 'colegio', 'curso', 'matricula', 'livraria', 'papelaria', 'creche', 'mensalidade escolar'] },
         { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria'] },
+        { category: 'Moradia', local: true, words: ['botijao', 'botijoes', 'diarista', 'faxina'] },
         { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem'] },
+        { category: 'Transporte', local: true, words: ['busao', 'lotacao', 'mototaxi', 'brt'] },
         { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio'] },
+        { category: 'Mercado', local: true, words: ['compras do mes', 'compra do mes'] },
         { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche'] },
+        { category: 'Lazer', local: true, words: ['pastel', 'pasteis', 'pastelaria', 'acai', 'boteco', 'buteco'] },
+        { category: 'Transporte', local: true, typed: true, words: ['van', 'balsa'] },
     ];
     const INCOME_RULES = [
         { category: 'Salário', words: ['salario', 'folha de pagamento', 'proventos', 'decimo terceiro', '13 salario', 'ferias'] },
@@ -1578,12 +1583,18 @@ const __mods = [
     function ruleMatches(padded, word) {
         return padded.includes(` ${word} `) || padded.includes(` ${word}s `);
     }
-    function categoryByRules(description, kind) {
+    const TYPED_BEFORE = ['de', 'da', 'na', 'pra', 'para'];
+    function typedMatches(padded, word) {
+        return padded.startsWith(` ${word} `) || TYPED_BEFORE.some((before) => padded.includes(` ${before} ${word} `));
+    }
+    function categoryByRules(description, kind, forKind = false) {
         const padded = ` ${(0, dedupe_1.normalizeDescription)(description)} `;
         if (padded.trim() === '')
             return null;
         for (const rule of kind === 'despesa' ? EXPENSE_RULES : INCOME_RULES) {
-            if (rule.words.some((w) => ruleMatches(padded, w)))
+            if (forKind && rule.local)
+                continue;
+            if (rule.words.some((w) => (rule.typed ? typedMatches(padded, w) : ruleMatches(padded, w))))
                 return rule.category;
         }
         return null;

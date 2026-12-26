@@ -9,9 +9,9 @@ import {
   committedLine,
   emptyMonthCaption,
   formatMonthBR,
-  monthOf,
   payablesMonthParams,
   toPayCaption,
+  toPayZeroText,
 } from '@clarevo/core';
 import { router, useFocusEffect } from 'expo-router';
 import { ArrowRight, CalendarClock, CalendarX, ChevronRight, Plus, ShieldCheck, Store } from 'lucide-react-native';
@@ -67,8 +67,8 @@ export default function ResumoScreen() {
   const records = useMonthRecords(contextId, month);
   const s = records.summary;
   const monthName = formatMonthBR(month);
-  // "Nada anotado em junho." (e variações): só em meses fechados, como uma linha a mais no cabeçalho (D-030(6)).
-  const emptyCaption = s ? emptyMonthCaption(s, month, currentMonth) : null;
+  // "Junho ficou em branco." (e variações): só em meses fechados, como uma linha a mais no cabeçalho (D-030(6)).
+  const emptyCaption = s ? emptyMonthCaption(s, month, currentMonth, kind === 'negocio') : null;
   // Faixa "Seus últimos meses" (D-030): só no Pessoal e no mês atual, no lugar dos avisos temporários.
   const band = useReturnBand(kind === 'pessoal' && month === currentMonth ? contextId : undefined);
   // "Como você conheceu o Clarevo?" (D-067): o último da fila de avisos temporários, depois de "Seus últimos meses" e de "Primeiros passos".
@@ -387,19 +387,8 @@ function ToPayCard({ contextId, canWrite }: { contextId: string | undefined; can
   const caption = s ? toPayCaption(s, today) : null;
   // Todas as que compõem o total já venceram: a linha principal leva o mesmo destaque da linha de vencidas.
   const allOverdue = Boolean(s && s.isCurrentMonth && s.overdueCount > 0 && s.overdueCount === s.items.length);
-  // Total zero é um total conhecido: mostra R$ 0,00 e explica por quê. Uma conta de mês futuro paga adiantada
-  // aparece nas pagas do mês, mas não era deste mês: não conta para "todas foram pagas".
-  const zeroText = !s
-    ? null
-    : !s.hasAny
-      ? 'Nenhuma conta a pagar em aberto.'
-      : s.paidInMonth.some((c) => monthOf(c.dueOn) <= month)
-        ? isCurrent
-          ? 'Todas as contas a pagar deste mês foram pagas.'
-          : `Todas as contas a pagar de ${monthName} foram pagas.`
-        : isCurrent
-          ? 'Nenhuma conta a pagar vence neste mês.'
-          : `Nenhuma conta a pagar em aberto com vencimento em ${monthName}.`;
+  // Total zero é um total conhecido: mostra R$ 0,00 e explica por quê (toPayZeroText, no núcleo).
+  const zeroText = s ? toPayZeroText(s, month, currentMonth) : null;
   const a11y = !s
     ? label
     : caption?.main

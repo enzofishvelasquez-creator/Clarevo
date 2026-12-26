@@ -5,6 +5,7 @@ import { nextBusinessDayDueText, dueKindOf } from './dia-util';
 import type { IsoDate, IsoMonth } from './dates';
 import { addMonths, formatDayMonth, formatMonthName, formatMonthYearBR, isValidIsoMonth, monthOf } from './dates';
 import { formatTenths } from './learn/format';
+import { BLANK_MONTH_TEXT } from './mes-em-branco';
 import type { Cents } from './money';
 import { formatBRL } from './money';
 import { MONTH_CHECK_TEXT } from './month-check';
@@ -78,8 +79,9 @@ export const SEU_MES_TEXT = {
     action: 'Ver os registros do mês',
     /** Pago passou do recebido: o mesmo fato que o Resumo diz. */
     paidAbove: 'Pagamentos acima dos recebimentos no período',
-    nothingYet: (month: IsoMonth): string => `Nada anotado em ${formatMonthName(month)} ainda.`,
-    nothingNoted: (month: IsoMonth): string => `Nada anotado em ${formatMonthName(month)}.`,
+    /** Mês sem anotação (25/12/2026, docs/57): "Outubro ainda está em branco." no mês em andamento, "Setembro ficou em branco." no que passou. */
+    nothingYet: (month: IsoMonth): string => `${BLANK_MONTH_TEXT.current(month)}.`,
+    nothingNoted: (month: IsoMonth): string => `${BLANK_MONTH_TEXT.past(month)}.`,
   },
   where: {
     intro: 'As maiores categorias do que foi pago no mês.',
@@ -128,8 +130,8 @@ export const SEU_MES_TEXT = {
     action: 'Ver metas',
   },
   empty: {
-    titleCurrent: (month: IsoMonth): string => `Nada anotado em ${formatMonthName(month)} ainda`,
-    titlePast: (month: IsoMonth): string => `Nada anotado em ${formatMonthName(month)}`,
+    titleCurrent: (month: IsoMonth): string => BLANK_MONTH_TEXT.current(month),
+    titlePast: (month: IsoMonth): string => BLANK_MONTH_TEXT.past(month),
     bodyCurrent: 'Anote um gasto ou um recebimento e volte aqui para ver o mês em poucos passos.',
     bodyPast: 'Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.',
     action: 'Anotar gasto',

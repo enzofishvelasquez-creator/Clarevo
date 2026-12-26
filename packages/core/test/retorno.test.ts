@@ -636,7 +636,7 @@ describe('dayInMonthDate e emptyMonthCaption', () => {
       updatedAt: CREATED_AT,
     });
     const caption = (records: FinancialRecord[], month: string) => emptyMonthCaption(summarizeMonth(records, 'ctx', month), month, '2026-10');
-    expect(caption([], '2026-06')).toBe('Nada anotado em junho.');
+    expect(caption([], '2026-06')).toBe('Junho ficou em branco.');
     expect(caption([rec('despesa', '2026-08-05')], '2026-08')).toBe('Nenhum recebimento anotado em agosto.');
     expect(caption([rec('receita', '2026-08-01')], '2026-08')).toBe('Nenhum gasto anotado em agosto.');
     expect(caption([rec('receita', '2026-08-01'), rec('despesa', '2026-08-05')], '2026-08')).toBeNull();
@@ -848,7 +848,7 @@ describe('MemoryRepository: sequência R', () => {
     expect((await r.repo.getReturnReviewState(r.ctx)).activity).toEqual(act('2026-05-20'));
     // Mês fechado sem anotação continua visível no Resumo.
     expect(emptyMonthCaption(summarizeMonth(await r.repo.listRecords(r.ctx, '2026-06'), r.ctx, '2026-06'), '2026-06', '2026-10')).toBe(
-      'Nada anotado em junho.',
+      'Junho ficou em branco.',
     );
     // R3 · 15/10, Mercado 30.000: volta registrada, sem faixa (decisão de 07/10 depois da âncora 20/05).
     r.setToday('2026-10-15');
