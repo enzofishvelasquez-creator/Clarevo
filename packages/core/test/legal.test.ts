@@ -114,8 +114,9 @@ describe('textos de privacidade e termos no app', () => {
     expect(sair).toBeLessThan(conta.indexOf('label={DELETE_TEXT.entry}'));
     const ultima = conta.lastIndexOf('<AccountLine');
     expect(conta.slice(ultima, ultima + 120)).toContain('label={DELETE_TEXT.entry}');
-    // As frases que protegem continuam na tela: sair vale só neste aparelho, e o toque em excluir só abre a tela que explica.
-    expect(conta).toContain('caption={ACCOUNT_LINES_TEXT.signOutCaption}');
+    // As frases que protegem continuam na tela: sair vale só neste aparelho (na pergunta antes de sair, desde 24/12/2026), e o toque em
+    // excluir só abre a tela que explica.
+    expect(conta).toContain('<Txt color={colors.textSecondary}>{ACCOUNT_LINES_TEXT.signOutConfirmBody}</Txt>');
     expect(conta).toContain('caption={DELETE_TEXT.entryCaption}');
     for (const link of ['privacy', 'terms', 'deletion']) expect(conta, link).toContain(`label={LEGAL_TEXT.account.${link}}`);
   });

@@ -171,9 +171,10 @@ export default function ContaScreen() {
   // Avisos das telas de contas ("Conta adicionada.", "Conta salva."): lidos quando esta tela recebe o foco.
   const [notice, setNotice, noticeArrivals] = useFlash();
   const [securityMsg, setSecurityMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState<'senha' | 'sessoes' | null>(null);
+  const [busy, setBusy] = useState<'senha' | 'sessoes' | 'sair' | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
   const [siteFailed, setSiteFailed] = useState(false);
   const [supportFailed, setSupportFailed] = useState(false);
   const note = useWideLayout() ? NOTE_WIDE : undefined;
@@ -327,7 +328,8 @@ export default function ContaScreen() {
       if (e instanceof AuthError && e.code === 'aguarde' && e.retryAfterSeconds) setCooldown(e.retryAfterSeconds);
       else if (openNow.current === 'seguranca') setSecurityMsg({ tone: 'erro', text: 'Não foi possível enviar agora. Tente de novo em instantes.' });
     } finally {
-      setBusy(null);
+      // Só o envio do link solta o que ele mesmo prendeu: uma saída da conta confirmada nesse meio-tempo continua ocupada.
+      setBusy((b) => (b === 'senha' ? null : b));
     }
   };
 
@@ -355,6 +357,21 @@ export default function ContaScreen() {
       setConfirmAll(false);
       setSecurityMsg({ tone: 'erro', text: 'Não foi possível sair em todos os aparelhos agora. Confira a internet e tente de novo.' });
     }
+  };
+
+  /**
+   * "Sair da conta", depois da confirmação (24/12/2026): só neste aparelho. O resultado não depende do servidor, mas a espera pode levar
+   * alguns segundos sem conexão, e o diálogo fica ocupado até lá. Com a saída, a sessão termina e esta tela sai junto com o diálogo; se
+   * a saída não acontecer, o diálogo fecha, a pessoa continua na conta e a marca de "saída pedida" não vale para um fim de sessão futuro.
+   */
+  const signOutHere = () => {
+    setBusy('sair');
+    signOutIntent.mark();
+    signOut().catch(() => {
+      signOutIntent.consume();
+      setBusy(null);
+      setConfirmOut(false);
+    });
   };
 
   return (
@@ -541,17 +558,8 @@ export default function ContaScreen() {
                   </View>
                 </AccountLine>
               ) : null}
-              {/* Sair da conta: o toque sai, só neste aparelho; a frase que diz isso fica embaixo do nome. */}
-              <AccountLine
-                icon={LogOut}
-                label={ACCOUNT_LINES_TEXT.signOut}
-                caption={ACCOUNT_LINES_TEXT.signOutCaption}
-                kind="acao"
-                onPress={() => {
-                  signOutIntent.mark();
-                  signOut();
-                }}
-              />
+              {/* Sair da conta: o toque pergunta antes de sair (24/12/2026); a frase que diz que é só neste aparelho fica na pergunta. */}
+              <AccountLine icon={LogOut} label={ACCOUNT_LINES_TEXT.signOut} kind="acao" onPress={() => setConfirmOut(true)} />
               {/* Excluir minha conta (D-058): o último item de Conta, sem destaque de alerta. A tela seguinte explica o que é apagado. */}
               <AccountLine icon={Trash2} label={DELETE_TEXT.entry} caption={DELETE_TEXT.entryCaption} kind="tela" onPress={() => router.push('/conta/excluir')} />
             </LineGroup>
@@ -574,6 +582,17 @@ export default function ContaScreen() {
         onCancel={() => setConfirmAll(false)}
         onConfirm={signOutEverywhere}>
         <Txt color={colors.textSecondary}>Você vai precisar entrar de novo em todos os aparelhos, inclusive neste. Seus registros continuam guardados.</Txt>
+      </ConfirmDialog>
+      <ConfirmDialog
+        visible={confirmOut}
+        title={ACCOUNT_LINES_TEXT.signOutConfirmTitle}
+        cancelLabel={ACCOUNT_LINES_TEXT.signOutCancel}
+        confirmLabel={ACCOUNT_LINES_TEXT.signOutConfirm}
+        confirmTone="brand"
+        busy={busy === 'sair'}
+        onCancel={() => setConfirmOut(false)}
+        onConfirm={signOutHere}>
+        <Txt color={colors.textSecondary}>{ACCOUNT_LINES_TEXT.signOutConfirmBody}</Txt>
       </ConfirmDialog>
     </View>
   );

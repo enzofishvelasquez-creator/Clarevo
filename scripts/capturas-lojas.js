@@ -237,7 +237,8 @@ h1 { margin: 0; font-weight: 800; font-size: ${fonte}px; line-height: 1.2; lette
       await avatar.first().click();
       await f.esperar('Privacidade neste aparelho');
     };
-    f.sair = async () => { await f.conta(); await f.linha('Sair da conta').click(); await f.esperar('Cuidar da vida financeira'); };
+    // "Sair da conta" pergunta antes de sair (24/12/2026): o toque na linha abre a pergunta, e "Sair" confirma.
+    f.sair = async () => { await f.conta(); await f.linha('Sair da conta').click(); await f.esperar('Sair da conta?'); await f.botao('Sair').click(); await f.esperar('Cuidar da vida financeira'); };
     /**
      * A Família (D-055) na memória da página, como quem usa: Maria cria "Casa Alves" e gera o convite (Anota e vê), sai, e Davi cria a conta
      * e abre o link (nomes fictícios). Para na tela do convite, antes de aceitar, com Davi na conta.

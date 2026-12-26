@@ -11,7 +11,7 @@ import { cardShadowOpacity, colors, fonts, radius, space } from '@/theme/tokens'
  * e a seta. São três jeitos de linha:
  * - `tela`: abre uma tela que já existe (seta para a direita);
  * - `aqui`: abre ali mesmo (seta para baixo, que vira para cima), com o que o card mostrava dentro; diz ao leitor de tela se está aberta;
- * - `acao`: faz a ação no toque (sair da conta), sem seta.
+ * - `acao`: não leva a outra tela nem abre no lugar (sair da conta, que pergunta antes de sair), sem seta.
  * As linhas ficam em grupos (`LineGroup`), um cartão branco por seção, separadas por um fio que começa depois do ícone.
  */
 
@@ -57,7 +57,7 @@ export function AccountLine({
   statusA11y?: string | null;
   /** A situação no selo lima (Assinatura). */
   pill?: boolean;
-  /** Uma segunda linha, embaixo do nome: a situação longa demais para a direita ou a frase de "Sair da conta". */
+  /** Uma segunda linha, embaixo do nome: a situação longa demais para a direita ou a frase de "Excluir minha conta". */
   caption?: string | null;
   kind: 'tela' | 'aqui' | 'acao';
   open?: boolean;

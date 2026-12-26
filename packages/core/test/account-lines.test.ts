@@ -99,8 +99,19 @@ describe('Conta em linhas (D-141)', () => {
     expect(channelLineStatus(undefined)).toBeNull();
   });
 
-  it('a frase de sair continua dizendo que os registros ficam guardados', () => {
-    expect(ACCOUNT_LINES_TEXT.signOutCaption).toBe('Você sai só neste aparelho. Seus registros continuam guardados.');
+  it('sair da conta pergunta antes, e a pergunta continua dizendo que os registros ficam guardados', () => {
+    expect(ACCOUNT_LINES_TEXT.signOutConfirmTitle).toBe('Sair da conta?');
+    expect(ACCOUNT_LINES_TEXT.signOutConfirmBody).toBe('Você sai só neste aparelho. Seus registros continuam guardados.');
+    expect(ACCOUNT_LINES_TEXT.signOutConfirm).toBe('Sair');
+    expect(ACCOUNT_LINES_TEXT.signOutCancel).toBe('Cancelar');
+    const conta = readFileSync(new URL('../../../apps/app/src/app/conta.tsx', import.meta.url), 'utf8');
+    // O toque na linha só abre a pergunta; quem sai é o botão de confirmar dela.
+    expect(conta).toContain('<AccountLine icon={LogOut} label={ACCOUNT_LINES_TEXT.signOut} kind="acao" onPress={() => setConfirmOut(true)} />');
+    expect(conta).toContain('title={ACCOUNT_LINES_TEXT.signOutConfirmTitle}');
+    expect(conta).toContain('onConfirm={signOutHere}>');
+    // A saída só é chamada em dois lugares: nesta confirmação e na de "Sair em todos os aparelhos".
+    expect(conta.match(/\bsignOut\(/g)).toHaveLength(2);
+    expect(conta).toContain("await signOut('global');");
   });
 });
 
