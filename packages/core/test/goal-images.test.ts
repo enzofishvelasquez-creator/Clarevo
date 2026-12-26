@@ -135,22 +135,30 @@ describe('metas com imagem (D-077): sugestão pelo nome e pelo tipo', () => {
     expect(suggestGoalImage('Celular novo', 'oportunidade')).toBe('tecnologia');
   });
 
-  it('palavras daqui na viagem (docs/56, A): nordeste, serra, chapada e rodoviária; "interior" só como contexto', () => {
+  it('palavras daqui na viagem (docs/56, A): nordeste, serra, chapada e rodoviária dão contexto; "interior" ficou de fora', () => {
     const cases: [string, string][] = [
       ['Nordeste em janeiro', 'viagem'],
       ['Fim de semana na serra', 'viagem'],
       ['Chapada com a turma', 'viagem'],
       ['Passagens da rodoviária', 'viagem'],
       ['Rodoviária', 'viagem'],
-      ['Uns dias no interior', 'viagem'],
-      // "Interior" só dá contexto: com outra pista antes ou mais forte, vale a outra.
-      ['Mudança para o interior', 'casa'],
-      ['Casa no interior', 'casa'],
-      ['Loja no interior', 'negocio'],
-      // Vale a pista que aparece primeiro no nome.
+      ['Guardar para a serra', 'viagem'],
+      // Só contexto: com o que se quer escrito no nome, vale o que se quer, venha antes ou depois.
+      ['Mudança para o Nordeste', 'casa'],
+      ['Mudança para a serra', 'casa'],
+      ['Mudança para a Chapada', 'casa'],
+      ['Aluguel na serra', 'casa'],
       ['Casa na serra', 'casa'],
+      ['Na serra, uma casa', 'casa'],
       ['Moto para subir a serra', 'moto'],
-      // "Interiores" não é "interior" (o plural simples é só com "s").
+      ['Loja na rodoviária', 'negocio'],
+      // Entre dois contextos, o que aparece primeiro.
+      ['Festa na serra', 'festa'],
+      // "Interior" não puxa a viagem: morar, voltar e decorar não são viajar.
+      ['Morar no interior', 'objetivo'],
+      ['Decoração de interior', 'objetivo'],
+      ['Uns dias no interior', 'objetivo'],
+      ['Mudança para o interior', 'casa'],
       ['Projeto de interiores', 'objetivo'],
       // As palavras de antes continuam: nenhuma saiu.
       ['Grécia', 'viagem'],

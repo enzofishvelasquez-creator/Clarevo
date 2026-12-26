@@ -6,8 +6,13 @@ Esta é a proposta. Passou por revisão independente em 15/12/2026, e os achados
 
 **Situação (25/12/2026): a primeira leva foi aprovada pelo Enzo ("aprovo a primeira leva da brasilidade, pode fazer") e está registrada na D-142.**
 - **B, o jeito de falar:** feito. O guia de voz é o `docs/57_JEITO_DE_FALAR.md`, com a tabela do que mudou e do que não muda.
-- **C, as palavras nas categorias:** feito. Uma diferença da proposta: "van", "barca" e "balsa" entraram numa regra que só vale quando nenhuma outra combina, porque também são nome de gente, de prato e de cidade ("Supermercado em Balsas" continua Mercado e "barca de açaí" é Lazer). No Telegram, as palavras novas só valem depois de publicar a função de novo.
-- **A, as fotos das metas:** as palavras novas da viagem estão feitas. As cinco fotos dependem de uma escolha no navegador, como as da D-092, porque o site das fotos não atende pedidos automáticos; o registro delas fica no `docs/33_METAS_COM_IMAGEM.md`.
+- **C, as palavras nas categorias:** feito. Três diferenças da proposta, depois da conferência independente de 26/12/2026:
+  - "van" e "balsa" só valem do jeito que a pessoa escreve uma anotação (no começo, ou depois de "de", "da", "na", "pra" ou "para"), sem plural e por último na ordem, porque também são nome de marca, de gente e de cidade: "Van escolar" e "Travessia de balsa" são Transporte; "Tênis Vans" e "Loja em Balsas" ficam sem sugestão;
+  - "barca" ficou de fora: no dia a dia também é a barca de sushi e a de açaí;
+  - no WhatsApp e no Telegram, as palavras novas dão a categoria do gasto, mas não decidem que a mensagem é um gasto: "venda de pastel 50" e "freelance de faxina 200" continuam recebimentos, como antes.
+
+  Entraram também "pastéis", "pastelaria", "botijões" e "compra do mês". No Telegram, as palavras novas só valem depois de publicar a função de novo.
+- **A, as fotos das metas:** as palavras novas da viagem estão feitas, e só dão contexto ("Mudança para o Nordeste" continua a casa). "Interior" ficou de fora: "Morar no interior" e "Decoração de interior" não são viagem. As cinco fotos dependem de uma escolha no navegador, como as da D-092, porque o site das fotos não atende pedidos automáticos; o registro delas fica no `docs/33_METAS_COM_IMAGEM.md`.
 - **D, E, F e G:** não começaram. Continuam como proposta.
 
 Proposta visual (15/12/2026): quadro com as fotos de hoje ao lado de esboços das cenas, a meta batida com bandeirinhas, o mês em branco e o cartão de Aprender em dezembro, em https://claude.ai/artifact/7hvGogNTvEfSnh4D5BN1qm#page-brasil. As cenas são esboços, não as fotos nem as ilustrações finais.

@@ -27,6 +27,17 @@ export function memoryKey(description: string, kind?: RecordKind): string | null
 interface Rule {
   category: string;
   words: readonly string[];
+  /**
+   * Palavras daqui (D-142, 25/12/2026, `docs/56`, C): coisas que a pessoa tanto compra quanto vende ou presta ("venda de pastel",
+   * "freelance de faxina"). Sugerem a categoria de um gasto, mas não decidem que uma mensagem sem verbo do WhatsApp ou do Telegram é
+   * gasto (`categoryByRules` com `forKind`).
+   */
+  local?: true;
+  /**
+   * Palavra que também é nome de gente, de marca e de cidade ("Vans", "Balsas"): só vale do jeito que a pessoa escreve uma anotação,
+   * no começo da descrição ou depois de "de", "da", "na", "pra" ou "para", e sem o plural simples.
+   */
+  typed?: true;
 }
 
 /**
@@ -40,21 +51,25 @@ const EXPENSE_RULES: readonly Rule[] = [
     category: 'Crédito e parcelas',
     words: [
       'emprestimo', 'financiamento', 'refinanciamento', 'consignado', 'crediario', 'cdc', 'credito pessoal', 'cheque especial',
-      'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'parcela do consorcio',
-      'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao do emprestimo', 'prestacao do financiamento',
-      'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela do emprestimo', 'parcela do financiamento',
+      'consorcio do carro', 'consorcio da casa', 'consorcio do imovel', 'consorcio da moto', 'consorcio da van', 'parcela do consorcio',
+      'prestacao do carro', 'prestacao da casa', 'prestacao do apartamento', 'prestacao da moto', 'prestacao da van', 'prestacao do emprestimo', 'prestacao do financiamento',
+      'parcela do carro', 'parcela da casa', 'parcela do apartamento', 'parcela da moto', 'parcela da van', 'parcela do emprestimo', 'parcela do financiamento',
       'quitacao', 'amortizacao', 'juros do emprestimo',
     ],
   },
   { category: 'Saúde', words: ['farmacia', 'drogaria', 'clinica', 'consulta', 'laboratorio', 'exame', 'hospital', 'dentista', 'odontologia', 'medico', 'plano de saude', 'otica', 'psicologo', 'fisioterapia'] },
   { category: 'Educação', words: ['escola', 'faculdade', 'universidade', 'colegio', 'curso', 'matricula', 'livraria', 'papelaria', 'creche', 'mensalidade escolar'] },
-  { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria', 'botijao', 'diarista', 'faxina'] },
-  { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem', 'busao', 'lotacao', 'mototaxi', 'brt'] },
-  { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio', 'compras do mes'] },
-  { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche', 'pastel', 'acai', 'boteco', 'buteco'] },
-  // Palavras daqui que também são nome de lugar ou de prato (25/12/2026, docs/56, C): só valem quando nenhuma regra acima combina.
-  // "Supermercado em Balsas" é mercado e "barca de açaí" é lazer; "balsa" e "barca" sozinhas são a travessia.
-  { category: 'Transporte', words: ['van', 'barca', 'balsa'] },
+  { category: 'Moradia', words: ['aluguel', 'condominio', 'iptu', 'energia', 'energia eletrica', 'luz', 'agua', 'esgoto', 'gas', 'internet', 'reforma', 'material de construcao', 'imobiliaria'] },
+  { category: 'Moradia', local: true, words: ['botijao', 'botijoes', 'diarista', 'faxina'] },
+  { category: 'Transporte', words: ['combustivel', 'gasolina', 'etanol', 'posto', 'estacionamento', 'pedagio', 'onibus', 'metro', 'passagem', 'taxi', 'corrida', 'bilhete unico', 'oficina', 'mecanica', 'ipva', 'lavagem'] },
+  { category: 'Transporte', local: true, words: ['busao', 'lotacao', 'mototaxi', 'brt'] },
+  { category: 'Mercado', words: ['mercado', 'supermercado', 'hipermercado', 'padaria', 'hortifruti', 'sacolao', 'acougue', 'feira', 'quitanda', 'mercearia', 'peixaria', 'emporio'] },
+  { category: 'Mercado', local: true, words: ['compras do mes', 'compra do mes'] },
+  { category: 'Lazer', words: ['restaurante', 'lanchonete', 'pizzaria', 'hamburgueria', 'churrascaria', 'sorveteria', 'cafeteria', 'cafe', 'bar', 'cinema', 'teatro', 'show', 'ingresso', 'viagem', 'hotel', 'pousada', 'lanche'] },
+  { category: 'Lazer', local: true, words: ['pastel', 'pasteis', 'pastelaria', 'acai', 'boteco', 'buteco'] },
+  // Por último, e só do jeito de uma anotação: "Van escolar", "Ida de van" e "Travessia de balsa" são transporte; "Tênis Vans",
+  // "Supermercado em Balsas" e "Exposição Van Gogh" não. "Barca" ficou de fora: no dia a dia também é a barca de sushi e a de açaí.
+  { category: 'Transporte', local: true, typed: true, words: ['van', 'balsa'] },
 ];
 
 const INCOME_RULES: readonly Rule[] = [
@@ -67,12 +82,24 @@ function ruleMatches(padded: string, word: string): boolean {
   return padded.includes(` ${word} `) || padded.includes(` ${word}s `);
 }
 
-/** Categoria pelas regras de palavras; null quando nenhuma combina. */
-export function categoryByRules(description: string, kind: RecordKind): string | null {
+const TYPED_BEFORE = ['de', 'da', 'na', 'pra', 'para'] as const;
+
+/** A palavra no começo da descrição ou logo depois de "de", "da", "na", "pra" ou "para", sem o plural simples (regras `typed`). */
+function typedMatches(padded: string, word: string): boolean {
+  return padded.startsWith(` ${word} `) || TYPED_BEFORE.some((before) => padded.includes(` ${before} ${word} `));
+}
+
+/**
+ * Categoria pelas regras de palavras; null quando nenhuma combina. Com `forKind`, só as regras que decidem o tipo de uma mensagem sem
+ * verbo do WhatsApp ou do Telegram: as palavras daqui (`local`) ficam de fora, para "venda de pastel 50" e "reembolso da van 120"
+ * continuarem recebimentos.
+ */
+export function categoryByRules(description: string, kind: RecordKind, forKind = false): string | null {
   const padded = ` ${normalizeDescription(description)} `;
   if (padded.trim() === '') return null;
   for (const rule of kind === 'despesa' ? EXPENSE_RULES : INCOME_RULES) {
-    if (rule.words.some((w) => ruleMatches(padded, w))) return rule.category;
+    if (forKind && rule.local) continue;
+    if (rule.words.some((w) => (rule.typed ? typedMatches(padded, w) : ruleMatches(padded, w)))) return rule.category;
   }
   return null;
 }

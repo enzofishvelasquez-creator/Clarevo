@@ -21,19 +21,19 @@ Primeira leva da brasilidade (`docs/56_BRASILIDADE.md`, proposta B), aprovada pe
 | Card "Ainda a pagar" do Resumo, com o total em R$ 0,00 | "Todas as contas a pagar deste mês foram pagas." | "Tudo pago por aqui neste mês." | só quando havia conta do mês e todas foram pagas |
 | O mesmo card, em outro mês | "Todas as contas a pagar de setembro de 2026 foram pagas." | "Tudo pago por aqui em setembro de 2026." | a mesma condição |
 
-As frases ficam em `packages/core/src/goals.ts` (`reachedBadge`), `packages/core/src/mes-em-branco.ts` e no Resumo (`apps/app/src/app/(tabs)/index.tsx`). O teste `packages/core/test/jeito-de-falar.test.ts` confere cada uma.
+As frases ficam em `packages/core/src/goals.ts` (`reachedBadge`), `packages/core/src/mes-em-branco.ts` e `packages/core/src/commitments.ts` (`toPayZeroText`, que o Resumo usa). O teste `packages/core/test/jeito-de-falar.test.ts` confere cada uma, e as condições do "Tudo pago por aqui" caso a caso.
 
 ## 3. O que não muda
 
 - **"Meta concluída."** fica como está: concluir é escolha da pessoa e não quer dizer que o alvo foi alcançado.
 - **As frases que protegem** ficam como estão, porque precisam ser exatas:
   - "não é saldo", na diferença do mês;
-  - "Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.", que continua ao lado do mês em branco que já passou;
+  - "Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.", que continua logo abaixo de "Setembro ficou em branco" em Seu mês em 30 segundos. No cabeçalho do Resumo e no cartão "Entrou e saiu", "Junho ficou em branco." aparece sozinha, como a frase de antes;
   - quem vê os dados, o que é apagado e o que é estimativa.
 - **As frases de quando não há conta nenhuma** ("Nenhuma conta a pagar em aberto.", "Nenhuma conta a pagar vence neste mês."): dizem um fato diferente de "tudo pago" e continuam.
 - **Os estados vazios das listas** ("Nenhuma meta ainda", "Nenhum gasto fixo ainda", "Nenhum registro em outubro de 2026"): a revisão de 25/12/2026 passou por eles e não trocou nenhum. São curtos, dizem o fato e já vêm com o botão de anotar.
-- **O Espaço Negócio** segue com "Nada anotado neste mês." nesta leva. A troca para "em branco" ali pede escolher entre o mês em andamento e o que passou em três telas do negócio, e fica para uma próxima passada, se o Enzo quiser.
-- **"A meta já está alcançada"**, na prévia de uma meta nova, e **"a meta não é alcançada em 50 anos"**, no simulador: são frases corridas, não o selo, e continuam.
+- **O Espaço Negócio** segue com "Nada anotado neste mês." nesta leva, e o cabeçalho do Resumo do negócio em mês fechado segue "Nada anotado em junho.", para a tela não dizer o mesmo de dois jeitos. A troca para "em branco" ali pede escolher entre o mês em andamento e o que passou em três telas do negócio, e fica para uma próxima passada, se o Enzo quiser.
+- **"A meta já está alcançada"**, na prévia de uma meta nova, **"A meta Viagem (R$ 6.000,00) já está alcançada."** e a etapa **"Alcançada"**, no plano de guardar, e **"a meta não é alcançada em 50 anos"**, no simulador: são frases corridas e o nome de uma etapa, não o selo, e continuam.
 
 ## 4. Para escrever uma frase nova
 

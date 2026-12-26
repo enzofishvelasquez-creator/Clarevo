@@ -49,9 +49,11 @@ export const GOAL_IMAGES: readonly GoalImageSuggestion[] = [
     key: 'viagem',
     label: 'Viagem',
     alt: 'Casas brancas e cúpulas azuis diante do mar',
-    // 25/12/2026 (docs/56, A): "nordeste", "serra", "chapada" e "rodoviária". "Interior" só dá contexto: "Mudança para o interior" é a casa.
-    words: ['viagem', 'viagens', 'viajar', 'ferias', 'praia', 'grecia', 'europa', 'turismo', 'lua de mel', 'mochilao', 'cruzeiro', 'disney', 'reveillon', 'trip', 'nordeste', 'serra', 'chapada', 'rodoviaria'],
-    contextWords: ['passeio', 'exterior', 'passagem', 'passagens', 'interior'],
+    words: ['viagem', 'viagens', 'viajar', 'ferias', 'praia', 'grecia', 'europa', 'turismo', 'lua de mel', 'mochilao', 'cruzeiro', 'disney', 'reveillon', 'trip'],
+    // 25/12/2026 (D-142, docs/56, A): "nordeste", "serra", "chapada" e "rodoviária" só dão contexto, porque também são o lugar de uma
+    // mudança, de uma festa ou de uma loja: "Mudança para o Nordeste" é a casa, "Loja na rodoviária" é o negócio. "Interior" ficou de
+    // fora: "Morar no interior" e "Decoração de interior" não são viagem.
+    contextWords: ['passeio', 'exterior', 'passagem', 'passagens', 'nordeste', 'serra', 'chapada', 'rodoviaria'],
   },
   {
     key: 'reserva',

@@ -567,14 +567,15 @@ export function dayErrorText(code: DayError, month: IsoMonth): string {
 }
 
 /**
- * Linha a mais no cabeçalho do Resumo, só para meses fechados: "Junho ficou em branco.", "Nenhum recebimento anotado
+ * Linha a mais no cabeçalho do Resumo, só para meses fechados: "Junho ficou em branco." (no Espaço Negócio, "Nada anotado em junho."), "Nenhum recebimento anotado
  * em agosto." ou "Nenhum gasto anotado em agosto."; null no mês atual, nos seguintes e quando há os dois.
  */
-export function emptyMonthCaption(summary: Pick<MonthSummary, 'composition'>, month: IsoMonth, currentMonth: IsoMonth): string | null {
+export function emptyMonthCaption(summary: Pick<MonthSummary, 'composition'>, month: IsoMonth, currentMonth: IsoMonth, business = false): string | null {
   if (month >= currentMonth) return null;
   const received = summary.composition.received.length > 0;
   const paid = summary.composition.paid.length > 0;
-  if (!received && !paid) return RETURN_TEXT.nothingNoted(month);
+  // No Espaço Negócio a linha segue "Nada anotado em junho.", como o card do negócio logo abaixo ("Nada anotado neste mês.").
+  if (!received && !paid) return business ? RETURN_TEXT.nothingNotedBusiness(month) : RETURN_TEXT.nothingNoted(month);
   if (!received) return RETURN_TEXT.noReceiptsNoted(month);
   if (!paid) return RETURN_TEXT.noExpensesNoted(month);
   return null;
@@ -952,6 +953,7 @@ export const RETURN_TEXT = {
 
   // Resumo de meses fechados (emptyMonthCaption).
   nothingNoted: (month: IsoMonth) => `${BLANK_MONTH_TEXT.past(month)}.`,
+  nothingNotedBusiness: (month: IsoMonth) => `Nada anotado em ${formatMonthName(month)}.`,
   noReceiptsNoted: (month: IsoMonth) => `Nenhum recebimento anotado em ${formatMonthName(month)}.`,
   noExpensesNoted: (month: IsoMonth) => `Nenhum gasto anotado em ${formatMonthName(month)}.`,
 
