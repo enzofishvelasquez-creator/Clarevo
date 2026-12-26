@@ -2,7 +2,13 @@
 
 Pedido do Enzo (15/12/2026): "sabe o que eu sinto falta no mercado? Um app com a cara do Brasil, brasilidade. Como podemos adicionar toques de brasilidade ao nosso app? Estude o assunto, e me apresente uma proposta."
 
-Esta é a proposta; nada foi mudado no app. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
+Esta é a proposta. Passou por revisão independente em 15/12/2026, e os achados dela estão incorporados.
+
+**Situação (25/12/2026): a primeira leva foi aprovada pelo Enzo ("aprovo a primeira leva da brasilidade, pode fazer") e está registrada na D-142.**
+- **B, o jeito de falar:** feito. O guia de voz é o `docs/57_JEITO_DE_FALAR.md`, com a tabela do que mudou e do que não muda.
+- **C, as palavras nas categorias:** feito. Uma diferença da proposta: "van", "barca" e "balsa" entraram numa regra que só vale quando nenhuma outra combina, porque também são nome de gente, de prato e de cidade ("Supermercado em Balsas" continua Mercado e "barca de açaí" é Lazer). No Telegram, as palavras novas só valem depois de publicar a função de novo.
+- **A, as fotos das metas:** as palavras novas da viagem estão feitas. As cinco fotos dependem de uma escolha no navegador, como as da D-092, porque o site das fotos não atende pedidos automáticos; o registro delas fica no `docs/33_METAS_COM_IMAGEM.md`.
+- **D, E, F e G:** não começaram. Continuam como proposta.
 
 Proposta visual (15/12/2026): quadro com as fotos de hoje ao lado de esboços das cenas, a meta batida com bandeirinhas, o mês em branco e o cartão de Aprender em dezembro, em https://claude.ai/artifact/7hvGogNTvEfSnh4D5BN1qm#page-brasil. As cenas são esboços, não as fotos nem as ilustrações finais.
 
