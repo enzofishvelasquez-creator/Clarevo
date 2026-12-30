@@ -87,6 +87,7 @@ export * from './widget';
 export * from './widget-sync';
 export * from './theme-choice';
 export * from './seu-mes';
+export * from './mes-em-branco';
 export * from './evolucao';
 export * from './month-check';
 export * from './evolucao-tela';

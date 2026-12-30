@@ -147,6 +147,30 @@ function overdueBeforeWord(s: Pick<ToPaySummary, 'items' | 'month'>, today: IsoD
   return s.items.filter((c) => c.dueOn < start).every((c) => isCommitmentOverdue(c, today)) ? 'vencidas' : 'com vencimento';
 }
 
+/**
+ * Card "Ainda a pagar" do Resumo com o total em R$ 0,00: a frase que diz por que é zero. Total zero é um total conhecido, e são três
+ * fatos diferentes: não há conta nenhuma; havia conta do mês (ou de antes) e todas foram pagas; ou nenhuma conta vence no mês.
+ * "Tudo pago por aqui" (25/12/2026, `docs/57_JEITO_DE_FALAR.md`; antes, "Todas as contas a pagar deste mês foram pagas.") só no
+ * segundo: "por aqui" fala das contas anotadas no Clarevo. Uma conta de mês futuro paga adiantada aparece nas pagas do mês, mas não
+ * era deste mês: não conta para "tudo pago".
+ */
+export const TO_PAY_ZERO_TEXT = {
+  none: 'Nenhuma conta a pagar em aberto.',
+  allPaidCurrent: 'Tudo pago por aqui neste mês.',
+  /** "Tudo pago por aqui em setembro de 2026." */
+  allPaid: (month: IsoMonth) => `Tudo pago por aqui em ${formatMonthBR(month).toLowerCase()}.`,
+  noneDueCurrent: 'Nenhuma conta a pagar vence neste mês.',
+  /** "Nenhuma conta a pagar em aberto com vencimento em setembro de 2026." */
+  noneDue: (month: IsoMonth) => `Nenhuma conta a pagar em aberto com vencimento em ${formatMonthBR(month).toLowerCase()}.`,
+} as const;
+
+export function toPayZeroText(s: Pick<ToPaySummary, 'hasAny' | 'paidInMonth'>, month: IsoMonth, currentMonth: IsoMonth): string {
+  if (!s.hasAny) return TO_PAY_ZERO_TEXT.none;
+  const isCurrent = month === currentMonth;
+  if (s.paidInMonth.some((c) => monthOf(c.dueOn) <= month)) return isCurrent ? TO_PAY_ZERO_TEXT.allPaidCurrent : TO_PAY_ZERO_TEXT.allPaid(month);
+  return isCurrent ? TO_PAY_ZERO_TEXT.noneDueCurrent : TO_PAY_ZERO_TEXT.noneDue(month);
+}
+
 /** Textos do card "Ainda a pagar" no Resumo. */
 export function toPayCaption(
   s: ToPaySummary,

@@ -238,14 +238,15 @@ export const WHATSAPP_BUSINESS_RULES: Readonly<Record<RecordKind, readonly Busin
 /**
  * Categoria: o nome dela escrito na mensagem ("lazer 80", "saúde 120") ou, sem isso, as mesmas regras de palavras da importação. Com a
  * palavra "negócio" (`space` 'negocio'), só as categorias do negócio (BUSINESS_CATEGORIES): o nome escrito ("vendas 300") ou as regras do
- * negócio ("material 120" é Material e mercadoria; "recebi 300 conserto", Serviços).
+ * negócio ("material 120" é Material e mercadoria; "recebi 300 conserto", Serviços). Com `forKind`, só as palavras que decidem o tipo
+ * de uma mensagem sem verbo: as palavras daqui da D-142 ("pastel", "faxina", "van") dão a categoria de um gasto, mas não o tipo.
  */
-export function whatsappCategory(description: string, kind: RecordKind, space: ChatNoteSpace = 'ligado'): string | null {
+export function whatsappCategory(description: string, kind: RecordKind, space: ChatNoteSpace = 'ligado', forKind = false): string | null {
   const padded = ` ${normalizeDescription(description)} `;
   for (const category of space === 'negocio' ? BUSINESS_CATEGORIES[kind] : CATEGORIES[kind]) {
     if (padded.includes(` ${normalizeDescription(category)} `)) return category;
   }
-  if (space === 'ligado') return categoryByRules(description, kind);
+  if (space === 'ligado') return categoryByRules(description, kind, forKind);
   if (padded.trim() === '') return null;
   const words = padded.trim().split(' ');
   const das = words.some((_, k) => dasAt(words, k));
@@ -439,8 +440,9 @@ function readCommand(text: string, today: IsoDate, space: ChatNoteSpace): WhatsA
     }
   }
 
-  // Sem palavra de tipo: recebimento só quando a descrição é de recebimento e não de gasto ("salário 3000", "reembolso 80").
-  const incomeByWords = (d: string) => whatsappCategory(d, 'receita', space) !== null && whatsappCategory(d, 'despesa', space) === null;
+  // Sem palavra de tipo: recebimento só quando a descrição é de recebimento e não de gasto ("salário 3000", "reembolso 80"). As
+  // palavras daqui da D-142 não contam como gasto aqui: "venda de pastel 50" e "freelance de faxina 200" continuam recebimentos.
+  const incomeByWords = (d: string) => whatsappCategory(d, 'receita', space) !== null && whatsappCategory(d, 'despesa', space, true) === null;
   let description = describe(tokens, space);
   if (card !== null && business && (kind === 'receita' || (kind === null && description !== '' && incomeByWords(description)))) {
     // Entrada do negócio paga no cartão ("vendi 80 no cartão", "venda 80 cartão"): é venda, não compra no cartão do negócio. Sem nada

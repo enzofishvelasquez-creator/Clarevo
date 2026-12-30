@@ -245,6 +245,66 @@ describe('importar: categorias sugeridas', () => {
     }
   });
 
+  it('palavras daqui (docs/56, C): cada uma sugere a categoria, sem acento e em maiúsculas também', () => {
+    const cases: [string, string][] = [
+      ['Busão', 'Transporte'],
+      ['LOTACAO CENTRO', 'Transporte'],
+      ['Lotação para o trabalho', 'Transporte'],
+      ['Mototáxi', 'Transporte'],
+      ['BRT', 'Transporte'],
+      ['Botijão', 'Moradia'],
+      ['BOTIJAO 13KG', 'Moradia'],
+      ['2 botijões', 'Moradia'],
+      ['Diarista', 'Moradia'],
+      ['Faxina de sábado', 'Moradia'],
+      ['Compras do mês', 'Mercado'],
+      ['COMPRAS DO MES', 'Mercado'],
+      ['Compra do mês', 'Mercado'],
+      ['Pastel', 'Lazer'],
+      ['Pastéis', 'Lazer'],
+      ['Pastelaria da esquina', 'Lazer'],
+      ['Açaí', 'Lazer'],
+      ['ACAI DA PRACA', 'Lazer'],
+      ['Boteco', 'Lazer'],
+      ['Buteco do bairro', 'Lazer'],
+    ];
+    for (const [text, expected] of cases) expect(categoryByRules(text, 'despesa'), text).toBe(expected);
+    // A feira continua vencendo, como em "lanche na feira".
+    expect(categoryByRules('Pastel na feira', 'despesa')).toBe('Mercado');
+    // Palavra inteira: "pastel" não está em "pastelão".
+    expect(categoryByRules('Pastelão', 'despesa')).toBeNull();
+    // Avaliadas e deixadas de fora, porque errariam a categoria: continuam sem sugestão. "Barca" também é a de sushi e a de açaí.
+    for (const text of ['Rancho', 'Trem', 'Salgado', 'Marmita', 'Quentinha', 'Barca', 'Barca de sushi', 'Camisa do Barça']) expect(categoryByRules(text, 'despesa'), text).toBeNull();
+    expect(categoryByRules('Barca de açaí', 'despesa')).toBe('Lazer');
+  });
+
+  it('"van" e "balsa" (docs/56, C): só do jeito de uma anotação, porque também são nome de marca, de gente e de cidade', () => {
+    // No começo da descrição ou depois de "de", "da", "na", "pra" ou "para".
+    for (const text of ['Van', 'Van escolar', 'VAN ESCOLAR OUTUBRO', 'Ida de van', 'Mensalidade da van', 'Balsa', 'Travessia de balsa', 'Passeio na balsa']) {
+      expect(categoryByRules(text, 'despesa'), text).toBe('Transporte');
+    }
+    // Sem o plural simples e fora dessas posições: marca, sobrenome, exposição e cidade ficam sem sugestão.
+    for (const text of ['Tênis Vans', 'VANS BRASIL', 'Exposição Van Gogh', 'PIX ENVIADO MARIA VAN DER LINDEN', 'LOJA EXEMPLO BALSAS MA', 'Lojas Exemplo Balsa Nova PR', 'Clube de vantagem']) {
+      expect(categoryByRules(text, 'despesa'), text).toBeNull();
+    }
+    // A van comprada a prazo é dívida, como o carro e a moto (D-086).
+    for (const text of ['Parcela da van', 'Prestação da van', 'Consórcio da van']) expect(categoryByRules(text, 'despesa'), text).toBe('Crédito e parcelas');
+    // Por último na ordem: outra palavra da descrição vence.
+    expect(categoryByRules('SUPERMERCADO EXEMPLO BALSAS MA', 'despesa')).toBe('Mercado');
+    expect(categoryByRules('Van para o restaurante', 'despesa')).toBe('Lazer');
+  });
+
+  it('as palavras daqui não decidem o tipo de uma mensagem sem verbo (forKind), e nenhuma vale como categoria de recebimento', () => {
+    for (const text of ['Pastel', 'Açaí', 'Faxina', 'Diarista', 'Busão', 'Van escolar', 'Botijão', 'Compras do mês', 'Balsa']) {
+      expect(categoryByRules(text, 'despesa'), text).not.toBeNull();
+      expect(categoryByRules(text, 'despesa', true), text).toBeNull();
+      expect(categoryByRules(text, 'receita'), text).toBeNull();
+    }
+    // As palavras de antes continuam decidindo.
+    expect(categoryByRules('Lanche', 'despesa', true)).toBe('Lazer');
+    expect(categoryByRules('Farmácia', 'despesa', true)).toBe('Saúde');
+  });
+
   it('a memória do aparelho vem antes das regras, e só vale se a categoria ainda serve ao tipo', () => {
     expect(memoryKey('COMPRA NO DEBITO PADARIA SAO JOAO 1234')).toBe('padaria sao joao');
     expect(memoryKey('Pix 12')).toBeNull();
