@@ -43,7 +43,7 @@ import { ERROR_TEXT, charCount } from './validation';
  *
  * - guardado(t) = Σ sinal × valor dos movimentos vivos com data até t; guardado = guardado(hoje). Não existe contador.
  * - G1: o guardado ao fim de cada dia nunca fica negativo (um resgate com data passada não atravessa o passado).
- * - Progresso = piso(100 × guardado ÷ alvo): nunca mostra 100% antes de alcançar. "Meta alcançada" só com guardado ≥
+ * - Progresso = piso(100 × guardado ÷ alvo): nunca mostra 100% antes de alcançar. "Meta batida" (o selo; 25/12/2026, docs/57) só com guardado ≥
  *   alvo; concluir é escolha da pessoa, sem celebração automática.
  * - P0 (primeiro mês projetado) = mês atual, se ainda não houve aporte nele; senão, o mês seguinte.
  * - Por mês até o prazo = teto(falta ÷ (meses(P0, prazo) + 1)); prazo antes de P0: "o prazo chegou".
@@ -948,7 +948,7 @@ export const GOALS_TEXT = {
   cardDeadlinePassed: (month: IsoMonth) => `Prazo: ${formatMonthYearBR(month)}`,
   /** "Planejado: R$ 500,00 por mês · chega lá em dezembro de 2029, sem contar rendimentos" */
   cardPlanned: (cents: Cents, month: IsoMonth) => `Planejado: ${formatBRL(cents)} por mês · chega lá em ${formatMonthYearBR(month)}, sem contar rendimentos`,
-  reachedBadge: 'Meta alcançada',
+  reachedBadge: 'Meta batida',
   closedTitle: 'Concluídas e arquivadas',
   /**
    * Ritmo da meta (D-093): "No ritmo do plano · faltam R$ 2.400,00". Fora do ritmo, o fato, sem cobrança (auditoria visual de 18/11/2026:
@@ -1114,7 +1114,7 @@ export const GOALS_TEXT = {
     reactivate: 'Reativar',
     delete: 'Excluir meta',
     conclude: 'Concluir meta',
-    reachedBadge: 'Meta alcançada',
+    reachedBadge: 'Meta batida',
     reachedBody: 'Você pode concluir ou continuar guardando.',
     historyTitle: 'Histórico da meta',
     historyEmpty: 'Nenhum movimento registrado.',
@@ -1332,7 +1332,7 @@ export function goalPace(
   };
 }
 
-/** Marcos de uma meta (D-093): uma frase curta ao passar de 25%, 50% e 75% (os 100% são "Meta alcançada"). */
+/** Marcos de uma meta (D-093): uma frase curta ao passar de 25%, 50% e 75% (os 100% são "Meta batida"). */
 export const GOAL_MILESTONES: readonly number[] = [25, 50, 75];
 
 /** O maior marco atravessado para cima entre o guardado antes e depois de um movimento, ou null. */

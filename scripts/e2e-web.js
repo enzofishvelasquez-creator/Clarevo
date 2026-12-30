@@ -4248,7 +4248,7 @@ setInterval(async () => {
   ok('C nova meta: a prévia diz que a meta já está alcançada', (await body()).includes('Com o que você já tem guardado, a meta já está alcançada.'));
   await btn('Criar meta').click(); await waitText('Meta criada.'); await p.waitForTimeout(500);
   t = await body();
-  ok('C meta já alcançada: "Meta alcançada" com 100%, nunca 100% antes de alcançar, e o botão "Concluir meta"', t.includes('100%') && (await visibleCount('button', 'Concluir meta')) === 1);
+  ok('C meta já alcançada: o selo "Meta batida" (25/12/2026, docs/57; antes, "Meta alcançada") com 100%, nunca 100% antes de alcançar, e o botão "Concluir meta"', t.includes('Meta batida') && !t.includes('Meta alcançada') && t.includes('100%') && (await visibleCount('button', 'Concluir meta')) === 1, t.slice(0, 300));
   await shot('122_meta_alcancada');
   await btn('Concluir meta').click(); await waitText('Meta concluída.');
   await btn('Mais ações').click(); await p.getByRole('alert').getByRole('button', { name: 'Excluir meta' }).last().click(); await p.waitForTimeout(300);
@@ -5729,6 +5729,9 @@ setInterval(async () => {
   await shot('80_resumo_meses_atualizados');
   await monthBack('Setembro de 2026');
   await expectTotals('setembro: 6.000,00 / 3.544,20 / 2.455,80', 'R$ 6.000,00', 'R$ 3.544,20', 'R$ 2.455,80', 'R$ 0,00');
+  // 25/12/2026 (docs/57): mês com contas, todas pagas. Antes, "Todas as contas a pagar de setembro de 2026 foram pagas."
+  ok('setembro, com contas e todas pagas: "Tudo pago por aqui em setembro de 2026."', (await body()).includes('Tudo pago por aqui em setembro de 2026.') && !(await body()).includes('foram pagas'),
+    (await body()).split('\n').filter((l) => /pag/i.test(l)).slice(0, 8).join(' | '));
   await monthBack('Agosto de 2026'); await waitText('Nenhum recebimento anotado em agosto.');
   await expectTotals('agosto: 0 / 3.350,00, com "Nenhum recebimento anotado em agosto."', 'R$ 0,00', 'R$ 3.350,00', '-R$ 3.350,00', 'R$ 180,00');
   ok('agosto: "Nenhum recebimento anotado em agosto." no cabeçalho, sem o destaque "+ R$" de setembro', (await body()).includes('Nenhum recebimento anotado em agosto.') &&
@@ -5738,7 +5741,7 @@ setInterval(async () => {
   await expectTotals('julho: 6.000,00 / 3.529,90 / 2.470,10', 'R$ 6.000,00', 'R$ 3.529,90', 'R$ 2.470,10', 'R$ 0,00');
   await monthBack('Junho de 2026');
   await expectTotals('junho: 6.000,00 / 3.521,90 / 2.478,10', 'R$ 6.000,00', 'R$ 3.521,90', 'R$ 2.478,10', 'R$ 0,00');
-  ok('junho e julho, com recebimento e gastos: sem a linha "Nada anotado"', !(await body()).includes('anotado em junho'));
+  ok('junho e julho, com recebimento e gastos: sem a linha de mês em branco', !(await body()).includes('anotado em junho') && !(await body()).includes('em branco'));
   for (const m of ['Julho de 2026', 'Agosto de 2026', 'Setembro de 2026', 'Outubro de 2026']) await monthForward(m);
   await p.getByRole('tab', { name: 'Movimentos' }).filter({ visible: true }).first().click(); await waitText('Registrar recebimento');
   await p.getByRole('button', { name: /^Gastos fixos e parcelamentos, / }).filter({ visible: true }).first().click(); await waitText('Por mês, se os valores não mudarem');
@@ -5764,8 +5767,8 @@ setInterval(async () => {
   ok('depois de seguir adiante, o aviso das contas criadas volta a "Revisar vencidas"', (await visibleCount('button', 'Ver resumo dos últimos meses')) === 0 && (await visibleCount('button', 'Revisar vencidas')) === 2);
   await btn('Voltar').click(); await waitText('Diferença do mês');
   await monthBack('Setembro de 2026'); await monthBack('Agosto de 2026'); await monthBack('Julho de 2026'); await monthBack('Junho de 2026');
-  await waitText('Nada anotado em junho.');
-  ok('junho sem nenhuma anotação: "Nada anotado em junho."', (await body()).includes('Nada anotado em junho.'));
+  await waitText('Junho ficou em branco.');
+  ok('junho sem nenhuma anotação: "Junho ficou em branco." (25/12/2026, docs/57), sem "Nada anotado"', (await body()).includes('Junho ficou em branco.') && !(await body()).includes('Nada anotado'));
   await shot('83_resumo_nada_anotado');
   for (const m of ['Julho de 2026', 'Agosto de 2026', 'Setembro de 2026', 'Outubro de 2026']) await monthForward(m);
   await p.getByRole('tab', { name: 'Movimentos' }).filter({ visible: true }).first().click(); await waitText('Registrar recebimento');
@@ -10802,10 +10805,10 @@ setInterval(async () => {
   // Voltando pelo seletor até março de 2025 (a demonstração não tem nada anotado ali, mas tem metas hoje): estado vazio de mês que passou,
   // sem o cartão Metas (ter metas hoje não é anotação daquele mês) e sem valores de exemplo.
   for (let i = 0; i < 40 && !(await body()).includes('Pessoal · Março de 2025'); i++) { await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await p.waitForTimeout(150); }
-  await waitText('Nada anotado em março'); await p.waitForTimeout(400);
+  await waitText('Março ficou em branco'); await p.waitForTimeout(400);
   t = await k1Keep();
-  ok('K1 março de 2025 (voltando pelo seletor): estado vazio "Nada anotado em março" com o aviso de mês fechado, o botão "Anotar gasto", sem cartões, sem Metas e sem valores',
-    t.includes('Pessoal · Março de 2025') && t.includes('Nada anotado em março') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
+  ok('K1 março de 2025 (voltando pelo seletor): estado vazio "Março ficou em branco" com o aviso de mês fechado, o botão "Anotar gasto", sem cartões, sem Metas e sem valores',
+    t.includes('Pessoal · Março de 2025') && t.includes('Março ficou em branco') && !t.includes('Nada anotado') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') &&
     (await visibleCount('button', 'Anotar gasto')) === 1 && (await k1Progress()) === null && (await visibleCount('button', 'Próximo')) === 0 && !t.includes('Guardado em') && !/R\$ \d/.test(t), t.slice(0, 300));
   await p.getByRole('button', { name: 'Voltar para outubro de 2026', exact: true }).filter({ visible: true }).first().click(); await waitText('Entrou e saiu'); await p.waitForTimeout(500);
   await btn('Voltar').click(); await p.waitForTimeout(500);
@@ -10893,9 +10896,9 @@ setInterval(async () => {
   await btn('Simular abertura do link').click(); await btn('Já confirmei meu e-mail').click(); await waitText('Sua primeira conta');
   await btn('Começar meu mês').click(); await waitText('Diferença do mês'); await p.waitForTimeout(600);
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await k1Analyses(); await k1Row().click();
-  await waitText('Nada anotado em outubro ainda'); await p.waitForTimeout(400);
+  await waitText('Outubro ainda está em branco'); await p.waitForTimeout(400);
   t = await k1Keep();
-  ok('K1 conta nova: "Nada anotado em outubro ainda", o convite a anotar e nenhum cartão nem valor de exemplo', t.includes('Nada anotado em outubro ainda') && t.includes('Anote um gasto ou um recebimento e volte aqui para ver o mês em poucos passos.') &&
+  ok('K1 conta nova: "Outubro ainda está em branco", o convite a anotar e nenhum cartão nem valor de exemplo', t.includes('Outubro ainda está em branco') && !t.includes('Nada anotado') && t.includes('Anote um gasto ou um recebimento e volte aqui para ver o mês em poucos passos.') &&
     (await visibleCount('button', 'Anotar gasto')) === 1 && (await k1Progress()) === null && (await visibleCount('button', 'Próximo')) === 0 && !/R\$ \d/.test(t), t.slice(0, 300));
   await k1Shots('368_seu_mes_vazio');
   await btn('Anotar gasto').click(); await waitRecord(); await p.waitForTimeout(400);
@@ -14354,7 +14357,7 @@ setInterval(async () => {
   await mcGoResumo();
   await mcResumoMonth('Setembro de 2026');
   t = await body();
-  ok('Mês conferido, Resumo de setembro: a linha de cabeçalho segue "Nada anotado em setembro." e os totais seguem em R$ 0,00 (a conferência não muda total)', t.includes('Nada anotado em setembro.') && (await p.getByRole('button', { name: /^Pago, R\$ 0,00/ }).filter({ visible: true }).count()) === 1 && (await p.getByRole('button', { name: /^Recebido, R\$ 0,00/ }).filter({ visible: true }).count()) === 1, t.slice(0, 500));
+  ok('Mês conferido, Resumo de setembro: a linha de cabeçalho segue "Setembro ficou em branco." e os totais seguem em R$ 0,00 (a conferência não muda total)', t.includes('Setembro ficou em branco.') && (await p.getByRole('button', { name: /^Pago, R\$ 0,00/ }).filter({ visible: true }).count()) === 1 && (await p.getByRole('button', { name: /^Recebido, R\$ 0,00/ }).filter({ visible: true }).count()) === 1, t.slice(0, 500));
   await p.getByRole('button', { name: /^Recebido, R\$/ }).filter({ visible: true }).first().click(); await waitText('Recebimentos realizados com data de recebimento neste mês.'); await p.waitForTimeout(500);
   t = await mcKeep();
   ok('Mês conferido, Recebido de setembro (já conferido na Evolução): "Você conferiu: não houve recebimentos em setembro de 2026."', t.includes('Você conferiu: não houve recebimentos em setembro de 2026.') && !t.includes('Mês sem anotação não quer dizer mês sem recebimentos') && (await visibleCount('button', 'Desfazer a conferência: não houve recebimentos em setembro de 2026')) === 1, t.slice(0, 700));
@@ -14473,14 +14476,14 @@ setInterval(async () => {
   await tabByName('Movimentos').click(); await waitText('Registrar recebimento'); await p.waitForTimeout(300);
   // O Seu mês fica nas Análises, logo abaixo do mês (revisão das telas, 16/11/2026).
   await p.getByRole('button', { name: /^Ver análises do mês\./ }).filter({ visible: true }).first().click(); await waitText('Consulte o mês escolhido'); await p.waitForTimeout(400);
-  await p.getByRole('button', { name: 'Seu mês em 30 segundos. O que entrou, saiu e vence, em cartões curtos.', exact: true }).filter({ visible: true }).first().click(); await waitText('Nada anotado em outubro ainda'); await p.waitForTimeout(500);
-  await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Nada anotado em setembro'); await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Nada anotado em agosto'); await p.waitForTimeout(500);
+  await p.getByRole('button', { name: 'Seu mês em 30 segundos. O que entrou, saiu e vence, em cartões curtos.', exact: true }).filter({ visible: true }).first().click(); await waitText('Outubro ainda está em branco'); await p.waitForTimeout(500);
+  await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Setembro ficou em branco'); await p.getByRole('button', { name: /^Mês anterior: / }).filter({ visible: true }).first().click(); await waitText('Agosto ficou em branco'); await p.waitForTimeout(500);
   t = await mcKeep();
   ok('Mês conferido, Seu mês (agosto, vazio, sem conferir): segue "Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo."', t.includes('Pessoal · Agosto de 2026') && t.includes('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.') && !t.includes('Você conferiu'), t.slice(0, 600));
   await otherDevice(async (repo, ctx) => repo.setMonthCheck('e2e-conferi-seumes', ctx, '2026-08', 'pagamentos', 0));
   await p.waitForTimeout(900);
   t = await mcKeep();
-  ok('Mês conferido, Seu mês (agosto, vazio e conferido): a frase vira "Você conferiu: não houve pagamentos em agosto de 2026.", sem "Mês sem anotação não quer dizer mês sem gastos"; o título segue "Nada anotado em agosto"', t.includes('Nada anotado em agosto') && t.includes('Você conferiu: não houve pagamentos em agosto de 2026.') && !t.includes('Mês sem anotação não quer dizer mês sem gastos'), t.slice(0, 600));
+  ok('Mês conferido, Seu mês (agosto, vazio e conferido): a frase vira "Você conferiu: não houve pagamentos em agosto de 2026.", sem "Mês sem anotação não quer dizer mês sem gastos"; o título segue "Agosto ficou em branco"', t.includes('Agosto ficou em branco') && t.includes('Você conferiu: não houve pagamentos em agosto de 2026.') && !t.includes('Mês sem anotação não quer dizer mês sem gastos'), t.slice(0, 600));
   await mcGoResumo();
 
   // ---- 10c. Cartão: compra no cartão não é registro de Pago; o mês só com compra no cartão pode ser conferido, com o aviso ----
@@ -17944,8 +17947,8 @@ setInterval(async () => {
     await demoHome();
     await tabByName('Metas').click(); await waitText('Viagem de férias'); await p.waitForTimeout(400);
     await p.getByRole('button', { name: /^Viagem de férias/ }).filter({ visible: true }).first().click(); await waitText('Mais ações'); await p.waitForTimeout(400);
-    ok('Metas com imagem: a tela da meta mostra a sugestão automática pelo nome (viagem), com texto alternativo',
-      (await p.getByRole('img', { name: 'Casas brancas e cúpulas azuis diante do mar' }).filter({ visible: true }).count()) === 1);
+    ok('Metas com imagem: a tela da meta mostra a sugestão automática pelo nome (viagem), com o texto alternativo da foto de Maragogi (D-142, 26/12/2026)',
+      (await p.getByRole('img', { name: 'Barco em mar raso e claro, com recifes ao fundo' }).filter({ visible: true }).count()) === 1);
     await btn('Mais ações').click(); await p.getByRole('alert').getByRole('button', { name: 'Trocar imagem' }).last().click();
     await waitText('Sugeridas'); await p.waitForTimeout(400);
     t = await body(); screenTexts.push(t);
@@ -17960,12 +17963,12 @@ setInterval(async () => {
     r = await radios();
     ok('Metas com imagem: escolher "Casa" salva e marca a escolha', JSON.stringify(r.find((x) => x[0] === 'Casa')) === JSON.stringify(['Casa', 'true']) &&
       (r.find((x) => x[0] === 'Automática (agora: Viagem)') || [])[1] === 'false' &&
-      (await p.getByRole('img', { name: 'Fachada de uma casa com jardim' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
+      (await p.getByRole('img', { name: 'Varanda de uma casa laranja, com mesa de madeira e muro baixo' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
     await p.getByRole('radio', { name: 'Automática (agora: Viagem)' }).filter({ visible: true }).first().click();
     await p.waitForFunction(() => [...document.querySelectorAll('[role=radio]')].some((e) => (e.getAttribute('aria-label') || '').startsWith('Automática') &&
       e.getBoundingClientRect().width > 0 && e.getAttribute('aria-checked') === 'true'), null, { timeout: 8000 }).catch(() => {});
     r = await radios();
-    ok('Metas com imagem: voltar à automática', (r[0] || [])[1] === 'true' && (await p.getByRole('img', { name: 'Casas brancas e cúpulas azuis diante do mar' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
+    ok('Metas com imagem: voltar à automática', (r[0] || [])[1] === 'true' && (await p.getByRole('img', { name: 'Barco em mar raso e claro, com recifes ao fundo' }).filter({ visible: true }).count()) === 1, JSON.stringify(r));
     ok('Metas com imagem: nada vai à rede na demonstração', writes.length === giWrites0, writes.slice(giWrites0).join(' | '));
   }
 

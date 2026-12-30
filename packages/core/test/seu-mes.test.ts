@@ -352,12 +352,12 @@ describe('Seu mês, o que pula e o estado vazio', () => {
     const view = buildSeuMes(await readInput(repo, '2026-10'));
     expect(view.cards).toEqual([]);
     expect(view.empty).toEqual({
-      title: 'Nada anotado em outubro ainda',
+      title: 'Outubro ainda está em branco',
       body: 'Anote um gasto ou um recebimento e volte aqui para ver o mês em poucos passos.',
       action: { label: 'Anotar gasto', href: '/registro/novo?tipo=despesa' },
     });
     const past = buildSeuMes(await readInput(repo, '2026-09'));
-    expect(past.empty?.title).toBe('Nada anotado em setembro');
+    expect(past.empty?.title).toBe('Setembro ficou em branco');
     expect(past.empty?.body).toBe('Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.');
   });
 
@@ -373,7 +373,7 @@ describe('Seu mês, o que pula e o estado vazio', () => {
     const checked = buildSeuMes({ ...unchecked, paidChecked: row.paidChecked });
     expect(checked.cards).toEqual([]);
     expect(checked.empty).toEqual({
-      title: 'Nada anotado em setembro',
+      title: 'Setembro ficou em branco',
       body: 'Você conferiu: não houve pagamentos em setembro de 2026.',
       action: { label: 'Anotar gasto', href: '/registro/novo?tipo=despesa' },
     });
@@ -392,7 +392,7 @@ describe('Seu mês, o que pula e o estado vazio', () => {
     const view = buildSeuMes(input);
     expect(view.cards).toEqual([]);
     expect(view.empty).toEqual({
-      title: 'Nada anotado em março',
+      title: 'Março ficou em branco',
       body: 'Mês sem anotação não quer dizer mês sem gastos: aqui aparece só o que está registrado no Clarevo.',
       action: { label: 'Anotar gasto', href: '/registro/novo?tipo=despesa' },
     });
@@ -411,7 +411,7 @@ describe('Seu mês, o que pula e o estado vazio', () => {
     expect(view.cards.map((c) => c.id)).toContain('metas');
     const past = buildSeuMes({ ...(await readInput(repo, '2026-09')), goals: { count: 1, savedInMonthCents: 0, plannedCents: 50_000 } });
     expect(past.cards).toEqual([]);
-    expect(past.empty?.title).toBe('Nada anotado em setembro');
+    expect(past.empty?.title).toBe('Setembro ficou em branco');
   });
 
   it('conta nova com uma conta a pagar e nada mais: os dois cartões que sempre existem, sem o vazio', async () => {
@@ -421,7 +421,7 @@ describe('Seu mês, o que pula e o estado vazio', () => {
     const view = buildSeuMes(await readInput(repo, '2026-10'));
     expect(view.empty).toBeNull();
     expect(view.cards.map((c) => c.id)).toEqual(['entrou-saiu', 'o-que-vence']);
-    expect(card(view, 'entrou-saiu').notes).toContain('Nada anotado em outubro ainda.');
+    expect(card(view, 'entrou-saiu').notes).toContain('Outubro ainda está em branco.');
     expect(card(view, 'entrou-saiu').rows.map((r) => r.value)).toEqual(['R$ 0,00', 'R$ 0,00', 'R$ 0,00']);
   });
 

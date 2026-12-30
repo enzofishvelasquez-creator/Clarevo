@@ -78,6 +78,26 @@ describe('WhatsApp: leitura das mensagens (sem IA)', () => {
     expect(read('paguei 50 venda')).toEqual(anotar('despesa', 5000, 'Venda', null));
   });
 
+  it('palavras daqui (D-142): dão a categoria do gasto, mas não transformam em gasto o que é recebimento', () => {
+    // Gasto, com a categoria.
+    expect(read('pastel 12')).toEqual(anotar('despesa', 1200, 'Pastel', 'Lazer'));
+    expect(read('busão 5')).toEqual(anotar('despesa', 500, 'Busão', 'Transporte'));
+    expect(read('van escolar 250')).toEqual(anotar('despesa', 25000, 'Van escolar', 'Transporte'));
+    expect(read('faxina 150')).toEqual(anotar('despesa', 15000, 'Faxina', 'Moradia'));
+    expect(read('botijão 110')).toEqual(anotar('despesa', 11000, 'Botijão', 'Moradia'));
+    // Quem vende pastel ou faz faxina recebe: continuam recebimentos, como antes das palavras novas.
+    expect(read('venda de pastel 50')).toEqual(anotar('receita', 5000, 'Venda de pastel', 'Renda extra'));
+    expect(read('venda de açaí 300')).toEqual(anotar('receita', 30000, 'Venda de açaí', 'Renda extra'));
+    expect(read('freelance faxina 200')).toEqual(anotar('receita', 20000, 'Freelance faxina', 'Renda extra'));
+    expect(read('reembolso van escolar 120')).toEqual(anotar('receita', 12000, 'Reembolso van escolar', 'Reembolso'));
+    expect(read('comissão van 200')).toEqual(anotar('receita', 20000, 'Comissão van', 'Renda extra'));
+    expect(read('salário diarista 1500')).toEqual(anotar('receita', 150000, 'Salário diarista', 'Salário'));
+    // As palavras de gasto de antes continuam decidindo o tipo, como sempre: nada mudou para elas.
+    expect(read('venda de lanche 50')).toEqual(anotar('despesa', 5000, 'Venda de lanche', 'Lazer'));
+    // Marca e cidade não viram transporte.
+    expect(read('tênis vans 300')).toEqual(anotar('despesa', 30000, 'Tênis vans', null));
+  });
+
   it('data: hoje, ontem, anteontem, dia N e dia/mês', () => {
     expect(read('farmácia 38 ontem')).toEqual(anotar('despesa', 3800, 'Farmácia', 'Saúde', '2026-10-29', 1));
     expect(read('anteontem feira 45')).toEqual(anotar('despesa', 4500, 'Feira', 'Mercado', '2026-10-28', 2));
