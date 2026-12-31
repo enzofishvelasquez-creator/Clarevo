@@ -976,9 +976,10 @@ describe('site público: as páginas geradas', () => {
     expect(h.match(/<figure class="celular">/g)?.length).toBe(1);
     expect(h).not.toContain('<figure class="larga">');
     expect(h.match(/<figcaption>Tela da demonstração, com dados fictícios<\/figcaption>/g)?.length).toBe(3);
-    // As portas sem a frase que repetia os três títulos, e a primeira em duas frases curtas (D-143, `docs/57_JEITO_DE_FALAR.md`).
+    // As portas sem a frase que repetia os três títulos (D-143, `docs/57_JEITO_DE_FALAR.md`); a primeira porta continua com o Pessoal de
+    // cada pessoa só dela.
     expect(h).toContain('<h2 id="para-quem">Para quem é</h2>\n<ul class="portas" role="list">');
-    expect(h).toContain('<p>O seu Pessoal é só seu. Na Família, até 6 pessoas dividem as contas da casa.</p>');
+    expect(h).toContain('<p>O seu Pessoal e, se quiser, uma Família de até 6 pessoas, com as contas da casa em comum e o Pessoal de cada pessoa só dela.</p>');
     for (const alvo of ['app/', 'web', 'empresas/', 'mei', 'planos', 'seguranca', 'sobre']) expect(h, alvo).toContain(`href="${alvo}"`);
     // Sem selos das lojas, depoimento, cliente, prêmio nem número de uso inventado. "R$" com número só na seção Planos e, desde a D-137, no
     // exemplo de conversa pelo Telegram (a resposta de verdade do bot, "Gasto: Mercado, R$ 52,30"); "grátis" só na seção Planos, na linha
@@ -1143,12 +1144,17 @@ describe('site público: as páginas geradas', () => {
   });
 
   // D-143: "Neste mês" na página inicial, com os temas de Aprender do mês de hoje, do mesmo calendário do card "Neste mês" do app e da
-  // Agenda. O site é gerado e não sabe a data: a página sai com os meses que têm tema, cada um escondido, e um texto geral à vista; o script
-  // do próprio site lê só o mês do relógio do aparelho. Sem JavaScript e nos meses sem tema, fica o texto geral.
-  it('"Neste mês" (D-143): os meses do calendário do núcleo, escondidos, o texto geral à vista, a Agenda e um script que só lê o mês do aparelho', () => {
+  // Agenda. O site é gerado e não sabe a data: a página sai com os meses que têm tema, cada um escondido, e o título "Agenda financeira"
+  // com um texto geral à vista; o script do próprio site lê só o mês do relógio do aparelho e, com tema no mês, põe "Neste mês" no título.
+  // Sem JavaScript e nos meses sem tema, ficam o título e o texto gerais: "Neste mês" nunca fica em cima de um texto sobre o ano todo.
+  it('"Neste mês" (D-143): os meses do calendário do núcleo, escondidos, o título e o texto gerais à vista, a Agenda e um script que só lê o mês do aparelho', () => {
     const h = html('index.html');
     const secao = /<section[^>]*aria-labelledby="neste-mes"[\s\S]*?<\/section>/.exec(h)![0];
-    expect(secao).toContain(`<div class="neste-mes" data-neste-mes>\n<h2 id="neste-mes">${SEASONAL_TEXT.title}</h2>\n<p class="lead-bloco" data-mes-geral>Cada época do ano tem as suas contas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário. A Agenda financeira mostra os temas de cada mês.</p>`);
+    expect(secao).toContain(`<div class="neste-mes" data-neste-mes>\n<h2 id="neste-mes" data-mes-titulo="${SEASONAL_TEXT.title}">Agenda financeira</h2>\n<p class="lead-bloco" data-mes-geral>Cada época do ano tem os seus temas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário.</p>`);
+    // O título geral é o da página da Agenda, para onde o botão leva.
+    expect(html('aprender/agenda.html')).toContain('<h1>Agenda financeira</h1>');
+    // O texto geral não chama de "contas" o que é dinheiro que entra (férias e 13º salário).
+    expect(secao).not.toMatch(/tem as suas contas/);
     const meses = [...secao.matchAll(/<div class="neste-mes-do-mes" data-mes="(\d+)" hidden>\n<p class="lead-bloco">([^<]+)<\/p>\n<ul class="temas" role="list">\n([\s\S]*?)\n<\/ul>\n<\/div>/g)];
     // Os mesmos meses e os mesmos temas, na mesma ordem, do calendário do núcleo (só temas publicados; mês sem tema fica de fora).
     const publicados = new Map(publishedTopics().filter((t) => !t.legacy).map((t) => [t.slug as string, t]));
@@ -1173,6 +1179,7 @@ describe('site público: as páginas geradas', () => {
     const js = html('js/neste-mes.js');
     expect(js).toContain("document.querySelector('[data-neste-mes]')");
     expect(js).toContain('new Date().getMonth() + 1');
+    expect(js).toContain("titulo.textContent = titulo.getAttribute('data-mes-titulo')");
     expect(js).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|indexedDB|navigator\.|location\.|import\(|eval\(|innerHTML/);
     expect(html('_headers')).toContain('js/neste-mes.js');
   });
@@ -1500,20 +1507,23 @@ describe('site público: as páginas geradas', () => {
 
   // Desde 26/11/2026 (D-128, pedido do Enzo), Comece aqui deixou de explicar a fase de testes: é uma página neutra de como começar, igual nos
   // dois estados do produto (só as chamadas e o celular seguem o estado), no mesmo endereço (a bio e os links que já circulam continuam).
-  // Desde 31/12/2026 (D-143), a capa mostra o app: uma frase com o que o Clarevo é, as chamadas, a tela do Resumo (parada, sem script) e,
-  // depois dela, a faixa de confiança do início, no lugar de "Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.".
+  // Desde 31/12/2026 (D-143), a capa mostra o app: o que o Clarevo é, as chamadas, a tela do Resumo (parada, sem script) e, depois dela, a
+  // faixa de confiança do início. As três afirmações que fechavam o texto continuam na capa, sem repetir: "Não é banco" e "não recomenda
+  // produtos financeiros" no texto, e "não movimenta dinheiro" na faixa.
   it('Comece aqui (o link da bio, D-067): o que é o Clarevo, "Assine aqui", a tela do Resumo, três passos para começar e oito caminhos, sem fase de testes, sem espera, sem data, sem demonstração, sem script e sem rastreamento', () => {
     const h = html('comece.html');
     const principal = /<main[\s\S]*<\/main>/.exec(h)![0];
     expect(h).toContain('<h1>Comece aqui</h1>');
     expect(h).not.toContain('class="assinatura-marca"');
     const lead = /<p class="lead">([^<]+)<\/p>/.exec(h)![1]!;
-    expect(lead).toBe('O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
+    expect(lead).toBe('O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Não é banco e não recomenda produtos financeiros.');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
     // D-143: o texto, a tela do Resumo (a primeira imagem, que carrega logo) e, depois dela, a faixa de confiança, nessa ordem no HTML.
     expect(capa).not.toContain('capa-simples');
     expect(capa).toMatch(/<div class="capa-grade capa-em-tres">\n<div class="capa-texto">\n<h1>Comece aqui<\/h1>[\s\S]*?<\/div>\n<figure class="celular"><div class="celular-moldura"><img src="imagens\/resumo\.[0-9a-f]{10}\.png" alt="Tela Resumo do Clarevo[^"]*"[^>]*loading="eager"[^>]*><\/div><figcaption>Tela da demonstração, com dados fictícios<\/figcaption><\/figure>\n<div class="capa-depois">\n<p class="confianca"><a href="seguranca">/);
     for (const frase of ['Você decide o que entra', 'Sem anúncios e sem venda de dados', 'Não movimenta dinheiro nem oferece crédito']) expect(capa, frase).toContain(`${frase}</span>`);
+    // O que o Clarevo não é continua na capa: banco, movimentar dinheiro e recomendar produto financeiro.
+    for (const protege of [/Não é banco/, /não recomenda produtos financeiros/, /Não movimenta dinheiro/]) expect(capa).toMatch(protege);
     expect(h).toMatch(/<link rel="preload" as="image" href="imagens\/resumo\.[0-9a-f]{10}\.png" fetchpriority="high">/);
     expect(principal.match(/<img\b/g)?.length).toBe(1);
     expect(h).not.toContain('<video');
@@ -2757,9 +2767,10 @@ describe('site público: imagens, tamanho e Open Graph', () => {
       }
     }
     // Desde 17/11/2026 (D-114), 2 MB: entraram as telas das Novidades, cada uma no tema claro e no escuro (quem visita baixa só uma das
-    // duas), e as capas dos vídeos. Desde 31/12/2026 (D-143), 2,2 MB: entrou a tela da meta com a foto (89 KB, a mais pesada, por causa da
-    // foto; dentro dos 120 KB de cada captura), que só a página inicial pede, e só quando "Como funciona" chega perto da tela.
-    expect(total, 'peso total das capturas').toBeLessThanOrEqual(2.2 * 1024 * 1024);
+    // duas), e as capas dos vídeos. Desde 31/12/2026 (D-143), 2,1 MB: entrou a tela da meta com a foto (89 KB, a mais pesada, por causa da
+    // foto; dentro dos 120 KB de cada captura), que só a página inicial pede, e só quando "Como funciona" chega perto da tela. O limite
+    // deixa cerca de 100 KB de folga: a próxima captura grande volta a pedir uma decisão.
+    expect(total, 'peso total das capturas').toBeLessThanOrEqual(2.1 * 1024 * 1024);
     // O site inteiro, sem os vídeos, cabe com folga. Desde 12/11/2026, 5 MB (as capturas originais do kit de imprensa, só para baixar,
     // cresceram com as fotos das metas e as cinco abas); desde 17/11/2026, 6,5 MB, com as telas das Novidades e as capas dos vídeos.
     const tudo = [...gerado.arquivos.entries()].filter(([k]) => !k.startsWith('videos/')).reduce((n, [, c]) => n + Buffer.byteLength(c), 0);

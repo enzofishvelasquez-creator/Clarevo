@@ -12,9 +12,11 @@
  * "A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado." (`linhaDoConvite`), e os planos ficam no texto do
  * passo, com o link. Lançado, como antes: "Escolha o plano", com o link dos planos.
  *
- * Desde 31/12/2026 (D-143), a capa mostra o app: uma frase com o que o Clarevo é, as chamadas, a tela do Resumo (a captura parada, sem
- * vídeo nem script) e, depois dela, a faixa de confiança do início, que diz o que antes fechava o texto ("Não é banco, não movimenta
- * dinheiro e não recomenda produtos financeiros."). Quem chega pelo link da bio vê o app na primeira tela do celular.
+ * Desde 31/12/2026 (D-143), a capa mostra o app: o que o Clarevo é, as chamadas, a tela do Resumo (a captura parada, sem vídeo nem
+ * script) e, depois dela, a faixa de confiança do início. Do que fechava o texto ("Não é banco, não movimenta dinheiro e não recomenda
+ * produtos financeiros."), "Não é banco e não recomenda produtos financeiros." continua no texto, e "não movimenta dinheiro" está na faixa
+ * ("Não movimenta dinheiro nem oferece crédito"): as três afirmações continuam na capa, sem repetir. Quem chega pelo link da bio vê o app
+ * na primeira tela do celular.
  *
  * Sem lista de espera, sem data de abertura, sem formulário e sem script. Os links não levam parâmetros de rastreamento: para saber quantas
  * pessoas chegam por aqui, a equipe lê as estatísticas de tráfego do painel da Cloudflare, medidas no servidor (`docs/24_REDES_SOCIAIS.md`,
@@ -39,7 +41,7 @@ function paginaComece({ valores, img, estado }) {
   const capa = `<div class="capa-grade capa-em-tres">
 <div class="capa-texto">
 <h1>Comece aqui</h1>
-<p class="lead">O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.</p>
+<p class="lead">O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Não é banco e não recomenda produtos financeiros.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
 ${selosDasLojas(estado, { pequenos: true })}

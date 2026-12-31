@@ -906,8 +906,8 @@ function varrerPagina() {
       }
     }
 
-    // 7c. Vídeos de uso do app (D-114 e D-115): cada um no bloco que mostra (a capa e "Como funciona" da página inicial, seis recursos e o
-    // cartão do tema em O app), do próprio site, sem controles de player nem `autoplay`, sem som e em repetição. O script do site toca o
+    // 7c. Vídeos de uso do app (D-114 e D-115): cada um no bloco que mostra (a capa e "Use no navegador ou no celular" da página inicial,
+    // seis recursos e o cartão do tema em O app), do próprio site, sem controles de player nem `autoplay`, sem som e em repetição. O script do site toca o
     // vídeo que aparece na tela (pelo menos metade) e pausa o que sai; nada de vídeo baixa antes de aparecer. Sem botão de pausar (D-115c,
     // 19/11/2026): o próprio vídeo pausa e toca, pelo mouse e pelo teclado, com papel de botão e nome acessível; com movimento reduzido ou
     // economia de dados, nada toca até a pessoa tocar no vídeo; sem JavaScript, fica a capa, com o nome "Vídeo: título".
@@ -955,7 +955,8 @@ function varrerPagina() {
         ok(`vídeos (${caminho}): só baixa vídeo do que aparece na tela`, deVideo.every((u) => u.startsWith(`${origem}/videos/`)) && (caminho !== '/' || deVideo.every((u) => /\/videos\/resumo-do-mes\./.test(u))), deVideo.join(' | '));
       }
       // Na página inicial, em 1280 px, o vídeo da capa aparece inteiro ao abrir: ele toca sozinho (o WebM do próprio site), e os de baixo
-      // ficam parados no começo. (Em 390 px ele começa mais abaixo da dobra e toca quando metade dele aparece.)
+      // ficam parados no começo. (Em 390 px, desde a D-143 ele começa logo abaixo das chamadas: em tela alta, como 390 x 844, mais da
+      // metade dele aparece ao abrir e ele toca; em tela baixa, como 360 x 640, toca quando metade dele aparece.)
       await p.setViewportSize({ width: 1280, height: 900 });
       await p.goto(`${origem}/`);
       const tempoDe = (sel) => p.$eval(sel, (v) => ({ paused: v.paused, tempo: v.currentTime, src: v.currentSrc, erro: v.error && v.error.code }));
@@ -2518,6 +2519,7 @@ function varrerPagina() {
         const meses = [...s.querySelectorAll('[data-mes]')];
         return {
           titulo: s.querySelector('h2').textContent,
+          textoGeral: s.querySelector('[data-mes-geral]').textContent,
           geral: vis(s.querySelector('[data-mes-geral]')),
           aVista: meses.filter(vis).map((m) => ({ mes: m.dataset.mes, legenda: m.querySelector('p').textContent, temas: [...m.querySelectorAll('a.cartao')].map((a) => [a.querySelector('.titulo-cartao').textContent, a.getAttribute('href')]) })),
           total: meses.length,
@@ -2553,20 +2555,24 @@ function varrerPagina() {
       ok('D-143, "Neste mês": o tema abre a página dele em Aprender, e "Ver a agenda do ano" abre a Agenda financeira', temaAberto === 'Contas que chegam uma vez por ano' && (await janeiro.q.textContent('h1')) === 'Agenda financeira', temaAberto);
       await janeiro.c.close();
       const agosto = await doMes('2027-08-15');
-      ok('D-143, "Neste mês" em agosto (mês sem tema): fica o texto geral, com o link da Agenda, e nenhum mês aparece', agosto.lido.geral && agosto.lido.aVista.length === 0 && agosto.lido.total >= 8 && agosto.lido.agenda === 'aprender/agenda' && agosto.erros.length === 0, JSON.stringify(agosto.lido));
+      ok('D-143, "Neste mês" em agosto (mês sem tema): ficam o título "Agenda financeira" e o texto geral, com o link da Agenda, e nenhum mês aparece', agosto.lido.titulo === 'Agenda financeira' && agosto.lido.geral && agosto.lido.textoGeral.startsWith('Cada época do ano tem os seus temas:') &&
+        agosto.lido.aVista.length === 0 && agosto.lido.total >= 8 && agosto.lido.agenda === 'aprender/agenda' && agosto.erros.length === 0, JSON.stringify(agosto.lido));
       await agosto.c.close();
       const dezembro = await doMes('2026-12-31');
-      ok('D-143, "Neste mês" em 31 de dezembro: "Temas para dezembro", com o 13º salário primeiro', !dezembro.lido.geral && dezembro.lido.aVista.length === 1 && dezembro.lido.aVista[0].legenda === 'Temas para dezembro' && dezembro.lido.aVista[0].temas[0][1] === 'aprender/decimo-terceiro', JSON.stringify(dezembro.lido));
+      ok('D-143, "Neste mês" em 31 de dezembro: o título "Neste mês" e "Temas para dezembro", com o 13º salário primeiro', dezembro.lido.titulo === 'Neste mês' && !dezembro.lido.geral && dezembro.lido.aVista.length === 1 && dezembro.lido.aVista[0].legenda === 'Temas para dezembro' && dezembro.lido.aVista[0].temas[0][1] === 'aprender/decimo-terceiro', JSON.stringify(dezembro.lido));
       await dezembro.c.close();
       const semJs = await doMes('2027-01-15', false);
-      const semScript = { geral: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes-geral]').isVisible(), meses: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]').count(), aVista: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]:visible').count(), agenda: await semJs.q.locator('section[aria-labelledby="neste-mes"] .acoes a').isVisible() };
-      ok('D-143, "Neste mês" sem JavaScript: o texto geral e o link da Agenda à vista, e nenhum mês aparece', semScript.geral && semScript.meses >= 8 && semScript.aVista === 0 && semScript.agenda, JSON.stringify(semScript));
+      const semScript = { titulo: await semJs.q.locator('section[aria-labelledby="neste-mes"] h2').textContent(), geral: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes-geral]').isVisible(), meses: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]').count(), aVista: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]:visible').count(), agenda: await semJs.q.locator('section[aria-labelledby="neste-mes"] .acoes a').isVisible() };
+      ok('D-143, "Neste mês" sem JavaScript: o título "Agenda financeira", o texto geral e o link da Agenda à vista, e nenhum mês aparece', semScript.titulo === 'Agenda financeira' && semScript.geral && semScript.meses >= 8 && semScript.aVista === 0 && semScript.agenda, JSON.stringify(semScript));
       await semJs.c.close();
-      // O contraste do texto novo (as palavras daqui e "Neste mês") e a largura, no claro e no escuro.
+      // O contraste do texto novo (as palavras daqui e "Neste mês") e a largura, no claro e no escuro. O relógio fica em fevereiro, o mês
+      // com mais temas (três cartões): o teste mede os cartões em qualquer dia do ano, e não só nos meses que têm tema.
       const baixosDaqui = [];
+      let cartoesMedidos = 0;
       for (const [largura, esquema] of [[320, 'light'], [320, 'dark'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
-        const c = await navegador.newContext({ viewport: { width: largura, height: 900 }, colorScheme: esquema, locale: 'pt-BR' });
+        const c = await navegador.newContext({ viewport: { width: largura, height: 900 }, colorScheme: esquema, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
         const q = await c.newPage();
+        await q.clock.install({ time: new Date('2027-02-15T12:00:00-03:00') });
         for (const caminho of ['', 'comece']) {
           await q.goto(`${origem}/${caminho}`);
           const x = await q.evaluate(() => {
@@ -2575,18 +2581,21 @@ function varrerPagina() {
             const fundoDe = (e) => { for (let y = e; y; y = y.parentElement) { const k = rgb(getComputedStyle(y).backgroundColor); if (k.length >= 3 && (k.length < 4 || k[3] > 0)) return k; } return [255, 255, 255]; };
             const razao = (a, b) => { const [m, n] = [lum(a), lum(b)].sort((u, v) => v - u); return (m + 0.05) / (n + 0.05); };
             const baixos = [];
+            let cartoes = 0;
             for (const e of document.querySelectorAll('.palavras-daqui p, .palavras-daqui .palavra, .palavras-daqui .palavra-categoria, .neste-mes h2, .neste-mes .lead-bloco, .neste-mes .titulo-cartao, .neste-mes .tema-sub, .neste-mes .tema-meta, .capa .lead, .capa .confianca-item')) {
               if (!e.checkVisibility()) continue;
+              if (e.matches('.neste-mes .titulo-cartao')) cartoes += 1;
               const r = razao(rgb(getComputedStyle(e).color), fundoDe(e));
               if (r < 4.5) baixos.push(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${r.toFixed(2)}`);
             }
-            return { baixos, largo: document.documentElement.scrollWidth > innerWidth + 1 };
+            return { baixos, cartoes, largo: document.documentElement.scrollWidth > innerWidth + 1 };
           });
-          if (x.baixos.length || x.largo) baixosDaqui.push(`${caminho || 'início'} ${largura} ${esquema}: ${JSON.stringify(x)}`);
+          if (caminho === '') cartoesMedidos += x.cartoes === 3 ? 1 : 0;
+          if (x.baixos.length || x.largo || (caminho === '' && x.cartoes !== 3)) baixosDaqui.push(`${caminho || 'início'} ${largura} ${esquema}: ${JSON.stringify(x)}`);
         }
         await c.close();
       }
-      ok('D-143: no início e em Comece aqui, nada passa da largura em 320, 390 e 1280 px, e o texto novo (as palavras daqui, "Neste mês" e a capa) tem contraste AA no tema claro e no escuro', baixosDaqui.length === 0, baixosDaqui.join(' | '));
+      ok('D-143: no início e em Comece aqui, nada passa da largura em 320, 390 e 1280 px, e o texto novo (as palavras daqui, "Neste mês" com os três cartões de fevereiro e a capa) tem contraste AA no tema claro e no escuro', baixosDaqui.length === 0 && cartoesMedidos === 5, `${cartoesMedidos} de 5 telas com os três cartões | ${baixosDaqui.join(' | ')}`);
     }
 
     // 7d. Imagens das matérias de Novidades (D-114): capa e telas ao lado das seções, do próprio site, com largura, altura e texto

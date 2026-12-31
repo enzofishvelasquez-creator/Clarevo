@@ -5,15 +5,19 @@
  *   1. a capa: o título "Cuidar da vida financeira faz parte de cuidar de você." (de novo a frase da marca, sem a assinatura pequena acima;
  *      revisão da D-126), o benefício concreto como primeira frase do subtítulo, as duas chamadas ("Assine aqui" e "Conheça o app", pelo
  *      estado do produto, `estado.js`; sem loja com endereço, desde a D-137, "Usar no celular"), a linha curta do teste (sem loja, com "sem
- *      baixar app" embaixo, D-137), a faixa de confiança e o vídeo do Resumo;
+ *      baixar app" embaixo, D-137), o vídeo do Resumo e, depois dele, a faixa de confiança (D-143: a capa em três partes, com só o
+ *      benefício no subtítulo);
  *   2. as três portas: pessoas e famílias, quem trabalha por conta e MEI (`mei.html`) e empresas (`empresas/index.html`);
- *   3. como funciona, em três passos, com o vídeo da fatura por print e, no primeiro passo, o exemplo de conversa pelo Telegram (D-137);
+ *   3. como funciona, em três passos, com a tela da meta com a foto ao lado (D-143; de 25/11 a 30/12/2026, o vídeo da fatura por print)
+ *      e, no primeiro passo, o exemplo de conversa pelo Telegram (D-137) e as palavras daqui (D-143);
  *   4. "Você decide o que entra": a privacidade e o modelo de negócio;
  *   5. os planos, com os textos do núcleo, a escolha "Mensal" ou "Anual" (D-137), a fita "Em breve" em cada cartão antes do lançamento e uma
  *      linha só com o teste, o cancelamento e o "só ver e exportar";
  *   6. "Use no navegador ou no celular" (D-128): a mesma conta na web e no celular, com o link para `web.html`;
- *   7. "Perguntas frequentes" (D-128): nove perguntas recolhidas desde a D-137 (eram seis), com os dados estruturados FAQPage;
- *   8. a chamada final.
+ *   7. "Neste mês" (D-143): os temas de Aprender do mês de hoje, mostrados pelo script do próprio site; sem JavaScript e nos meses sem
+ *      tema, "Agenda financeira", com um texto geral;
+ *   8. "Perguntas frequentes" (D-128): nove perguntas recolhidas desde a D-137 (eram seis), com os dados estruturados FAQPage;
+ *   9. a chamada final.
  * O que saiu em 25/11/2026 foi para as páginas próprias: "Seus dados" e "A empresa nunca vê suas finanças" estão em Segurança e privacidade
  * e em Para empresas; "Indicadores de hoje" é o painel de `indicadores/index.html`; "Bem-estar financeiro, com apoio prático" virou "Por que
  * o Clarevo existe", em Sobre; "O que o app faz" está em O app.
@@ -285,12 +289,16 @@ ${palavrasDaqui().map((x) => `<li><span class="palavra">${esc(x.mensagem)}</span
 /**
  * "Neste mês" (D-143, 31/12/2026; estava adiado em `docs/22_SITE.md`, seção 6, porque o site é gerado e não depende da data): os temas de
  * Aprender do mês de hoje, do mesmo calendário do card "Neste mês" do app e da Agenda (`SEASONAL_CALENDAR`, `packages/core/src/learn/epoca.ts`),
- * com o título e a legenda do núcleo (`SEASONAL_TEXT`). A página sai com os meses que têm tema, cada um escondido (`hidden`), e um texto
- * geral à vista; o script do próprio site (`js/neste-mes.js`) lê só o mês do relógio do aparelho, mostra o mês de hoje e esconde o texto
- * geral. Nada é guardado nem enviado. Sem JavaScript, e nos meses sem tema (agosto e setembro), fica o texto geral, com o link da Agenda.
+ * com o título e a legenda do núcleo (`SEASONAL_TEXT`). A página sai com os meses que têm tema, cada um escondido (`hidden`), e, à vista,
+ * o título "Agenda financeira" (o da página da Agenda) com um texto geral; o script do próprio site (`js/neste-mes.js`) lê só o mês do
+ * relógio do aparelho, mostra o mês de hoje, esconde o texto geral e troca o título por "Neste mês" (que vem no HTML, em `data-mes-titulo`).
+ * Nada é guardado nem enviado. Sem JavaScript, e nos meses sem tema (agosto e setembro, em que o app também não mostra o card), ficam o
+ * título e o texto gerais, com o link da Agenda: o título "Neste mês" nunca fica em cima de um texto sobre o ano todo. O texto geral fala
+ * em "temas", e não em "contas": férias e 13º salário são dinheiro que entra.
  */
 const SCRIPT_DO_MES = 'js/neste-mes.js';
-const TEXTO_GERAL_DO_MES = 'Cada época do ano tem as suas contas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário. A Agenda financeira mostra os temas de cada mês.';
+const TITULO_GERAL_DO_MES = 'Agenda financeira';
+const TEXTO_GERAL_DO_MES = 'Cada época do ano tem os seus temas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário.';
 function blocoNesteMes(u) {
   const c = catalogo();
   const meses = c.CALENDARIO.map((m) => ({ mes: m.month, temas: m.slugs.map((slug) => c.tema(slug)).filter(Boolean) })).filter((m) => m.temas.length);
@@ -302,7 +310,7 @@ ${temas.map((t) => cartaoDoTema(ARQUIVO, t)).join('\n')}
 </ul>
 </div>`;
   return `<div class="neste-mes" data-neste-mes>
-<h2 id="neste-mes">${esc(c.EPOCA.title)}</h2>
+<h2 id="neste-mes" data-mes-titulo="${esc(c.EPOCA.title)}">${esc(TITULO_GERAL_DO_MES)}</h2>
 <p class="lead-bloco" data-mes-geral>${esc(TEXTO_GERAL_DO_MES)}</p>
 ${meses.map(doMes).join('\n')}
 <p class="acoes"><a class="botao botao-suave" href="${u('aprender/agenda.html')}">Ver a agenda do ano</a></p>
@@ -349,7 +357,7 @@ ${faixaDeConfianca(ARQUIVO)}
   const secao = (conteudo, rotulo) => bloco(conteudo, { variante: posicao++ % 2 ? 'alt' : '', rotulo });
 
   const portas = [
-    { icone: 'pessoas', titulo: 'Pessoas e famílias', texto: `O seu Pessoal é só seu. Na Família, até ${pessoasNaFamilia()} pessoas dividem as contas da casa.`, href: PAGINA_DO_PLANO.familiar, link: 'Ver o plano Família' },
+    { icone: 'pessoas', titulo: 'Pessoas e famílias', texto: `O seu Pessoal e, se quiser, uma Família de até ${pessoasNaFamilia()} pessoas, com as contas da casa em comum e o Pessoal de cada pessoa só dela.`, href: PAGINA_DO_PLANO.familiar, link: 'Ver o plano Família' },
     { icone: 'negocio', titulo: 'Quem trabalha por conta e MEI', texto: 'O dinheiro do negócio separado do da casa, com o fiado, a retirada para o Pessoal e o limite do MEI. Incluído na assinatura.', href: 'mei.html', link: 'Ver o Espaço Negócio' },
     { icone: 'empresa', titulo: 'Empresas', texto: 'O Clarevo como benefício para a equipe. A empresa acompanha convites e licenças e nunca vê as finanças de ninguém.', href: 'empresas/index.html', link: 'Ver o Clarevo para empresas' },
   ];
@@ -446,4 +454,4 @@ ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
   });
 }
 
-module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, conversaDeExemplo, palavrasDaqui, LEGENDA_DA_CONVERSA, TITULO_DAS_PALAVRAS, TEXTO_GERAL_DO_MES, SCRIPT_DO_MES, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };
+module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, conversaDeExemplo, LEGENDA_DA_CONVERSA, SCRIPT_DO_MES, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };
