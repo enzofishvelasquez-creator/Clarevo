@@ -11,7 +11,7 @@ Esta é a proposta. Passou por revisão independente em 15/12/2026, e os achados
   - "barca" ficou de fora: no dia a dia também é a barca de sushi e a de açaí;
   - no WhatsApp e no Telegram, as palavras novas dão a categoria do gasto, mas não decidem que a mensagem é um gasto: "venda de pastel 50" e "freelance de faxina 200" continuam recebimentos, como antes.
 
-  Entraram também "pastéis", "pastelaria", "botijões" e "compra do mês". No Telegram, as palavras novas passaram a valer em 30/12/2026, quando o Enzo publicou a função de novo (`docs/35_TELEGRAM.md`, seção 5, passo 10).
+  Entraram também "pastéis", "pastelaria", "botijões" e "compra do mês". No Telegram, as palavras novas só valem depois de publicar a função de novo.
 - **A, as fotos das metas:** feito em 26/12/2026. As palavras novas da viagem só dão contexto ("Mudança para o Nordeste" continua a casa); "interior" ficou de fora, porque "Morar no interior" e "Decoração de interior" não são viagem. As cinco fotos foram trocadas por fotos do Brasil, escolhidas pelo Enzo entre 20 candidatas achadas pelo navegador: Viagem, o barco nas piscinas naturais de Maragogi (AL); Casa, a varanda de uma casa em Caraíva (BA); Objetivo, o caminho de terra entre os morros de Gonçalves (MG); Futuro, o sol baixo sobre os morros em Florianópolis (SC); Negócio, a banca de feira em Paraipaba (CE). Autoria, links e observações no `docs/33_METAS_COM_IMAGEM.md`.
 - **D, E, F e G:** não começaram. Continuam como proposta.
 
