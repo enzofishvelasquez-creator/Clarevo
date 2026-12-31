@@ -69,7 +69,7 @@ Estes pontos não mudam o texto, mas o texto afirma algo que só fica verdadeiro
 | C13 | Ligar o e-mail de fim do teste antes de o primeiro teste terminar depois da vigência | Roteiro de `docs/53`, seção 4 | Política, seção 3.9; Termos, seção 13 |
 | C14 | Ligar a desistência pelo botão junto com a compra (`WITHDRAWAL_OPEN` antes ou junto de `SUBSCRIBE_OPEN`) | Código, com os testes do sandbox do Asaas | Termos, seção 12 |
 | C15 | Marcar o início da cobrança no dia da vigência ou depois | Supabase, SQL Editor | Termos, seção 12, "Teste grátis" |
-| C16 | Registro de acesso no ar na vigência, sem leitura pelo app. A migração 0052 está em produção, conferida em 30/12/2026, com 1 registro e o IP chegando (`docs/05_SUPABASE.md`, "Estado em produção") | Código e migração | Política, seções 3.5 e 13 |
+| C16 | Registro de acesso no ar na vigência, sem leitura pelo app. A migração 0052 está em produção, conferida e testada em 30/12/2026: abrir a versão web gravou o acesso, com o IP (`docs/05_SUPABASE.md`, "Estado em produção") | Código e migração | Política, seções 3.5 e 13 |
 | C17 | Conferir as desistências pendentes pelo menos a cada dia útil, para cumprir "até 5 dias úteis" | Consulta de `docs/39` | Termos, seção 12, "Como desistir" |
 | C18 | Apagar as mensagens das caixas de suporte e de privacidade com mais de 5 anos | Zoho Mail, uma vez por ano | Política, seções 3.11 e 11 |
 
