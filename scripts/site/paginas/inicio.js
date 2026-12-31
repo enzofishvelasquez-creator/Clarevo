@@ -20,10 +20,11 @@
  */
 const { esc } = require('../texto');
 const { rel } = require('../util');
-const { montarPagina, marcadoresEmHtml, bloco, faixaDeConfianca, dominioDe, icone } = require('../modelo');
+const { montarPagina, marcadoresEmHtml, bloco, celular, faixaDeConfianca, dominioDe, icone } = require('../modelo');
 const { catalogo } = require('../catalogo');
 const { valorDe } = require('../texto');
 const { celularComVideo, telaLargaComVideo, SCRIPT_DOS_VIDEOS } = require('../videos');
+const { cartaoDoTema } = require('./aprender');
 const { PAGINA_DO_PLANO, dadosDoApp, escolhaDoPeriodo, linhaDosPlanos, pessoasNaFamilia, precosDoCartao } = require('./planos');
 const { chamadas, conviteAoCadastro, emBreveNoTitulo, estadoEmVigor, fitaEmBreve, linhaDaCapa, lojasPublicadas, noCelular, selosDasLojas, semBaixarApp, textoDoAcesso } = require('../estado');
 
@@ -39,8 +40,10 @@ const MENSAGEM_CENTRAL = TITULO;
 /** A frase de apoio (D-067): continua na ficha das lojas e nas imagens de compartilhamento, e saiu da capa. */
 const FRASE_DE_APOIO = 'Mais clareza para decidir';
 /**
- * O subtítulo (D-128): o benefício concreto primeiro (o mesmo subtítulo das boas-vindas do app e a primeira linha das descrições das lojas) e
- * uma frase curta com o que o app mostra, com as mesmas palavras da primeira captura das lojas ("o que ainda vence", D-129).
+ * O benefício concreto (o mesmo subtítulo das boas-vindas do app e a primeira linha das descrições das lojas) e uma frase curta com o que o
+ * app mostra, com as mesmas palavras da primeira captura das lojas ("o que ainda vence", D-129). Até 30/12/2026 era o subtítulo da capa
+ * (D-128); desde a D-143 (31/12/2026), o subtítulo da capa é só o benefício (`BENEFICIO`), porque o Resumo ao lado já mostra o que entrou, o
+ * que saiu e o que ainda vence, e o passo "Veja o mês" diz o mesmo. A frase inteira continua nos dados estruturados (`DESCRICAO`).
  */
 const SUBTEXTO = `${BENEFICIO} Veja o que entrou, o que saiu e o que ainda vence.`;
 /** A descrição completa, nos dados estruturados. */
@@ -101,8 +104,8 @@ const porta = (u, { icone: ic, titulo, texto, href, link }) => `<li class="porta
  */
 function blocoNaWeb(u, img, videos, estado) {
   const itens = [
-    'A mesma conta na web e no celular, com os mesmos dados: o que você anota num aparece no outro.',
-    'No computador, nada para instalar: é só abrir o navegador. A tela larga mostra o menu ao lado e o mês inteiro.',
+    'A mesma conta no computador e no celular: o que você anota num aparece no outro.',
+    'No computador, é só abrir o navegador. A tela larga mostra o menu ao lado e o mês inteiro.',
     noCelular(estado),
     // D-136: sem loja com endereço, toda assinatura é na web, e a frase não compara com as lojas.
     lojasPublicadas(estado).length
@@ -245,6 +248,67 @@ function figuraDaConversa() {
 </figure>`;
 }
 
+/**
+ * As palavras daqui (D-142, `docs/56_BRASILIDADE.md`, proposta C; no site desde a D-143, 31/12/2026), logo abaixo do exemplo de conversa:
+ * três mensagens com palavras do dia a dia do Brasil e a categoria em que a leitura do núcleo põe cada uma (`readWhatsAppMessage`, a mesma
+ * do bot). A categoria nunca é escrita à mão: se a leitura mudar no núcleo, a geração para e avisa. Sem "R$": na página inicial, valor em
+ * reais só na seção Planos e na resposta do bot. O que o Clarevo reconhece pode ser de uma região; o que ele responde é a categoria de
+ * sempre (`docs/57_JEITO_DE_FALAR.md`, regra 5).
+ */
+const PALAVRAS_DAQUI = [
+  ['busão 5', 'Transporte'],
+  ['botijão 110', 'Moradia'],
+  ['açaí 18', 'Lazer'],
+];
+const TITULO_DAS_PALAVRAS = 'Escreva do seu jeito:';
+function palavrasDaqui() {
+  const { CONVERSA } = catalogo();
+  return PALAVRAS_DAQUI.map(([mensagem, categoria]) => {
+    const lida = CONVERSA.lerMensagem(mensagem, DIA_DO_EXEMPLO);
+    if (lida.type !== 'anotar' || lida.kind !== 'despesa' || lida.category !== categoria) {
+      throw new Error(`as palavras daqui do início: o núcleo leu "${mensagem}" como ${JSON.stringify({ type: lida.type, kind: lida.kind, category: lida.category })}, e não como um gasto em ${categoria} (paginas/inicio.js)`);
+    }
+    return { mensagem, categoria: lida.category };
+  });
+}
+
+/** As palavras em HTML: uma linha curta e uma lista de três itens, cada um com a mensagem, a seta (só desenho) e a categoria. */
+function blocoDasPalavras() {
+  return `<div class="palavras-daqui">
+<p>${esc(TITULO_DAS_PALAVRAS)}</p>
+<ul role="list">
+${palavrasDaqui().map((x) => `<li><span class="palavra">${esc(x.mensagem)}</span><span class="so-leitor"> entra em </span>${icone('seta', 16, 2)}<span class="palavra-categoria">${esc(x.categoria)}</span></li>`).join('\n')}
+</ul>
+</div>`;
+}
+
+/**
+ * "Neste mês" (D-143, 31/12/2026; estava adiado em `docs/22_SITE.md`, seção 6, porque o site é gerado e não depende da data): os temas de
+ * Aprender do mês de hoje, do mesmo calendário do card "Neste mês" do app e da Agenda (`SEASONAL_CALENDAR`, `packages/core/src/learn/epoca.ts`),
+ * com o título e a legenda do núcleo (`SEASONAL_TEXT`). A página sai com os meses que têm tema, cada um escondido (`hidden`), e um texto
+ * geral à vista; o script do próprio site (`js/neste-mes.js`) lê só o mês do relógio do aparelho, mostra o mês de hoje e esconde o texto
+ * geral. Nada é guardado nem enviado. Sem JavaScript, e nos meses sem tema (agosto e setembro), fica o texto geral, com o link da Agenda.
+ */
+const SCRIPT_DO_MES = 'js/neste-mes.js';
+const TEXTO_GERAL_DO_MES = 'Cada época do ano tem as suas contas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário. A Agenda financeira mostra os temas de cada mês.';
+function blocoNesteMes(u) {
+  const c = catalogo();
+  const meses = c.CALENDARIO.map((m) => ({ mes: m.month, temas: m.slugs.map((slug) => c.tema(slug)).filter(Boolean) })).filter((m) => m.temas.length);
+  if (!meses.length) throw new Error('"Neste mês" do início: o calendário do núcleo não tem nenhum mês com tema publicado (paginas/inicio.js)');
+  const doMes = ({ mes, temas }) => `<div class="neste-mes-do-mes" data-mes="${mes}" hidden>
+<p class="lead-bloco">${esc(c.EPOCA.caption(c.nomeDoMes(mes)))}</p>
+<ul class="temas" role="list">
+${temas.map((t) => cartaoDoTema(ARQUIVO, t)).join('\n')}
+</ul>
+</div>`;
+  return `<div class="neste-mes" data-neste-mes>
+<h2 id="neste-mes">${esc(c.EPOCA.title)}</h2>
+<p class="lead-bloco" data-mes-geral>${esc(TEXTO_GERAL_DO_MES)}</p>
+${meses.map(doMes).join('\n')}
+<p class="acoes"><a class="botao botao-suave" href="${u('aprender/agenda.html')}">Ver a agenda do ano</a></p>
+</div>`;
+}
+
 /** As mesmas perguntas como dados estruturados (FAQPage, D-128). */
 function dadosDasPerguntas() {
   return {
@@ -261,17 +325,23 @@ function paginaInicial({ valores, img, videos, estado }) {
   // D-128: o título sem frase pequena acima, o benefício no subtítulo e as chamadas "Assine aqui" e "Conheça o app". Desde a D-137
   // (03/12/2026), sem loja com endereço (D-136), a segunda chamada é "Usar no celular", para "Use como app no celular" de Use no navegador,
   // e, embaixo da linha curta, "Funciona no navegador do celular e do computador, sem baixar app."; com loja, "Conheça o app" e os selos.
+  //
+  // Desde a D-143 (31/12/2026), a capa tem três partes (`capa-em-tres`): o texto com as chamadas, o celular e, depois dele, a faixa de
+  // confiança. No celular, o Resumo sobe para logo abaixo das chamadas e aparece na primeira tela; no computador, o desenho é o de antes (o
+  // texto e a faixa numa coluna, o celular ao lado). O subtítulo é só o benefício (`BENEFICIO`).
   const semBaixar = semBaixarApp(estado);
-  const capa = `<div class="capa-grade">
-<div>
+  const capa = `<div class="capa-grade capa-em-tres">
+<div class="capa-texto">
 <h1>${esc(TITULO)}</h1>
-<p class="lead">${esc(SUBTEXTO)}</p>
+<p class="lead">${esc(BENEFICIO)}</p>
 ${chamadas(ARQUIVO, estado, { secundaria: semBaixar ? 'celular' : 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
 ${semBaixar ? `<p class="sem-baixar">${esc(semBaixar)}</p>\n` : ''}${selosDasLojas(estado, { pequenos: true })}
-${faixaDeConfianca(ARQUIVO)}
 </div>
 ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
+<div class="capa-depois">
+${faixaDeConfianca(ARQUIVO)}
+</div>
 </div>`;
 
   // O fundo alterna pela posição de cada seção.
@@ -279,22 +349,23 @@ ${celularComVideo('resumo-do-mes', { videos, img }, ARQUIVO)}
   const secao = (conteudo, rotulo) => bloco(conteudo, { variante: posicao++ % 2 ? 'alt' : '', rotulo });
 
   const portas = [
-    { icone: 'pessoas', titulo: 'Pessoas e famílias', texto: `O seu Pessoal e, se quiser, uma Família de até ${pessoasNaFamilia()} pessoas, com as contas da casa em comum e o Pessoal de cada pessoa só dela.`, href: PAGINA_DO_PLANO.familiar, link: 'Ver o plano Família' },
+    { icone: 'pessoas', titulo: 'Pessoas e famílias', texto: `O seu Pessoal é só seu. Na Família, até ${pessoasNaFamilia()} pessoas dividem as contas da casa.`, href: PAGINA_DO_PLANO.familiar, link: 'Ver o plano Família' },
     { icone: 'negocio', titulo: 'Quem trabalha por conta e MEI', texto: 'O dinheiro do negócio separado do da casa, com o fiado, a retirada para o Pessoal e o limite do MEI. Incluído na assinatura.', href: 'mei.html', link: 'Ver o Espaço Negócio' },
     { icone: 'empresa', titulo: 'Empresas', texto: 'O Clarevo como benefício para a equipe. A empresa acompanha convites e licenças e nunca vê as finanças de ninguém.', href: 'empresas/index.html', link: 'Ver o Clarevo para empresas' },
   ];
 
-  // D-137: o primeiro passo leva, embaixo do texto, o exemplo de conversa pelo Telegram (`figuraDaConversa`).
+  // D-137: o primeiro passo leva, embaixo do texto, o exemplo de conversa pelo Telegram (`figuraDaConversa`) e, desde a D-143, as palavras
+  // daqui (`blocoDasPalavras`). D-143: o terceiro passo é o das metas, com a tela da meta ao lado (era "Família e Negócio no mesmo app", que
+  // repetia as portas de "Para quem é", logo acima).
   const passos = [
-    { titulo: 'Anote do jeito mais fácil', texto: 'Uma mensagem no Telegram, a câmera na nota ou no boleto, o extrato e a fatura importados, ou poucos toques no app.', depois: figuraDaConversa() },
-    { titulo: 'Veja o mês', texto: 'O Resumo mostra o que entrou, o que saiu e o que ainda vence, com contas a pagar, cartões e metas no mesmo lugar.' },
-    { titulo: 'Família e Negócio no mesmo app', texto: `No plano Família, até ${pessoasNaFamilia()} pessoas dividem as contas da casa. O Espaço Negócio vem nos dois planos. Cada espaço fica separado do outro.` },
+    { titulo: 'Anote do jeito mais fácil', texto: 'Uma mensagem no Telegram, a câmera na nota ou no boleto, o extrato e a fatura importados, ou poucos toques no app.', depois: `${figuraDaConversa()}\n${blocoDasPalavras()}` },
+    { titulo: 'Veja o mês', texto: 'O Resumo mostra o que entrou, o que saiu e o que ainda vence. Contas a pagar e cartões ficam no mesmo lugar.' },
+    { titulo: 'Acompanhe as metas', texto: 'Cada meta mostra o guardado, o que falta e, com prazo, quanto guardar por mês. A foto vem do nome da meta, ou você escolhe a sua.' },
   ];
 
   const brutas = [
     secao(
       `<h2 id="para-quem">Para quem é</h2>
-<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem o Clarevo à equipe.</p>
 <ul class="portas" role="list">
 ${portas.map((p) => porta(u, p)).join('\n')}
 </ul>`,
@@ -306,7 +377,7 @@ ${portas.map((p) => porta(u, p)).join('\n')}
 <ol class="passos passos-lista">
 ${passos.map((p) => `<li><h3>${esc(p.titulo)}</h3><p>${esc(p.texto)}</p>${p.depois ? `\n${p.depois}\n` : ''}</li>`).join('\n')}
 </ol>
-${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
+${celular(img['meta-viagem'], ARQUIVO)}
 </div>
 <p class="acoes"><a class="botao botao-suave" href="${u('app/index.html')}">Ver o app por dentro</a></p>`,
       'como-funciona',
@@ -317,7 +388,7 @@ ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
 <div class="grade grade-3">
 <article class="cartao">
 <h3>O Clarevo ganha com a assinatura</h3>
-<p>Sem anúncios, sem venda de dados e sem indicar produto financeiro. Quem sustenta o Clarevo é a assinatura de quem usa e o benefício que empresas oferecem.</p>
+<p>Sem anúncios, sem venda de dados e sem indicar produto financeiro. O Clarevo vive da assinatura e do benefício que empresas oferecem.</p>
 </article>
 <article class="cartao">
 <h3>O seu Pessoal é só seu</h3>
@@ -333,6 +404,7 @@ ${celularComVideo('importar-fatura-print', { videos, img }, ARQUIVO)}
     ),
     secao(conteudoPlanos(PLANOS, u, estado), 'planos'),
     secao(blocoNaWeb(u, img, videos, estado), 'na-web'),
+    secao(blocoNesteMes(u), 'neste-mes'),
     secao(blocoDasPerguntas(u), 'perguntas'),
     secao(
       `<div class="chamada-final">
@@ -368,10 +440,10 @@ ${chamadas(ARQUIVO, estado, { secundaria: 'web' })}
     fonte,
     valores,
     jsonld: [organizacao, dadosDoApp(valores, estado, DESCRICAO_CURTA), dadosDasPerguntas()],
-    scripts: [SCRIPT_DOS_VIDEOS],
+    scripts: [SCRIPT_DOS_VIDEOS, SCRIPT_DO_MES],
     // A capa do vídeo do Resumo é a primeira imagem grande da página: o navegador pede logo no começo (D-115).
     cabecalho: `<link rel="preload" as="image" href="${u(img['video-resumo-do-mes'].caminho)}" fetchpriority="high">`,
   });
 }
 
-module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, conversaDeExemplo, LEGENDA_DA_CONVERSA, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };
+module.exports = { paginaInicial, conteudoPlanos, perguntasDoInicio, conversaDeExemplo, palavrasDaqui, LEGENDA_DA_CONVERSA, TITULO_DAS_PALAVRAS, TEXTO_GERAL_DO_MES, SCRIPT_DO_MES, DESCRICAO_INICIO: DESCRICAO, TITULO_DO_INICIO: TITULO, BENEFICIO_DO_INICIO: BENEFICIO, MENSAGEM_CENTRAL, FRASE_DE_APOIO };

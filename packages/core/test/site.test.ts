@@ -8,11 +8,11 @@ import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { contrastRatio } from '../src/contrast';
-import { formatDateBR } from '../src/dates';
+import { formatDateBR, formatMonthName } from '../src/dates';
 import { GOALS_TEXT, GOAL_DEADLINE_SHORTCUTS, GOAL_MILESTONES } from '../src/goals';
 import { GUIDE_ENTRIES } from '../src/guide';
 import { INVESTMENT_TEXT } from '../src/investments';
-import { LEARN_SECTIONS, LEARN_UI_TEXT, SEASONAL_CALENDAR, publishedTopics, relatedTopics } from '../src/learn';
+import { LEARN_SECTIONS, LEARN_UI_TEXT, SEASONAL_CALENDAR, SEASONAL_TEXT, publishedTopics, relatedTopics } from '../src/learn';
 import { ACCESS_TEXT, PLAN_NAME, PLAN_PERIOD_DEFAULT, PLAN_PERIOD_ORDER, PLAN_PERIOD_PRICE_CENTS, PLAN_PERIOD_TEXT, SUBSCRIBE_OPEN, SUBSCRIPTION_SCREEN_TEXT, planPeriodPriceAmount, planPriceAmount } from '../src/plano';
 import { formatBRL } from '../src/money';
 import { HOME_SCREEN_STEPS, HOME_SCREEN_TEXT } from '../src/tela-inicial';
@@ -361,9 +361,11 @@ function verificarPaginas(arquivos: Map<string, string | Buffer>, dominio: strin
       // D-115: "Indicadores de hoje" na página inicial usa o script do painel; a página do feed RSS, o botão de copiar o endereço.
       const painelNoInicio = nome === 'index.html' && /^\s*src="indicadores\/painel\.js"\s+defer\s*$/.test(m[1]!);
       const copiar = nome === 'novidades/rss.html' && /^\s*src="\.\.\/js\/copiar\.js"\s+defer\s*$/.test(m[1]!);
+      // D-143: "Neste mês" na página inicial (js/neste-mes.js, que lê só o mês do relógio do aparelho).
+      const nesteMes = nome === 'index.html' && /^\s*src="js\/neste-mes\.js"\s+defer\s*$/.test(m[1]!);
       // D-115: o tema do site em todas as páginas, no <head>, sem defer (marca o <html> antes de a página aparecer).
       const tema = /^\s*src="(\/|(\.\.\/)*)js\/tema\.js"\s*$/.test(m[1]!);
-      expect(ld || busca || calculadora || painel || noticias || videos || painelNoInicio || copiar || tema, `${nome}: script não permitido: ${m[0]}`).toBe(true);
+      expect(ld || busca || calculadora || painel || noticias || videos || painelNoInicio || copiar || nesteMes || tema, `${nome}: script não permitido: ${m[0]}`).toBe(true);
     }
     expect(html, `${nome}: manipulador de evento`).not.toMatch(/\son[a-z]+\s*=/i);
     expect(html, `${nome}: atributo style (a política de segurança não permite)`).not.toMatch(/\sstyle\s*=/i);
@@ -904,17 +906,22 @@ describe('site público: as páginas geradas', () => {
   // decide o que entra", Planos, "Use no navegador ou no celular", as perguntas frequentes e a chamada final); as chamadas são "Assine aqui"
   // (antes do lançamento, para a seção Planos) e "Conheça o app", sem a demonstração; a faixa de confiança começa por "Você decide o que
   // entra". O que saiu da página foi para as páginas próprias (Segurança, Para empresas, Sobre, indicadores).
-  it('a página inicial: a frase da marca como título, o benefício no subtítulo, os blocos na ordem, "Assine aqui" para os planos, a faixa "Você decide o que entra", os dois vídeos e nada de selo nem número de uso', () => {
+  // D-143 (31/12/2026): a capa em três partes (o texto com as chamadas, o Resumo e, depois dele, a faixa de confiança), para o app aparecer
+  // na primeira tela do celular; o subtítulo é só o benefício; "Neste mês" entre "Use no navegador ou no celular" e as perguntas; e, em
+  // "Como funciona", a tela da meta com a foto no lugar do vídeo da fatura por print.
+  it('a página inicial: a frase da marca como título, o benefício no subtítulo, os blocos na ordem, "Assine aqui" para os planos, a faixa "Você decide o que entra", o vídeo do Resumo, a tela da meta e nada de selo nem número de uso', () => {
     const h = html('index.html');
     const titulo = '<h1>Cuidar da vida financeira faz parte de cuidar de você.</h1>';
     expect(h).toContain(titulo);
     // D-128: nenhuma frase pequena acima do título, e o benefício concreto abrindo o subtítulo, logo abaixo.
-    expect(h).toContain(`<div class="capa-grade">\n<div>\n${titulo}\n<p class="lead">Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados. Veja o que entrou, o que saiu e o que ainda vence.</p>`);
+    expect(h).toContain(`<div class="capa-grade capa-em-tres">\n<div class="capa-texto">\n${titulo}\n<p class="lead">Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.</p>`);
+    // D-143: na capa, a ordem do HTML é a da tela do celular: o texto com as chamadas, o vídeo do Resumo e, depois, a faixa de confiança.
+    expect(h).toMatch(/<p class="sem-baixar">[^<]+<\/p>\n\n?<\/div>\n<figure class="celular celular-video" data-video data-titulo="O Resumo do mês">[\s\S]*?<\/figure>\n<div class="capa-depois">\n<p class="confianca">/);
     expect(h).not.toContain('class="assinatura-marca"');
     expect(h).not.toContain('Organize as contas');
     expect(h).not.toContain('class="frase-apoio"');
     // Os blocos, na ordem.
-    expect([...h.matchAll(/<section class="bloco[^"]*" aria-labelledby="([^"]+)"/g)].map((m) => m[1])).toEqual(['para-quem', 'como-funciona', 'voce-decide', 'planos', 'na-web', 'perguntas', 'comecar']);
+    expect([...h.matchAll(/<section class="bloco[^"]*" aria-labelledby="([^"]+)"/g)].map((m) => m[1])).toEqual(['para-quem', 'como-funciona', 'voce-decide', 'planos', 'na-web', 'neste-mes', 'perguntas', 'comecar']);
     // Antes do lançamento (o padrão em config.js): "Assine aqui" para a seção Planos; nada de demonstração nem de fase de testes; a linha
     // curta da assinatura em breve. Desde 27/11/2026, o cadastro só pelo convite da seção Planos ("Criar conta grátis"). Desde a D-137
     // (03/12/2026), sem loja com endereço (D-136), a segunda chamada é "Usar no celular", para "Use como app no celular" de Use no navegador
@@ -961,13 +968,17 @@ describe('site público: as páginas geradas', () => {
     expect(h).not.toMatch(PROMESSAS_PROIBIDAS);
     expect(h).not.toContain('não é atendimento de saúde');
     expect(h).not.toContain('eficácia clínica');
-    // Os dois vídeos de celular: o Resumo na capa e a fatura por print em "Como funciona"; nenhuma captura de celular parada. Desde
-    // 27/11/2026, o bloco "Use no navegador ou no celular" tem o vídeo do Resumo no computador (no lugar da captura parada), a terceira tela
-    // com a legenda da demonstração.
-    expect(h.match(/<figure class="celular celular-video" data-video /g)?.length).toBe(2);
+    // O vídeo de celular do Resumo na capa e, desde a D-143, a tela parada da meta com a foto em "Como funciona" (era o vídeo da fatura por
+    // print, que continua em O app). Desde 27/11/2026, o bloco "Use no navegador ou no celular" tem o vídeo do Resumo no computador (no
+    // lugar da captura parada), a terceira tela com a legenda da demonstração.
+    expect(h.match(/<figure class="celular celular-video" data-video /g)?.length).toBe(1);
     expect(h.match(/<figure class="larga larga-video so-tela-larga" data-video /g)?.length).toBe(1);
-    expect(h).not.toMatch(/<figure class="celular">|<figure class="larga">/);
+    expect(h.match(/<figure class="celular">/g)?.length).toBe(1);
+    expect(h).not.toContain('<figure class="larga">');
     expect(h.match(/<figcaption>Tela da demonstração, com dados fictícios<\/figcaption>/g)?.length).toBe(3);
+    // As portas sem a frase que repetia os três títulos, e a primeira em duas frases curtas (D-143, `docs/57_JEITO_DE_FALAR.md`).
+    expect(h).toContain('<h2 id="para-quem">Para quem é</h2>\n<ul class="portas" role="list">');
+    expect(h).toContain('<p>O seu Pessoal é só seu. Na Família, até 6 pessoas dividem as contas da casa.</p>');
     for (const alvo of ['app/', 'web', 'empresas/', 'mei', 'planos', 'seguranca', 'sobre']) expect(h, alvo).toContain(`href="${alvo}"`);
     // Sem selos das lojas, depoimento, cliente, prêmio nem número de uso inventado. "R$" com número só na seção Planos e, desde a D-137, no
     // exemplo de conversa pelo Telegram (a resposta de verdade do bot, "Gasto: Mercado, R$ 52,30"); "grátis" só na seção Planos, na linha
@@ -1004,7 +1015,7 @@ describe('site público: as páginas geradas', () => {
     const web = /<section[^>]*aria-labelledby="na-web"[\s\S]*?<\/section>/.exec(h)![0];
     expect(web).toContain('<h2 id="na-web">Use no navegador ou no celular</h2>');
     // D-136 ("caminho A"): sem loja com endereço, o celular é a versão web na tela inicial, e a assinatura é toda na web.
-    for (const t of ['A mesma conta na web e no celular, com os mesmos dados', 'nada para instalar', 'o menu ao lado', 'A assinatura é paga na web, com cartão ou Pix, pelo serviço de pagamento.', 'No celular, use o navegador e, se quiser, ponha o Clarevo na tela inicial, para abrir pelo ícone, como um app.']) expect(web, t).toContain(t);
+    for (const t of ['A mesma conta no computador e no celular: o que você anota num aparece no outro.', 'No computador, é só abrir o navegador.', 'o menu ao lado', 'A assinatura é paga na web, com cartão ou Pix, pelo serviço de pagamento.', 'No celular, use o navegador e, se quiser, ponha o Clarevo na tela inicial, para abrir pelo ícone, como um app.']) expect(web, t).toContain(t);
     expect(web).not.toMatch(/App Store|Google Play|lojas|em breve/i);
     expect(web).toContain('<a class="botao botao-suave" href="web">Ver como é usar no navegador</a>');
     // Desde 27/11/2026, o vídeo do Resumo no computador (no lugar da captura parada), só na tela larga.
@@ -1063,12 +1074,14 @@ describe('site público: as páginas geradas', () => {
 
   // D-137 (03/12/2026, do estudo com Nubank, PicPay, Seox e Pierre): no primeiro passo de "Como funciona", um exemplo de conversa pelo
   // Telegram, com a resposta de verdade do bot (feita pelo núcleo na geração), o texto no DOM, o "digitando" só de desenho, sem logotipo do
-  // Telegram, e uma animação só de CSS, presa à rolagem, que fica parada com movimento reduzido. O vídeo da fatura continua ao lado.
+  // Telegram, e uma animação só de CSS, presa à rolagem, que fica parada com movimento reduzido. Desde a D-143 (31/12/2026), o terceiro
+  // passo é o das metas, com a tela da meta "Viagem de férias" (a foto do Brasil no alto) ao lado, no lugar do vídeo da fatura.
   it('"Como funciona" tem, no primeiro passo, o exemplo de conversa pelo Telegram com a resposta de verdade do bot, acessível e parado com movimento reduzido', () => {
     const h = html('index.html');
     const comoFunciona = /<section[^>]*aria-labelledby="como-funciona"[\s\S]*?<\/section>/.exec(h)![0];
     const passos = [...comoFunciona.matchAll(/<li><h3>([^<]+)<\/h3>([\s\S]*?)<\/li>/g)];
-    expect(passos.map((m) => m[1])).toEqual(['Anote do jeito mais fácil', 'Veja o mês', 'Família e Negócio no mesmo app']);
+    expect(passos.map((m) => m[1])).toEqual(['Anote do jeito mais fácil', 'Veja o mês', 'Acompanhe as metas']);
+    expect(passos[2]![2]).toContain('<p>Cada meta mostra o guardado, o que falta e, com prazo, quanto guardar por mês. A foto vem do nome da meta, ou você escolhe a sua.</p>');
     expect(h.match(/<figure class="conversa">/g)?.length).toBe(1);
     const figura = /<figure class="conversa">[\s\S]*?<\/figure>/.exec(passos[0]![2]!)![0];
     // A mensagem e a resposta: a leitura do núcleo acha Mercado, R$ 52,30, categoria Mercado, e a resposta é a do bot para "anotado" no
@@ -1094,8 +1107,12 @@ describe('site público: as páginas geradas', () => {
     expect(figura).toContain('<p class="conversa-topo" aria-hidden="true">');
     expect(figura).not.toMatch(/<img|<a\b|telegram\.(org|me)|t\.me\//i);
     expect(figura.match(/<svg/g)?.length).toBe(1);
-    // O vídeo da fatura por print continua ao lado dos passos.
-    expect(comoFunciona).toMatch(/<\/ol>\n<figure class="celular celular-video" data-video data-titulo="Importar fatura por print">/);
+    // D-143: ao lado dos passos, a tela da meta com a foto (captura parada da demonstração, sem valor em reais no texto alternativo).
+    const telaDaMeta = /<\/ol>\n(<figure class="celular"><div class="celular-moldura"><img src="imagens\/meta-viagem\.[0-9a-f]{10}\.png" alt="([^"]+)"[^>]*loading="lazy"[^>]*><\/div><figcaption>Tela da demonstração, com dados fictícios<\/figcaption><\/figure>)/.exec(comoFunciona);
+    expect(telaDaMeta, 'a tela da meta ao lado dos passos').not.toBeNull();
+    expect(telaDaMeta![2]).toContain('Tela da meta Viagem de férias');
+    expect(telaDaMeta![2]).not.toMatch(/R\$|\d/);
+    expect(comoFunciona).not.toContain('<video');
     // A animação: só CSS, só com movimento e só onde o navegador prende a animação à rolagem; parado, as duas mensagens à vista e o
     // "digitando" escondido. Com movimento reduzido (ou na impressão), nada disso vale.
     const css = html('estilo.css');
@@ -1106,6 +1123,58 @@ describe('site público: as páginas geradas', () => {
     expect(css).not.toMatch(/\.(?:balao|conversa)[^{]*\{[^}]*(?:infinite|animation-iteration-count)/);
     // Sem cor de alerta: as cores do site.
     expect(/\.balao-pessoa\{[^}]*\}/.exec(css)![0]).toContain('background:var(--botao)');
+  });
+
+  // D-143 (31/12/2026, brasilidade no site, `docs/56_BRASILIDADE.md`, proposta C): embaixo do exemplo de conversa, três mensagens com
+  // palavras do dia a dia do Brasil e a categoria em que a leitura do núcleo (a mesma do bot) põe cada uma. A categoria vem da geração, e
+  // este teste confere de novo com o núcleo: se a leitura mudar, o site e o teste param.
+  it('"Como funciona" tem as palavras daqui embaixo da conversa, cada mensagem com a categoria que o núcleo acha, sem valor em reais', () => {
+    const h = html('index.html');
+    const comoFunciona = /<section[^>]*aria-labelledby="como-funciona"[\s\S]*?<\/section>/.exec(h)![0];
+    // Dentro do primeiro passo, logo depois da figura da conversa.
+    expect(comoFunciona).toMatch(/<\/figure>\n<div class="palavras-daqui">\n<p>Escreva do seu jeito:<\/p>\n<ul role="list">/);
+    const bloco = /<div class="palavras-daqui">[\s\S]*?<\/div>/.exec(comoFunciona)![0];
+    const itens = [...bloco.matchAll(/<li><span class="palavra">([^<]+)<\/span><span class="so-leitor"> entra em <\/span><svg [^>]*aria-hidden="true"[^>]*>.*?<\/svg><span class="palavra-categoria">([^<]+)<\/span><\/li>/g)].map((m) => [m[1]!, m[2]!]);
+    expect(itens).toEqual([['busão 5', 'Transporte'], ['botijão 110', 'Moradia'], ['açaí 18', 'Lazer']]);
+    expect(bloco.match(/<li>/g)?.length).toBe(3);
+    for (const [mensagem, categoria] of itens) expect(readWhatsAppMessage(mensagem!, '2026-11-10'), mensagem).toMatchObject({ type: 'anotar', kind: 'despesa', category: categoria });
+    expect(bloco).not.toMatch(/R\$|<a\b|<img/);
+    expect(h.match(/class="palavras-daqui"/g)?.length).toBe(1);
+  });
+
+  // D-143: "Neste mês" na página inicial, com os temas de Aprender do mês de hoje, do mesmo calendário do card "Neste mês" do app e da
+  // Agenda. O site é gerado e não sabe a data: a página sai com os meses que têm tema, cada um escondido, e um texto geral à vista; o script
+  // do próprio site lê só o mês do relógio do aparelho. Sem JavaScript e nos meses sem tema, fica o texto geral.
+  it('"Neste mês" (D-143): os meses do calendário do núcleo, escondidos, o texto geral à vista, a Agenda e um script que só lê o mês do aparelho', () => {
+    const h = html('index.html');
+    const secao = /<section[^>]*aria-labelledby="neste-mes"[\s\S]*?<\/section>/.exec(h)![0];
+    expect(secao).toContain(`<div class="neste-mes" data-neste-mes>\n<h2 id="neste-mes">${SEASONAL_TEXT.title}</h2>\n<p class="lead-bloco" data-mes-geral>Cada época do ano tem as suas contas: IPVA e IPTU, volta às aulas, Imposto de Renda, férias e 13º salário. A Agenda financeira mostra os temas de cada mês.</p>`);
+    const meses = [...secao.matchAll(/<div class="neste-mes-do-mes" data-mes="(\d+)" hidden>\n<p class="lead-bloco">([^<]+)<\/p>\n<ul class="temas" role="list">\n([\s\S]*?)\n<\/ul>\n<\/div>/g)];
+    // Os mesmos meses e os mesmos temas, na mesma ordem, do calendário do núcleo (só temas publicados; mês sem tema fica de fora).
+    const publicados = new Map(publishedTopics().filter((t) => !t.legacy).map((t) => [t.slug as string, t]));
+    const esperados = SEASONAL_CALENDAR.map((m) => ({ mes: m.month, slugs: m.slugs.filter((x) => publicados.has(x)) })).filter((m) => m.slugs.length > 0);
+    expect(esperados.length).toBeGreaterThanOrEqual(8);
+    expect(meses.map((m) => Number(m[1]))).toEqual(esperados.map((m) => m.mes));
+    meses.forEach((m, i) => {
+      const esperado = esperados[i]!;
+      expect(m[2], `mês ${esperado.mes}`).toBe(SEASONAL_TEXT.caption(formatMonthName(`2000-${String(esperado.mes).padStart(2, '0')}`)));
+      expect([...m[3]!.matchAll(/<li><a class="cartao" href="aprender\/([a-z0-9-]+)"><span class="titulo-cartao">([^<]+)<\/span>/g)].map((x) => [x[1], x[2]]), `mês ${esperado.mes}`).toEqual(esperado.slugs.map((slug) => [slug, esc(publicados.get(slug)!.title)]));
+      for (const slug of esperado.slugs) expect(gerado.arquivos.has(`aprender/${slug}.html`), slug).toBe(true);
+    });
+    // Só os meses ficam escondidos; o título, o texto geral e o link da Agenda ficam à vista sem JavaScript.
+    expect(secao.match(/\shidden[\s>]/g)?.length).toBe(meses.length);
+    expect(secao).toContain('<p class="acoes"><a class="botao botao-suave" href="aprender/agenda">Ver a agenda do ano</a></p>');
+    expect(gerado.arquivos.has('aprender/agenda.html')).toBe(true);
+    // Sem valor em reais (na página inicial, só na seção Planos e na conversa) e sem promessa.
+    expect(secao).not.toMatch(/R\$\s?\d|gr[áa]tis|melhor/i);
+    // O script: só na página inicial, do próprio site, lê só a data do aparelho; não pede, não guarda e não envia nada.
+    expect(h).toContain('<script src="js/neste-mes.js" defer></script>');
+    for (const [nome, conteudo] of gerado.arquivos) if (nome.endsWith('.html') && nome !== 'index.html') expect(texto(conteudo), nome).not.toContain('neste-mes.js');
+    const js = html('js/neste-mes.js');
+    expect(js).toContain("document.querySelector('[data-neste-mes]')");
+    expect(js).toContain('new Date().getMonth() + 1');
+    expect(js).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|indexedDB|navigator\.|location\.|import\(|eval\(|innerHTML/);
+    expect(html('_headers')).toContain('js/neste-mes.js');
   });
 
   // Planos (16/11/2026, pedido do Enzo): no início, com os nomes, os preços e as frases do núcleo. Desde 26/11/2026 (D-128), antes do
@@ -1431,15 +1500,23 @@ describe('site público: as páginas geradas', () => {
 
   // Desde 26/11/2026 (D-128, pedido do Enzo), Comece aqui deixou de explicar a fase de testes: é uma página neutra de como começar, igual nos
   // dois estados do produto (só as chamadas e o celular seguem o estado), no mesmo endereço (a bio e os links que já circulam continuam).
-  it('Comece aqui (o link da bio, D-067): o que é o Clarevo, "Assine aqui", três passos para começar e oito caminhos, sem fase de testes, sem espera, sem data, sem demonstração, sem script e sem rastreamento', () => {
+  // Desde 31/12/2026 (D-143), a capa mostra o app: uma frase com o que o Clarevo é, as chamadas, a tela do Resumo (parada, sem script) e,
+  // depois dela, a faixa de confiança do início, no lugar de "Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.".
+  it('Comece aqui (o link da bio, D-067): o que é o Clarevo, "Assine aqui", a tela do Resumo, três passos para começar e oito caminhos, sem fase de testes, sem espera, sem data, sem demonstração, sem script e sem rastreamento', () => {
     const h = html('comece.html');
     const principal = /<main[\s\S]*<\/main>/.exec(h)![0];
     expect(h).toContain('<h1>Comece aqui</h1>');
     expect(h).not.toContain('class="assinatura-marca"');
     const lead = /<p class="lead">([^<]+)<\/p>/.exec(h)![1]!;
-    expect(lead).toContain('O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
-    expect(lead).toContain('Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.');
+    expect(lead).toBe('O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados.');
     const capa = /<section class="capa[^"]*">[\s\S]*?<\/section>/.exec(h)![0];
+    // D-143: o texto, a tela do Resumo (a primeira imagem, que carrega logo) e, depois dela, a faixa de confiança, nessa ordem no HTML.
+    expect(capa).not.toContain('capa-simples');
+    expect(capa).toMatch(/<div class="capa-grade capa-em-tres">\n<div class="capa-texto">\n<h1>Comece aqui<\/h1>[\s\S]*?<\/div>\n<figure class="celular"><div class="celular-moldura"><img src="imagens\/resumo\.[0-9a-f]{10}\.png" alt="Tela Resumo do Clarevo[^"]*"[^>]*loading="eager"[^>]*><\/div><figcaption>Tela da demonstração, com dados fictícios<\/figcaption><\/figure>\n<div class="capa-depois">\n<p class="confianca"><a href="seguranca">/);
+    for (const frase of ['Você decide o que entra', 'Sem anúncios e sem venda de dados', 'Não movimenta dinheiro nem oferece crédito']) expect(capa, frase).toContain(`${frase}</span>`);
+    expect(h).toMatch(/<link rel="preload" as="image" href="imagens\/resumo\.[0-9a-f]{10}\.png" fetchpriority="high">/);
+    expect(principal.match(/<img\b/g)?.length).toBe(1);
+    expect(h).not.toContain('<video');
     expect(capa).toContain('<div class="acoes">\n<a class="botao botao-principal" href="planos">Assine aqui</a>\n<a class="botao botao-suave" href="app/">Conheça o app</a>\n</div>');
     // Os três passos, na ordem, cada um com o link dele; a âncora de antes (#acesso) deu lugar a #passos.
     expect(h).not.toContain('id="acesso"');
@@ -2188,7 +2265,8 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
       ['planos/individual.html', 'Veja Para empresas'],
     ];
     for (const [pagina, trecho] of proibidos) expect(html(pagina), `${pagina}: ${trecho}`).not.toContain(trecho);
-    expect(html('index.html')).toContain('<p class="lead-bloco">Para a vida pessoal e da família, para quem trabalha por conta e para empresas que oferecem o Clarevo à equipe.</p>');
+    // D-143: a frase que repetia os títulos das três portas saiu ("Para a vida pessoal e da família, para quem trabalha por conta...").
+    expect(html('index.html')).not.toContain('Para a vida pessoal e da família');
     expect(html('index.html')).toContain('<a href="empresas/">Ver o Clarevo para empresas</a>');
     expect(html('comece.html')).toContain('Numa conta nova, o Resumo mostra os primeiros passos, com um atalho para cada um.');
     // O app, antes do lançamento: "No celular", sem "em breve" (D-136: saíram a etiqueta e a linha das lojas da capa, que prometiam a App
@@ -2679,8 +2757,9 @@ describe('site público: imagens, tamanho e Open Graph', () => {
       }
     }
     // Desde 17/11/2026 (D-114), 2 MB: entraram as telas das Novidades, cada uma no tema claro e no escuro (quem visita baixa só uma das
-    // duas), e as capas dos vídeos.
-    expect(total, 'peso total das capturas').toBeLessThanOrEqual(2 * 1024 * 1024);
+    // duas), e as capas dos vídeos. Desde 31/12/2026 (D-143), 2,2 MB: entrou a tela da meta com a foto (89 KB, a mais pesada, por causa da
+    // foto; dentro dos 120 KB de cada captura), que só a página inicial pede, e só quando "Como funciona" chega perto da tela.
+    expect(total, 'peso total das capturas').toBeLessThanOrEqual(2.2 * 1024 * 1024);
     // O site inteiro, sem os vídeos, cabe com folga. Desde 12/11/2026, 5 MB (as capturas originais do kit de imprensa, só para baixar,
     // cresceram com as fotos das metas e as cinco abas); desde 17/11/2026, 6,5 MB, com as telas das Novidades e as capas dos vídeos.
     const tudo = [...gerado.arquivos.entries()].filter(([k]) => !k.startsWith('videos/')).reduce((n, [, c]) => n + Buffer.byteLength(c), 0);
@@ -2803,10 +2882,10 @@ describe('site público: vídeos de uso do app e imagens das Novidades (D-114)',
   });
 
   it('D-115: cada vídeo fica no bloco que ele mostra, na moldura de celular, sem controles nem autoplay, com a legenda da demonstração, o nome e a descrição em texto', () => {
-    // Onde cada vídeo fica: a página inicial (a capa e, desde 25/11/2026, D-125, "Como funciona") e O app (seis recursos e o cartão do tema).
+    // Onde cada vídeo fica: a página inicial (a capa; de 25/11 a 30/12/2026, também "Como funciona", que desde a D-143 mostra a tela da
+    // meta) e O app (seis recursos e o cartão do tema).
     const lugares: [string, string, RegExp][] = [
       ['index.html', 'resumo-do-mes', /<section class="capa[^"]*">[\s\S]*?<\/section>/],
-      ['index.html', 'importar-fatura-print', /<section class="bloco[^"]*" aria-labelledby="como-funciona">[\s\S]*?<\/section>/],
       ['app/index.html', 'resumo-do-mes', /<article class="recurso" id="resumo"[\s\S]*?<\/article>/],
       ['app/index.html', 'anotar-gasto', /<article class="recurso" id="anotar"[\s\S]*?<\/article>/],
       ['app/index.html', 'calendario-do-mes', /<article class="recurso" id="contas"[\s\S]*?<\/article>/],
@@ -2840,8 +2919,9 @@ describe('site público: vídeos de uso do app e imagens das Novidades (D-114)',
       expect(p).toMatch(/<script src="(\.\.\/)?js\/videos\.js" defer><\/script>/);
     }
     expect(h('app/index.html').match(/<video\b/g)?.length).toBe(7);
-    // Na página inicial, os dois de celular e, desde 27/11/2026, o do Resumo no computador (no bloco "Use no navegador ou no celular").
-    expect(h('index.html').match(/<video\b/g)?.length).toBe(3);
+    // Na página inicial, o do Resumo no celular (a capa) e, desde 27/11/2026, o do Resumo no computador (no bloco "Use no navegador ou no
+    // celular"); desde a D-143, "Como funciona" mostra a tela parada da meta.
+    expect(h('index.html').match(/<video\b/g)?.length).toBe(2);
     expect(h('web.html').match(/<video\b/g)?.length).toBe(4);
     // O cartão do tema leva à resposta da Ajuda sobre o tema.
     expect(h('app/index.html')).toMatch(/<h3>Tema claro ou escuro<\/h3>[\s\S]*?<a href="\.\.\/ajuda\/conta#p-tema">Como usar<\/a>/);

@@ -913,9 +913,10 @@ function varrerPagina() {
     // economia de dados, nada toca até a pessoa tocar no vídeo; sem JavaScript, fica a capa, com o nome "Vídeo: título".
     {
       const LUGARES = {
-        // Desde 25/11/2026 (D-125), a página inicial tem dois vídeos de celular: o Resumo na capa e a fatura por print em "Como funciona"; desde
-        // 27/11/2026, também o do Resumo no computador, no bloco "Use no navegador ou no celular" (só na tela larga).
-        '/': [['.capa', 'O Resumo do mês'], ['section[aria-labelledby="como-funciona"]', 'Importar fatura por print'], ['section[aria-labelledby="na-web"]', 'O Resumo no computador']],
+        // A página inicial tem o vídeo do Resumo na capa e, desde 27/11/2026, o do Resumo no computador, no bloco "Use no navegador ou no
+        // celular" (só na tela larga). De 25/11 a 30/12/2026 (D-125), "Como funciona" tinha o vídeo da fatura por print; desde a D-143
+        // (31/12/2026), mostra a tela parada da meta com a foto, e o vídeo da fatura continua em O app.
+        '/': [['.capa', 'O Resumo do mês'], ['section[aria-labelledby="na-web"]', 'O Resumo no computador']],
         // Desde 27/11/2026 (pedido do Enzo, "focar em demonstração por vídeos do app"), Use no navegador mostra a versão web por quatro vídeos.
         '/web': [['section[aria-labelledby="no-computador"]', 'O Resumo no computador'], ['.video-web', 'Anotar um gasto no computador'], ['.video-web', 'Importar um extrato no computador'], ['.video-web', 'As contas do mês no computador']],
         '/app/': [['#resumo', 'O Resumo do mês'], ['#anotar', 'Anotar um gasto'], ['#contas', 'O Calendário do mês'], ['#cartoes', 'Importar fatura por print'], ['#metas', 'Metas'], ['#investir', 'Investir'], ['article.cartao:has(h3:text-is("Tema claro ou escuro"))', 'Do tema escuro ao claro']],
@@ -962,10 +963,11 @@ function varrerPagina() {
       const capa = await tempoDe('.capa video');
       const parados = await p.$$eval('main > section:not(.capa) figure[data-video] video', (vs) => vs.every((v) => v.paused && v.currentTime === 0));
       ok('vídeos: o da capa toca sozinho ao abrir a página (WebM do próprio site), sem erro, e os de baixo continuam parados', !capa.paused && capa.tempo > 0.5 && !capa.erro && capa.src.startsWith(`${origem}/videos/resumo-do-mes.`) && capa.src.endsWith('.webm') && parados, JSON.stringify(capa));
-      // Rolar até "Como funciona": o vídeo dele começa, e o da capa, fora da tela, pausa.
-      const cartao = 'section[aria-labelledby="como-funciona"] video';
+      // Rolar até "Use no navegador ou no celular": o vídeo dele começa, e o da capa, fora da tela, pausa (até a D-143, o segundo vídeo da
+      // página era o de "Como funciona").
+      const cartao = 'section[aria-labelledby="na-web"] video';
       await p.locator(cartao).evaluate((v) => v.scrollIntoView({ block: 'center' }));
-      await p.waitForFunction(() => document.querySelector('[data-titulo="Importar fatura por print"] video').currentTime > 0.5, null, { timeout: 15000 }).catch(() => {});
+      await p.waitForFunction(() => document.querySelector('[data-titulo="O Resumo no computador"] video').currentTime > 0.5, null, { timeout: 15000 }).catch(() => {});
       const doCartao = await p.locator(cartao).evaluate((v) => ({ paused: v.paused, tempo: v.currentTime }));
       const capaFora = await tempoDe('.capa video');
       ok('vídeos: ao rolar, o vídeo que aparece toca e o que saiu da tela pausa', !doCartao.paused && doCartao.tempo > 0.5 && capaFora.paused, JSON.stringify({ doCartao, capaFora }));
@@ -975,17 +977,17 @@ function varrerPagina() {
       const antes = await video.getAttribute('aria-label');
       await video.click();
       await p.waitForTimeout(300);
-      const pausado = { paused: await video.evaluate((v) => v.paused), nome: await video.getAttribute('aria-label'), estado: await p.getAttribute('[data-titulo="Importar fatura por print"]', 'data-estado') };
+      const pausado = { paused: await video.evaluate((v) => v.paused), nome: await video.getAttribute('aria-label'), estado: await p.getAttribute('[data-titulo="O Resumo no computador"]', 'data-estado') };
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.waitForTimeout(600);
       await video.evaluate((v) => v.scrollIntoView({ block: 'center' }));
       await p.waitForTimeout(900);
       const continuaPausado = await video.evaluate((v) => v.paused);
       const semBotao = await p.$$eval('figure[data-video]', (fs) => fs.map((f) => f.querySelectorAll('button, .video-botao').length));
-      // Desde 27/11/2026, três figuras de vídeo na página inicial (com o do Resumo no computador).
-      ok('vídeos: nenhum botão de pausar em nenhuma figura de vídeo da página inicial', semBotao.length === 3 && semBotao.every((n) => n === 0), JSON.stringify(semBotao));
-      ok('vídeos: clicar no vídeo "Pausar o vídeo: Importar fatura por print" pausa, o nome passa a "Tocar o vídeo: ..." e a pausa continua depois de rolar para longe e voltar',
-        antes === 'Pausar o vídeo: Importar fatura por print' && pausado.paused && pausado.nome === 'Tocar o vídeo: Importar fatura por print' && pausado.estado === 'parado' && continuaPausado, JSON.stringify({ antes, pausado, continuaPausado }));
+      // Desde a D-143, duas figuras de vídeo na página inicial (a do Resumo na capa e a do Resumo no computador).
+      ok('vídeos: nenhum botão de pausar em nenhuma figura de vídeo da página inicial', semBotao.length === 2 && semBotao.every((n) => n === 0), JSON.stringify(semBotao));
+      ok('vídeos: clicar no vídeo "Pausar o vídeo: O Resumo no computador" pausa, o nome passa a "Tocar o vídeo: ..." e a pausa continua depois de rolar para longe e voltar',
+        antes === 'Pausar o vídeo: O Resumo no computador' && pausado.paused && pausado.nome === 'Tocar o vídeo: O Resumo no computador' && pausado.estado === 'parado' && continuaPausado, JSON.stringify({ antes, pausado, continuaPausado }));
       // Pelo teclado: Tab chega ao vídeo, com o contorno visível do foco, e Espaço toca de novo (sem rolar a página).
       // O foco parte do último elemento focável antes do vídeo, para o Tab ser de verdade (e o navegador mostrar o foco do teclado).
       await video.evaluate((v) => { const anterior = [...document.querySelectorAll('a[href], button, input, [tabindex="0"]')].filter((e) => e.getClientRects().length > 0 && !e.parentElement.closest('video') && e.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING).pop(); if (anterior) anterior.focus(); });
@@ -997,8 +999,8 @@ function varrerPagina() {
       await p.keyboard.press('Space');
       await p.waitForTimeout(800);
       const depoisDoEspaco = { paused: await video.evaluate((v) => v.paused), nome: await video.getAttribute('aria-label'), ativo: await video.evaluate((v) => document.activeElement === v), rolou: Math.abs((await p.evaluate(() => window.scrollY)) - rolagemAntes) > 2 };
-      ok('vídeos: pelo teclado, o vídeo recebe foco com contorno visível e Espaço toca de novo, sem rolar a página, com o nome "Pausar o vídeo: Importar fatura por print"',
-        foco.ativo && foco.visivel && foco.contorno && !depoisDoEspaco.paused && depoisDoEspaco.nome === 'Pausar o vídeo: Importar fatura por print' && depoisDoEspaco.ativo && !depoisDoEspaco.rolou, JSON.stringify({ foco, depoisDoEspaco }));
+      ok('vídeos: pelo teclado, o vídeo recebe foco com contorno visível e Espaço toca de novo, sem rolar a página, com o nome "Pausar o vídeo: O Resumo no computador"',
+        foco.ativo && foco.visivel && foco.contorno && !depoisDoEspaco.paused && depoisDoEspaco.nome === 'Pausar o vídeo: O Resumo no computador' && depoisDoEspaco.ativo && !depoisDoEspaco.rolou, JSON.stringify({ foco, depoisDoEspaco }));
       await p.setViewportSize({ width: 390, height: 900 });
       await p.close();
       // O MP4 (para os navegadores que não tocam WebM): tipo certo, pedaço com 206 e a política de segurança com media-src 'self'.
@@ -1024,7 +1026,7 @@ function varrerPagina() {
         q.on('request', (r) => /\/videos\//.test(r.url()) && deVideoCalmo.push(r.url()));
         await q.goto(`${origem}/`);
         await q.waitForTimeout(2000);
-        const tudoParado = await q.$$eval('figure[data-video] video', (vs) => vs.length === 3 && vs.every((v) => v.paused && v.currentTime === 0));
+        const tudoParado = await q.$$eval('figure[data-video] video', (vs) => vs.length === 2 && vs.every((v) => v.paused && v.currentTime === 0));
         const nomeAntes = await q.getAttribute('.capa video', 'aria-label');
         const botoes = await q.$$eval('figure[data-video] button, .video-botao', (bs) => bs.length);
         const baixadosAntes = deVideoCalmo.length;
@@ -1997,7 +1999,7 @@ function varrerPagina() {
     }
 
     // 7c11. A página inicial (D-125 e D-128): a capa, as três portas, como funciona, "Você decide o que entra", os planos, "Use no navegador ou
-    // no celular", as perguntas frequentes e a chamada final, nessa ordem; o título "Cuidar da vida financeira faz parte de cuidar de você.",
+    // no celular", "Neste mês" (desde a D-143), as perguntas frequentes e a chamada final, nessa ordem; o título "Cuidar da vida financeira faz parte de cuidar de você.",
     // sem frase pequena acima, com o benefício concreto abrindo o subtítulo; os dados estruturados de organização, de app e das perguntas;
     // o respiro do texto embaixo dos botões; "Na web" e "Para MEI" no menu, que continua numa linha a 1120 px; e a página do MEI no rodapé.
     {
@@ -2015,10 +2017,10 @@ function varrerPagina() {
         rodapeWeb: document.querySelector('.rodape a[href="web"]')?.textContent || null,
         perguntas: [...document.querySelectorAll('#perguntas ~ .duvidas details')].map((d) => [d.querySelector('summary').textContent, d.open]),
       }));
-      ok('início: os blocos na ordem (capa, para quem é, como funciona, você decide o que entra, planos, use no navegador ou no celular, perguntas e a chamada final), o título da marca sem frase acima, o benefício no subtítulo, dados de organização, de app e das perguntas, "Na web" e "Para MEI" no menu e as páginas do MEI e da web no rodapé',
-        JSON.stringify(inicio.secoes) === JSON.stringify(['para-quem', 'como-funciona', 'voce-decide', 'planos', 'na-web', 'perguntas', 'comecar']) &&
+      ok('início: os blocos na ordem (capa, para quem é, como funciona, você decide o que entra, planos, use no navegador ou no celular, neste mês, perguntas e a chamada final), o título da marca sem frase acima, só o benefício no subtítulo, dados de organização, de app e das perguntas, "Na web" e "Para MEI" no menu e as páginas do MEI e da web no rodapé',
+        JSON.stringify(inicio.secoes) === JSON.stringify(['para-quem', 'como-funciona', 'voce-decide', 'planos', 'na-web', 'neste-mes', 'perguntas', 'comecar']) &&
         inicio.h1 === 'Cuidar da vida financeira faz parte de cuidar de você.' && inicio.primeiro === 'H1' && inicio.assinatura === 0 &&
-        inicio.lead.startsWith('Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.') &&
+        inicio.lead === 'Contas, cartões e gastos do mês em ordem, com o pessoal, a família e o negócio separados.' &&
         JSON.stringify(inicio.tipos) === JSON.stringify(['Organization', 'SoftwareApplication', 'FAQPage']) &&
         JSON.stringify(inicio.menu) === JSON.stringify(['O app', 'Na web', 'Planos', 'Para MEI', 'Para empresas', 'Aprender', 'Calculadoras', 'Ajuda']) && inicio.rodapeMei === 'Por conta e MEI' && inicio.rodapeWeb === 'Use no navegador' &&
         inicio.perguntas.length === 9 && inicio.perguntas.every(([, aberta]) => !aberta), JSON.stringify(inicio));
@@ -2435,6 +2437,156 @@ function varrerPagina() {
         await c.close();
       }
       ok('D-137: nada passa da largura em 320, 390 e 1280 px, a escolha do período cabe na tela, e o texto novo (a escolha, as mensagens, a linha da capa, a do rodapé e o bloco de golpes) tem contraste AA no tema claro e no escuro', telas.length === 0, telas.join(' | '));
+    }
+
+    // 7c15. D-143 (31/12/2026), cinco melhorias aprovadas pelo Enzo: o app na primeira tela do celular (a capa do início e a de Comece aqui em
+    // três partes: o texto com as chamadas, o celular e, depois dele, a faixa de confiança; no computador, o desenho de antes); a tela da
+    // meta com a foto ao lado de "Como funciona", com o passo das metas; as palavras daqui embaixo da conversa; e "Neste mês", com os temas
+    // do mês do relógio do aparelho (em mês sem tema e sem JavaScript, o texto geral).
+    {
+      const p = await pagina();
+      const capaDe = () => p.evaluate(() => {
+        const r = (e) => { const x = e.getBoundingClientRect(); return { cima: Math.round(x.top), baixo: Math.round(x.bottom), esquerda: Math.round(x.left), direita: Math.round(x.right) }; };
+        const grade = document.querySelector('.capa .capa-em-tres');
+        return {
+          ordem: [...grade.children].map((c) => (c.tagName === 'FIGURE' ? 'celular' : c.className)),
+          texto: r(grade.querySelector('.capa-texto')), celular: r(grade.querySelector('figure .celular-moldura')), depois: r(grade.querySelector('.capa-depois')),
+          botoes: r(grade.querySelector('.acoes')), faixa: grade.querySelector('.capa-depois .confianca a') ? grade.querySelector('.capa-depois .confianca a').getAttribute('href') : null,
+          largo: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      });
+      // No celular (390 x 844 e 360 x 640): o app começa logo abaixo das chamadas e aparece na primeira tela; a faixa vem depois dele.
+      const noCelular = [];
+      for (const [caminho, minimo] of [['', 250], ['comece', 300]]) {
+        for (const [largura, altura] of [[390, 844], [360, 640]]) {
+          await p.setViewportSize({ width: largura, height: altura });
+          await p.goto(`${origem}/${caminho}`);
+          const c = await capaDe();
+          const aVista = altura - c.celular.cima;
+          // Em 360 x 640, a tela mais baixa das comuns, pelo menos o alto do app (o logotipo e o mês) fica à vista.
+          const precisa = altura >= 800 ? minimo : 60;
+          if (JSON.stringify(c.ordem) !== JSON.stringify(['capa-texto', 'celular', 'capa-depois']) || c.celular.cima < c.botoes.baixo || aVista < precisa || c.depois.cima < c.celular.baixo || c.faixa !== 'seguranca' || c.largo) noCelular.push(`${caminho || 'início'} ${largura} x ${altura}: ${JSON.stringify({ aVista, ...c })}`);
+        }
+      }
+      ok('D-143, capa no celular: no início e em Comece aqui, o app vem logo depois das chamadas e aparece na primeira tela (390 x 844 e 360 x 640), com a faixa de confiança depois dele, sem passar da largura', noCelular.length === 0, noCelular.join(' | '));
+      // No computador (1280 x 800): o celular ao lado, e o texto e a faixa juntos, numa coluna, no meio da altura do celular.
+      const noComputador = [];
+      await p.setViewportSize({ width: 1280, height: 800 });
+      for (const caminho of ['', 'comece']) {
+        await p.goto(`${origem}/${caminho}`);
+        const c = await capaDe();
+        const meioDoTexto = (c.texto.cima + c.depois.baixo) / 2;
+        const meioDoCelular = (c.celular.cima + c.celular.baixo) / 2;
+        if (c.celular.esquerda < c.texto.direita - 1 || c.depois.esquerda !== c.texto.esquerda || c.depois.cima < c.texto.baixo || c.depois.cima - c.texto.baixo > 60 || Math.abs(meioDoTexto - meioDoCelular) > 60 || c.celular.baixo > 800 || c.largo) noComputador.push(`${caminho || 'início'}: ${JSON.stringify(c)}`);
+      }
+      ok('D-143, capa no computador (1280 x 800): o celular ao lado do texto, inteiro na primeira tela, e a faixa de confiança logo abaixo do texto, na mesma coluna, os dois no meio da altura do celular', noComputador.length === 0, noComputador.join(' | '));
+      // Comece aqui: a tela do Resumo é uma imagem parada do próprio site, carregada, com texto alternativo, e a página segue sem script.
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.goto(`${origem}/comece`);
+      const telaDoComece = await p.$eval('.capa figure.celular img', (i) => ({ natural: i.naturalWidth, alt: i.alt, src: i.currentSrc, carrega: i.loading, legenda: i.closest('figure').querySelector('figcaption').textContent }));
+      ok('D-143, Comece aqui: a tela do Resumo na capa, carregada logo, do próprio site, com texto alternativo e a legenda da demonstração, sem vídeo',
+        telaDoComece.natural > 0 && telaDoComece.alt.startsWith('Tela Resumo do Clarevo') && telaDoComece.src.startsWith(`${origem}/imagens/resumo.`) && telaDoComece.carrega === 'eager' && telaDoComece.legenda === 'Tela da demonstração, com dados fictícios' && (await p.$$('video')).length === 0, JSON.stringify(telaDoComece));
+      // "Como funciona": os três passos, a tela da meta com a foto e as palavras daqui.
+      await p.goto(`${origem}/`);
+      await p.locator('section[aria-labelledby="como-funciona"] figure.celular img').scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => { const i = document.querySelector('section[aria-labelledby="como-funciona"] figure.celular img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
+      const como = await p.evaluate(() => {
+        const s = document.querySelector('section[aria-labelledby="como-funciona"]');
+        const i = s.querySelector('figure.celular img');
+        const palavras = s.querySelector('.palavras-daqui');
+        return {
+          passos: [...s.querySelectorAll('ol.passos > li > h3')].map((h) => h.textContent),
+          tela: { natural: i.naturalWidth, alt: i.alt, legenda: i.closest('figure').querySelector('figcaption').textContent },
+          videos: s.querySelectorAll('video').length,
+          titulo: palavras.querySelector('p').textContent,
+          itens: [...palavras.querySelectorAll('li')].map((l) => l.textContent),
+          setas: [...palavras.querySelectorAll('svg')].every((x) => x.getAttribute('aria-hidden') === 'true'),
+          depoisDaConversa: Boolean(palavras.previousElementSibling && palavras.previousElementSibling.matches('figure.conversa')),
+          cabem: [...palavras.querySelectorAll('li')].every((l) => l.getBoundingClientRect().right <= innerWidth && l.getBoundingClientRect().width > 0),
+        };
+      });
+      ok('D-143, "Como funciona": os passos "Anote do jeito mais fácil", "Veja o mês" e "Acompanhe as metas", com a tela da meta Viagem de férias (imagem carregada, com texto alternativo e a legenda da demonstração) no lugar do vídeo',
+        como.passos.join('|') === 'Anote do jeito mais fácil|Veja o mês|Acompanhe as metas' && como.tela.natural > 0 && como.tela.alt.startsWith('Tela da meta Viagem de férias') && como.tela.legenda === 'Tela da demonstração, com dados fictícios' && como.videos === 0, JSON.stringify(como));
+      ok('D-143, palavras daqui: logo depois da conversa, "Escreva do seu jeito:" e as três mensagens com a categoria ("busão 5 entra em Transporte", "botijão 110 entra em Moradia", "açaí 18 entra em Lazer"), com a seta só de desenho, dentro da tela',
+        como.depoisDaConversa && como.titulo === 'Escreva do seu jeito:' && JSON.stringify(como.itens) === JSON.stringify(['busão 5 entra em Transporte', 'botijão 110 entra em Moradia', 'açaí 18 entra em Lazer']) && como.setas && como.cabem, JSON.stringify(como));
+      await p.close();
+      // "Neste mês": o mês vem do relógio do aparelho. Em janeiro, os temas de janeiro; em agosto (sem tema), o texto geral; sem JavaScript, o
+      // texto geral. Nada de fora é pedido, e nada é guardado no navegador.
+      const lerMes = (q) => q.evaluate(() => {
+        const s = document.querySelector('section[aria-labelledby="neste-mes"]');
+        const vis = (e) => e.checkVisibility();
+        const meses = [...s.querySelectorAll('[data-mes]')];
+        return {
+          titulo: s.querySelector('h2').textContent,
+          geral: vis(s.querySelector('[data-mes-geral]')),
+          aVista: meses.filter(vis).map((m) => ({ mes: m.dataset.mes, legenda: m.querySelector('p').textContent, temas: [...m.querySelectorAll('a.cartao')].map((a) => [a.querySelector('.titulo-cartao').textContent, a.getAttribute('href')]) })),
+          total: meses.length,
+          agenda: s.querySelector('.acoes a').getAttribute('href'),
+          guardado: localStorage.length + sessionStorage.length + document.cookie.length,
+        };
+      });
+      const doMes = async (dia, comJs = true) => {
+        const c = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', javaScriptEnabled: comJs });
+        const q = await c.newPage();
+        const erros = [];
+        const deFora = [];
+        q.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && erros.push(m.text()));
+        q.on('pageerror', (e) => erros.push(e.message));
+        q.on('request', (r) => !r.url().startsWith(origem) && !r.url().startsWith('data:') && deFora.push(r.url()));
+        if (comJs) await q.clock.install({ time: new Date(`${dia}T12:00:00-03:00`) });
+        await q.goto(`${origem}/`);
+        await q.waitForTimeout(300);
+        // Sem JavaScript, o navegador não roda `evaluate` da página: lê o HTML pelo servidor e a visibilidade pelos atributos.
+        const lido = comJs ? await lerMes(q) : null;
+        return { q, c, lido, erros, deFora };
+      };
+      const janeiro = await doMes('2027-01-15');
+      ok('D-143, "Neste mês" em janeiro: "Temas para janeiro", com "Contas que chegam uma vez por ano" e a volta às aulas, o texto geral escondido, o link da Agenda, sem erro, sem pedido para fora e sem guardar nada no navegador',
+        janeiro.lido.titulo === 'Neste mês' && !janeiro.lido.geral && janeiro.lido.aVista.length === 1 && janeiro.lido.aVista[0].mes === '1' && janeiro.lido.aVista[0].legenda === 'Temas para janeiro' &&
+        JSON.stringify(janeiro.lido.aVista[0].temas.map((t) => t[1])) === JSON.stringify(['aprender/contas-do-ano', 'aprender/volta-as-aulas']) && janeiro.lido.aVista[0].temas[0][0] === 'Contas que chegam uma vez por ano' &&
+        janeiro.lido.agenda === 'aprender/agenda' && janeiro.lido.guardado === 0 && janeiro.erros.length === 0 && janeiro.deFora.length === 0, JSON.stringify({ lido: janeiro.lido, erros: janeiro.erros, deFora: janeiro.deFora }));
+      // Um tema do mês abre a página dele em Aprender, e "Ver a agenda do ano", a Agenda.
+      await Promise.all([janeiro.q.waitForURL(/\/aprender\/contas-do-ano$/), janeiro.q.click('section[aria-labelledby="neste-mes"] [data-mes="1"] a.cartao')]);
+      const temaAberto = await janeiro.q.textContent('h1');
+      await janeiro.q.goBack();
+      await Promise.all([janeiro.q.waitForURL(/\/aprender\/agenda$/), janeiro.q.click('section[aria-labelledby="neste-mes"] .acoes a')]);
+      ok('D-143, "Neste mês": o tema abre a página dele em Aprender, e "Ver a agenda do ano" abre a Agenda financeira', temaAberto === 'Contas que chegam uma vez por ano' && (await janeiro.q.textContent('h1')) === 'Agenda financeira', temaAberto);
+      await janeiro.c.close();
+      const agosto = await doMes('2027-08-15');
+      ok('D-143, "Neste mês" em agosto (mês sem tema): fica o texto geral, com o link da Agenda, e nenhum mês aparece', agosto.lido.geral && agosto.lido.aVista.length === 0 && agosto.lido.total >= 8 && agosto.lido.agenda === 'aprender/agenda' && agosto.erros.length === 0, JSON.stringify(agosto.lido));
+      await agosto.c.close();
+      const dezembro = await doMes('2026-12-31');
+      ok('D-143, "Neste mês" em 31 de dezembro: "Temas para dezembro", com o 13º salário primeiro', !dezembro.lido.geral && dezembro.lido.aVista.length === 1 && dezembro.lido.aVista[0].legenda === 'Temas para dezembro' && dezembro.lido.aVista[0].temas[0][1] === 'aprender/decimo-terceiro', JSON.stringify(dezembro.lido));
+      await dezembro.c.close();
+      const semJs = await doMes('2027-01-15', false);
+      const semScript = { geral: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes-geral]').isVisible(), meses: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]').count(), aVista: await semJs.q.locator('section[aria-labelledby="neste-mes"] [data-mes]:visible').count(), agenda: await semJs.q.locator('section[aria-labelledby="neste-mes"] .acoes a').isVisible() };
+      ok('D-143, "Neste mês" sem JavaScript: o texto geral e o link da Agenda à vista, e nenhum mês aparece', semScript.geral && semScript.meses >= 8 && semScript.aVista === 0 && semScript.agenda, JSON.stringify(semScript));
+      await semJs.c.close();
+      // O contraste do texto novo (as palavras daqui e "Neste mês") e a largura, no claro e no escuro.
+      const baixosDaqui = [];
+      for (const [largura, esquema] of [[320, 'light'], [320, 'dark'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
+        const c = await navegador.newContext({ viewport: { width: largura, height: 900 }, colorScheme: esquema, locale: 'pt-BR' });
+        const q = await c.newPage();
+        for (const caminho of ['', 'comece']) {
+          await q.goto(`${origem}/${caminho}`);
+          const x = await q.evaluate(() => {
+            const rgb = (t) => (t.match(/[\d.]+/g) || []).map(Number);
+            const lum = ([r, g, b]) => { const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+            const fundoDe = (e) => { for (let y = e; y; y = y.parentElement) { const k = rgb(getComputedStyle(y).backgroundColor); if (k.length >= 3 && (k.length < 4 || k[3] > 0)) return k; } return [255, 255, 255]; };
+            const razao = (a, b) => { const [m, n] = [lum(a), lum(b)].sort((u, v) => v - u); return (m + 0.05) / (n + 0.05); };
+            const baixos = [];
+            for (const e of document.querySelectorAll('.palavras-daqui p, .palavras-daqui .palavra, .palavras-daqui .palavra-categoria, .neste-mes h2, .neste-mes .lead-bloco, .neste-mes .titulo-cartao, .neste-mes .tema-sub, .neste-mes .tema-meta, .capa .lead, .capa .confianca-item')) {
+              if (!e.checkVisibility()) continue;
+              const r = razao(rgb(getComputedStyle(e).color), fundoDe(e));
+              if (r < 4.5) baixos.push(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${r.toFixed(2)}`);
+            }
+            return { baixos, largo: document.documentElement.scrollWidth > innerWidth + 1 };
+          });
+          if (x.baixos.length || x.largo) baixosDaqui.push(`${caminho || 'início'} ${largura} ${esquema}: ${JSON.stringify(x)}`);
+        }
+        await c.close();
+      }
+      ok('D-143: no início e em Comece aqui, nada passa da largura em 320, 390 e 1280 px, e o texto novo (as palavras daqui, "Neste mês" e a capa) tem contraste AA no tema claro e no escuro', baixosDaqui.length === 0, baixosDaqui.join(' | '));
     }
 
     // 7d. Imagens das matérias de Novidades (D-114): capa e telas ao lado das seções, do próprio site, com largura, altura e texto

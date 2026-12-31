@@ -58,6 +58,8 @@ const IMAGENS = [
   { id: 'cartoes', origem: `${NOVIDADES}/app-cartoes.png`, largura: LARGURA_CELULAR, alt: 'Tela de um cartão de crédito, com o limite usado, a fatura atual e as próximas faturas.' },
   { id: 'evolucao', origem: `${NOVIDADES}/app-evolucao.png`, largura: LARGURA_CELULAR, alt: 'Tela Evolução, com o gráfico de Recebido e Pago mês a mês, a média e a mediana.' },
   { id: 'metas', origem: `${NOVIDADES}/app-metas.png`, largura: LARGURA_CELULAR, alt: 'Tela Metas, com a reserva para imprevistos e o quanto já foi guardado.' },
+  // A meta "Viagem de férias" da demonstração, com a foto do Brasil no alto (D-142 e D-143): ao lado de "Como funciona", no início.
+  { id: 'meta-viagem', origem: `${NOVIDADES}/app-meta-viagem.png`, largura: LARGURA_CELULAR, alt: 'Tela da meta Viagem de férias, com a foto de um barco em mar raso e claro no alto, o valor guardado, a barra de progresso, o que falta e quanto guardar por mês até o prazo.' },
   { id: 'aprender', origem: `${NOVIDADES}/app-aprender.png`, largura: LARGURA_CELULAR, alt: 'Tela Aprender, com a busca, as calculadoras e os temas de educação financeira.' },
   { id: 'familia', origem: `${TELAS}/402_familia_titular.png`, largura: LARGURA_CELULAR, alt: 'Tela Família, com o nome da Família, as pessoas, o papel de cada uma e o botão Convidar.' },
   // Era a tela Anotar gasto com o botão de escanear, quase igual à captura "anotar": desde 12/11/2026 é o comprovante já lido.
