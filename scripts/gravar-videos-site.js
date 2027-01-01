@@ -1117,6 +1117,18 @@ const TELAS_DE_O_APP = [
     },
   },
   { nome: 'app-metas', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Reserva para imprevistos', 'Suas metas'], ir: async (c) => { await c.aba('Metas').click(); await c.esperar('Reserva para imprevistos'); await c.esperar('Seu plano de guardar'); await c.pausa(600); } },
+  {
+    // A meta "Viagem de férias" da demonstração, com a foto do Brasil no alto (`docs/33_METAS_COM_IMAGEM.md`, brasilidade A): a tela que o
+    // início mostra em "Como funciona" desde 31/12/2026 (D-143).
+    nome: 'app-meta-viagem', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Viagem de férias', 'Guardado', 'R$ 1.200,00'],
+    ir: async (c) => {
+      await c.aba('Metas').click(); await c.esperar('Reserva para imprevistos');
+      await c.p.getByRole('button', { name: /^Viagem de férias/ }).filter({ visible: true }).first().click(); await c.esperar('Mais ações');
+      // A foto é uma imagem de verdade: espera carregar, para a captura não sair com o fundo vazio.
+      await c.p.waitForFunction(() => [...document.querySelectorAll('img')].filter((i) => i.getBoundingClientRect().width > 200).every((i) => i.complete && i.naturalWidth > 0));
+      await c.pausa(800);
+    },
+  },
   { nome: 'app-aprender', tela: LOJA_CAPTURA, soClaro: true, exigir: ['Comece por aqui'], ir: async (c) => { await c.aba('Aprender e dúvidas').click(); await c.esperar('Comece por aqui'); await c.pausa(600); } },
   {
     // O comprovante de Pix em PDF (fictício), lido no próprio navegador, preenche o gasto (D-078, D-088).

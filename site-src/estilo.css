@@ -996,6 +996,44 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
 .rodape-fim{border-top:1px solid #2B3857;padding-top:1rem}
 .rodape-fim p{color:var(--sobre-rodape)}
 
+/* D-143 (31/12/2026): cinco melhorias aprovadas pelo Enzo. */
+/* O app na primeira tela do celular. A capa em três partes (início e Comece aqui): o texto com as chamadas, o celular e, depois dele, a faixa
+   de confiança. No celular, uma coluna, nessa ordem, e o app aparece logo abaixo das chamadas. A partir de 56 rem, e no celular deitado, o
+   desenho de antes: o texto e a faixa numa coluna, juntos e no meio da altura do celular, que fica ao lado. A ordem na tela é a do HTML. */
+.capa-em-tres{row-gap:1.75rem}
+.capa:not(.capa-simples) .capa-grade.capa-em-tres .confianca{margin-top:0}
+.capa-em-tres .capa-texto>:last-child{margin-bottom:0}
+@media (min-width:56rem){
+  .capa-em-tres{grid-template-areas:"texto celular" "depois celular";row-gap:0}
+  .capa-em-tres>.capa-texto{grid-area:texto;align-self:end}
+  .capa-em-tres>.celular{grid-area:celular}
+  .capa-em-tres>.capa-depois{grid-area:depois;align-self:start}
+  .capa:not(.capa-simples) .capa-grade.capa-em-tres .confianca{margin-top:2.25rem}
+}
+@media (min-width:40rem) and (max-width:55.99rem) and (max-height:32rem) and (orientation:landscape){
+  .capa-em-tres{grid-template-areas:"texto celular" "depois celular";row-gap:0}
+  .capa-em-tres>.capa-texto{grid-area:texto;align-self:end}
+  .capa-em-tres>.celular{grid-area:celular}
+  .capa-em-tres>.capa-depois{grid-area:depois;align-self:start}
+  .capa:not(.capa-simples) .capa-grade.capa-em-tres .confianca{margin-top:1.5rem}
+}
+/* As palavras daqui, embaixo do exemplo de conversa: uma linha curta e três itens, um por linha em qualquer largura, cada um com a mensagem
+   no desenho do balão da pessoa (em contorno, para não competir com a conversa), a seta e a categoria. No celular, começam na margem do
+   passo, como a conversa. */
+.palavras-daqui{margin:1rem 0 0}
+.passos-lista li>.palavras-daqui{grid-column:1/-1}
+@media (min-width:40rem){.passos-lista li>.palavras-daqui{grid-column:2}}
+.palavras-daqui p{margin:0 0 .5rem;font-size:.9375rem;font-weight:700;color:var(--texto-2)}
+.palavras-daqui ul{list-style:none;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;margin:0;padding:0}
+.passos .palavras-daqui li{counter-increment:none;display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:0;border:0;border-radius:0;background:none;font-size:.9375rem;font-weight:700;color:var(--texto)}
+.passos .palavras-daqui li::before{content:none}
+.palavras-daqui .palavra{padding:.3rem .7rem;border:1px solid var(--contorno);border-radius:14px 14px 4px 14px;background:var(--superficie);font-weight:700}
+.palavras-daqui svg{flex:none;color:var(--texto-2)}
+/* "Neste mês" do início: os temas de Aprender do mês de hoje, nos cartões de Aprender. Um tema só não estica até a largura toda. */
+.neste-mes .lead-bloco{margin-bottom:1rem}
+.neste-mes .temas{grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr))}
+.neste-mes .acoes{margin-bottom:0}
+
 @media (prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
 }
@@ -1005,7 +1043,7 @@ button.botao-texto{display:inline-flex;align-items:center;justify-self:start;min
   body{background:#fff;color:#000}
   .topo,.capa{background:#fff;color:#000;border-radius:0}
   .capa::before{display:none}
-  .capa h1,.capa .lead,.capa .sobretitulo,.capa .frase-apoio,.capa .estado-produto,.capa .sem-baixar,.capa .link-demo a,.capa a,.meta-tema,.migalha,.migalha a,.preco-capa,.preco-capa .preco-valor,.preco-capa-anual,.preco-capa-anual .preco-valor-anual{color:#000}
+  .capa h1,.capa .lead,.capa .sobretitulo,.capa .frase-apoio,.capa .estado-produto,.capa .sem-baixar,.capa .link-demo a,.capa a,.capa .confianca .confianca-mais,.capa .celular figcaption,.capa .larga figcaption,.meta-tema,.migalha,.migalha a,.preco-capa,.preco-capa .preco-valor,.preco-capa-anual,.preco-capa-anual .preco-valor-anual{color:#000}
   .marca .logo-tela{display:none}
   .marca .logo-papel{display:block}
   .rodape{background:#fff;color:#000}

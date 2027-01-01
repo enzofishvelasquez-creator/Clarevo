@@ -12,13 +12,19 @@
  * "A assinatura abre em breve. Por enquanto, o acesso é completo e nada é cobrado." (`linhaDoConvite`), e os planos ficam no texto do
  * passo, com o link. Lançado, como antes: "Escolha o plano", com o link dos planos.
  *
+ * Desde 31/12/2026 (D-143), a capa mostra o app: o que o Clarevo é, as chamadas, a tela do Resumo (a captura parada, sem vídeo nem
+ * script) e, depois dela, a faixa de confiança do início. Do que fechava o texto ("Não é banco, não movimenta dinheiro e não recomenda
+ * produtos financeiros."), "Não é banco e não recomenda produtos financeiros." continua no texto, e "não movimenta dinheiro" está na faixa
+ * ("Não movimenta dinheiro nem oferece crédito"): as três afirmações continuam na capa, sem repetir. Quem chega pelo link da bio vê o app
+ * na primeira tela do celular.
+ *
  * Sem lista de espera, sem data de abertura, sem formulário e sem script. Os links não levam parâmetros de rastreamento: para saber quantas
  * pessoas chegam por aqui, a equipe lê as estatísticas de tráfego do painel da Cloudflare, medidas no servidor (`docs/24_REDES_SOCIAIS.md`,
  * seção 4). A demonstração não aparece aqui (D-128: só como link de texto em O app e em Use no navegador).
  */
 const { esc } = require('../texto');
 const { rel } = require('../util');
-const { montarPagina, marcadoresEmHtml, bloco } = require('../modelo');
+const { montarPagina, marcadoresEmHtml, bloco, celular, faixaDeConfianca } = require('../modelo');
 const { catalogo } = require('../catalogo');
 const { botaoDoConvite, chamadas, linhaDaCapa, linhaDoConvite, noCelular, selosDasLojas } = require('../estado');
 const { pessoasNaFamilia } = require('./planos');
@@ -26,15 +32,25 @@ const { pessoasNaFamilia } = require('./planos');
 const ARQUIVO = 'comece.html';
 const DESCRICAO = 'Como começar no Clarevo: crie a conta, use no navegador ou no celular e dê os primeiros passos. E os caminhos para O app, o MEI, Aprender e a Ajuda.';
 
-function paginaComece({ valores, estado }) {
+function paginaComece({ valores, img, estado }) {
   const u = (d) => rel(ARQUIVO, d);
   const { PLANOS } = catalogo();
 
-  const capa = `<h1>Comece aqui</h1>
-<p class="lead">O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Você anota o que recebe e o que paga, e o app mostra o que entrou, o que saiu e o que ainda vence. Não é banco, não movimenta dinheiro e não recomenda produtos financeiros.</p>
+  // D-143: a capa em três partes, como a do início (`capa-em-tres`): o texto com as chamadas, o Resumo e a faixa de confiança. A captura é
+  // a primeira imagem da página e carrega logo (`eager`).
+  const capa = `<div class="capa-grade capa-em-tres">
+<div class="capa-texto">
+<h1>Comece aqui</h1>
+<p class="lead">O Clarevo é um app para organizar as contas, os cartões e os gastos do mês, com o pessoal, a família e o negócio separados. Não é banco e não recomenda produtos financeiros.</p>
 ${chamadas(ARQUIVO, estado, { secundaria: 'app' })}
 <p class="estado-produto">${esc(linhaDaCapa(estado))}</p>
-${selosDasLojas(estado, { pequenos: true })}`;
+${selosDasLojas(estado, { pequenos: true })}
+</div>
+${celular(img.resumo, ARQUIVO, { carregamento: 'eager' })}
+<div class="capa-depois">
+${faixaDeConfianca(ARQUIVO)}
+</div>
+</div>`;
 
   // Os três passos, verdadeiros nos dois estados: criar a conta (antes do lançamento) ou escolher o plano (lançado), onde usar (o celular pelo
   // estado do produto) e o que fazer primeiro no app (o card Primeiros passos do Resumo, D-033, e os atalhos da conta nova, D-125).
@@ -54,7 +70,7 @@ ${selosDasLojas(estado, { pequenos: true })}`;
         },
     {
       titulo: 'Use no navegador ou no celular',
-      texto: `A mesma conta no computador e no celular, com os mesmos dados. No computador, é só abrir o navegador, sem instalar nada. ${noCelular(estado)}`,
+      texto: `A mesma conta no computador e no celular. No computador, é só abrir o navegador. ${noCelular(estado)}`,
       link: { href: u('web.html'), texto: 'Use o Clarevo no navegador' },
     },
     {
@@ -65,7 +81,7 @@ ${selosDasLojas(estado, { pequenos: true })}`;
   ];
 
   const caminhos = [
-    { href: u('app/index.html'), titulo: 'O app', texto: 'Veja o que o app faz, tela por tela, com as telas da demonstração.' },
+    { href: u('app/index.html'), titulo: 'O app', texto: 'O que o app faz, tela por tela.' },
     { href: u('web.html'), titulo: 'Use no navegador', texto: 'O Clarevo no computador ou no celular, sem instalar nada, com a mesma conta.' },
     { href: u('planos.html'), titulo: 'Planos', texto: 'Os planos Individual e Família, com os mesmos recursos, e como funciona a assinatura.' },
     { href: u('mei.html'), titulo: 'Para quem trabalha por conta e MEI', texto: 'O Espaço Negócio, incluído na assinatura: o dinheiro do negócio separado do da casa.' },
@@ -101,7 +117,8 @@ ${cartoes}
     corpo: brutas.map((b) => marcadoresEmHtml(b, valores)).join('\n'),
     fonte: brutas.join('\n') + capa,
     valores,
-    classeCapa: 'capa-simples',
+    // A captura do Resumo é a primeira imagem grande da página: o navegador pede logo no começo.
+    cabecalho: `<link rel="preload" as="image" href="${u(img.resumo.caminho)}" fetchpriority="high">`,
   });
 }
 
