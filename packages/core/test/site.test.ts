@@ -1277,7 +1277,7 @@ describe('site público: as páginas geradas', () => {
     // do MEI (conferida abaixo) e na Ajuda.
     expect(recurso).toContain('<p>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.</p>');
     expect(recurso).not.toMatch(/<ul|<li/);
-    expect(recurso).toContain('<p class="pequeno"><a href="../ajuda/negocio#guia-negocio">Como usar, passo a passo</a></p>');
+    expect(recurso).toContain('<p class="pequeno"><a href="../ajuda/negocio#guia-negocio" aria-label="Como usar, passo a passo: Espaço Negócio">Como usar, passo a passo</a></p>');
     // Só no tema claro, como as outras telas de O app (revisão: um celular escuro entre os claros parecia defeito).
     expect(recurso).toMatch(/<img src="\.\.\/imagens\/negocio\.[0-9a-f]{10}\.png" alt="Tela do negócio Sacolé da Maria/);
     expect(recurso).not.toContain('<picture>');
@@ -2059,15 +2059,16 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
   });
 
   // Até 01/01/2027, o recurso citava os atalhos de prazo, o ritmo no cartão da meta e os marcos de 25%, 50% e 75%. Desde a D-144
-  // (02/01/2027), tem a frase do guia e os links do passo a passo das duas entradas (Metas e reserva e Plano de guardar); esses detalhes de
-  // tela saíram do site. Os nomes continuam os do app, conferidos aqui para o dia em que voltarem a ser citados.
+  // (02/01/2027), tem a frase do guia e os links do passo a passo das duas entradas (Metas e reserva e Plano de guardar); esses detalhes
+  // saíram do texto deste recurso (continuam na novidade de novembro e na descrição do vídeo). Os nomes continuam os do app, conferidos
+  // aqui para o dia em que voltarem a ser citados.
   it('Metas, em O app, tem a frase do guia e o passo a passo de Metas e reserva e do Plano de guardar, sem cobrar quem está atrás do plano', () => {
     const secao = recurso('metas');
     const entrada = (id: string) => GUIDE_ENTRIES.find((x) => x.id === id)!;
+    const link = (tema: string, id: string) => `<a href="../ajuda/${tema}#guia-${id}" aria-label="${esc(`${entrada(id).title}, passo a passo`)}">${esc(entrada(id).title)}</a>`;
     expect(secao).toContain(`<p>${esc(entrada('metas').purpose)}</p>`);
-    expect(secao).toContain(`<p class="pequeno">Passo a passo: <a href="../ajuda/organizar#guia-metas">${esc(entrada('metas').title)}</a> · <a href="../ajuda/organizar#guia-plano-de-guardar">${esc(entrada('plano-de-guardar').title)}</a></p>`);
+    expect(secao).toContain(`<p class="pequeno">Passo a passo: ${link('organizar', 'metas')}<span aria-hidden="true"> · </span>${link('organizar', 'plano-de-guardar')}</p>`);
     expect(secao).not.toMatch(/<ul|<li/);
-    expect(secao).not.toMatch(/atalhos de prazo|25%/i);
     expect(GOALS_TEXT.form.deadlineShortcuts).toBe('Atalhos de prazo');
     expect(GOAL_DEADLINE_SHORTCUTS.map((s) => s.label)).toEqual(['6 meses', '1 ano', '2 anos', '5 anos']);
     expect(GOALS_TEXT.pace.onTrack).toBe('No ritmo do plano');
@@ -2078,10 +2079,11 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
   });
 
   // D-144 (02/01/2027, segunda leva de melhorias do site aprovada pelo Enzo, `docs/22_SITE.md`, seção 26): em O app, cada recurso tem o
-  // vídeo ou a tela, uma frase (a do guia de uso do app) e o link do passo a passo na Ajuda. Os pontos de cada recurso (34, de um a quatro
-  // por recurso) e as frases das outras entradas do guia saíram da página. Onde a frase do guia não diz uma coisa que protege quem lê, fica
-  // uma nota (Resumo, Investir e Espaço Negócio).
-  it('O app (D-144): cada recurso com a frase do guia, a nota que protege só onde precisa, o passo a passo na Ajuda e a tela, sem lista de pontos', () => {
+  // vídeo ou a tela, a frase do guia de uso do app e o passo a passo na Ajuda. Os 34 pontos que os recursos tinham (de um a quatro por
+  // recurso) e as frases das outras entradas do guia saíram da página; seis frases desses pontos ficaram, palavra por palavra, como uma
+  // segunda frase (a nota): onde a frase do guia não diz o que protege quem lê (Resumo, nota fiscal, Cartões, Investir e Espaço Negócio)
+  // e onde o vídeo mostra uma tela que a frase não nomeia (o Calendário do mês em Contas a pagar e Importar fatura em Cartões).
+  it('O app (D-144): cada recurso com a frase do guia, a nota só onde precisa, o passo a passo na Ajuda e a tela, sem lista de pontos', () => {
     const h = html('app/index.html');
     const artigos = [...h.matchAll(/<article class="recurso" id="([a-z-]+)" aria-labelledby="t-\1">\n<div>\n<h3 id="t-\1">([^<]+)<\/h3>\n<p>([^<]+)<\/p>\n(?:<p>([^<]+)<\/p>\n)?<p class="pequeno">(.+)<\/p>\n<\/div>\n<figure class="celular[^"]*"[\s\S]*?<\/figure>\n<\/article>/g)];
     // Os onze recursos, na ordem, cada um no desenho inteiro acima (nada a mais dentro do artigo).
@@ -2089,42 +2091,58 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(h.match(/<article class="recurso"/g)?.length).toBe(11);
     const entrada = (id: string) => GUIDE_ENTRIES.find((x) => x.id === id)!;
     const GUIA_DE: Record<string, string[]> = {
-      resumo: ['resumo'], anotar: ['anotar-gasto', 'importar-extrato'], contas: ['contas-a-pagar', 'gastos-fixos', 'contas-do-ano'], nota: ['nota-fiscal', 'comprovante-e-holerite'], cartoes: ['cartoes'],
+      resumo: ['resumo'], anotar: ['anotar-gasto', 'importar-extrato'], contas: ['contas-a-pagar', 'gastos-fixos', 'contas-do-ano'], nota: ['nota-fiscal', 'comprovante-e-holerite'], cartoes: ['cartoes', 'importar-extrato'],
       evolucao: ['evolucao', 'analises', 'orcamento'], metas: ['metas', 'plano-de-guardar'], investir: ['investimentos'], familia: ['familia'], negocio: ['negocio'], aprender: ['aprender', 'calculadoras'],
     };
     const NOTAS: Record<string, string> = {
       resumo: 'A Diferença do mês é recebido menos pago, e o app lembra que ela não é o saldo da conta.',
+      contas: 'No Calendário do mês, as contas, as faturas e os gastos fixos aparecem por dia, com o previsto separado do que já foi pago.',
+      nota: 'O arquivo é lido no aparelho e não é guardado. Da nota, só um resumo matemático da chave é guardado, nunca o CPF.',
+      cartoes: 'Na tela do cartão, Importar fatura lê o arquivo ou os prints da fatura aberta no próprio aparelho, e você confere cada linha antes de importar.',
       investir: 'Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.',
       negocio: 'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.',
     };
-    for (const [, id, , frase, nota, links] of artigos) {
+    let totalDeLinks = 0;
+    for (const [, id, titulo, frase, nota, links] of artigos) {
       const ids = GUIA_DE[id!]!;
       // A frase é a do guia do app (a primeira entrada), e mais nenhuma.
       expect(frase, id).toBe(esc(entrada(ids[0]!).purpose));
       expect(nota, id).toBe(NOTAS[id!]);
-      // O passo a passo: com uma entrada, um link; com mais de uma, um link por entrada, com o título que a Ajuda mostra.
-      const achados = [...links!.matchAll(/<a href="\.\.\/ajuda\/([a-z-]+)#guia-([a-z-]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2], m[3]]);
-      expect(achados.map((x) => x[1]), id).toEqual(ids);
-      if (ids.length === 1) expect(links, id).toBe(`<a href="../ajuda/${achados[0]![0]}#guia-${ids[0]}">Como usar, passo a passo</a>`);
+      // O passo a passo: com uma entrada, um link; com mais de uma, um link por entrada, com o título que a Ajuda mostra. O nome falado
+      // de cada link começa pelo texto que se vê e diz de quem é o passo a passo; o ponto entre os links fica fora da leitura.
+      const achados = [...links!.matchAll(/<a href="\.\.\/ajuda\/([a-z-]+)#guia-([a-z-]+)" aria-label="([^"]+)">([^<]+)<\/a>/g)].map((m) => ({ tema: m[1]!, guia: m[2]!, falado: m[3]!, texto: m[4]! }));
+      totalDeLinks += achados.length;
+      expect(achados.map((x) => x.guia), id).toEqual(ids);
+      for (const x of achados) expect(x.falado.startsWith(x.texto), `${id}: ${x.falado}`).toBe(true);
+      if (ids.length === 1) expect(links, id).toBe(`<a href="../ajuda/${achados[0]!.tema}#guia-${ids[0]}" aria-label="Como usar, passo a passo: ${titulo}">Como usar, passo a passo</a>`);
       else {
-        expect(links!.startsWith('Passo a passo: '), id).toBe(true);
-        expect(achados.map((x) => x[2]), id).toEqual(ids.map((x) => esc(entrada(x).title)));
+        expect(links, id).toBe(`Passo a passo: ${achados.map((x) => `<a href="../ajuda/${x.tema}#guia-${x.guia}" aria-label="${esc(`${entrada(x.guia).title}, passo a passo`)}">${esc(entrada(x.guia).title)}</a>`).join('<span aria-hidden="true"> · </span>')}`);
       }
       // Cada link leva a uma entrada que existe na Ajuda.
-      for (const [tema, guiaId] of achados) expect(html(`ajuda/${tema}.html`), `${id}: ${guiaId}`).toContain(`id="guia-${guiaId}"`);
+      for (const x of achados) expect(html(`ajuda/${x.tema}.html`), `${id}: ${x.guia}`).toContain(`id="guia-${x.guia}"`);
     }
+    expect(totalDeLinks).toBe(20);
+    // O nome falado não se repete: cada link diz um destino diferente.
+    const falados = [...h.matchAll(/<p class="pequeno">.*?<\/p>/g)].flatMap((m) => [...m[0].matchAll(/aria-label="([^"]+)"/g)].map((x) => x[1]));
+    expect(new Set(falados).size).toBe(falados.length - 1); // "Importar extrato ou fatura" aparece em Anotar e em Cartões, com o mesmo destino
     // Nenhuma lista de pontos dentro dos recursos.
     for (const m of artigos) expect(m[0], m[1]).not.toMatch(/<ul|<ol|<li/);
-    // O que o app guarda do cartão e da nota fiscal (que estava nos pontos) continua à vista, em "Seus dados".
+    // O que o app guarda do cartão (que estava nos pontos) continua à vista, em "Seus dados".
     const dados = /<section class="bloco[^"]*" aria-labelledby="seus-dados">[\s\S]*?<\/section>/.exec(h)![0];
     expect(dados).toContain('O app guarda o apelido do cartão e, se você quiser, os 4 últimos dígitos: nunca o número completo, o código de segurança nem a validade. Da nota fiscal, nenhuma foto e nunca o CPF.');
-    // O tamanho: a página tinha 2.409 palavras no conteúdo (com o que fica recolhido) e passa a ter cerca de 1.700; o limite segura a volta
-    // dos pontos.
+    // Os planos apontam para `#contas` com "Calendário do mês": o recurso nomeia o calendário que o vídeo mostra.
+    expect(html('planos/individual.html')).toMatch(/href="\.\.\/app\/#contas"/);
+    expect(recurso('contas')).toContain('Calendário do mês');
+    // O tamanho: a página tinha 2.409 palavras no conteúdo (com o que fica recolhido) e passa a ter cerca de 1.800; o limite segura a
+    // volta dos pontos.
     const principal = /<main[\s\S]*?<\/main>/.exec(h)![0].replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ');
-    expect(principal.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(1900);
-    // No computador (a partir de 62rem), os recursos em três colunas, com o texto em cima e o celular embaixo, na ordem do HTML.
+    expect(principal.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(1950);
+    // Na tela, a partir de 48rem os recursos ficam em duas colunas e, a partir de 62rem, em três, com o texto em cima e o celular embaixo,
+    // na ordem do HTML; no papel continuam em linhas (a regra é só de `screen`).
     const css = html('estilo.css');
-    expect(css).toMatch(/@media \(min-width:62rem\)\{\s*\.recursos\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);[^}]*\}\s*\.recurso,\.recurso:nth-of-type\(even\)\{display:flex;flex-direction:column;[^}]*\}\s*\.recurso \.celular,\.recurso:nth-of-type\(even\) \.celular\{order:0;[^}]*\}/);
+    expect(css).toMatch(/@media screen and \(min-width:48rem\)\{\s*\.recursos\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);[^}]*\}\s*\.recurso,\.recurso:nth-of-type\(even\)\{display:flex;flex-direction:column;align-items:stretch;[^}]*\}\s*\.recurso \.celular,\.recurso:nth-of-type\(even\) \.celular\{order:0;[^}]*\}/);
+    expect(css).toMatch(/@media screen and \(min-width:62rem\)\{\s*\.recursos\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+    expect(css).toContain('.recurso .pequeno{line-height:2}');
     expect(css).not.toContain('.recurso ul');
   });
 

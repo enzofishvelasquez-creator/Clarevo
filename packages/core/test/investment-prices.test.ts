@@ -358,37 +358,48 @@ describe('função "precos" (D-099): Tesouro e CVM', () => {
     execFileSync('node', [join(root, 'scripts/gerar-funcoes.js'), '--conferir']);
     const src = readFileSync(join(root, 'supabase/functions/precos/index.ts'), 'utf8');
     const env: Record<string, string> = { SUPABASE_URL: 'https://projeto.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_teste' };
-    let serve: ((r: Request) => Promise<Response>) | undefined;
-    const deno = { env: { get: (n: string) => env[n] }, serve: (h: (r: Request) => Promise<Response>) => (serve = h) };
-    const sent: string[] = [];
-    const fakeFetch = async (url: string, init: { signal?: AbortSignal; headers?: Record<string, string> }) => {
-      expect(init.signal).toBeInstanceOf(AbortSignal);
-      sent.push(url.replace(/^https:\/\/([^/]+).*?([^/]*)$/, '$1 $2'));
-      if (url === AUTH_URL) return new Response(JSON.stringify({ id: 'pessoa' }), { status: init.headers?.Authorization === 'Bearer token-da-sessao' ? 200 : 401 });
-      if (url.includes('tesourotransparente')) return new Response(TESOURO_CSV.join('\r\n'), { status: 200 });
-      if (url.endsWith('202611.zip')) return new Response(Buffer.from(zipOf('inf.csv', CVM_CSV)), { status: 200 });
-      return new Response('não achei', { status: 404 });
+    // A função procura a cota no arquivo do mês corrente e no do mês anterior, pelo relógio. Sem fixar a data, o teste só passava em
+    // novembro e dezembro de 2026, com o arquivo simulado de novembro (falhou em 02/01/2027). Cada rodada carrega a função de novo (sem a
+    // cópia em memória da anterior), com o relógio fixo e um só arquivo da CVM no ar. Só o `Date` é simulado; os temporizadores continuam
+    // de verdade.
+    const rodar = async (agora: string, arquivoNoAr: string, csv: string) => {
+      let serve: ((r: Request) => Promise<Response>) | undefined;
+      const deno = { env: { get: (n: string) => env[n] }, serve: (h: (r: Request) => Promise<Response>) => (serve = h) };
+      const sent: string[] = [];
+      const fakeFetch = async (url: string, init: { signal?: AbortSignal; headers?: Record<string, string> }) => {
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+        sent.push(url.replace(/^https:\/\/([^/]+).*?([^/]*)$/, '$1 $2'));
+        if (url === AUTH_URL) return new Response(JSON.stringify({ id: 'pessoa' }), { status: init.headers?.Authorization === 'Bearer token-da-sessao' ? 200 : 401 });
+        if (url.includes('tesourotransparente')) return new Response(TESOURO_CSV.join('\r\n'), { status: 200 });
+        if (url.endsWith(arquivoNoAr)) return new Response(Buffer.from(zipOf('inf.csv', csv)), { status: 200 });
+        return new Response('não achei', { status: 404 });
+      };
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(agora));
+      try {
+        new Function('Deno', 'fetch', 'console', src)(deno, fakeFetch, { error: () => {} });
+        const r = await serve!(new Request('https://f/precos', { method: 'POST', headers: { Authorization: 'Bearer token-da-sessao' }, body: JSON.stringify({ treasury: true, fundos: ['00017024000153'] }) }));
+        const semSessao = await serve!(new Request('https://f/precos', { method: 'POST', body: '{}' }));
+        return { status: r.status, body: await r.json(), semSessao: semSessao.status, sent, daCvm: sent.filter((x) => x.startsWith('dados.cvm.gov.br ')) };
+      } finally {
+        vi.useRealTimers();
+      }
     };
-    new Function('Deno', 'fetch', 'console', src)(deno, fakeFetch, { error: () => {} });
-    // A função procura a cota no arquivo do mês corrente e no do mês anterior, pelo relógio. O arquivo simulado é o de novembro de 2026:
-    // sem fixar a data, o teste só passava em novembro e dezembro de 2026 (falhou em 02/01/2027). Só o `Date` é simulado; os
-    // temporizadores continuam de verdade.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-14T12:00:00-03:00'));
-    try {
-      const r = await serve!(new Request('https://f/precos', { method: 'POST', headers: { Authorization: 'Bearer token-da-sessao' }, body: JSON.stringify({ treasury: true, fundos: ['00017024000153'] }) }));
-      expect(r.status).toBe(200);
-      const body = await r.json();
-      expect(body.treasury.titles.map((x: { title: string }) => x.title)).toEqual(['Tesouro Selic', 'Tesouro Prefixado', 'Tesouro Renda+ Aposentadoria Extra']);
-      expect(body.fundos).toEqual({ '00017024000153': { on: '2026-11-12', quota: '45.483412400000' } });
-      expect((await serve!(new Request('https://f/precos', { method: 'POST', body: '{}' }))).status).toBe(401);
-      // Os arquivos pedidos à CVM são os do mês do relógio e do anterior.
-      expect(sent.filter((x) => x.startsWith('dados.cvm.gov.br ')).every((x) => /2026(11|10)\.zip$/.test(x))).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
+    // Em novembro de 2026, com o arquivo de novembro no ar: a cota vem dele.
+    const novembro = await rodar('2026-11-14T12:00:00-03:00', '202611.zip', CVM_CSV);
+    expect(novembro.status).toBe(200);
+    expect(novembro.body.treasury.titles.map((x: { title: string }) => x.title)).toEqual(['Tesouro Selic', 'Tesouro Prefixado', 'Tesouro Renda+ Aposentadoria Extra']);
+    expect(novembro.body.fundos).toEqual({ '00017024000153': { on: '2026-11-12', quota: '45.483412400000' } });
+    expect(novembro.semSessao).toBe(401);
+    expect(novembro.daCvm).toEqual(['dados.cvm.gov.br inf_diario_fi_202611.zip']);
+    // Na virada do ano (2 de janeiro de 2027), o arquivo de janeiro ainda não existe: a função pede o de janeiro e depois o de dezembro do
+    // ano anterior, e a cota vem dele.
+    const janeiro = await rodar('2027-01-02T12:00:00-03:00', '202612.zip', CVM_CSV.replace(/2026-11-1([12])/g, '2026-12-1$1'));
+    expect(janeiro.status).toBe(200);
+    expect(janeiro.body.fundos).toEqual({ '00017024000153': { on: '2026-12-12', quota: '45.483412400000' } });
+    expect(janeiro.daCvm).toEqual(['dados.cvm.gov.br inf_diario_fi_202701.zip', 'dados.cvm.gov.br inf_diario_fi_202612.zip']);
     // Só as três fontes públicas e o Supabase Auth; nenhum dado de pessoa vai para fora.
-    expect(sent.every((s) => /^(projeto\.supabase\.co|www\.tesourotransparente\.gov\.br|dados\.cvm\.gov\.br) /.test(s))).toBe(true);
+    for (const sent of [novembro.sent, janeiro.sent]) expect(sent.every((x) => /^(projeto\.supabase\.co|www\.tesourotransparente\.gov\.br|dados\.cvm\.gov\.br) /.test(x))).toBe(true);
     expect(src).not.toMatch(/sb_secret_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}\./);
   });
 });

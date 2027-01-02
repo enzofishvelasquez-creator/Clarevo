@@ -30,9 +30,11 @@ const ARQUIVO = 'app/index.html';
  * frase (o "para que serve" do guia de uso do core, da primeira entrada de `guia`) e o link do passo a passo na Ajuda: saíram os pontos
  * que cada recurso tinha (de um a quatro) e as frases das outras entradas do guia. `guia`: ids do guia de uso; a primeira dá a frase, e
  * todas viram links do passo a passo (com mais de uma, cada link leva o título da entrada). `imagem`: id da captura; `video`: o vídeo de
- * uso que fica no lugar da captura (D-115). `nota`: só onde a frase do guia não diz uma coisa que protege quem lê (o que a Diferença do mês
- * não é, o que Investir não é, o que o Espaço Negócio não faz e que ele não custa a mais); o que o app guarda do cartão e da nota fiscal
- * está em "Seus dados", na mesma página.
+ * uso que fica no lugar da captura (D-115). `nota`: uma segunda frase, tirada palavra por palavra dos pontos antigos, só em dois casos.
+ * (1) A frase do guia não diz uma coisa que protege quem lê: o que a Diferença do mês não é, o que fica guardado da nota fiscal e do
+ * comprovante, onde a fatura é lida, o que Investir não é, e o que o Espaço Negócio não faz e que ele não custa a mais. (2) O vídeo mostra
+ * uma tela que a frase não nomeia (o Calendário do mês em Contas a pagar, para onde os planos apontam com "Calendário do mês · Ver como
+ * funciona", e Importar fatura em Cartões). O que o app guarda do cartão está em "Seus dados", na mesma página.
  */
 const RECURSOS = [
   {
@@ -56,6 +58,7 @@ const RECURSOS = [
     lista: 'leitura de nota fiscal e de comprovante',
     guia: ['nota-fiscal', 'comprovante-e-holerite'],
     imagem: 'nota',
+    nota: 'O arquivo é lido no aparelho e não é guardado. Da nota, só um resumo matemático da chave é guardado, nunca o CPF.',
   },
   {
     id: 'contas',
@@ -63,14 +66,16 @@ const RECURSOS = [
     guia: ['contas-a-pagar', 'gastos-fixos', 'contas-do-ano'],
     imagem: 'contas',
     video: 'calendario-do-mes',
+    nota: 'No Calendário do mês, as contas, as faturas e os gastos fixos aparecem por dia, com o previsto separado do que já foi pago.',
   },
   {
     id: 'cartoes',
     titulo: 'Cartões e faturas',
     lista: 'cartões e faturas',
-    guia: ['cartoes'],
+    guia: ['cartoes', 'importar-extrato'],
     imagem: 'cartoes',
     video: 'importar-fatura-print',
+    nota: 'Na tela do cartão, Importar fatura lê o arquivo ou os prints da fatura aberta no próprio aparelho, e você confere cada linha antes de importar.',
   },
   {
     id: 'evolucao',
@@ -131,14 +136,15 @@ const MAIS = [
 /**
  * Os três recursos à vista em "Como funciona" (análise geral de 26/11/2026, lista "Depois": a página tinha cerca de 21 telas de celular): ver
  * o mês, anotar e acompanhar as contas. Os outros, com os "E mais", ficam em "Os recursos", recolhidos num `<details>` ("Ver todos os
- * recursos, com telas e vídeos"), com o mesmo texto, as mesmas telas e os mesmos vídeos de antes.
+ * recursos"), com as mesmas telas e os mesmos vídeos (o texto de cada recurso ficou mais curto em 02/01/2027, D-144).
  */
 const A_VISTA = ['resumo', 'anotar', 'contas'];
 
 /**
  * "Seus dados" (a mesma rodada): o essencial de privacidade, à vista, em quatro cartões curtos, com os fatos que a página Segurança e
- * privacidade, a faixa de confiança e os próprios recursos já dizem (o Pessoal só da pessoa, nada de banco, o cartão e a nota sem dado
- * completo, o modelo de negócio, exportar e excluir). Nada novo: o detalhe continua em Segurança e privacidade.
+ * privacidade e a faixa de confiança já dizem (o Pessoal só da pessoa, nada de banco, o cartão e a nota sem dado completo, o modelo de
+ * negócio, exportar e excluir). Nada novo: o detalhe continua em Segurança e privacidade. Desde a D-144, é aqui que a página diz o que o
+ * app guarda do cartão (o recurso Cartões deixou de repetir).
  */
 const SEUS_DADOS = [
   ['O seu Pessoal é só seu', 'Ninguém mais no app vê o seu Pessoal, nem as pessoas da sua Família. Na Família, cada pessoa vê o que o papel permite, e a tela Quem vê estes dados mostra quem tem acesso.'],
@@ -162,9 +168,12 @@ function paginaApp({ valores, img, videos, estado }) {
     const ajudaDe = (e) => u(`ajuda/${require('./ajuda').temaDoGuia(e.id)}.html#guia-${e.id}`);
     // D-144: uma frase (a do guia) e o passo a passo na Ajuda. Com uma entrada, um link; com mais de uma, um link por entrada, com o título
     // que a Ajuda mostra ("Gastos fixos e parcelamentos"), para o que o título do recurso junta continuar a um toque.
+    // O nome falado de cada link diz de que recurso ou entrada é o passo a passo (há vários "Como usar, passo a passo" na página, e
+    // "Aprender" e "Calculadoras" também são itens do menu, com outro destino); o nome começa pelo texto que se vê. O ponto entre os links
+    // é só desenho: fica fora da leitura.
     const passoAPasso = entradas.length === 1
-      ? `<a href="${ajudaDe(entradas[0])}">Como usar, passo a passo</a>`
-      : `Passo a passo: ${entradas.map((e) => `<a href="${ajudaDe(e)}">${esc(e.title)}</a>`).join(' · ')}`;
+      ? `<a href="${ajudaDe(entradas[0])}" aria-label="${esc(`Como usar, passo a passo: ${r.titulo}`)}">Como usar, passo a passo</a>`
+      : `Passo a passo: ${entradas.map((e) => `<a href="${ajudaDe(e)}" aria-label="${esc(`${e.title}, passo a passo`)}">${esc(e.title)}</a>`).join('<span aria-hidden="true"> · </span>')}`;
     return `<article class="recurso" id="${r.id}" aria-labelledby="t-${r.id}">
 <div>
 <h3 id="t-${r.id}">${esc(r.titulo)}</h3>
