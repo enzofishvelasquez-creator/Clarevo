@@ -1272,11 +1272,12 @@ describe('site público: as páginas geradas', () => {
     expect(recurso).toContain('<h3 id="t-negocio">Espaço Negócio</h3>');
     expect(recurso).toContain(`<p>${esc(guia.purpose)}</p>`);
     // Revisão de 18/11/2026: o Espaço Negócio não é diferença entre os planos (o app não limita por plano), com o mesmo texto neutro em
-    // O app, na página inicial e em Planos.
-    expect(recurso).toContain('<li>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.</li>');
-    expect(recurso).toContain('Retirada para o Pessoal');
-    expect(recurso).toContain('Numa tela própria do negócio, quanto entrou, quanto saiu e quanto sobrou');
-    expect(recurso).toContain('href="../ajuda/negocio#guia-negocio"');
+    // O app, na página inicial e em Planos. Desde a D-144 (02/01/2027), o recurso tem a frase do guia, esta nota (o que protege: não custa
+    // a mais e não faz contabilidade nem imposto) e o link do passo a passo; a Retirada para o Pessoal e a tela do negócio estão na página
+    // do MEI (conferida abaixo) e na Ajuda.
+    expect(recurso).toContain('<p>Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.</p>');
+    expect(recurso).not.toMatch(/<ul|<li/);
+    expect(recurso).toContain('<p class="pequeno"><a href="../ajuda/negocio#guia-negocio">Como usar, passo a passo</a></p>');
     // Só no tema claro, como as outras telas de O app (revisão: um celular escuro entre os claros parecia defeito).
     expect(recurso).toMatch(/<img src="\.\.\/imagens\/negocio\.[0-9a-f]{10}\.png" alt="Tela do negócio Sacolé da Maria/);
     expect(recurso).not.toContain('<picture>');
@@ -2023,19 +2024,18 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
   const descricaoDe = (nome: string) => /<meta name="description" content="([^"]+)">/.exec(html(nome))?.[1] ?? '';
   const tituloDe = (nome: string) => /<title>([^<]+)<\/title>/.exec(html(nome))?.[1] ?? '';
 
-  it('O app tem a seção Investir, com o texto do guia do app, os três pontos e a captura da demonstração, sem recomendar investimento', () => {
+  // Desde a D-144 (02/01/2027), o recurso tem a frase do guia, a nota que protege ("Não é recomendação de investimento...") e o link do
+  // passo a passo; os outros dois pontos saíram da página e continuam no passo a passo da Ajuda.
+  it('O app tem a seção Investir, com o texto do guia do app, a nota de que não é recomendação e o vídeo da demonstração, sem recomendar investimento', () => {
     const h = html('app/index.html');
     const secao = recurso('investir');
     const guia = GUIDE_ENTRIES.find((x) => x.id === 'investimentos')!;
     expect(INVESTMENT_TEXT.tabLabel).toBe('Investir');
     expect(secao).toContain('<h3 id="t-investir">Investir</h3>');
     expect(secao).toContain(`<p>${esc(guia.purpose)}</p>`);
-    for (const ponto of [
-      'Você registra o que aplicou, os aportes, os resgates, os rendimentos e o valor de hoje, como aparecem no seu extrato.',
-      'A rentabilidade dos meses fechados aparece ao lado do CDI e do IPCA do mesmo período, com dados públicos do Banco Central.',
-      'Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.',
-    ]) expect(secao, ponto).toContain(`<li>${ponto}</li>`);
-    // Os pontos dizem o que o guia do app diz, nos passos dele.
+    expect(secao).toContain('<p>Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.</p>');
+    expect(secao).not.toMatch(/<ul|<li/);
+    // A nota diz o que o guia do app diz, nos passos dele (que a Ajuda mostra).
     const passos = guia.steps.join(' ');
     expect(passos).toContain('compara os meses fechados com o CDI e o IPCA do mesmo período, com os dados públicos do Banco Central. Não é recomendação de investimento.');
     expect(passos).toContain('os investimentos ficam só no seu Pessoal');
@@ -2051,24 +2051,81 @@ describe('site público: Investir, metas, segurança, títulos e acabamento (12/
     expect(h.indexOf('<article class="recurso" id="investir"')).toBeGreaterThan(h.indexOf('<article class="recurso" id="metas"'));
     expect(h.indexOf('<article class="recurso" id="familia"')).toBeGreaterThan(h.indexOf('<article class="recurso" id="investir"'));
     expect(h).toContain('O app tem cinco abas: Resumo, Movimentos, Metas, Investir e Aprender.');
-    // "Quatro abas" só aparece no texto do guia sobre a tela Análises (as abas dela), nunca sobre as abas do app.
-    expect(h.match(/quatro abas/gi) ?? []).toHaveLength(GUIDE_ENTRIES.find((x) => x.id === 'analises')!.purpose.includes('quatro abas') ? 1 : 0);
+    // "Quatro abas" nunca aparece sobre as abas do app. Até a D-144, aparecia uma vez, no texto do guia sobre a tela Análises (as abas
+    // dela), que agora fica só na Ajuda.
+    expect(h.match(/quatro abas/gi) ?? []).toHaveLength(0);
     // Nada de recomendar produto financeiro, de preço nem de convite a cadastrar.
     expect(secao).not.toMatch(/recomendamos|invista|vale a pena|rende mais|gr[áa]tis|cadastre|assine|R\$\s?\d/i);
   });
 
-  it('Metas, em O app e na página inicial, cita os atalhos de prazo, o ritmo no cartão da meta e os marcos de 25%, 50% e 75%, com os nomes do app', () => {
+  // Até 01/01/2027, o recurso citava os atalhos de prazo, o ritmo no cartão da meta e os marcos de 25%, 50% e 75%. Desde a D-144
+  // (02/01/2027), tem a frase do guia e os links do passo a passo das duas entradas (Metas e reserva e Plano de guardar); esses detalhes de
+  // tela saíram do site. Os nomes continuam os do app, conferidos aqui para o dia em que voltarem a ser citados.
+  it('Metas, em O app, tem a frase do guia e o passo a passo de Metas e reserva e do Plano de guardar, sem cobrar quem está atrás do plano', () => {
     const secao = recurso('metas');
+    const entrada = (id: string) => GUIDE_ENTRIES.find((x) => x.id === id)!;
+    expect(secao).toContain(`<p>${esc(entrada('metas').purpose)}</p>`);
+    expect(secao).toContain(`<p class="pequeno">Passo a passo: <a href="../ajuda/organizar#guia-metas">${esc(entrada('metas').title)}</a> · <a href="../ajuda/organizar#guia-plano-de-guardar">${esc(entrada('plano-de-guardar').title)}</a></p>`);
+    expect(secao).not.toMatch(/<ul|<li/);
+    expect(secao).not.toMatch(/atalhos de prazo|25%/i);
     expect(GOALS_TEXT.form.deadlineShortcuts).toBe('Atalhos de prazo');
     expect(GOAL_DEADLINE_SHORTCUTS.map((s) => s.label)).toEqual(['6 meses', '1 ano', '2 anos', '5 anos']);
-    expect(secao).toContain('Os atalhos de prazo (6 meses, 1 ano, 2 anos ou 5 anos) preenchem a data por você.');
     expect(GOALS_TEXT.pace.onTrack).toBe('No ritmo do plano');
-    expect(secao).toContain('O cartão de cada meta com valor planejado por mês mostra o ritmo: se os aportes acompanham o plano e quanto falta.');
     expect([...GOAL_MILESTONES]).toEqual([25, 50, 75]);
-    expect(secao).toContain('Ao passar de 25%, 50% e 75% da meta, uma frase curta marca o avanço.');
     // Desde 25/11/2026 (D-125), a página inicial não detalha cada recurso: as metas ficam em O app e na página de cada plano.
     // O tom não cobra: o site não repete "meses atrás do plano".
     expect(`${secao} ${html('index.html')}`).not.toMatch(/atr[áa]s do plano|atrasad/i);
+  });
+
+  // D-144 (02/01/2027, segunda leva de melhorias do site aprovada pelo Enzo, `docs/22_SITE.md`, seção 26): em O app, cada recurso tem o
+  // vídeo ou a tela, uma frase (a do guia de uso do app) e o link do passo a passo na Ajuda. Os pontos de cada recurso (34, de um a quatro
+  // por recurso) e as frases das outras entradas do guia saíram da página. Onde a frase do guia não diz uma coisa que protege quem lê, fica
+  // uma nota (Resumo, Investir e Espaço Negócio).
+  it('O app (D-144): cada recurso com a frase do guia, a nota que protege só onde precisa, o passo a passo na Ajuda e a tela, sem lista de pontos', () => {
+    const h = html('app/index.html');
+    const artigos = [...h.matchAll(/<article class="recurso" id="([a-z-]+)" aria-labelledby="t-\1">\n<div>\n<h3 id="t-\1">([^<]+)<\/h3>\n<p>([^<]+)<\/p>\n(?:<p>([^<]+)<\/p>\n)?<p class="pequeno">(.+)<\/p>\n<\/div>\n<figure class="celular[^"]*"[\s\S]*?<\/figure>\n<\/article>/g)];
+    // Os onze recursos, na ordem, cada um no desenho inteiro acima (nada a mais dentro do artigo).
+    expect(artigos.map((m) => m[1])).toEqual(['resumo', 'anotar', 'contas', 'nota', 'cartoes', 'evolucao', 'metas', 'investir', 'familia', 'negocio', 'aprender']);
+    expect(h.match(/<article class="recurso"/g)?.length).toBe(11);
+    const entrada = (id: string) => GUIDE_ENTRIES.find((x) => x.id === id)!;
+    const GUIA_DE: Record<string, string[]> = {
+      resumo: ['resumo'], anotar: ['anotar-gasto', 'importar-extrato'], contas: ['contas-a-pagar', 'gastos-fixos', 'contas-do-ano'], nota: ['nota-fiscal', 'comprovante-e-holerite'], cartoes: ['cartoes'],
+      evolucao: ['evolucao', 'analises', 'orcamento'], metas: ['metas', 'plano-de-guardar'], investir: ['investimentos'], familia: ['familia'], negocio: ['negocio'], aprender: ['aprender', 'calculadoras'],
+    };
+    const NOTAS: Record<string, string> = {
+      resumo: 'A Diferença do mês é recebido menos pago, e o app lembra que ela não é o saldo da conta.',
+      investir: 'Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.',
+      negocio: 'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.',
+    };
+    for (const [, id, , frase, nota, links] of artigos) {
+      const ids = GUIA_DE[id!]!;
+      // A frase é a do guia do app (a primeira entrada), e mais nenhuma.
+      expect(frase, id).toBe(esc(entrada(ids[0]!).purpose));
+      expect(nota, id).toBe(NOTAS[id!]);
+      // O passo a passo: com uma entrada, um link; com mais de uma, um link por entrada, com o título que a Ajuda mostra.
+      const achados = [...links!.matchAll(/<a href="\.\.\/ajuda\/([a-z-]+)#guia-([a-z-]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2], m[3]]);
+      expect(achados.map((x) => x[1]), id).toEqual(ids);
+      if (ids.length === 1) expect(links, id).toBe(`<a href="../ajuda/${achados[0]![0]}#guia-${ids[0]}">Como usar, passo a passo</a>`);
+      else {
+        expect(links!.startsWith('Passo a passo: '), id).toBe(true);
+        expect(achados.map((x) => x[2]), id).toEqual(ids.map((x) => esc(entrada(x).title)));
+      }
+      // Cada link leva a uma entrada que existe na Ajuda.
+      for (const [tema, guiaId] of achados) expect(html(`ajuda/${tema}.html`), `${id}: ${guiaId}`).toContain(`id="guia-${guiaId}"`);
+    }
+    // Nenhuma lista de pontos dentro dos recursos.
+    for (const m of artigos) expect(m[0], m[1]).not.toMatch(/<ul|<ol|<li/);
+    // O que o app guarda do cartão e da nota fiscal (que estava nos pontos) continua à vista, em "Seus dados".
+    const dados = /<section class="bloco[^"]*" aria-labelledby="seus-dados">[\s\S]*?<\/section>/.exec(h)![0];
+    expect(dados).toContain('O app guarda o apelido do cartão e, se você quiser, os 4 últimos dígitos: nunca o número completo, o código de segurança nem a validade. Da nota fiscal, nenhuma foto e nunca o CPF.');
+    // O tamanho: a página tinha 2.409 palavras no conteúdo (com o que fica recolhido) e passa a ter cerca de 1.700; o limite segura a volta
+    // dos pontos.
+    const principal = /<main[\s\S]*?<\/main>/.exec(h)![0].replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ');
+    expect(principal.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(1900);
+    // No computador (a partir de 62rem), os recursos em três colunas, com o texto em cima e o celular embaixo, na ordem do HTML.
+    const css = html('estilo.css');
+    expect(css).toMatch(/@media \(min-width:62rem\)\{\s*\.recursos\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);[^}]*\}\s*\.recurso,\.recurso:nth-of-type\(even\)\{display:flex;flex-direction:column;[^}]*\}\s*\.recurso \.celular,\.recurso:nth-of-type\(even\) \.celular\{order:0;[^}]*\}/);
+    expect(css).not.toContain('.recurso ul');
   });
 
   it('as áreas do app nas descrições incluem Investir: O app, a Ajuda e "O que é" do kit de imprensa', () => {

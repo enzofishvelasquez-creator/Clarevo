@@ -10,7 +10,11 @@
  * Desde 27/11/2026 (análise geral de 26/11, lista "Depois": a página tinha cerca de 21 telas de celular em 390 px), a página fica em cinco
  * blocos curtos: "Como funciona" (as cinco abas e os três recursos do dia a dia, à vista), "Os recursos" (a lista dos outros numa frase e,
  * recolhidos num `<details>`, os mesmos recursos e os cartões de "E mais", com as telas e os vídeos), "Seus dados", "Onde usar" e a
- * chamada dos planos. Nada saiu: o que não está à vista está recolhido, com o mesmo texto (`docs/22_SITE.md`, seção 22).
+ * chamada dos planos. Nada saiu naquela rodada: o que não estava à vista ficou recolhido, com o mesmo texto (`docs/22_SITE.md`, seção 22).
+ *
+ * Desde 02/01/2027 (D-144, segunda leva de melhorias aprovada pelo Enzo; seção 26), a página fica mais curta de verdade: cada recurso tem o
+ * vídeo ou a tela, uma frase e o link do passo a passo na Ajuda. Os pontos de cada recurso saíram da página (o conteúdo continua na Ajuda,
+ * no passo a passo de cada entrada do guia).
  */
 const { chamadas, linhaDaCapa, linkDaDemonstracao, linkDaVersaoWeb, lojasPublicadas, selosDasLojas } = require('../estado');
 const { esc } = require('../texto');
@@ -22,9 +26,13 @@ const { celularComVideo, SCRIPT_DOS_VIDEOS } = require('../videos');
 const ARQUIVO = 'app/index.html';
 
 /**
- * Os recursos do passeio, na ordem. `guia`: ids do guia de uso (o primeiro dá o texto principal); `imagem`: id da captura; `video`: o vídeo
- * de uso que fica no lugar da captura (D-115); `itens`: pontos curtos, escritos conferindo o código e o guia, sem repetir o que o texto do
- * guia já diz logo acima.
+ * Os recursos do passeio, na ordem. Desde 02/01/2027 (D-144, `docs/22_SITE.md`, seção 26), cada recurso tem o vídeo de uso ou a tela, uma
+ * frase (o "para que serve" do guia de uso do core, da primeira entrada de `guia`) e o link do passo a passo na Ajuda: saíram os pontos
+ * que cada recurso tinha (de um a quatro) e as frases das outras entradas do guia. `guia`: ids do guia de uso; a primeira dá a frase, e
+ * todas viram links do passo a passo (com mais de uma, cada link leva o título da entrada). `imagem`: id da captura; `video`: o vídeo de
+ * uso que fica no lugar da captura (D-115). `nota`: só onde a frase do guia não diz uma coisa que protege quem lê (o que a Diferença do mês
+ * não é, o que Investir não é, o que o Espaço Negócio não faz e que ele não custa a mais); o que o app guarda do cartão e da nota fiscal
+ * está em "Seus dados", na mesma página.
  */
 const RECURSOS = [
   {
@@ -33,35 +41,21 @@ const RECURSOS = [
     guia: ['resumo'],
     imagem: 'resumo',
     video: 'resumo-do-mes',
-    itens: [
-      'Recebido e Pago pela data em que o dinheiro entrou ou saiu.',
-      'A Diferença do mês é recebido menos pago, e o app lembra que ela não é o saldo da conta.',
-      'Ainda a pagar neste mês, separado do que já foi pago, e a renda comprometida do mês.',
-    ],
+    nota: 'A Diferença do mês é recebido menos pago, e o app lembra que ela não é o saldo da conta.',
   },
   {
     id: 'anotar',
     titulo: 'Anotar gasto e recebimento',
-    guia: ['anotar-gasto'],
+    guia: ['anotar-gasto', 'importar-extrato'],
     imagem: 'anotar',
     video: 'anotar-gasto',
-    itens: [
-      'Poucos toques, com um aviso antes de descartar o que você preencheu, inclusive ao voltar pelo navegador.',
-      'Escolha como pagou (dinheiro, débito ou Pix, ou cartão de crédito) e de onde o dinheiro saiu.',
-      'Importe extrato ou fatura de um arquivo do banco (PDF, OFX ou planilha) ou de prints da tela do banco e confira linha por linha antes de gravar.',
-    ],
   },
   {
     id: 'nota',
     titulo: 'Leitura de nota fiscal e de comprovante',
     lista: 'leitura de nota fiscal e de comprovante',
-    guia: ['nota-fiscal'],
+    guia: ['nota-fiscal', 'comprovante-e-holerite'],
     imagem: 'nota',
-    itens: [
-      'Leia o QR Code da nota com a câmera, o PDF de uma compra on-line ou cole o link ou a chave.',
-      'O PDF de comprovante de Pix ou de pagamento também pode ser lido. O arquivo é lido no aparelho e não é guardado.',
-      'A câmera só lê o código: nenhuma foto é guardada. Da nota, só um resumo matemático da chave é guardado, nunca o CPF.',
-    ],
   },
   {
     id: 'contas',
@@ -69,12 +63,6 @@ const RECURSOS = [
     guia: ['contas-a-pagar', 'gastos-fixos', 'contas-do-ano'],
     imagem: 'contas',
     video: 'calendario-do-mes',
-    itens: [
-      'O gasto só entra em Pago quando você marca a conta como paga, e dá para desfazer.',
-      // D-136: sem "no app para celular" (que não está nas lojas): o calendário do aparelho vale na web e no app.
-      'Adicionar ao calendário põe os vencimentos no calendário do celular ou do computador, com um aviso no dia anterior.',
-      'No Calendário do mês, as contas, as faturas e os gastos fixos aparecem por dia, com o previsto separado do que já foi pago.',
-    ],
   },
   {
     id: 'cartoes',
@@ -83,22 +71,13 @@ const RECURSOS = [
     guia: ['cartoes'],
     imagem: 'cartoes',
     video: 'importar-fatura-print',
-    itens: [
-      'Compras à vista e parceladas, fatura atual, próximas faturas e limite usado.',
-      'O app guarda só o apelido e, se você quiser, os 4 últimos dígitos. Nunca o número completo, o código de segurança nem a validade.',
-      'Anote as compras ou o pagamento da fatura, nunca os dois, para o mesmo gasto não contar duas vezes.',
-      'Na tela do cartão, Importar fatura lê o arquivo ou os prints da fatura aberta no próprio aparelho, e você confere cada linha antes de importar.',
-    ],
   },
   {
     id: 'evolucao',
     titulo: 'Evolução e análises',
     lista: 'evolução e análises',
-    guia: ['evolucao', 'analises'],
+    guia: ['evolucao', 'analises', 'orcamento'],
     imagem: 'evolucao',
-    itens: [
-      'Categorias em barras ou em bolhas e o orçamento por categoria.',
-    ],
   },
   {
     id: 'metas',
@@ -107,34 +86,19 @@ const RECURSOS = [
     guia: ['metas', 'plano-de-guardar'],
     imagem: 'metas',
     video: 'metas',
-    itens: [
-      'Reserva para imprevistos e metas com prazo, com o valor guardado só pelo que você registra. Os atalhos de prazo (6 meses, 1 ano, 2 anos ou 5 anos) preenchem a data por você.',
-      'O cartão de cada meta com valor planejado por mês mostra o ritmo: se os aportes acompanham o plano e quanto falta. Ao passar de 25%, 50% e 75% da meta, uma frase curta marca o avanço.',
-      'Aportes e resgates não entram em Pago nem em Recebido: o dinheiro continua seu, só mudou de lugar.',
-      'O plano de guardar mostra as etapas e o mês previsto, sem contar rendimento.',
-    ],
   },
   {
     id: 'investir',
     titulo: 'Investir',
     guia: ['investimentos'],
     video: 'investir',
-    itens: [
-      'Você registra o que aplicou, os aportes, os resgates, os rendimentos e o valor de hoje, como aparecem no seu extrato.',
-      'A rentabilidade dos meses fechados aparece ao lado do CDI e do IPCA do mesmo período, com dados públicos do Banco Central.',
-      'Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.',
-    ],
+    nota: 'Não é recomendação de investimento, e os investimentos ficam só no seu Pessoal.',
   },
   {
     id: 'familia',
     titulo: 'Família',
     guia: ['familia'],
     imagem: 'familia',
-    itens: [
-      'Convite por link, de uso único e válido por 7 dias, com o papel de quem anota e vê ou de quem só vê.',
-      'Cada pessoa vê o que o papel permite, e o Pessoal de cada uma continua só dela.',
-      'Quem quiser sai da Família, e quem é titular pode passar a titularidade ou encerrar.',
-    ],
   },
   {
     // D-115: o Espaço Negócio (D-113, `docs/52_ESPACO_NEGOCIO.md`), com a tela do cenário "negocio" da demonstração.
@@ -142,23 +106,13 @@ const RECURSOS = [
     titulo: 'Espaço Negócio',
     guia: ['negocio'],
     imagem: 'negocio',
-    itens: [
-      'Categorias próprias do negócio, como "Vendas", "Serviços", "Material e mercadoria", "Taxas e maquininha" e "Impostos e DAS".',
-      'Numa tela própria do negócio, quanto entrou, quanto saiu e quanto sobrou no mês e nos últimos 6 meses, e as maiores saídas.',
-      'A Retirada para o Pessoal leva dinheiro do negócio para casa: sai do negócio e entra no Pessoal como recebimento, sem contar duas vezes.',
-      'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.',
-    ],
+    nota: 'Incluído na assinatura: um negócio por pessoa, sem custo a mais. É leve: o Clarevo não faz contabilidade nem cálculo de impostos.',
   },
   {
     id: 'aprender',
     titulo: 'Aprender e calculadoras',
     guia: ['aprender', 'calculadoras'],
     imagem: 'aprender',
-    itens: [
-      'Explicações curtas, com fonte, data de revisão e exemplos calculados quando cabem. O app não registra o que você lê nem o que busca.',
-      'Calculadoras e simulador com os números que você digita, sem gravar nada.',
-      'No site, os mesmos temas estão em Aprender.',
-    ],
   },
 ];
 
@@ -200,22 +154,22 @@ function paginaApp({ valores, img, videos, estado }) {
   const guia = (id) => c.GUIA.find((e) => e.id === id);
 
   const artigo = (r) => {
-    const principal = guia(r.guia[0]);
-    if (!principal) throw new Error(`o guia do core não tem a entrada "${r.guia[0]}" (página O app)`);
-    const extras = r.guia.slice(1).map((id) => {
+    const entradas = r.guia.map((id) => {
       const e = guia(id);
       if (!e) throw new Error(`o guia do core não tem a entrada "${id}" (página O app)`);
       return e;
     });
-    // O texto do guia de cada entrada a mais leva o nome dela ("Contas do ano. Para contas que vencem..."): sem o título que o app mostra
-    // acima, a frase do guia ficava solta (12/11/2026).
-    const propositos = [`<p>${esc(principal.purpose)}</p>`, ...extras.map((e) => `<p><strong>${esc(e.title)}.</strong> ${esc(e.purpose)}</p>`)].join('\n');
+    const ajudaDe = (e) => u(`ajuda/${require('./ajuda').temaDoGuia(e.id)}.html#guia-${e.id}`);
+    // D-144: uma frase (a do guia) e o passo a passo na Ajuda. Com uma entrada, um link; com mais de uma, um link por entrada, com o título
+    // que a Ajuda mostra ("Gastos fixos e parcelamentos"), para o que o título do recurso junta continuar a um toque.
+    const passoAPasso = entradas.length === 1
+      ? `<a href="${ajudaDe(entradas[0])}">Como usar, passo a passo</a>`
+      : `Passo a passo: ${entradas.map((e) => `<a href="${ajudaDe(e)}">${esc(e.title)}</a>`).join(' · ')}`;
     return `<article class="recurso" id="${r.id}" aria-labelledby="t-${r.id}">
 <div>
 <h3 id="t-${r.id}">${esc(r.titulo)}</h3>
-${propositos}
-${r.itens.length ? `<ul>\n${r.itens.map((i) => `<li>${esc(i)}</li>`).join('\n')}\n</ul>` : ''}
-<p class="pequeno"><a href="${u(`ajuda/${require('./ajuda').temaDoGuia(r.guia[0])}.html#guia-${r.guia[0]}`)}">Como usar, passo a passo</a></p>
+<p>${esc(entradas[0].purpose)}</p>
+${r.nota ? `<p>${esc(r.nota)}</p>\n` : ''}<p class="pequeno">${passoAPasso}</p>
 </div>
 ${r.video ? celularComVideo(r.video, { videos, img }, ARQUIVO) : celular(img[r.imagem], ARQUIVO)}
 </article>`;

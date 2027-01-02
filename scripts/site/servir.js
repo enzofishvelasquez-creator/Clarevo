@@ -105,6 +105,7 @@ let servidores = 0;
  * `fetchDoWorker`: o `fetch` que o worker usa para falar com Resend, Brevo e o Banco Central (um simulado nos testes; vale no processo todo
  * até `fechar`; com dois servidores de pé, feche na ordem inversa).
  * Devolve `{ url, fechar, pedidos, doWorker }`: `pedidos` são todos os pedidos (`GET /x`) e `doWorker`, só os que passaram pelo worker.
+ * `fechar` para de aceitar conexões e fecha as que estiverem abertas (inclusive as que o navegador abriu e não usou).
  */
 async function servir(pasta, { porta = 0, env = {}, hostDoSite = false, fetchDoWorker } = {}) {
   const cabecalhos = lerCabecalhos(pasta);
@@ -181,7 +182,14 @@ async function servir(pasta, { porta = 0, env = {}, hostDoSite = false, fetchDoW
     doWorker,
     fechar: () => {
       globalThis.fetch = fetchOriginal;
-      return new Promise((ok) => servidor.close(ok));
+      // `close` só termina quando toda conexão termina. O navegador do roteiro às vezes deixa aberta uma conexão que nunca usou (aberta
+      // por antecipação, sem pedido), e o Node não a fecha sozinho: o fechamento não terminava, e o roteiro ficava parado, sem usar
+      // processador (02/01/2027, visto três vezes seguidas). Depois de parar de aceitar conexões, as que sobraram são fechadas: quem
+      // chama `fechar` já terminou com este servidor.
+      return new Promise((ok) => {
+        servidor.close(ok);
+        servidor.closeAllConnections();
+      });
     },
   };
 }

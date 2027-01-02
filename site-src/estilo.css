@@ -387,11 +387,20 @@ a.cartao:hover h3,a.cartao:hover .titulo-cartao{text-decoration:underline}
 .recurso:first-of-type{border-top:0}
 .recurso .celular{justify-self:center}
 .recurso h3{margin:0 0 .5rem;font-size:1.4rem;line-height:1.25}
-.recurso ul{margin-bottom:.75rem}
 @media (min-width:48rem){
   .recurso{grid-template-columns:minmax(0,1fr) 15.5rem;gap:4rem}
   .recurso:nth-of-type(even){grid-template-columns:15.5rem minmax(0,1fr)}
   .recurso:nth-of-type(even) .celular{order:-1}
+}
+/* D-144 (02/01/2027): cada recurso de O app tem uma frase e o link do passo a passo. No computador, ao lado de um celular alto, a linha
+   ficava quase vazia: a partir de 62rem os recursos ficam em três colunas, cada um com o texto em cima e o celular embaixo (os celulares
+   alinhados pela base), como os cartões de "E mais" da mesma página. A ordem do HTML não muda (o texto e depois a tela). De 48 a 61,99rem
+   continuam em linhas, com o celular ao lado. */
+@media (min-width:62rem){
+  .recursos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3rem 2.5rem}
+  .recurso,.recurso:nth-of-type(even){display:flex;flex-direction:column;gap:1.25rem;padding:0;border-top:0}
+  .recurso .celular,.recurso:nth-of-type(even) .celular{order:0;margin:auto auto 0}
+  .ver-mais-corpo>.recursos{margin-bottom:3rem}
 }
 .mini{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr))}
 .mini .cartao{display:flex;flex-direction:column;gap:.75rem}

@@ -1118,6 +1118,30 @@ describe('site público: servir.js entrega ao worker só o que o _routes.json ma
     }
   });
 
+  // 02/01/2027: o roteiro do navegador (`scripts/e2e-site.js`) ficava parado, sem usar processador, ao fechar um servidor. O navegador
+  // deixava aberta uma conexão que nunca usou, e `close` do Node espera toda conexão terminar. `fechar` passou a fechar as que sobram.
+  it('fechar termina mesmo com uma conexão aberta que nunca mandou um pedido', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clarevo-servir-fechar-'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>');
+    const servidor = await servir(dir);
+    const net = require('node:net') as typeof import('node:net');
+    const conexao = net.connect(Number(new URL(servidor.url).port), '127.0.0.1');
+    try {
+      await new Promise<void>((ok, erro) => { conexao.once('connect', () => ok()); conexao.once('error', erro); });
+      const fechada = new Promise<boolean>((ok) => conexao.once('close', () => ok(true)));
+      const terminou = await Promise.race([
+        servidor.fechar().then(() => 'fechou'),
+        new Promise<string>((ok) => setTimeout(() => ok('parado'), 3000)),
+      ]);
+      expect(terminou).toBe('fechou');
+      // A conexão que sobrou foi fechada pelo servidor.
+      expect(await Promise.race([fechada, new Promise<boolean>((ok) => setTimeout(() => ok(false), 3000))])).toBe(true);
+    } finally {
+      conexao.destroy();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('com include e exclude, só o que casa com include (e não com exclude) vai para o worker; o resto sai direto dos arquivos', async () => {
     const dir = pastaDeSite({ version: 1, include: ['/api/*'], exclude: ['/api/livre*'] });
     const servidor = await servir(dir, { env: { SITE_HOST: 'exemplo.test' } });

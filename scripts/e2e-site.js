@@ -2598,6 +2598,112 @@ function varrerPagina() {
       ok('D-143: no início e em Comece aqui, nada passa da largura em 320, 390 e 1280 px, e o texto novo (as palavras daqui, "Neste mês" com os três cartões de fevereiro e a capa) tem contraste AA no tema claro e no escuro', baixosDaqui.length === 0 && cartoesMedidos === 5, `${cartoesMedidos} de 5 telas com os três cartões | ${baixosDaqui.join(' | ')}`);
     }
 
+    // 7c16. D-144 (02/01/2027), a segunda leva aprovada pelo Enzo: a página O app mais curta. Cada recurso com uma frase (a do guia), a nota
+    // que protege só onde precisa, o passo a passo na Ajuda e a tela, sem lista de pontos; no computador (a partir de 62rem), três colunas,
+    // com o texto em cima e os celulares alinhados pela base; de 48 a 61,99rem, em linhas; no celular, um embaixo do outro.
+    {
+      const lerRecursos = () => [...document.querySelectorAll('article.recurso')].map((a) => {
+        const texto = a.querySelector(':scope > div');
+        const r = a.getBoundingClientRect(); const f = a.querySelector(':scope > figure').getBoundingClientRect(); const d = texto.getBoundingClientRect();
+        return {
+          id: a.id, filhos: [...a.children].map((x) => x.tagName), dentro: [...texto.children].map((x) => x.tagName + (x.className ? `.${x.className}` : '')), listas: a.querySelectorAll('ul, ol, li').length,
+          links: [...texto.querySelectorAll('p.pequeno a')].map((x) => [x.textContent, x.href]), linha: texto.querySelector('p.pequeno').textContent,
+          topo: Math.round(r.top + scrollY), esquerda: Math.round(r.left), largura: Math.round(r.width), textoBase: Math.round(d.bottom + scrollY), figTopo: Math.round(f.top + scrollY), figBase: Math.round(f.bottom + scrollY), figEsq: Math.round(f.left), figDir: Math.round(f.right),
+        };
+      });
+      const abrirTudo = async (q) => { await q.evaluate(() => { document.querySelector('#todos-os-recursos').open = true; }); await q.waitForTimeout(150); };
+      const ORDEM = ['resumo', 'anotar', 'contas', 'nota', 'cartoes', 'evolucao', 'metas', 'investir', 'familia', 'negocio', 'aprender'];
+      const COM_NOTA = ['resumo', 'investir', 'negocio'];
+      const QUANTOS_LINKS = { resumo: 1, anotar: 2, contas: 3, nota: 2, cartoes: 1, evolucao: 3, metas: 2, investir: 1, familia: 1, negocio: 1, aprender: 2 };
+      const p = await pagina();
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      // No celular: o desenho de cada recurso, a altura da página e a largura.
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.goto(`${origem}/app/`);
+      const alturaFechada = await p.evaluate(() => document.documentElement.scrollHeight);
+      await abrirTudo(p);
+      const cel = await p.evaluate(lerRecursos);
+      const desenhoCerto = cel.every((a) => JSON.stringify(a.filhos) === JSON.stringify(['DIV', 'FIGURE']) && a.listas === 0 &&
+        JSON.stringify(a.dentro) === JSON.stringify(COM_NOTA.includes(a.id) ? ['H3', 'P', 'P', 'P.pequeno'] : ['H3', 'P', 'P.pequeno']) &&
+        a.links.length === QUANTOS_LINKS[a.id] && (a.links.length === 1 ? a.linha === 'Como usar, passo a passo' : a.linha.startsWith('Passo a passo: ') && a.linha === `Passo a passo: ${a.links.map((l) => l[0]).join(' · ')}`));
+      ok('D-144, O app: os onze recursos, cada um com o título, uma frase, a nota que protege só no Resumo, em Investir e no Espaço Negócio, a linha do passo a passo e a tela, sem lista de pontos',
+        JSON.stringify(cel.map((a) => a.id)) === JSON.stringify(ORDEM) && desenhoCerto, JSON.stringify(cel.map((a) => [a.id, a.filhos, a.dentro, a.listas, a.linha])));
+      ok('D-144, O app no celular (390 x 844): a tela embaixo do texto em cada recurso, nada passa da largura e a página fechada tem até 9,5 telas (eram 9,8; o limite de 27/11 era 12)',
+        cel.every((a) => a.figTopo >= a.textoBase && a.figEsq >= 0 && a.figDir <= 390) && alturaFechada <= 9.5 * 844 && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)), JSON.stringify({ alturaFechada, cel: cel.map((a) => [a.id, a.textoBase, a.figTopo, a.figEsq, a.figDir]) }));
+      // Cada link do passo a passo abre a entrada certa da Ajuda: a âncora existe, é o alvo e o título dela é o do link.
+      const todosOsLinks = cel.flatMap((a) => a.links.map((l) => [a.id, a.links.length, ...l]));
+      const linksRuins = [];
+      for (const [id, quantos, rotulo, href] of todosOsLinks) {
+        await p.goto(href);
+        const alvo = await p.evaluate(() => { const e = location.hash ? document.querySelector(location.hash) : null; return e ? { alvo: e.matches(':target'), aVista: e.checkVisibility(), titulo: (e.querySelector('h2, h3, h4') || e).textContent.replace(/\s+/g, ' ').trim(), passos: e.querySelectorAll('ol > li').length } : null; });
+        if (!alvo || !alvo.alvo || !alvo.aVista || alvo.passos < 2 || !/\/ajuda\/[a-z-]+#guia-[a-z-]+$/.test(href) || (quantos > 1 && !alvo.titulo.endsWith(rotulo))) linksRuins.push(`${id} "${rotulo}" ${href.replace(origem, '')} ${JSON.stringify(alvo)}`);
+      }
+      ok('D-144, O app: os 19 links do passo a passo abrem a entrada certa da Ajuda (a âncora existe, é o alvo, tem os passos e, com mais de um link, o título da entrada é o texto do link)', todosOsLinks.length === 19 && linksRuins.length === 0, `${todosOsLinks.length} links | ${linksRuins.join(' | ')}`);
+      // No computador: três colunas, o texto em cima e os celulares alinhados pela base; em 992 px (62rem) ainda cabem; em 991 e em 800 px,
+      // linhas com o celular ao lado.
+      const porLinha = (lista) => { const linhas = new Map(); for (const a of lista) linhas.set(a.topo, [...(linhas.get(a.topo) || []), a]); return [...linhas.values()]; };
+      const medidas = {};
+      for (const largura of [1280, 992, 991, 800]) {
+        await p.setViewportSize({ width: largura, height: 800 });
+        await p.goto(`${origem}/app/`);
+        await abrirTudo(p);
+        medidas[largura] = { lista: await p.evaluate(lerRecursos), largo: await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1) };
+      }
+      const emColunas = (m) => { const linhas = porLinha(m.lista); return !m.largo && JSON.stringify(linhas.map((l) => l.map((a) => a.id))) === JSON.stringify([ORDEM.slice(0, 3), ORDEM.slice(3, 6), ORDEM.slice(6, 9), ORDEM.slice(9)]) &&
+        linhas.every((l) => l.every((a, i) => a.figTopo >= a.textoBase && Math.abs(a.figBase - l[0].figBase) <= 2 && (i === 0 || a.esquerda >= l[i - 1].esquerda + l[i - 1].largura) && a.figEsq >= a.esquerda && a.figDir <= a.esquerda + a.largura + 1)); };
+      const emLinhas = (m) => !m.largo && porLinha(m.lista).every((l) => l.length === 1) && m.lista.every((a) => a.figTopo < a.textoBase && (a.figDir <= a.esquerda + a.largura + 1));
+      ok('D-144, O app no computador: em 1280 e em 992 px, três recursos por linha (três à vista e três, três e dois em "Ver todos os recursos"), o texto em cima e os celulares alinhados pela base; em 991 e em 800 px, um por linha com o celular ao lado; nada passa da largura',
+        emColunas(medidas[1280]) && emColunas(medidas[992]) && emLinhas(medidas[991]) && emLinhas(medidas[800]), JSON.stringify(Object.fromEntries(Object.entries(medidas).map(([k, m]) => [k, [m.largo, porLinha(m.lista).map((l) => l.map((a) => `${a.id}:${a.esquerda}+${a.largura} t${a.textoBase} f${a.figTopo}-${a.figBase}`))]]))));
+      // A ordem do foco em "Como funciona" segue a da tela: em cada recurso, os links e depois o vídeo, da esquerda para a direita.
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.goto(`${origem}/app/`);
+      await p.locator('#t-resumo').evaluate((h) => { h.tabIndex = -1; h.focus(); });
+      const foco = [];
+      for (let i = 0; i < 9; i++) { await p.keyboard.press('Tab'); foco.push(await p.evaluate(() => { const a = document.activeElement; return `${a.closest('article')?.id}:${a.tagName === 'VIDEO' ? 'vídeo' : 'link'}`; })); }
+      ok('D-144, O app no computador: a ordem do foco em "Como funciona" é a da tela (em cada recurso, os links do passo a passo e depois o vídeo)',
+        JSON.stringify(foco) === JSON.stringify(['resumo:link', 'resumo:vídeo', 'anotar:link', 'anotar:link', 'anotar:vídeo', 'contas:link', 'contas:link', 'contas:link', 'contas:vídeo']), JSON.stringify(foco));
+      // Os três vídeos de "Como funciona" ficam na mesma linha: tocam enquanto aparecem, e um toque pausa só aquele.
+      await p.emulateMedia({ reducedMotion: 'no-preference' });
+      await p.goto(`${origem}/app/`);
+      await p.locator('#resumo video').evaluate((v) => v.scrollIntoView({ block: 'center' }));
+      await p.waitForFunction(() => [...document.querySelectorAll('section[aria-labelledby="como-funciona"] video')].every((v) => !v.paused && v.currentTime > 0.2), null, { timeout: 15000 }).catch(() => {});
+      const tocando = await p.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="como-funciona"] video')].map((v) => [v.closest('article').id, !v.paused]));
+      await p.locator('#anotar video').click();
+      await p.waitForTimeout(300);
+      const depoisDoToque = await p.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="como-funciona"] video')].map((v) => [v.closest('article').id, !v.paused, v.getAttribute('aria-label')]));
+      ok('D-144, O app no computador: os três vídeos de "Como funciona" tocam enquanto aparecem, e um toque no de Anotar pausa só ele (o nome passa a "Tocar o vídeo: ...")',
+        JSON.stringify(tocando) === JSON.stringify([['resumo', true], ['anotar', true], ['contas', true]]) && JSON.stringify(depoisDoToque.map((x) => x.slice(0, 2))) === JSON.stringify([['resumo', true], ['anotar', false], ['contas', true]]) && depoisDoToque[1][2].startsWith('Tocar o vídeo: '), JSON.stringify({ tocando, depoisDoToque }));
+      await p.close();
+      // O contraste do texto dos recursos e a largura, no claro e no escuro, com "Ver todos os recursos" aberto.
+      const baixosDoApp = [];
+      let medidosNoApp = 0;
+      for (const [largura, esquema] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
+        const c = await navegador.newContext({ viewport: { width: largura, height: 900 }, colorScheme: esquema, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' });
+        const q = await c.newPage();
+        await q.goto(`${origem}/app/`);
+        await abrirTudo(q);
+        const x = await q.evaluate(() => {
+          const rgb = (t) => (t.match(/[\d.]+/g) || []).map(Number);
+          const lum = ([r, g, b]) => { const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+          const fundoDe = (e) => { for (let y = e; y; y = y.parentElement) { const k = rgb(getComputedStyle(y).backgroundColor); if (k.length >= 3 && (k.length < 4 || k[3] > 0)) return k; } return [255, 255, 255]; };
+          const razao = (a, b) => { const [m, n] = [lum(a), lum(b)].sort((u, v) => v - u); return (m + 0.05) / (n + 0.05); };
+          const baixos = [];
+          let medidos = 0;
+          for (const e of document.querySelectorAll('.recurso h3, .recurso > div > p, .recurso p.pequeno a, .recurso figcaption')) {
+            if (!e.checkVisibility()) continue;
+            medidos += 1;
+            const r = razao(rgb(getComputedStyle(e).color), fundoDe(e));
+            if (r < 4.5) baixos.push(`${e.tagName} "${e.textContent.trim().slice(0, 20)}" ${r.toFixed(2)}`);
+          }
+          return { baixos, medidos, largo: document.documentElement.scrollWidth > innerWidth + 1 };
+        });
+        medidosNoApp += x.medidos;
+        if (x.baixos.length || x.largo || x.medidos < 11 * 4) baixosDoApp.push(`${largura} ${esquema}: ${JSON.stringify(x)}`);
+        await c.close();
+      }
+      ok('D-144, O app: o título, a frase, a nota, os links do passo a passo e a legenda de cada recurso têm contraste AA no tema claro e no escuro, em 320, 390 e 1280 px, e nada passa da largura', baixosDoApp.length === 0 && medidosNoApp > 0, `${medidosNoApp} textos medidos | ${baixosDoApp.join(' | ')}`);
+    }
+
     // 7d. Imagens das matérias de Novidades (D-114): capa e telas ao lado das seções, do próprio site, com largura, altura e texto
     // alternativo; a tela larga (o painel da empresa) embaixo do texto; no tema claro, a versão clara das telas.
     {

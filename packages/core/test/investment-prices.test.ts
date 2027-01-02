@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EMPTY_DETAILS_DRAFT,
   EMPTY_INVESTMENT_DETAILS,
@@ -370,12 +370,23 @@ describe('função "precos" (D-099): Tesouro e CVM', () => {
       return new Response('não achei', { status: 404 });
     };
     new Function('Deno', 'fetch', 'console', src)(deno, fakeFetch, { error: () => {} });
-    const r = await serve!(new Request('https://f/precos', { method: 'POST', headers: { Authorization: 'Bearer token-da-sessao' }, body: JSON.stringify({ treasury: true, fundos: ['00017024000153'] }) }));
-    expect(r.status).toBe(200);
-    const body = await r.json();
-    expect(body.treasury.titles.map((x: { title: string }) => x.title)).toEqual(['Tesouro Selic', 'Tesouro Prefixado', 'Tesouro Renda+ Aposentadoria Extra']);
-    expect(body.fundos).toEqual({ '00017024000153': { on: '2026-11-12', quota: '45.483412400000' } });
-    expect((await serve!(new Request('https://f/precos', { method: 'POST', body: '{}' }))).status).toBe(401);
+    // A função procura a cota no arquivo do mês corrente e no do mês anterior, pelo relógio. O arquivo simulado é o de novembro de 2026:
+    // sem fixar a data, o teste só passava em novembro e dezembro de 2026 (falhou em 02/01/2027). Só o `Date` é simulado; os
+    // temporizadores continuam de verdade.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-14T12:00:00-03:00'));
+    try {
+      const r = await serve!(new Request('https://f/precos', { method: 'POST', headers: { Authorization: 'Bearer token-da-sessao' }, body: JSON.stringify({ treasury: true, fundos: ['00017024000153'] }) }));
+      expect(r.status).toBe(200);
+      const body = await r.json();
+      expect(body.treasury.titles.map((x: { title: string }) => x.title)).toEqual(['Tesouro Selic', 'Tesouro Prefixado', 'Tesouro Renda+ Aposentadoria Extra']);
+      expect(body.fundos).toEqual({ '00017024000153': { on: '2026-11-12', quota: '45.483412400000' } });
+      expect((await serve!(new Request('https://f/precos', { method: 'POST', body: '{}' }))).status).toBe(401);
+      // Os arquivos pedidos à CVM são os do mês do relógio e do anterior.
+      expect(sent.filter((x) => x.startsWith('dados.cvm.gov.br ')).every((x) => /2026(11|10)\.zip$/.test(x))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
     // Só as três fontes públicas e o Supabase Auth; nenhum dado de pessoa vai para fora.
     expect(sent.every((s) => /^(projeto\.supabase\.co|www\.tesourotransparente\.gov\.br|dados\.cvm\.gov\.br) /.test(s))).toBe(true);
     expect(src).not.toMatch(/sb_secret_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}\./);
