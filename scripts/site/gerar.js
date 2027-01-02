@@ -15,7 +15,7 @@ const { imagensDoSite } = require('./imagens');
 const { videosDoSite, SCRIPT_DOS_VIDEOS } = require('./videos');
 const { linksQuebrados, problemasFinaisDaPagina } = require('./verificacoes');
 const { caminhoLimpo, cabecalhosDoTexto } = require('./util');
-const { paginaInicial } = require('./paginas/inicio');
+const { paginaInicial, SCRIPT_DO_MES } = require('./paginas/inicio');
 const { paginaComece } = require('./paginas/comece');
 const { paginaMei } = require('./paginas/mei');
 const { estadoDoProduto, usarEstado } = require('./estado');
@@ -47,7 +47,8 @@ const CABECALHOS = `# Gerado por scripts/gerar-site.js. Cloudflare Pages lê est
 # script-src e connect-src 'self' valem só para os scripts do próprio site: a busca da Ajuda (ajuda/busca.js, que lê ajuda/indice.json), as
 # calculadoras (calculadoras/calculadora.js e os módulos de js/nucleo/, que não enviam nada), o painel de indicadores (indicadores/painel.js,
 # que pergunta uma vez ao próprio site, /api/indicadores; quem consulta o Banco Central é o _worker.js, nunca o navegador) e os vídeos
-# (js/videos.js, que não pede nada a ninguém), o botão de copiar o endereço do feed (js/copiar.js), o tema do site (js/tema.js, que
+# (js/videos.js, que não pede nada a ninguém), o bloco "Neste mês" do início (js/neste-mes.js, que lê só o mês do relógio do aparelho e
+# não pede nada a ninguém), o botão de copiar o endereço do feed (js/copiar.js), o tema do site (js/tema.js, que
 # guarda no navegador só a escolha de tema, quando a pessoa escolhe um) e as notícias (noticias/noticias.js, D-117, que pergunta uma vez ao
 # próprio site, /api/noticias; quem lê os feeds das fontes é o _worker.js, e nenhuma imagem de outro site aparece). form-action 'self' vale para os formulários de contato e de novidades, que enviam só para o
 # próprio site (/api/contato e /api/newsletter, recebidos por _worker.js).
@@ -277,6 +278,8 @@ function gerarComEstado({ raiz = RAIZ, legal = path.join(raiz, 'docs', 'legal'),
   arquivos.set(SCRIPT_DOS_VIDEOS, fs.readFileSync(path.join(SITE_SRC, SCRIPT_DOS_VIDEOS), 'utf8'));
   // O tema do site (D-115): no <head> de todas as páginas, antes do estilo.
   arquivos.set(SCRIPT_DO_TEMA, fs.readFileSync(path.join(SITE_SRC, SCRIPT_DO_TEMA), 'utf8'));
+  // "Neste mês" do início (D-143): mostra os temas do mês de hoje, lendo só o relógio do aparelho.
+  arquivos.set(SCRIPT_DO_MES, fs.readFileSync(path.join(SITE_SRC, SCRIPT_DO_MES), 'utf8'));
   // O botão "Copiar o endereço" da página do feed RSS (D-115).
   arquivos.set(SCRIPT_DE_COPIAR, fs.readFileSync(path.join(SITE_SRC, SCRIPT_DE_COPIAR), 'utf8'));
   // O kit de imprensa: SVG de docs/marca (sem mudança), os PNG que scripts/gerar-marca-imprensa.js desenha deles e as capturas originais.

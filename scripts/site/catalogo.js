@@ -70,6 +70,8 @@ function catalogo() {
     SECOES: learn.LEARN_SECTIONS,
     TEXTO: learn.LEARN_UI_TEXT,
     CALENDARIO: learn.SEASONAL_CALENDAR,
+    /** O título e a legenda do card "Neste mês" do app (`SEASONAL_TEXT`), para o bloco "Neste mês" do início dizer o mesmo (D-143). */
+    EPOCA: learn.SEASONAL_TEXT,
     GUIA: guide.GUIDE_ENTRIES,
     GRUPOS_DO_GUIA: guide.GUIDE_GROUPS,
     publicados,
