@@ -46,7 +46,8 @@ const CARACTERES_POR_SEGUNDO = 15;
 // D-134 (30/11/2026): a marca é masculina ("o Clarevo"); o feminino é que fica fora das regras.
 const PROIBIDO = /[—–]|faz(er|endo|ia)? sentido|(?<![\p{L}\p{N}_])(a|da|na|pela|à|uma) Clarevo(?![\p{L}\p{N}_])|\bsaldo\b|economi[zs]|enriquec/iu;
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// "R$" fica grudado no valor também na tela (espaço inseparável), para o título nunca partir "R$" e "50,00" em duas linhas.
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/R\$ /g, () => 'R$&nbsp;');
 const arquivoUrl = (rel) => `file://${path.join(RAIZ, rel)}`;
 const executar = (cmd, args) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -195,7 +196,7 @@ function desenhar(t) {
         const alvo = Number(b.dataset.conta.replace(/[^\d]/g, ''));
         const q = suave((local - Number(e.dataset.in)) / 1.6);
         const v = Math.round((alvo * q) / 100) * 100;
-        b.textContent = `R$ ${(v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        b.textContent = `R$\u00a0${(v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
     }
     // A tela do app desce devagar enquanto a cena fica no ar, sem passar do fim da captura.
@@ -243,7 +244,12 @@ function legendas(cenas) {
   const cues = [];
   for (const c of cenas) {
     // "R$" fica grudado no valor (espaço inseparável), para a legenda nunca partir o número em duas linhas.
-    const palavras = c.narracao.replace(/R\$ /g, 'R$\u00a0').split(/ +/);
+    // "R$" e as palavras curtas (artigos e preposições) ficam grudados na palavra seguinte (espaço inseparável), para a legenda nunca
+    // partir o número nem deixar "o" numa linha e "Clarevo" na outra.
+    const palavras = c.narracao
+      .replace(/R\$ /g, 'R$\u00a0')
+      .replace(/(?<=^|[\s(])(o|a|os|as|do|da|dos|das|no|na|nos|nas|de|ao|à|um|uma|e|em) +/giu, '$1\u00a0')
+      .split(/ +/);
     // Partes de tamanho parecido (até 84 caracteres), para não sobrar um pedaço curto, como "lazer.", que some da tela em meio segundo.
     const partes = partirLegenda(palavras, 84);
     const total = partes.reduce((s, x) => s + x.length, 0);
@@ -364,4 +370,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { tempos, legendas, conferir, capitulos, PROIBIDO };
+module.exports = { tempos, legendas, conferir, capitulos, PROIBIDO, esc };
