@@ -53,7 +53,7 @@ const LARGURA_LARGA = 960;
 const IMAGENS = [
   // As telas de O app e do kit de imprensa, sem o selo (27/11/2026), no tamanho da captura da App Store de 6,3 pol. (1206 x 2622).
   { id: 'resumo', origem: `${NOVIDADES}/app-resumo.png`, largura: LARGURA_CELULAR, alt: 'Tela Resumo do Clarevo, com a diferença do mês, o recebido, o pago, o que ainda vence e o botão Anotar gasto.' },
-  { id: 'anotar', origem: `${NOVIDADES}/app-anotar-gasto.png`, largura: LARGURA_CELULAR, alt: 'Tela Anotar gasto, com descrição, valor, forma de pagamento, categoria e data.' },
+  { id: 'anotar', origem: `${NOVIDADES}/app-anotar-gasto.png`, largura: LARGURA_CELULAR, alt: 'Tela Anotar gasto, da demonstração: a escolha entre Gasto e Recebimento, o valor em destaque, os atalhos Escanear nota e Escrever uma frase, a descrição e as categorias com ícone.' },
   { id: 'contas', origem: `${NOVIDADES}/app-contas-a-pagar.png`, largura: LARGURA_CELULAR, alt: 'Tela Contas a pagar, com as contas do mês, os vencimentos e o total que ainda falta pagar.' },
   { id: 'cartoes', origem: `${NOVIDADES}/app-cartoes.png`, largura: LARGURA_CELULAR, alt: 'Tela de um cartão de crédito, com o limite usado, a fatura atual e as próximas faturas.' },
   { id: 'evolucao', origem: `${NOVIDADES}/app-evolucao.png`, largura: LARGURA_CELULAR, alt: 'Tela Evolução, com o gráfico de Recebido e Pago mês a mês, a média e a mediana.' },
